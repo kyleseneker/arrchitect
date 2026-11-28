@@ -28,6 +28,7 @@ import (
 	"github.com/kyleseneker/arrchitect/internal/engine"
 	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
+	"github.com/kyleseneker/arrchitect/internal/secrets"
 )
 
 // A failure that backs off is retried after 30 seconds, doubling each time it
@@ -179,7 +180,8 @@ func (in Integration[T, C]) Reconcile(
 
 // ownedAt is what obj owns in the app at address, which a pass starts from,
 // and records address in its status. Ownership recorded against another
-// address belongs to that app, so the pass starts with nothing owned.
+// address belongs to that app, so the pass starts with nothing owned, and the
+// digests of the secrets it wrote there are forgotten.
 func (in Integration[T, C]) ownedAt(recorder events.EventRecorder, obj T, address string) map[string][]string {
 	recorded := owned(obj)
 	if address == "" {
@@ -188,6 +190,7 @@ func (in Integration[T, C]) ownedAt(recorder events.EventRecorder, obj T, addres
 	obj.GetConfigStatus().AppURL = address
 	if moved(recorded.appURL, address) {
 		emitOwnershipReset(recorder, obj, recorded, "Reconcile")
+		secrets.ForgetSecrets(ownerKey(obj))
 		return map[string][]string{}
 	}
 	return recorded.managed
