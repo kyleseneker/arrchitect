@@ -103,39 +103,45 @@ func TestSplitKeptSeparatesRefusalsFromRetryableFailures(t *testing.T) {
 	assert.NoError(t, rest)
 }
 
-func TestOwnershipRefusesPastTheThreshold(t *testing.T) {
-	existing := make([]string, 0, DefaultMaxPruneCount+1)
-	for i := range DefaultMaxPruneCount + 1 {
-		existing = append(existing, fmt.Sprintf("f%d", i))
+// manyFeeds returns n feed names.
+func manyFeeds(n int) []string {
+	names := make([]string, 0, n)
+	for i := range n {
+		names = append(names, fmt.Sprintf("f%d", i))
 	}
-	o := NewOwnership("ownership-test", map[string][]string{"feeds": existing})
-	err := o.Prune("feeds", []string{"declared"}, existing, func(string) error {
-		require.Fail(t, "deleted past the threshold")
-		return nil
-	})
-	require.ErrorContains(t, err, "refusing to delete 26 feeds")
-
-	err = o.PruneOwned("feeds", existing, func(string) error {
-		require.Fail(t, "deleted past the threshold")
-		return nil
-	})
-	require.ErrorContains(t, err, "refusing to delete 26 feeds")
+	return names
 }
 
-// deletionPolicy delete asks for everything the operator owns to go, so the
-// threshold that guards prune doesn't hold it back.
-func TestOwnershipCleanupHasNoThreshold(t *testing.T) {
-	existing := make([]string, 0, DefaultMaxPruneCount+1)
-	for i := range DefaultMaxPruneCount + 1 {
-		existing = append(existing, fmt.Sprintf("f%d", i))
-	}
+// Prune deletes every owned item the resource no longer declares, however many.
+func TestOwnershipPrunesEveryCandidate(t *testing.T) {
+	existing := manyFeeds(30)
+	o := NewOwnership("ownership-test", map[string][]string{"feeds": slices.Clone(existing)})
+	deleted := 0
+	require.NoError(t, o.Prune("feeds", []string{"declared"}, existing, func(string) error {
+		deleted++
+		return nil
+	}))
+	assert.Equal(t, 30, deleted)
+	assert.False(t, o.Owns("feeds"))
+
+	o = NewOwnership("ownership-test", map[string][]string{"feeds": slices.Clone(existing)})
+	deleted = 0
+	require.NoError(t, o.PruneOwned("feeds", existing, func(string) error {
+		deleted++
+		return nil
+	}))
+	assert.Equal(t, 30, deleted)
+}
+
+func TestOwnershipCleanupDeletesEverythingOwned(t *testing.T) {
+	existing := manyFeeds(30)
 	o := NewOwnership("ownership-test", map[string][]string{"feeds": slices.Clone(existing)})
 	deleted := 0
 	require.NoError(t, o.Cleanup("feeds", existing, func(string) error {
 		deleted++
 		return nil
 	}))
-	assert.Equal(t, DefaultMaxPruneCount+1, deleted)
+	assert.Equal(t, 30, deleted)
 	assert.False(t, o.Owns("feeds"))
 }
 

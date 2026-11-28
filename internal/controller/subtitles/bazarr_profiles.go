@@ -45,10 +45,6 @@ func planBazarrProfiles(declaredJSON string, existing []map[string]any, prune bo
 	var drop []string
 	if prune {
 		drop = owned.Candidates(profilesKind, p.declared, p.present)
-		if len(drop) > engine.DefaultMaxPruneCount {
-			return nil, fmt.Errorf("refusing to delete %d %s (threshold is %d); check the resource lists everything it should",
-				len(drop), profilesKind, engine.DefaultMaxPruneCount)
-		}
 	}
 	stored := make(map[string]map[string]any, len(existing))
 	for _, e := range existing {

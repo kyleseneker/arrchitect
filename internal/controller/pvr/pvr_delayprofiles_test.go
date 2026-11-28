@@ -543,22 +543,27 @@ func TestDelayProfilesPruneKeepsARefusedProfileAndDeletesTheRest(t *testing.T) {
 	assert.Equal(t, map[string][]string{delayProfilesKind: {strconv.Itoa(int(refused))}}, result.Managed, "the refused profile stays owned")
 }
 
-func TestDelayProfilesObserveRefusesTheSamePruneAsEnforce(t *testing.T) {
+// Observe mode reports each profile enforce mode deletes, however many.
+func TestDelayProfilesObserveReportsThePruneEnforceMakes(t *testing.T) {
 	for _, observe := range []bool{false, true} {
 		t.Run(strconv.FormatBool(observe), func(t *testing.T) {
 			app := newDelayAPI(false)
-			owned := make([]string, 0, engine.DefaultMaxPruneCount+1)
-			for i := range engine.DefaultMaxPruneCount + 1 {
+			owned := make([]string, 0, 30)
+			for i := range 30 {
 				owned = append(owned, strconv.Itoa(int(app.add([]any{float64(i + 1)}, nil))))
 			}
 			hc := app.client(t)
 
-			result := app.reconcile(t, hc, []commonv1alpha1.DelayProfile{{UsenetDelay: new(int32(5))}},
+			result := app.reconcile(t, hc, []commonv1alpha1.DelayProfile{{UsenetDelay: new(int32(0))}},
 				engine.SyncPolicy{Prune: true, Observe: observe}, map[string][]string{delayProfilesKind: owned})
-			require.Len(t, result.Errors, 1)
-			assert.Contains(t, result.Errors[0], "refusing to delete 26")
-			assert.Empty(t, app.writeLog())
-			assert.Empty(t, result.Drift)
+			require.Empty(t, result.Errors)
+			if observe {
+				assert.Empty(t, app.writeLog())
+				assert.Len(t, result.Drift, 30)
+			} else {
+				assert.Len(t, result.Pruned, 30)
+				assert.Equal(t, 1, app.count(), "only the default profile is left")
+			}
 		})
 	}
 }

@@ -35,11 +35,7 @@ func (w *Writes) Prune(owned *Ownership, kind string, declared, existing []strin
 	if !w.Observe {
 		return owned.Prune(kind, declared, existing, remove)
 	}
-	candidates := owned.Candidates(kind, declared, existing)
-	if err := pruneLimit(kind, len(candidates)); err != nil {
-		return err
-	}
-	for _, name := range candidates {
+	for _, name := range owned.Candidates(kind, declared, existing) {
 		w.RecordDrift(kind, name)
 	}
 	return nil
@@ -51,11 +47,7 @@ func (w *Writes) PruneOwned(owned *Ownership, kind string, names []string, label
 	if !w.Observe {
 		return owned.PruneOwned(kind, names, remove)
 	}
-	candidates := owned.owned(kind, nil, names)
-	if err := pruneLimit(kind, len(candidates)); err != nil {
-		return err
-	}
-	for _, name := range candidates {
+	for _, name := range owned.owned(kind, nil, names) {
 		w.RecordDrift(kind, label(name))
 	}
 	return nil

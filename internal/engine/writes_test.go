@@ -95,17 +95,19 @@ func TestWritesPruneOwnedObserveRecordsWhatItWouldDelete(t *testing.T) {
 	assert.Equal(t, map[string][]string{"profiles": {"3", "4"}}, owned.Managed(), "observe mode changed ownership")
 }
 
-func TestWritesPruneOwnedObserveHoldsToThePruneLimit(t *testing.T) {
-	ids := make([]string, 0, DefaultMaxPruneCount+1)
-	for i := range DefaultMaxPruneCount + 1 {
+func TestWritesPruneOwnedObserveReportsEveryCandidate(t *testing.T) {
+	ids := make([]string, 0, 30)
+	for i := range 30 {
 		ids = append(ids, strconv.Itoa(i))
 	}
 	owned := NewOwnership("writes-cleanup", map[string][]string{"profiles": ids})
 	w := &Writes{App: "writes-cleanup", Observe: true}
 
-	err := w.PruneOwned(owned, "profiles", ids, func(id string) string { return id }, func(string) error { return nil })
-	require.ErrorContains(t, err, "refusing to delete 26 profiles")
-	assert.Empty(t, w.Drift())
+	require.NoError(t, w.PruneOwned(owned, "profiles", ids, func(id string) string { return id }, func(string) error {
+		require.Fail(t, "observe mode must not delete")
+		return nil
+	}))
+	assert.Len(t, w.Drift(), 30)
 }
 
 func TestWritesSyncWritesOnlyWhatDiffers(t *testing.T) {
