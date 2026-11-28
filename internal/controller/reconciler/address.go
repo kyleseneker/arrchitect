@@ -25,7 +25,7 @@ func appAddress(raw string) string {
 	} else if strings.Contains(host, ":") {
 		host = "[" + host + "]"
 	}
-	return (&url.URL{Scheme: scheme, Host: host, Path: strings.TrimRight(u.Path, "/")}).String()
+	return scheme + "://" + host + strings.TrimRight(u.EscapedPath(), "/")
 }
 
 // moved reports whether ownership recorded at recorded belongs to another app

@@ -13,6 +13,8 @@ func TestAppAddressComparesTheSameAppTheSameWay(t *testing.T) {
 		"https://sonarr:443/base/":     "https://sonarr/base",
 		"https://sonarr:8443":          "https://sonarr:8443",
 		"http://sonarr/Base":           "http://sonarr/Base",
+		"http://gateway/team%2Fblue/":  "http://gateway/team%2Fblue",
+		"http://gateway/team/blue":     "http://gateway/team/blue",
 		"http://[FD00::1]:8989":        "http://[fd00::1]:8989",
 		"http://[fd00::1]:80/":         "http://[fd00::1]",
 		"http://sonarr.media.svc:8989": "http://sonarr.media.svc:8989",
