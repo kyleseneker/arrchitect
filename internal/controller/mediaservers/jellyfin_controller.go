@@ -67,6 +67,10 @@ type jellyfinConn struct {
 	setupComplete bool
 }
 
+func (c *jellyfinConn) BaseURL() string {
+	return c.jf.BaseURL()
+}
+
 func (r *JellyfinReconciler) connect(ctx context.Context, config *mediaserversv1alpha1.Jellyfin) (*jellyfinConn, error) {
 	username, err := secrets.ResolveSecretKeyRef(ctx, r.Client, config.Namespace, config.Spec.AdminUser.UsernameSecretRef)
 	if err != nil {

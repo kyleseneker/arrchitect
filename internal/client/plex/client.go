@@ -15,6 +15,11 @@ type Client struct {
 	hc *httpapi.HTTPClient
 }
 
+// BaseURL is the app's address the client was built for.
+func (c *Client) BaseURL() string {
+	return c.hc.BaseURL()
+}
+
 // Choices maps the names Plex uses for a preference to the values Plex
 // stores, by field.
 var Choices = map[string]map[string]string{

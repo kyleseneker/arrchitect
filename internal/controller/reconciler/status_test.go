@@ -226,12 +226,12 @@ func TestForgetDeletedForgetsWhatTheResourceLeftBehind(t *testing.T) {
 	key := types.NamespacedName{Name: t.Name(), Namespace: "media"}
 	secrets.RecordSecrets(ownerKey(obj), "settings/host", "digest")
 	require.False(t, secrets.SecretsDiffer(ownerKey(obj), "settings/host", "digest", false))
-	remember(obj, map[string][]string{"tags": {"created"}}, false)
+	remember(obj, ownership{managed: map[string][]string{"tags": {"created"}}}, false)
 
 	require.NoError(t, forgetDeleted(&pvrv1alpha1.Sonarr{}, key, apierrors.NewNotFound(schema.GroupResource{Resource: "sonarrs"}, t.Name())))
 
 	assert.True(t, secrets.SecretsDiffer(ownerKey(obj), "settings/host", "digest", false), "the deleted resource's record outlived it")
-	assert.Empty(t, owned(obj), "the deleted resource's unrecorded ownership outlived it")
+	assert.Empty(t, owned(obj).managed, "the deleted resource's unrecorded ownership outlived it")
 }
 
 func TestReadySumsUpSyncedAndStalledMarksWhatNoRetryFixes(t *testing.T) {

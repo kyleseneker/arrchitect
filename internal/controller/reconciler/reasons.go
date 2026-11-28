@@ -30,4 +30,5 @@ const (
 	ReasonCleanupFailed     = "CleanupFailed"
 	ReasonFinalizerReleased = "FinalizerReleased"
 	ReasonInstanceMissing   = "InstanceMissing"
+	ReasonOwnershipReset    = "OwnershipReset"
 )

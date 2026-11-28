@@ -22,33 +22,41 @@ func ownerPrefix(obj client.Object) string {
 	return reflect.TypeOf(obj).Elem().Name() + "/" + obj.GetNamespace() + "/" + obj.GetName() + "/"
 }
 
+// ownership is what a resource created and the address of the app it created
+// it in.
+type ownership struct {
+	appURL  string
+	managed map[string][]string
+}
+
 // unrecorded holds, by ownerKey, the ownership of a pass whose status write
 // failed. A resource the operator created but no longer tracks could never be
 // pruned or cleaned up, so it stays owned here until a write records it.
 var unrecorded = struct {
 	sync.Mutex
-	managed map[string]map[string][]string
-}{managed: map[string]map[string][]string{}}
+	owned map[string]ownership
+}{owned: map[string]ownership{}}
 
 // owned is what obj owns: the ownership of its last pass if no status write
 // has recorded it yet, else what its status records.
-func owned(obj ConfigResource) map[string][]string {
+func owned(obj ConfigResource) ownership {
 	unrecorded.Lock()
 	defer unrecorded.Unlock()
-	if managed, ok := unrecorded.managed[ownerKey(obj)]; ok {
-		return cloneManaged(managed)
+	if o, ok := unrecorded.owned[ownerKey(obj)]; ok {
+		return ownership{appURL: o.appURL, managed: cloneManaged(o.managed)}
 	}
-	return obj.GetConfigStatus().GetManagedResources()
+	cs := obj.GetConfigStatus()
+	return ownership{appURL: cs.AppURL, managed: cs.GetManagedResources()}
 }
 
 // remember keeps the ownership of obj's pass until a status write records it.
-func remember(obj ConfigResource, managed map[string][]string, recorded bool) {
+func remember(obj ConfigResource, o ownership, recorded bool) {
 	unrecorded.Lock()
 	defer unrecorded.Unlock()
 	if recorded {
-		delete(unrecorded.managed, ownerKey(obj))
+		delete(unrecorded.owned, ownerKey(obj))
 	} else {
-		unrecorded.managed[ownerKey(obj)] = cloneManaged(managed)
+		unrecorded.owned[ownerKey(obj)] = ownership{appURL: o.appURL, managed: cloneManaged(o.managed)}
 	}
 }
 
@@ -57,9 +65,9 @@ func forgetOwnership(obj client.Object) {
 	prefix := ownerPrefix(obj)
 	unrecorded.Lock()
 	defer unrecorded.Unlock()
-	for key := range unrecorded.managed {
+	for key := range unrecorded.owned {
 		if strings.HasPrefix(key, prefix) {
-			delete(unrecorded.managed, key)
+			delete(unrecorded.owned, key)
 		}
 	}
 }

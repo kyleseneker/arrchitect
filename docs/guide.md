@@ -8,6 +8,7 @@
 - [Delay profiles, quality definitions and metadata consumers](#delay-profiles-quality-definitions-and-metadata-consumers)
 - [Prune](#prune)
 - [Deletion](#deletion)
+- [Pointing a resource at another app](#pointing-a-resource-at-another-app)
 - [Credentials](#credentials)
 - [References by name](#references-by-name)
 - [Access](#access)
@@ -316,6 +317,25 @@ records a `CleanupFailed` warning event and is retried, backing off from 30
 seconds. A retry more than 10 minutes after the deletion that still fails
 gives up: it records a `FinalizerReleased` warning event and removes the
 finalizer.
+
+## Pointing a resource at another app
+
+`status.appUrl` records the address of the app that `status.managedResources`
+belongs to. When a pass reaches a different address, because `connection.url`
+changed or an indexer's app resource now points elsewhere, it starts with
+nothing owned and records an `OwnershipReset` warning event. Nothing is deleted
+in either app:
+
+- What the resource created at the old address stays there.
+- Items at the new address with the same names are adopted: kept in line,
+  never pruned.
+- Deleting the resource with `deletionPolicy: delete` removes nothing until a
+  pass has run at the new address.
+
+A new address for the same app counts as a move too, such as `http://sonarr:8989`
+changed to the full Service name. Its items stay in the app but are no longer
+pruned or cleaned up. A new address that doesn't answer changes nothing until
+it does.
 
 ## Credentials
 

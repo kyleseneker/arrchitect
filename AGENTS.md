@@ -123,6 +123,9 @@ Nothing else decides a reason or a retry.
   operator didn't create.
 - An item the app already had is adopted: updated to match, never owned,
   never deleted.
+- `status.appUrl` records the address of the app the ownership belongs to. A
+  pass that reaches another address starts with nothing owned, and a deletion
+  there removes nothing.
 - Kinds that name each other are written in stages through `engine.Stages`. A
   kind whose items name another kind goes in a later stage, so the IDs exist
   when it's built. A kind that can't be built is left out whole, neither

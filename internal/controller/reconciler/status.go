@@ -283,6 +283,26 @@ func emitDrift(recorder events.EventRecorder, obj ConfigResource, before, after 
 	}
 }
 
+// emitOwnershipReset records a Warning when a resource reaches a different
+// address than its ownership was recorded at, which leaves what it created
+// there to that app. A pass starts over with nothing owned, and a deletion
+// removes nothing.
+func emitOwnershipReset(recorder events.EventRecorder, obj ConfigResource, recorded ownership, action string) {
+	n := count(recorded.managed)
+	if recorder == nil || n == 0 {
+		return
+	}
+	items := fmt.Sprintf("%d items", n)
+	if n == 1 {
+		items = "1 item"
+	}
+	note := "The resource reaches a different address than %s, so it no longer owns what it created there (%s). Nothing was deleted."
+	if action == "Delete" {
+		note = "Removed nothing, because what the resource created (%[2]s) is at %[1]s, not at the address it reaches now."
+	}
+	recorder.Eventf(obj, nil, corev1.EventTypeWarning, ReasonOwnershipReset, action, note, recorded.appURL, items)
+}
+
 // emitPruneEvents emits a Warning event for each resource the operator
 // deleted from the app, by prune or by deletionPolicy delete. Either only ever
 // deletes resources the operator created.
