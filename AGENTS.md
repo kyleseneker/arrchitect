@@ -21,7 +21,7 @@ design change, so raise it before writing the code.
 1. **The resource owns what it declares, and only that.** Settings and items
    it leaves out stay as the app has them.
 2. **Never delete what the operator didn't create.** Ownership is recorded in
-   status, prune is opt-in and capped, and adopted items are never deleted.
+   status, prune is opt-in, and adopted items are never deleted.
 3. **Observe mode reports exactly what enforce mode would write.** There is
    one write path, gated by the drift policy, and no separate observe code.
 4. **Model each app's own API.** Fields copy the app's names and limits. There
