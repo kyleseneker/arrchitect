@@ -260,6 +260,11 @@ func TestAutobrrObserveMatchesWhatExists(t *testing.T) {
 	require.True(t, app.saw("GET", "/api/indexer"), "observe never read the indexers")
 	assert.Empty(t, autobrrWrites(app))
 	assert.Equal(t, conditionTrue, autobrrReady(t, c))
+	var got automationv1alpha1.Autobrr
+	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "autobrr", Namespace: "media"}, &got))
+	drifted := meta.FindStatusCondition(got.Status.Conditions, "Drifted")
+	require.NotNil(t, drifted)
+	assert.Equal(t, metav1.ConditionFalse, drifted.Status, drifted.Message)
 }
 
 // Autobrr accepts only its own constants; "qBittorrent" is answered with

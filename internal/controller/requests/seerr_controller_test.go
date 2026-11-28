@@ -101,6 +101,9 @@ func TestSeerrObserveMatchesWithNothingToCompare(t *testing.T) {
 	ready := observeSeerr(t, cfg, "Ready")
 	assert.Empty(t, app.writes())
 	assert.Equal(t, metav1.ConditionTrue, ready.Status, ready.Message)
+	drifted := meta.FindStatusCondition(cfg.Status.Conditions, "Drifted")
+	require.NotNil(t, drifted)
+	assert.Equal(t, metav1.ConditionFalse, drifted.Status, drifted.Message)
 }
 
 // Seerr returns its whole settings document; only declared values decide

@@ -570,6 +570,8 @@ func TestTdarrObserveMatchesAStoredLibrary(t *testing.T) {
 	ready := tdarrConditionOf(t, c, "Ready")
 	assert.Equal(t, metav1.ConditionTrue, ready.Status, ready.Message)
 	assert.Equal(t, "Observed", ready.Reason)
+	drifted := tdarrConditionOf(t, c, "Drifted")
+	assert.Equal(t, metav1.ConditionFalse, drifted.Status, drifted.Message)
 }
 
 func mustJSONObject(t *testing.T, v any) map[string]any {

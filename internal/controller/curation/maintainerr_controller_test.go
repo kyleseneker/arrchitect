@@ -541,6 +541,8 @@ func TestMaintainerrObserveMatchesAConfiguredInstall(t *testing.T) {
 	ready := run.condition(t, "Ready")
 	assert.Equal(t, metav1.ConditionTrue, ready.Status, ready.Message)
 	assert.Equal(t, "Observed", ready.Reason)
+	drifted := run.condition(t, "Drifted")
+	assert.Equal(t, metav1.ConditionFalse, drifted.Status, drifted.Message)
 }
 
 // Once the prerequisites match, a rule group that cannot be resolved is a

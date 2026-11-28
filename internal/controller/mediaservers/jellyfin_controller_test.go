@@ -314,14 +314,15 @@ func TestJellyfinObserveNeverRunsSetupOrWritesConfiguration(t *testing.T) {
 		name                  string
 		initialized, matching bool
 		failure, reason       string
+		drifted               metav1.ConditionStatus
 	}{
-		{"fresh", false, false, "", "DriftDetected"},
-		{"drift", true, false, "", "DriftDetected"},
-		{"matching", true, true, "", "Observed"},
-		{"empty spec", true, true, "", "Observed"},
-		{"library failure", true, true, "/Library/VirtualFolders", "SyncFailed"},
-		{"encoding failure", true, true, "/System/Configuration/encoding", "SyncFailed"},
-		{"read failure", true, true, "/System/Configuration", "SyncFailed"},
+		{"fresh", false, false, "", "Observed", metav1.ConditionTrue},
+		{"drift", true, false, "", "Observed", metav1.ConditionTrue},
+		{"matching", true, true, "", "Observed", metav1.ConditionFalse},
+		{"empty spec", true, true, "", "Observed", metav1.ConditionFalse},
+		{"library failure", true, true, "/Library/VirtualFolders", "SyncFailed", ""},
+		{"encoding failure", true, true, "/System/Configuration/encoding", "SyncFailed", ""},
+		{"read failure", true, true, "/System/Configuration", "SyncFailed", ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			app := &fakeJellyfin{setupComplete: tt.initialized, failure: tt.failure}
@@ -351,9 +352,14 @@ func TestJellyfinObserveNeverRunsSetupOrWritesConfiguration(t *testing.T) {
 			if assert.NotNil(t, cfg.Status.Initialized, "initialization status changed") {
 				assert.Equal(t, tt.initialized, *cfg.Status.Initialized, "initialization status changed")
 			}
-			require.True(t, slices.ContainsFunc(cfg.Status.Conditions, func(condition metav1.Condition) bool {
-				return (condition.Type == "Ready" || condition.Type == "Drifted") && condition.Reason == tt.reason
-			}), "want %s, got %+v", tt.reason, cfg.Status.Conditions)
+			ready := meta.FindStatusCondition(cfg.Status.Conditions, "Ready")
+			require.NotNil(t, ready)
+			assert.Equal(t, tt.reason, ready.Reason, ready.Message)
+			if tt.drifted != "" {
+				drifted := meta.FindStatusCondition(cfg.Status.Conditions, "Drifted")
+				require.NotNil(t, drifted)
+				assert.Equal(t, tt.drifted, drifted.Status, drifted.Message)
+			}
 		})
 	}
 }

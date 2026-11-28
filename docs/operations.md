@@ -71,8 +71,8 @@ spec:
 
 `kubectl wait --for=condition=Ready sonarr/sonarr` waits until the app matches
 the resource, or in observe mode until the operator has compared them.
-`kubectl wait --for=condition=Drifted=false` waits for observe mode to find no
-differences.
+`kubectl wait --for=condition=Drifted=false sonarr/sonarr` waits for observe mode
+to find no differences.
 
 ## Troubleshooting
 

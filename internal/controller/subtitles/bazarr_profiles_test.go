@@ -131,12 +131,12 @@ func TestBazarrPrunesOnlyProfilesItCreated(t *testing.T) {
 
 func TestBazarrObserveReportsAProfilePruneWouldDelete(t *testing.T) {
 	for _, tt := range []struct {
-		name   string
-		owned  []string
-		reason string
+		name    string
+		owned   []string
+		drifted metav1.ConditionStatus
 	}{
-		{"owned and undeclared", []string{"2"}, "DriftDetected"},
-		{"not owned", nil, "Observed"},
+		{"owned and undeclared", []string{"2"}, metav1.ConditionTrue},
+		{"not owned", nil, metav1.ConditionFalse},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			app := &fakeBazarr{profiles: []map[string]any{storedProfile(1, "declared"), storedProfile(2, "old")}}
@@ -155,12 +155,9 @@ func TestBazarrObserveReportsAProfilePruneWouldDelete(t *testing.T) {
 			assert.False(t, wrote)
 			var got subtitlesv1alpha1.Bazarr
 			require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "bazarr", Namespace: "media"}, &got))
-			conditionType := "Ready"
-			if tt.reason == "DriftDetected" {
-				conditionType = "Drifted"
-			}
-			cond := metaCondition(got.Status.Conditions, conditionType)
-			assert.Equal(t, tt.reason, cond.Reason, cond.Message)
+			assert.Equal(t, "Observed", metaCondition(got.Status.Conditions, "Ready").Reason)
+			drifted := metaCondition(got.Status.Conditions, "Drifted")
+			assert.Equal(t, tt.drifted, drifted.Status, drifted.Message)
 		})
 	}
 }

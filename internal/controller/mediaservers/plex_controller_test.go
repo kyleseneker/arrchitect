@@ -234,6 +234,9 @@ func TestPlexObserveDoesNotCountPreferencesPlexDoesNotList(t *testing.T) {
 	ready := observePlex(t, cfg, "Ready")
 	assert.Empty(t, app.writes())
 	assert.Equal(t, metav1.ConditionTrue, ready.Status, ready.Message)
+	i := slices.IndexFunc(cfg.Status.Conditions, func(c metav1.Condition) bool { return c.Type == "Drifted" })
+	require.GreaterOrEqual(t, i, 0, "no Drifted condition")
+	assert.Equal(t, metav1.ConditionFalse, cfg.Status.Conditions[i].Status, cfg.Status.Conditions[i].Message)
 }
 
 // Settings Plex lists are compared; settings it accepts without listing them
