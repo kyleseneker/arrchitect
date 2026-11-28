@@ -97,9 +97,9 @@ func reconcileDownloadClient(t *testing.T, objs ...client.Object) *pvrv1alpha1.S
 	return &got
 }
 
-func synced(t *testing.T, conditions []metav1.Condition) metav1.Condition {
+func statusCondition(t *testing.T, conditions []metav1.Condition, conditionType string) metav1.Condition {
 	t.Helper()
-	cond := apimeta.FindStatusCondition(conditions, reconciler.ConditionSynced)
+	cond := apimeta.FindStatusCondition(conditions, conditionType)
 	require.NotNil(t, cond)
 	return *cond
 }
@@ -110,7 +110,7 @@ func TestObjectCreatesItsItemAndOwnsIt(t *testing.T) {
 
 	assert.True(t, fa.saw("POST", fa.path("downloadclient")))
 	assert.Equal(t, []string{"qBittorrent"}, got.Status.GetManagedResources()["downloadClients"])
-	assert.Equal(t, metav1.ConditionTrue, synced(t, got.Status.Conditions).Status)
+	assert.Equal(t, metav1.ConditionTrue, statusCondition(t, got.Status.Conditions, reconciler.ConditionReady).Status)
 	assert.Contains(t, got.Finalizers, reconciler.Finalizer)
 }
 
@@ -128,7 +128,7 @@ func TestObjectAdoptsAnExistingItemWithoutOwningIt(t *testing.T) {
 
 func TestObjectWaitsForItsInstance(t *testing.T) {
 	got := reconcileDownloadClient(t, apiKeySecret(), sonarrDownloadClient())
-	cond := synced(t, got.Status.Conditions)
+	cond := statusCondition(t, got.Status.Conditions, reconciler.ConditionReady)
 	assert.Equal(t, metav1.ConditionFalse, cond.Status)
 	assert.Equal(t, reconciler.ReasonReferenceNotFound, cond.Reason)
 	assert.Equal(t, `Sonarr "tv" not found`, cond.Message)
@@ -141,7 +141,7 @@ func TestObjectWithAMissingSecretWritesNothing(t *testing.T) {
 	got := reconcileDownloadClient(t, apiKeySecret(), sonarrInstanceAt(url, nil), dc)
 
 	assert.False(t, fa.sawPrefix("POST", "/api/"))
-	assert.Equal(t, reconciler.ReasonSecretNotFound, synced(t, got.Status.Conditions).Reason)
+	assert.Equal(t, reconciler.ReasonSecretNotFound, statusCondition(t, got.Status.Conditions, reconciler.ConditionReady).Reason)
 }
 
 func TestObjectFollowsItsInstancesObservePolicy(t *testing.T) {
@@ -151,7 +151,7 @@ func TestObjectFollowsItsInstancesObservePolicy(t *testing.T) {
 		sonarrInstanceAt(url, &commonv1alpha1.ReconcileConfig{DriftPolicy: observe}), sonarrDownloadClient())
 
 	assert.False(t, fa.sawPrefix("POST", "/api/"))
-	assert.Equal(t, "DriftDetected", synced(t, got.Status.Conditions).Reason)
+	assert.Equal(t, "DriftDetected", statusCondition(t, got.Status.Conditions, reconciler.ConditionDrifted).Reason)
 }
 
 func TestObjectDropsItsFinalizerWhileItsInstanceObserves(t *testing.T) {
@@ -163,7 +163,7 @@ func TestObjectDropsItsFinalizerWhileItsInstanceObserves(t *testing.T) {
 		sonarrInstanceAt(url, &commonv1alpha1.ReconcileConfig{DriftPolicy: "observe"}), dc)
 
 	assert.NotContains(t, got.Finalizers, reconciler.Finalizer, "observe forbids the cleanup the finalizer waits for")
-	assert.Equal(t, "DriftDetected", synced(t, got.Status.Conditions).Reason, "the object is still observed")
+	assert.Equal(t, "DriftDetected", statusCondition(t, got.Status.Conditions, reconciler.ConditionDrifted).Reason, "the object is still observed")
 }
 
 // The object owns the one item it names, so a rename replaces the item even
@@ -287,11 +287,11 @@ func TestIndexerObjectReportsADownloadClientTheAppLacks(t *testing.T) {
 	fa, idx := reconcileIndexerWithClient(t, "NZBGet")
 
 	assert.Empty(t, fa.sent(fa.path("indexer")), "wrote the indexer without its download client")
-	synced := apimeta.FindStatusCondition(idx.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Equal(t, metav1.ConditionFalse, synced.Status)
-	assert.Contains(t, synced.Message, "download client")
-	assert.Contains(t, synced.Message, "NZBGet")
+	ready := apimeta.FindStatusCondition(idx.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Equal(t, metav1.ConditionFalse, ready.Status)
+	assert.Contains(t, ready.Message, "download client")
+	assert.Contains(t, ready.Message, "NZBGet")
 }
 
 func TestInstanceChangeRequeuesOnlyItsObjects(t *testing.T) {
@@ -319,17 +319,17 @@ func TestObjectLeavesAnItemAnOlderObjectConfigures(t *testing.T) {
 	got := reconcileDownloadClient(t, apiKeySecret(), sonarrInstanceAt(url, nil), older, younger)
 
 	assert.False(t, fa.sawPrefix("POST", "/api/"))
-	cond := synced(t, got.Status.Conditions)
+	cond := statusCondition(t, got.Status.Conditions, reconciler.ConditionReady)
 	assert.Equal(t, reconciler.ReasonNameConflict, cond.Reason)
 	assert.Equal(t, `"tv-qbit" already configures "qBittorrent" in Sonarr "tv"`, cond.Message)
 }
 
 func TestInstanceChangedPassesSpecChangesAndSyncing(t *testing.T) {
-	at := func(generation int64, synced metav1.ConditionStatus) *pvrv1alpha1.Sonarr {
+	at := func(generation int64, ready metav1.ConditionStatus) *pvrv1alpha1.Sonarr {
 		s := sonarrInstanceAt("", nil)
 		s.Generation = generation
-		if synced != "" {
-			s.Status.Conditions = []metav1.Condition{{Type: reconciler.ConditionSynced, Status: synced}}
+		if ready != "" {
+			s.Status.Conditions = []metav1.Condition{{Type: reconciler.ConditionReady, Status: ready}}
 		}
 		return s
 	}
@@ -431,7 +431,7 @@ func TestEveryPVRAppsObjectsReachItsApp(t *testing.T) {
 				require.NoError(t, err)
 				obj := app.objects[i].DeepCopyObject().(reconciler.ConfigResource)
 				require.NoError(t, missing.Get(ctx, client.ObjectKeyFromObject(obj), obj))
-				assert.Equal(t, app.kind+` "app" not found`, synced(t, obj.GetConfigStatus().Conditions).Message)
+				assert.Equal(t, app.kind+` "app" not found`, statusCondition(t, obj.GetConfigStatus().Conditions, reconciler.ConditionReady).Message)
 			}
 
 			fa, url := newFakeArr(t, app.apiVer, nil)
@@ -487,7 +487,7 @@ func TestObjectDownloadClientAppRefUsesTheReferencedClient(t *testing.T) {
 
 			got := reconcileDownloadClient(t, secret.DeepCopy(), sonarrInstanceAt(url, nil), dc, tt.target)
 
-			require.Equal(t, metav1.ConditionTrue, synced(t, got.Status.Conditions).Status, synced(t, got.Status.Conditions).Message)
+			require.Equal(t, metav1.ConditionTrue, statusCondition(t, got.Status.Conditions, reconciler.ConditionReady).Status, statusCondition(t, got.Status.Conditions, reconciler.ConditionReady).Message)
 			sent := fa.sent(fa.path("downloadclient"))
 			require.Len(t, sent, 1)
 			for k, v := range tt.want {
@@ -514,7 +514,7 @@ func TestObjectDownloadClientWithAMissingAppRefWritesNothing(t *testing.T) {
 	got := reconcileDownloadClient(t, apiKeySecret(), sonarrInstanceAt(url, nil), dc)
 
 	assert.False(t, fa.sawPrefix("POST", "/api/"))
-	cond := synced(t, got.Status.Conditions)
+	cond := statusCondition(t, got.Status.Conditions, reconciler.ConditionReady)
 	assert.Equal(t, reconciler.ReasonReferenceNotFound, cond.Reason)
 	assert.Equal(t, `download client "qBittorrent" appRef: QBittorrent "qbittorrent" not found`, cond.Message)
 }
@@ -536,7 +536,7 @@ func TestObjectDownloadClientNamingAnAppTheOperatorDoesntRunWaitsForASpecChange(
 	assert.False(t, fa.sawPrefix("POST", "/api/"))
 	var got pvrv1alpha1.SonarrDownloadClient
 	require.NoError(t, c.Get(context.Background(), key, &got))
-	cond := synced(t, got.Status.Conditions)
+	cond := statusCondition(t, got.Status.Conditions, reconciler.ConditionReady)
 	assert.Equal(t, reconciler.ReasonInvalidConfig, cond.Reason)
 	assert.Equal(t, `download client "qBittorrent" appRef: QBittorrent "qbittorrent": the operator doesn't run the qbittorrent controller`, cond.Message)
 }

@@ -296,12 +296,12 @@ func run(t *testing.T, app pvrApp, objs ...client.Object) client.Client {
 	return c
 }
 
-func conditionStatus(t *testing.T, c client.Client, app pvrApp, condType string) string {
+func appReadyStatus(t *testing.T, c client.Client, app pvrApp) string {
 	t.Helper()
 	obj := app.empty()
 	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "app", Namespace: "media"}, obj), "fetching config")
 	for _, cond := range obj.GetConfigStatus().Conditions {
-		if cond.Type == condType {
+		if cond.Type == "Ready" {
 			return string(cond.Status)
 		}
 	}
@@ -319,7 +319,7 @@ func TestReconcileWritesDeclaredResources(t *testing.T) {
 			assert.True(t, fa.saw("POST", fa.path("notification")), "notification was never created")
 			// Settings are written to /config/<section>/<id>.
 			assert.True(t, fa.sawPrefix("PUT", fa.path("config/naming/")), "naming settings were never pushed")
-			assert.Equal(t, conditionTrue, conditionStatus(t, c, app, "Synced"), "Synced")
+			assert.Equal(t, conditionTrue, appReadyStatus(t, c, app), "Ready")
 
 			obj := app.empty()
 			require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "app", Namespace: "media"}, obj), "fetching config")
@@ -334,7 +334,7 @@ func TestReconcileMarksUnhealthyAppNotReady(t *testing.T) {
 		t.Run(app.name, func(t *testing.T) {
 			cfg := app.build(unhealthyURL(t), buildOpts{})
 			c := run(t, app, apiKeySecret(), cfg)
-			assert.NotEqual(t, conditionTrue, conditionStatus(t, c, app, "Ready"), "Ready = True for an app failing its health check")
+			assert.NotEqual(t, conditionTrue, appReadyStatus(t, c, app), "Ready = True for an app failing its health check")
 		})
 	}
 }
@@ -346,7 +346,7 @@ func TestReconcileMissingSecretDoesNotContactApp(t *testing.T) {
 			cfg := app.build(url, buildOpts{})
 			c := run(t, app, cfg) // no Secret
 			assert.False(t, fa.sawPrefix("GET", "/api/"), "reconciler contacted the app despite failing to resolve its API key")
-			assert.NotEqual(t, conditionTrue, conditionStatus(t, c, app, "Synced"), "Synced = True despite a missing secret")
+			assert.NotEqual(t, conditionTrue, appReadyStatus(t, c, app), "Ready = True despite a missing secret")
 		})
 	}
 }
@@ -362,15 +362,15 @@ func TestReconcileMissingItemSecretSkipsOnlyItsKind(t *testing.T) {
 			assert.True(t, fa.saw("POST", fa.path("rootfolder")), "the root folder was held back too")
 			assert.True(t, fa.sawPrefix("PUT", fa.path("config/naming/")), "the settings were held back too")
 			assert.False(t, fa.saw("POST", fa.path("notification")), "a notification was written without its URL")
-			assert.NotEqual(t, conditionTrue, conditionStatus(t, c, app, "Ready"))
-			assert.NotEqual(t, conditionTrue, conditionStatus(t, c, app, "Synced"))
+			assert.NotEqual(t, conditionTrue, appReadyStatus(t, c, app))
+			assert.NotEqual(t, conditionTrue, appReadyStatus(t, c, app))
 
 			obj := app.empty()
 			require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "app", Namespace: "media"}, obj))
-			synced := apimeta.FindStatusCondition(obj.GetConfigStatus().Conditions, "Synced")
-			require.NotNil(t, synced)
-			assert.Equal(t, "SecretNotFound", synced.Reason)
-			assert.Contains(t, synced.Message, `notifications: notification Webhook field "url": secret "missing" not found`)
+			ready := apimeta.FindStatusCondition(obj.GetConfigStatus().Conditions, "Ready")
+			require.NotNil(t, ready)
+			assert.Equal(t, "SecretNotFound", ready.Reason)
+			assert.Contains(t, ready.Message, `notifications: notification Webhook field "url": secret "missing" not found`)
 		})
 	}
 }
@@ -453,7 +453,7 @@ func TestRemoteMappingsReachEveryPVRController(t *testing.T) {
 			}
 			c := run(t, app, apiKeySecret(), cfg)
 			require.True(t, fa.saw("POST", "/api/"+app.apiVer+"/remotepathmapping"), "mapping was not created")
-			require.Equal(t, conditionTrue, conditionStatus(t, c, app, "Synced"), "Synced")
+			require.Equal(t, conditionTrue, appReadyStatus(t, c, app), "Ready")
 		})
 	}
 }
@@ -507,7 +507,7 @@ func TestReleaseProfileNamingAMissingIndexerIsNotWritten(t *testing.T) {
 
 	assert.False(t, fa.saw("POST", fa.path("releaseprofile")), "wrote a profile whose indexer doesn't exist")
 	assert.True(t, fa.saw("POST", fa.path("notification")), "the other kinds were held back too")
-	assert.Equal(t, "False", conditionStatus(t, c, pvrApps[0], "Synced"))
+	assert.Equal(t, "False", appReadyStatus(t, c, pvrApps[0]))
 }
 
 func TestResolveNotificationsFillsInTheMediaServer(t *testing.T) {

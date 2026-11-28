@@ -274,7 +274,7 @@ func TestProwlarrProfileReferenceFailuresPreserveOwnership(t *testing.T) {
 			require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "prowlarr", Namespace: "media"}, &got))
 			require.Equal(t, []string{"new"}, got.Status.GetManagedResources()["tags"])
 			for _, condition := range got.Status.Conditions {
-				if condition.Type == "Synced" {
+				if condition.Type == "Ready" {
 					require.Equal(t, metav1.ConditionFalse, condition.Status)
 				}
 			}
@@ -420,10 +420,10 @@ func TestProwlarrMissingAppRefSkipsOnlyApplications(t *testing.T) {
 	assert.False(t, app.sawPrefix("DELETE", "/api/v1/applications"), "an application was pruned while its reference was missing")
 	var got indexersv1alpha1.Prowlarr
 	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "prowlarr", Namespace: "media"}, &got))
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Equal(t, "ReferenceNotFound", synced.Reason)
-	assert.Contains(t, synced.Message, `applications: application "Radarr" appRef: Radarr "radarr" not found`)
+	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Equal(t, "ReferenceNotFound", ready.Reason)
+	assert.Contains(t, ready.Message, `applications: application "Radarr" appRef: Radarr "radarr" not found`)
 }
 
 func TestProwlarrApplicationBasicAuthNeedsProwlarr24(t *testing.T) {
@@ -470,9 +470,9 @@ func TestProwlarrApplicationBasicAuthNeedsProwlarr24(t *testing.T) {
 	assert.Empty(t, older.postsTo("/api/v1/applications"))
 	var got indexersv1alpha1.Prowlarr
 	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "prowlarr", Namespace: "media"}, &got))
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Contains(t, synced.Message,
+	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Contains(t, ready.Message,
 		`application "Radarr" authUsernameSecretRef: Radarr applications have no authUsername in this Prowlarr; it needs Prowlarr 2.4.0 or later`)
 }
 

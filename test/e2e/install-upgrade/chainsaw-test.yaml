@@ -29,7 +29,7 @@ spec:
               fi
               sed "s#url: .*#url: http://sonarr.$NAMESPACE.svc.cluster.local:8989#" ../resources/arrchitect-sonarr.yaml |
                 kubectl -n "$NAMESPACE" apply -f -
-              kubectl -n "$NAMESPACE" wait sonarr/sonarr --for=condition=Synced --timeout=3m
+              kubectl -n "$NAMESPACE" wait sonarr/sonarr --for=condition=Ready --timeout=3m
       catch: &diagnostics
         - podLogs:
             namespace: arrchitect
@@ -63,7 +63,7 @@ spec:
               status:
                 observedGeneration: 2
                 (conditions[?type == 'Ready'] | [0].status): "True"
-                (conditions[?type == 'Synced'] | [0].status): "True"
+                (length(conditions[?type == 'Synced'])): 0
         - script:
             content: |
               kubectl -n "$NAMESPACE" exec deploy/sonarr -- curl -fsS -H "X-Api-Key: 5f1c0a2e9d4b47e3a8c6b2d1f0e9a7c4" \

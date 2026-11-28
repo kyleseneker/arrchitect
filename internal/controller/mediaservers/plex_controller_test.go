@@ -163,16 +163,16 @@ func TestPlexEditsALibraryThatDiffers(t *testing.T) {
 func TestPlexRefusesToChangeALibrarysType(t *testing.T) {
 	app := &fakePlex{existingLibs: []any{plexMovies("/media/movies")}}
 	cfg := plexConfig(app.serve(t), mediaserversv1alpha1.PlexLibrary{Name: "Movies", Type: "show", Paths: []string{"/media/movies"}})
-	synced := observePlex(t, cfg)
-	assert.Contains(t, synced.Message, "the library is a movie library in Plex; changing its type means recreating it")
+	ready := observePlex(t, cfg, "Ready")
+	assert.Contains(t, ready.Message, "the library is a movie library in Plex; changing its type means recreating it")
 	assert.Empty(t, app.writes())
 }
 
 func TestPlexRefusesALibraryNameTwoLibrariesShare(t *testing.T) {
 	app := &fakePlex{existingLibs: []any{plexMovies("/media/movies"), plexMovies("/media/other")}}
 	cfg := plexConfig(app.serve(t), mediaserversv1alpha1.PlexLibrary{Name: "Movies", Type: "movie", Paths: []string{"/media/movies"}})
-	synced := observePlex(t, cfg)
-	assert.Contains(t, synced.Message, `Plex has more than one library named "Movies"`)
+	ready := observePlex(t, cfg, "Ready")
+	assert.Contains(t, ready.Message, `Plex has more than one library named "Movies"`)
 	assert.Empty(t, app.writes())
 }
 
@@ -185,7 +185,7 @@ func TestPlexMissingTokenDoesNotContactApp(t *testing.T) {
 	assert.False(t, app.sawSections("GET"), "contacted the app despite failing to resolve its token")
 }
 
-func observePlex(t *testing.T, cfg *mediaserversv1alpha1.Plex) metav1.Condition {
+func observePlex(t *testing.T, cfg *mediaserversv1alpha1.Plex, conditionType string) metav1.Condition {
 	t.Helper()
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "observe"}
 	scheme := runtime.NewScheme()
@@ -198,8 +198,8 @@ func observePlex(t *testing.T, cfg *mediaserversv1alpha1.Plex) metav1.Condition 
 	_, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: key})
 	require.NoError(t, err)
 	require.NoError(t, c.Get(context.Background(), key, cfg))
-	i := slices.IndexFunc(cfg.Status.Conditions, func(c metav1.Condition) bool { return c.Type == "Synced" })
-	require.GreaterOrEqual(t, i, 0, "no Synced condition")
+	i := slices.IndexFunc(cfg.Status.Conditions, func(c metav1.Condition) bool { return c.Type == conditionType })
+	require.GreaterOrEqual(t, i, 0, "no %s condition", conditionType)
 	return cfg.Status.Conditions[i]
 }
 
@@ -217,12 +217,12 @@ func (f *fakePlex) writes() []string {
 
 func TestPlexObserveReportsAMissingLibraryWithoutCreatingIt(t *testing.T) {
 	app := &fakePlex{}
-	synced := observePlex(t, plexConfig(app.serve(t), mediaserversv1alpha1.PlexLibrary{
+	drifted := observePlex(t, plexConfig(app.serve(t), mediaserversv1alpha1.PlexLibrary{
 		Name: "Movies", Type: "movie", Paths: []string{"/media/movies"},
-	}))
+	}), "Drifted")
 	require.True(t, app.sawSections("GET"), "observe never listed the libraries")
 	assert.Empty(t, app.writes())
-	assert.Equal(t, "DriftDetected", synced.Reason)
+	assert.Equal(t, "DriftDetected", drifted.Reason)
 }
 
 // Plex accepts some preferences without ever listing them. Observe mode can't
@@ -231,9 +231,12 @@ func TestPlexObserveDoesNotCountPreferencesPlexDoesNotList(t *testing.T) {
 	app := &fakePlex{existingLibs: []any{plexMovies()}}
 	cfg := plexConfig(app.serve(t), mediaserversv1alpha1.PlexLibrary{Name: "Movies", Type: "movie"})
 	cfg.Spec.Network = &mediaserversv1alpha1.PlexNetwork{SecureConnections: "preferred"}
-	synced := observePlex(t, cfg)
+	ready := observePlex(t, cfg, "Ready")
 	assert.Empty(t, app.writes())
-	assert.Equal(t, metav1.ConditionTrue, synced.Status, synced.Message)
+	assert.Equal(t, metav1.ConditionTrue, ready.Status, ready.Message)
+	i := slices.IndexFunc(cfg.Status.Conditions, func(c metav1.Condition) bool { return c.Type == "Drifted" })
+	require.GreaterOrEqual(t, i, 0, "no Drifted condition")
+	assert.Equal(t, metav1.ConditionFalse, cfg.Status.Conditions[i].Status, cfg.Status.Conditions[i].Message)
 }
 
 // Settings Plex lists are compared; settings it accepts without listing them

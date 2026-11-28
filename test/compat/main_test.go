@@ -2,7 +2,7 @@
 
 // Package compat reconciles every integration against a real, pinned application
 // container. Each case proves three things for that application version: the
-// operator reaches Synced, the application reflects the declared settings, and a
+// operator reaches Ready, the application reflects the declared settings, and a
 // second pass makes no writes, so nothing the operator sends is rewritten by the
 // application into a value the operator then sees as drift. A case with an
 // update also proves the application takes a change to an item it already has.
@@ -31,6 +31,7 @@ import (
 	"github.com/go-logr/logr/testr"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -267,7 +268,7 @@ func checkCompat(t *testing.T, tc compatCase) {
 	}
 	instance := resources[0]
 
-	if !reconcileAll(t, resources, "first reconcile") {
+	if !reconcileAll(t, resources, "first reconcile", false) {
 		t.Logf("writes during the first reconcile:\n%s", formatRequests(tc.proxy.writes(read)))
 		t.FailNow()
 	}
@@ -276,7 +277,7 @@ func checkCompat(t *testing.T, tc compatCase) {
 	}
 
 	tc.proxy.reset()
-	if !reconcileAll(t, resources, "second reconcile") {
+	if !reconcileAll(t, resources, "second reconcile", false) {
 		t.Logf("requests during the second reconcile:\n%s", formatRequests(tc.proxy.all()))
 		t.FailNow()
 	}
@@ -294,7 +295,7 @@ func checkCompat(t *testing.T, tc compatCase) {
 	patch := client.RawPatch(types.MergePatchType, []byte(`{"spec":{"reconcile":{"driftPolicy":"observe"}}}`))
 	require.NoError(t, k8s.Patch(ctx, instance.newObjAt(t), patch), "switching to observe")
 	tc.proxy.reset()
-	require.True(t, reconcileAll(t, resources, "observe reconcile"))
+	require.True(t, reconcileAll(t, resources, "observe reconcile", true))
 	writes = tc.proxy.writes(read)
 	assert.Empty(t, writes, "observe mode wrote to the application:\n%s", formatRequests(writes))
 
@@ -313,7 +314,7 @@ func checkUpdate(t *testing.T, tc compatCase, resources []resource, read isRead)
 	patch := client.RawPatch(types.JSONPatchType, []byte(tc.update))
 	require.NoError(t, k8s.Patch(context.Background(), resources[0].newObjAt(t), patch), "updating")
 	tc.proxy.reset()
-	if !reconcileAll(t, resources, "update reconcile") {
+	if !reconcileAll(t, resources, "update reconcile", false) {
 		t.Logf("requests during the update reconcile:\n%s", formatRequests(tc.proxy.all()))
 		t.FailNow()
 	}
@@ -322,7 +323,7 @@ func checkUpdate(t *testing.T, tc compatCase, resources []resource, read isRead)
 		tc.verifyUpdate(t)
 	}
 	tc.proxy.reset()
-	require.True(t, reconcileAll(t, resources, "reconcile after update"))
+	require.True(t, reconcileAll(t, resources, "reconcile after update", false))
 	writes := tc.proxy.writes(read)
 	assert.Empty(t, writes, "the reconcile after the update wrote again:\n%s", formatRequests(writes))
 }
@@ -336,13 +337,14 @@ func (r resource) newObjAt(t *testing.T) reconciler.ConfigResource {
 }
 
 // reconcileAll reconciles each resource in turn until its status describes its
-// current generation, and reports whether all of them synced.
-func reconcileAll(t *testing.T, resources []resource, stage string) bool {
+// current generation, and reports whether all of them are Ready and, in observe
+// mode, found no drift.
+func reconcileAll(t *testing.T, resources []resource, stage string, observe bool) bool {
 	t.Helper()
 	ok := true
 	for _, r := range resources {
 		obj := reconcileUntilCurrent(t, r.reconciler, r.key, r.newObj)
-		ok = assertSynced(t, obj, stage+": "+r.key.Name) && ok
+		ok = assertMatches(t, obj, stage+": "+r.key.Name, observe) && ok
 	}
 	return ok
 }
@@ -357,7 +359,7 @@ func checkCleanup(t *testing.T, tc compatCase, resources []resource) {
 	patch := client.RawPatch(types.MergePatchType,
 		[]byte(`{"spec":{"reconcile":{"driftPolicy":"enforce","deletionPolicy":"delete"}}}`))
 	require.NoError(t, k8s.Patch(ctx, instance.newObjAt(t), patch), "setting deletionPolicy: delete")
-	require.True(t, reconcileAll(t, resources, "reconcile with deletionPolicy: delete"))
+	require.True(t, reconcileAll(t, resources, "reconcile with deletionPolicy: delete", false))
 	owned := map[string][]string{}
 	for _, r := range resources {
 		for kind, names := range r.newObjAt(t).GetConfigStatus().GetManagedResources() {
@@ -454,7 +456,7 @@ func checkExport(t *testing.T, tc compatCase, fixture []client.Object, read isRe
 	}
 
 	tc.proxy.reset()
-	if !reconcileAll(t, resources, "exported config") {
+	if !reconcileAll(t, resources, "exported config", true) {
 		t.Logf("exported config:\n%s\nobserved differences: %v", out, observedDrift(t, tc.export))
 		t.FailNow()
 	}
@@ -484,15 +486,25 @@ func reconcileUntilCurrent(
 	return nil
 }
 
-func assertSynced(t *testing.T, obj reconciler.ConfigResource, stage string) bool {
+// assertMatches reports whether obj is Ready and, in observe mode, found no
+// difference from the application.
+func assertMatches(t *testing.T, obj reconciler.ConfigResource, stage string, observe bool) bool {
 	t.Helper()
-	for _, c := range obj.GetConfigStatus().Conditions {
-		if c.Type == reconciler.ConditionSynced {
-			return assert.Equal(t, metav1.ConditionTrue, c.Status,
-				"%s: Synced=%s (%s): %s", stage, c.Status, c.Reason, c.Message)
-		}
+	conditions := obj.GetConfigStatus().Conditions
+	ready := apimeta.FindStatusCondition(conditions, reconciler.ConditionReady)
+	if ready == nil {
+		return assert.Fail(t, "no Ready condition", stage)
 	}
-	return assert.Fail(t, "no Synced condition", stage)
+	ok := assert.Equal(t, metav1.ConditionTrue, ready.Status,
+		"%s: Ready=%s (%s): %s", stage, ready.Status, ready.Reason, ready.Message)
+	drifted := apimeta.FindStatusCondition(conditions, reconciler.ConditionDrifted)
+	switch {
+	case !observe:
+		return assert.Nil(t, drifted, "%s: enforce mode set Drifted", stage) && ok
+	case drifted == nil:
+		return assert.Fail(t, "no Drifted condition", stage)
+	}
+	return assert.Equal(t, metav1.ConditionFalse, drifted.Status, "%s: %s", stage, drifted.Message) && ok
 }
 
 // loadFixture returns the documents of a testdata file with its variables

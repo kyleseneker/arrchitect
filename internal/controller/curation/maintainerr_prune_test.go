@@ -43,8 +43,8 @@ func TestMaintainerrPrunesOnlyRuleGroupsItCreated(t *testing.T) {
 	require.NoError(t, run.c.Update(context.Background(), cfg))
 	run.reconcile(t)
 
-	synced := run.condition(t, "Synced")
-	require.Equal(t, conditionTrue, string(synced.Status), synced.Message)
+	ready := run.condition(t, "Ready")
+	require.Equal(t, conditionTrue, string(ready.Status), ready.Message)
 	assert.ElementsMatch(t, []any{"Stale movies", "hand-made"}, groupNames(app.groups))
 	assert.Equal(t, []string{"Stale movies"}, run.get(t).Status.GetManagedResources()[ruleGroupsKind])
 }
@@ -88,5 +88,5 @@ func TestMaintainerrObserveReportsWhatPruneWouldDelete(t *testing.T) {
 
 	assert.Contains(t, groupNames(app.groups), "Observed old", "observe mode deleted a rule group")
 	assert.Equal(t, before+1, testutil.ToFloat64(observed))
-	assert.Equal(t, "DriftDetected", run.condition(t, "Synced").Reason)
+	assert.Equal(t, "DriftDetected", run.condition(t, "Drifted").Reason)
 }

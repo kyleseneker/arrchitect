@@ -8,8 +8,8 @@
 
 ## Health in Argo CD and Flux
 
-Every resource reports `Ready`, `Synced` and, for a failure no retry fixes,
-`Stalled`. The [status section of the guide](guide.md#status) lists the
+Every resource reports `Ready` and, for a failure no retry fixes, `Stalled`.
+In observe mode it also reports `Drifted`. The [status section of the guide](guide.md#status) lists the
 reasons.
 
 ### Argo CD
@@ -42,9 +42,9 @@ data:
         return {status = "Degraded", message = ready.reason .. ": " .. ready.message}
 ```
 
-A resource in observe mode that finds differences reports `DriftDetected`, so
-it shows as Degraded too. Add `DriftDetected = true` to `passing` if you'd
-rather see it as Progressing.
+A resource in observe mode that finds differences stays `Ready` and reports
+them in `Drifted`, so it shows as Healthy, the way Argo CD keeps an
+out-of-sync app apart from its health.
 
 ### Flux
 
@@ -70,7 +70,10 @@ spec:
 ### kubectl
 
 `kubectl wait --for=condition=Ready sonarr/sonarr` waits until the app matches
-the resource.
+the resource, or in observe mode until the operator has compared them.
+`kubectl wait --for=condition=Drifted=false sonarr/sonarr` waits for observe mode
+to find no differences. `Drifted` describes the last pass that compared them,
+and a pass that fails leaves it as it was, so check `Ready` as well.
 
 ## Troubleshooting
 
@@ -131,7 +134,7 @@ Set `metrics.prometheusRule.enabled` in the chart for these alerts:
 
 | Alert | Fires when |
 | --- | --- |
-| `ArrchitectResourceNotReady` | A resource hasn't synced for 15 minutes. |
+| `ArrchitectResourceNotReady` | A resource hasn't been `Ready` for 15 minutes. Drift in observe mode leaves it `Ready`, so it doesn't fire this. |
 | `ArrchitectDriftNeverSettles` | The operator corrected the same item more than six times in two hours. Something else keeps changing it, or the app accepts the write and ignores it. |
 | `ArrchitectDown` | Prometheus hasn't scraped the operator for 10 minutes. Needs `metrics.serviceMonitor.enabled`. |
 

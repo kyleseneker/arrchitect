@@ -63,13 +63,15 @@ func TestPassStateMessages(t *testing.T) {
 		drift   []string
 		want    state
 	}{
-		{"synced", false, nil, nil, state{synced: true, reason: ReasonSynced, message: "all configuration sections synced"}},
+		{"synced", false, nil, nil, state{ready: true, reason: ReasonSynced, message: "all configuration sections synced"}},
 		{"synced items", false, []string{"naming", "indexers(a)"}, nil,
-			state{synced: true, reason: ReasonSynced, message: "synced: naming, indexers(a)"}},
+			state{ready: true, reason: ReasonSynced, message: "synced: naming, indexers(a)"}},
 		{"observe match", true, []string{"naming"}, nil,
-			state{synced: true, reason: ReasonObserved, message: "observable configuration matches; no application writes performed"}},
-		{"observe drift", true, nil, []string{"flows(a)", "naming", "flows(a)"},
-			state{reason: ReasonDriftDetected, message: "differs: flows(a), naming; observe policy prevents application writes"}},
+			state{ready: true, reason: ReasonObserved, compared: true,
+				message: "observable configuration matches; no application writes performed"}},
+		{"observe drift", true, nil, []string{"flows(a)", "naming"},
+			state{ready: true, reason: ReasonObserved, compared: true, drift: []string{"flows(a)", "naming"},
+				message: "observed differences without writing to the app; the Drifted condition lists them"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			assert.Equal(t, tc.want, passState(tc.observe, tc.synced, tc.drift))
@@ -125,12 +127,12 @@ func TestRecordSurvivesASpecEditMidPass(t *testing.T) {
 	require.NoError(t, cl.Update(ctx, edited))
 
 	stale.Status.SetManagedResources(map[string][]string{"downloadClients": {"qbit"}})
-	require.NoError(t, record(ctx, cl, nil, stale, state{synced: true, reason: ReasonSynced, message: "ok"}))
+	require.NoError(t, record(ctx, cl, nil, stale, state{ready: true, reason: ReasonSynced, message: "ok"}, false))
 
 	got := &pvrv1alpha1.Sonarr{}
 	require.NoError(t, cl.Get(ctx, key, got))
 	assert.Equal(t, map[string][]string{"downloadClients": {"qbit"}}, got.Status.GetManagedResources(), "ownership was lost")
-	condition := meta.FindStatusCondition(got.Status.Conditions, ConditionSynced)
+	condition := meta.FindStatusCondition(got.Status.Conditions, ConditionReady)
 	require.NotNil(t, condition)
 	assert.Equal(t, metav1.ConditionTrue, condition.Status)
 	assert.Equal(t, "http://sonarr.edited:8989", got.Spec.Connection.URL, "the status write reverted the spec edit")
@@ -152,7 +154,7 @@ func TestRecordOutlivesACancelledReconcile(t *testing.T) {
 	cancel()
 
 	obj.Status.SetManagedResources(map[string][]string{"downloadClients": {"qbit"}})
-	require.NoError(t, record(ctx, cl, nil, obj, state{synced: true, reason: ReasonSynced, message: "ok"}))
+	require.NoError(t, record(ctx, cl, nil, obj, state{ready: true, reason: ReasonSynced, message: "ok"}, false))
 
 	got := &pvrv1alpha1.Sonarr{}
 	require.NoError(t, cl.Get(context.Background(), client.ObjectKeyFromObject(obj), got))
@@ -163,10 +165,10 @@ func TestRecordOutlivesACancelledReconcile(t *testing.T) {
 // whole status.
 func TestRecordClearsADroppedCondition(t *testing.T) {
 	obj, c := statusSonarr(t)
-	require.NoError(t, record(context.Background(), c, nil, obj, failedWith(failure.InvalidConfig.Errorf("x"))))
+	require.NoError(t, record(context.Background(), c, nil, obj, failedWith(failure.InvalidConfig.Errorf("x")), false))
 	require.True(t, meta.IsStatusConditionTrue(obj.Status.Conditions, ConditionStalled))
 
-	require.NoError(t, record(context.Background(), c, nil, obj, passState(false, nil, nil)))
+	require.NoError(t, record(context.Background(), c, nil, obj, passState(false, nil, nil), false))
 
 	got := &pvrv1alpha1.Sonarr{}
 	require.NoError(t, c.Get(context.Background(), client.ObjectKeyFromObject(obj), got))
@@ -183,7 +185,7 @@ func TestRecordNeverWritesIntoAReplacement(t *testing.T) {
 	old := &pvrv1alpha1.Sonarr{Name: "sonarr", Namespace: "media", UID: "first"}
 	old.Status.SetManagedResources(map[string][]string{"tags": {"created"}})
 
-	require.Error(t, record(context.Background(), c, nil, old, passState(false, nil, nil)))
+	require.Error(t, record(context.Background(), c, nil, old, passState(false, nil, nil), false))
 
 	got := &pvrv1alpha1.Sonarr{}
 	require.NoError(t, c.Get(context.Background(), client.ObjectKeyFromObject(replacement), got))
@@ -191,30 +193,30 @@ func TestRecordNeverWritesIntoAReplacement(t *testing.T) {
 	assert.Empty(t, got.Status.Conditions)
 }
 
-func TestConfigSyncedGaugeTracksOutcome(t *testing.T) {
+func TestResourceReadyGaugeTracksOutcome(t *testing.T) {
 	obj, c := statusSonarr(t)
 
-	require.NoError(t, record(context.Background(), c, nil, obj, passState(false, nil, nil)))
-	assert.Equal(t, 1.0, testutil.ToFloat64(metrics.ConfigSynced.WithLabelValues("Sonarr", "media", "sonarr")),
+	require.NoError(t, record(context.Background(), c, nil, obj, passState(false, nil, nil), false))
+	assert.Equal(t, 1.0, testutil.ToFloat64(metrics.ResourceReady.WithLabelValues("Sonarr", "media", "sonarr")),
 		"expected gauge 1 after a successful sync")
 
-	require.NoError(t, record(context.Background(), c, nil, obj, failedWith(failure.Unreachable.Errorf("boom"))))
-	assert.Equal(t, 0.0, testutil.ToFloat64(metrics.ConfigSynced.WithLabelValues("Sonarr", "media", "sonarr")),
+	require.NoError(t, record(context.Background(), c, nil, obj, failedWith(failure.Unreachable.Errorf("boom")), false))
+	assert.Equal(t, 0.0, testutil.ToFloat64(metrics.ResourceReady.WithLabelValues("Sonarr", "media", "sonarr")),
 		"expected gauge 0 after failure")
 }
 
-func TestForgetDeletedDropsTheSyncedSeries(t *testing.T) {
+func TestForgetDeletedDropsTheReadySeries(t *testing.T) {
 	obj := &pvrv1alpha1.Sonarr{Name: "gone", Namespace: "media"}
 	key := types.NamespacedName{Name: "gone", Namespace: "media"}
-	metrics.ConfigSynced.WithLabelValues("Sonarr", "media", "gone").Set(0)
+	metrics.ResourceReady.WithLabelValues("Sonarr", "media", "gone").Set(0)
 
 	err := forgetDeleted(obj, key, fmt.Errorf("connection refused"))
 	assert.EqualError(t, err, "connection refused")
-	assert.True(t, metrics.ConfigSynced.DeleteLabelValues("Sonarr", "media", "gone"), "a read failure isn't a deletion")
+	assert.True(t, metrics.ResourceReady.DeleteLabelValues("Sonarr", "media", "gone"), "a read failure isn't a deletion")
 
-	metrics.ConfigSynced.WithLabelValues("Sonarr", "media", "gone").Set(0)
+	metrics.ResourceReady.WithLabelValues("Sonarr", "media", "gone").Set(0)
 	assert.NoError(t, forgetDeleted(obj, key, apierrors.NewNotFound(schema.GroupResource{Resource: "sonarrs"}, "gone")))
-	assert.False(t, metrics.ConfigSynced.DeleteLabelValues("Sonarr", "media", "gone"), "the series outlived the resource")
+	assert.False(t, metrics.ResourceReady.DeleteLabelValues("Sonarr", "media", "gone"), "the series outlived the resource")
 }
 
 // The secrets a resource wrote and the ownership no status write recorded are
@@ -247,7 +249,7 @@ func TestReadySumsUpSyncedAndStalledMarksWhatNoRetryFixes(t *testing.T) {
 		{failedWith(failure.NameConflict.Errorf("taken")), metav1.ConditionFalse, true},
 		{passState(true, nil, nil), metav1.ConditionTrue, false},
 	} {
-		require.NoError(t, record(context.Background(), c, nil, obj, step.state))
+		require.NoError(t, record(context.Background(), c, nil, obj, step.state, false))
 		ready := meta.FindStatusCondition(obj.Status.Conditions, ConditionReady)
 		require.NotNil(t, ready, step.state.reason)
 		assert.Equal(t, step.ready, ready.Status, step.state.reason)
@@ -260,7 +262,7 @@ func TestReadyChangesAreRecordedAsEvents(t *testing.T) {
 	obj, c := statusSonarr(t)
 	recorder := events.NewFakeRecorder(10)
 	write := func(st state) {
-		require.NoError(t, record(context.Background(), c, recorder, obj, st))
+		require.NoError(t, record(context.Background(), c, recorder, obj, st, false))
 	}
 
 	write(passState(false, nil, nil))
@@ -280,6 +282,72 @@ func TestReadyChangesAreRecordedAsEvents(t *testing.T) {
 		"Warning SyncFailed The app refused some settings. The Ready condition says which.",
 		"Normal Synced The app matches the resource again.",
 	}, got, "one event per change of Ready, none for the first success or a repeat")
+}
+
+// Observe mode keeps Ready about whether the operator compared the app, and
+// reports what differs in Drifted. A failed observe pass leaves Drifted as the
+// last comparison set it, and enforce mode removes it.
+func TestDriftedFollowsObserveMode(t *testing.T) {
+	obj, c := statusSonarr(t)
+	drifted := func() *metav1.Condition { return meta.FindStatusCondition(obj.Status.Conditions, ConditionDrifted) }
+
+	require.NoError(t, record(context.Background(), c, nil, obj, passState(true, nil, []string{"naming"}), true))
+	ready := meta.FindStatusCondition(obj.Status.Conditions, ConditionReady)
+	require.NotNil(t, ready)
+	assert.Equal(t, metav1.ConditionTrue, ready.Status)
+	assert.Equal(t, ReasonObserved, ready.Reason)
+	require.NotNil(t, drifted())
+	assert.Equal(t, metav1.ConditionTrue, drifted().Status)
+	assert.Equal(t, ReasonDriftDetected, drifted().Reason)
+	assert.Equal(t, "differs: naming", drifted().Message)
+
+	require.NoError(t, record(context.Background(), c, nil, obj, failedWith(failure.Unreachable.Errorf("down")), true))
+	assert.Equal(t, metav1.ConditionTrue, drifted().Status, "a pass that couldn't compare changed Drifted")
+
+	require.NoError(t, record(context.Background(), c, nil, obj, passState(true, nil, nil), true))
+	assert.Equal(t, metav1.ConditionFalse, drifted().Status)
+	assert.Equal(t, ReasonNoDriftDetected, drifted().Reason)
+
+	require.NoError(t, record(context.Background(), c, nil, obj, passState(false, nil, nil), false))
+	assert.Nil(t, drifted(), "enforce mode kept Drifted")
+}
+
+func TestDriftChangesAreRecordedAsEvents(t *testing.T) {
+	obj, c := statusSonarr(t)
+	recorder := events.NewFakeRecorder(10)
+	observe := func(drift ...string) {
+		require.NoError(t, record(context.Background(), c, recorder, obj, passState(true, nil, drift), true))
+	}
+
+	observe()
+	observe("naming")
+	observe("naming", "tags")
+	observe()
+
+	close(recorder.Events)
+	var got []string
+	for e := range recorder.Events {
+		got = append(got, e)
+	}
+	assert.Equal(t, []string{
+		"Warning DriftDetected The app differs from the resource. The Drifted condition says where.",
+		"Normal NoDriftDetected The app matches the resource again.",
+	}, got, "one event when drift appears and one when it clears")
+}
+
+// 0.10 and earlier recorded Synced beside Ready, and the first write drops it.
+func TestRecordRemovesTheSyncedCondition(t *testing.T) {
+	obj, c := statusSonarr(t)
+	obj.Status.Conditions = []metav1.Condition{
+		{Type: "Synced", Status: metav1.ConditionTrue, Reason: ReasonSynced, LastTransitionTime: metav1.Now()},
+	}
+
+	require.NoError(t, record(context.Background(), c, nil, obj, passState(false, nil, nil), false))
+
+	got := &pvrv1alpha1.Sonarr{}
+	require.NoError(t, c.Get(context.Background(), client.ObjectKeyFromObject(obj), got))
+	assert.Nil(t, meta.FindStatusCondition(got.Status.Conditions, "Synced"))
+	assert.NotNil(t, meta.FindStatusCondition(got.Status.Conditions, ConditionReady))
 }
 
 func TestManagedResourcesGaugeFollowsEachResource(t *testing.T) {
@@ -333,7 +401,7 @@ func TestEventNotesKeepTheAppsWordsOut(t *testing.T) {
 	recorder := events.NewFakeRecorder(1)
 
 	require.NoError(t, record(context.Background(), c, recorder, obj,
-		failedWith(errors.New("indexers(Private): the tracker said key abc123 is banned"))))
+		failedWith(errors.New("indexers(Private): the tracker said key abc123 is banned")), false))
 
 	assert.Equal(t, "Warning SyncFailed The app refused some settings. The Ready condition says which.", <-recorder.Events,
 		"an event can reach readers who can't read the resource")
@@ -349,7 +417,7 @@ func TestNoEventWithoutTheStatusItDescribes(t *testing.T) {
 	c := fake.NewClientBuilder().WithScheme(s).WithStatusSubresource(obj).Build()
 	recorder := events.NewFakeRecorder(1)
 
-	require.NoError(t, record(context.Background(), c, recorder, obj, failedWith(failure.Unreachable.Errorf("connection refused"))),
+	require.NoError(t, record(context.Background(), c, recorder, obj, failedWith(failure.Unreachable.Errorf("connection refused")), false),
 		"a resource deleted mid-pass needs no status")
 
 	assert.Empty(t, recorder.Events, "the status write failed, so the event would describe a state nobody can read")

@@ -558,7 +558,7 @@ func TestSecretChangeReconcilesTheConfigReferringToIt(t *testing.T) {
 			return ""
 		}
 		for _, cond := range got.Status.Conditions {
-			if cond.Type == reconciler.ConditionSynced {
+			if cond.Type == reconciler.ConditionReady {
 				return cond.Reason
 			}
 		}
@@ -643,7 +643,7 @@ func TestInstanceCreationReconcilesItsObjects(t *testing.T) {
 		if c.Get(ctx, client.ObjectKeyFromObject(dc), &got) != nil {
 			return ""
 		}
-		if cond := apimeta.FindStatusCondition(got.Status.Conditions, reconciler.ConditionSynced); cond != nil {
+		if cond := apimeta.FindStatusCondition(got.Status.Conditions, reconciler.ConditionReady); cond != nil {
 			return cond.Reason
 		}
 		return ""
@@ -696,7 +696,7 @@ func TestAppRefChangesReconcileTheReferrer(t *testing.T) {
 		if c.Get(ctx, client.ObjectKeyFromObject(prowlarr), &got) != nil {
 			return ""
 		}
-		if cond := apimeta.FindStatusCondition(got.Status.Conditions, reconciler.ConditionSynced); cond != nil {
+		if cond := apimeta.FindStatusCondition(got.Status.Conditions, reconciler.ConditionReady); cond != nil {
 			return cond.Message
 		}
 		return ""
@@ -771,7 +771,7 @@ func TestNotificationAppRefChangesReconcileTheSonarr(t *testing.T) {
 		if c.Get(ctx, client.ObjectKeyFromObject(sonarr), &got) != nil {
 			return ""
 		}
-		if cond := apimeta.FindStatusCondition(got.Status.Conditions, reconciler.ConditionSynced); cond != nil {
+		if cond := apimeta.FindStatusCondition(got.Status.Conditions, reconciler.ConditionReady); cond != nil {
 			return cond.Message
 		}
 		return ""
@@ -835,7 +835,7 @@ func TestBazarrJellyfinAppRefChangesReconcileTheBazarr(t *testing.T) {
 		if c.Get(ctx, client.ObjectKeyFromObject(bazarr), &got) != nil {
 			return ""
 		}
-		if cond := apimeta.FindStatusCondition(got.Status.Conditions, reconciler.ConditionSynced); cond != nil {
+		if cond := apimeta.FindStatusCondition(got.Status.Conditions, reconciler.ConditionReady); cond != nil {
 			return cond.Message
 		}
 		return ""

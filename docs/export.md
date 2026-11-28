@@ -75,6 +75,6 @@ Recyclarr does; see [Sharing apps with other tools](other-tools.md).
 ## Applying the result
 
 The resource is written in observe mode, `spec.reconcile.driftPolicy: observe`,
-so applying it changes nothing in the app. It should report `Synced` with
-reason `Observed`. If it reports `DriftDetected` instead, the condition's
-message lists what differs; resolve those before removing observe mode.
+so applying it changes nothing in the app. It should report `Ready` with
+reason `Observed` and `Drifted` set to `False`. If `Drifted` is `True` instead,
+its message lists what differs; resolve those before removing observe mode.

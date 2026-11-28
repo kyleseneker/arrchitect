@@ -50,7 +50,6 @@ spec:
                 name: sonarr
               status:
                 (conditions[?type == 'Ready'] | [0].status): "True"
-                (conditions[?type == 'Synced'] | [0].status): "True"
         - assert:
             resource:
               apiVersion: arrchitect.dev/v1alpha1
@@ -73,7 +72,7 @@ spec:
     - name: wire an application by reference
       description: >-
         Prowlarr's Sonarr application names the Sonarr resource instead of repeating its address and
-        API key. Prowlarr tests an application before saving it, so Synced shows the reference
+        API key. Prowlarr tests an application before saving it, so Ready shows the reference
         resolved to a Sonarr it could reach.
       try:
         - apply:
@@ -86,7 +85,6 @@ spec:
                 name: prowlarr
               status:
                 (conditions[?type == 'Ready'] | [0].status): "True"
-                (conditions[?type == 'Synced'] | [0].status): "True"
       catch:
         - podLogs:
             namespace: arrchitect
@@ -135,7 +133,7 @@ spec:
               case "$code" in 401|403) ;; *) echo "an anonymous request got $code"; exit 1 ;; esac
               token=$(kubectl -n arrchitect create token scraper)
               for _ in $(seq 30); do
-                scrape -f -H "Authorization: Bearer $token" | grep -q '^arrchitect_config_synced' && exit 0
+                scrape -f -H "Authorization: Bearer $token" | grep -q '^arrchitect_resource_ready' && exit 0
                 sleep 2
               done
               echo "the scraper never read the metrics"; exit 1

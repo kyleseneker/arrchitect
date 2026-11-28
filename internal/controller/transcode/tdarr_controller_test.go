@@ -182,12 +182,12 @@ func runTdarr(t *testing.T, cfg *transcodev1alpha1.Tdarr, withSecret bool) clien
 	return c
 }
 
-func tdarrCondition(t *testing.T, c client.Client, condType string) string {
+func tdarrReadyStatus(t *testing.T, c client.Client) string {
 	t.Helper()
 	var cfg transcodev1alpha1.Tdarr
 	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "tdarr", Namespace: "media"}, &cfg), "fetching config")
 	for _, cond := range cfg.Status.Conditions {
-		if cond.Type == condType {
+		if cond.Type == "Ready" {
 			return string(cond.Status)
 		}
 	}
@@ -204,7 +204,7 @@ func TestTdarrInsertsMissingLibrary(t *testing.T) {
 	c := runTdarr(t, cfg, true)
 
 	assert.True(t, app.ranOp("insert"), "missing library was never inserted")
-	assert.Equal(t, conditionTrue, tdarrCondition(t, c, "Synced"), "Synced")
+	assert.Equal(t, conditionTrue, tdarrReadyStatus(t, c), "Ready")
 }
 
 // Present means update, not a second insert that would duplicate the library.
@@ -273,7 +273,7 @@ func TestTdarrMissingSecretDoesNotContactApp(t *testing.T) {
 	c := runTdarr(t, tdarrConfig(url), false)
 
 	assert.False(t, app.ranOp("/api/v2/status"), "contacted the app despite failing to resolve its API key")
-	assert.NotEqual(t, conditionTrue, tdarrCondition(t, c, "Synced"), "Synced = True despite a missing secret")
+	assert.NotEqual(t, conditionTrue, tdarrReadyStatus(t, c), "Ready = True despite a missing secret")
 }
 
 // A library with no flow attached scans and then does nothing, so flowId must
@@ -536,12 +536,12 @@ func observedTdarr(url string, lib transcodev1alpha1.TdarrLibrary) *transcodev1a
 	return cfg
 }
 
-func tdarrSynced(t *testing.T, c client.Client) metav1.Condition {
+func tdarrConditionOf(t *testing.T, c client.Client, conditionType string) metav1.Condition {
 	t.Helper()
 	var cfg transcodev1alpha1.Tdarr
 	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "tdarr", Namespace: "media"}, &cfg))
-	i := slices.IndexFunc(cfg.Status.Conditions, func(c metav1.Condition) bool { return c.Type == "Synced" })
-	require.GreaterOrEqual(t, i, 0, "no Synced condition")
+	i := slices.IndexFunc(cfg.Status.Conditions, func(c metav1.Condition) bool { return c.Type == conditionType })
+	require.GreaterOrEqual(t, i, 0, "no %s condition", conditionType)
 	return cfg.Status.Conditions[i]
 }
 
@@ -558,7 +558,7 @@ func TestTdarrObserveReportsMissingLibraryWithoutWriting(t *testing.T) {
 	for _, op := range []string{"insert", "update", "removeOne"} {
 		assert.False(t, app.ranOp(op), "observe mode ran %s", op)
 	}
-	assert.Equal(t, "DriftDetected", tdarrSynced(t, c).Reason)
+	assert.Equal(t, "DriftDetected", tdarrConditionOf(t, c, "Drifted").Reason)
 }
 
 func TestTdarrObserveMatchesAStoredLibrary(t *testing.T) {
@@ -567,9 +567,11 @@ func TestTdarrObserveMatchesAStoredLibrary(t *testing.T) {
 	c := runTdarr(t, observedTdarr(app.serve(t), lib), true)
 
 	assert.False(t, app.ranOp("update"))
-	synced := tdarrSynced(t, c)
-	assert.Equal(t, metav1.ConditionTrue, synced.Status, synced.Message)
-	assert.Equal(t, "Observed", synced.Reason)
+	ready := tdarrConditionOf(t, c, "Ready")
+	assert.Equal(t, metav1.ConditionTrue, ready.Status, ready.Message)
+	assert.Equal(t, "Observed", ready.Reason)
+	drifted := tdarrConditionOf(t, c, "Drifted")
+	assert.Equal(t, metav1.ConditionFalse, drifted.Status, drifted.Message)
 }
 
 func mustJSONObject(t *testing.T, v any) map[string]any {
@@ -735,7 +737,7 @@ func TestTdarrWritesGlobalSettingsWithTheWebhookFromItsSecret(t *testing.T) {
 		"autoPauseIfCacheFull": true, "autoPauseIfCacheFullThreshold": float64(50), "notificationsTranscodeError": true,
 		"notificationsDiscordWebhook": "https://discord.example/hook",
 	}}, app.settingsWrites[0], "the Secret reference itself must never reach Tdarr")
-	assert.Equal(t, conditionTrue, tdarrCondition(t, c, "Synced"))
+	assert.Equal(t, conditionTrue, tdarrReadyStatus(t, c))
 }
 
 // A missing webhook Secret holds back the settings, not the libraries.
@@ -754,6 +756,6 @@ func TestTdarrMissingWebhookSecretSkipsOnlyTheSettings(t *testing.T) {
 	app.mu.Lock()
 	assert.Empty(t, app.settingsWrites, "settings were written without their webhook")
 	app.mu.Unlock()
-	assert.NotEqual(t, conditionTrue, tdarrCondition(t, c, "Ready"))
-	assert.NotEqual(t, conditionTrue, tdarrCondition(t, c, "Synced"))
+	assert.NotEqual(t, conditionTrue, tdarrReadyStatus(t, c))
+	assert.NotEqual(t, conditionTrue, tdarrReadyStatus(t, c))
 }

@@ -218,14 +218,14 @@ func TestSabnzbdObserveReportsDriftWithoutWriting(t *testing.T) {
 	assert.False(t, app.sawMode("set_config"), "observe must not write")
 	var got downloadsv1alpha1.Sabnzbd
 	require.NoError(t, c.Get(context.Background(), ctrl.Request{Name: "sabnzbd", Namespace: "media"}.NamespacedName, &got))
-	synced := metav1.Condition{}
+	drifted := metav1.Condition{}
 	for _, cond := range got.Status.Conditions {
-		if cond.Type == "Synced" {
-			synced = cond
+		if cond.Type == "Drifted" {
+			drifted = cond
 		}
 	}
-	assert.Equal(t, metav1.ConditionFalse, synced.Status)
-	assert.Equal(t, "DriftDetected", synced.Reason)
+	assert.Equal(t, metav1.ConditionTrue, drifted.Status)
+	assert.Equal(t, "DriftDetected", drifted.Reason)
 }
 
 // A created server reads back with its password masked; the digest remembered
@@ -575,14 +575,14 @@ func TestSabnzbdReportsSettingsSABnzbdDidNotKeep(t *testing.T) {
 
 	var got downloadsv1alpha1.Sabnzbd
 	require.NoError(t, c.Get(context.Background(), ctrl.Request{Name: "sabnzbd", Namespace: "media"}.NamespacedName, &got))
-	var synced metav1.Condition
+	var ready metav1.Condition
 	for _, cond := range got.Status.Conditions {
-		if cond.Type == "Synced" {
-			synced = cond
+		if cond.Type == "Ready" {
+			ready = cond
 		}
 	}
-	assert.Equal(t, metav1.ConditionFalse, synced.Status)
-	assert.Contains(t, synced.Message, "settings(misc.pre_script): SABnzbd didn't keep the value written")
+	assert.Equal(t, metav1.ConditionFalse, ready.Status)
+	assert.Contains(t, ready.Message, "settings(misc.pre_script): SABnzbd didn't keep the value written")
 }
 
 func TestBoolTo01(t *testing.T) {

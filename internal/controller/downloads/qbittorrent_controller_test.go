@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -185,14 +184,17 @@ func TestQBPreferencePayloadOmitsUnsetFields(t *testing.T) {
 }
 
 func TestQBObserveReadsWithoutChangingPreferencesOrCategories(t *testing.T) {
-	for _, tt := range []struct{ name, path, failure, reason string }{
-		{"matching", "/existing", "", "Observed"},
-		{"empty spec", "", "", "Observed"},
-		{"empty preferences", "", "", "Observed"},
-		{"invalid ratio", "", "", "SyncFailed"},
-		{"drift", "/new", "", "DriftDetected"},
-		{"preferences unavailable", "/existing", "/api/v2/app/preferences", "SyncFailed"},
-		{"categories unavailable", "/existing", "/api/v2/torrents/categories", "SyncFailed"},
+	for _, tt := range []struct {
+		name, path, failure, reason string
+		drifted                     metav1.ConditionStatus
+	}{
+		{"matching", "/existing", "", "Observed", metav1.ConditionFalse},
+		{"empty spec", "", "", "Observed", metav1.ConditionFalse},
+		{"empty preferences", "", "", "Observed", metav1.ConditionFalse},
+		{"invalid ratio", "", "", "SyncFailed", ""},
+		{"drift", "/new", "", "Observed", metav1.ConditionTrue},
+		{"preferences unavailable", "/existing", "/api/v2/app/preferences", "SyncFailed", ""},
+		{"categories unavailable", "/existing", "/api/v2/torrents/categories", "SyncFailed", ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			var requests []string
@@ -255,9 +257,7 @@ func TestQBObserveReadsWithoutChangingPreferencesOrCategories(t *testing.T) {
 			for _, req := range requests {
 				assert.False(t, strings.HasPrefix(req, "POST ") && req != "POST /api/v2/auth/login", "observe wrote: %s", req)
 			}
-			require.True(t, slices.ContainsFunc(cfg.Status.Conditions, func(condition metav1.Condition) bool {
-				return condition.Type == "Synced" && condition.Reason == tt.reason
-			}), "want %s, got %+v", tt.reason, cfg.Status.Conditions)
+			assertObserved(t, cfg.Status.Conditions, tt.reason, tt.drifted)
 		})
 	}
 }
@@ -416,9 +416,22 @@ func TestQBLeavesAnUndeclaredCategorySavePathAlone(t *testing.T) {
 
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "observe"}
 	got := runQB(t, cfg)
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Equal(t, "Observed", synced.Reason)
+	assertObserved(t, got.Status.Conditions, "Observed", metav1.ConditionFalse)
+}
+
+// assertObserved checks Ready's reason and, unless drifted is empty, the
+// Drifted condition an observe pass sets.
+func assertObserved(t *testing.T, conditions []metav1.Condition, reason string, drifted metav1.ConditionStatus) {
+	t.Helper()
+	ready := meta.FindStatusCondition(conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Equal(t, reason, ready.Reason, ready.Message)
+	if drifted == "" {
+		return
+	}
+	got := meta.FindStatusCondition(conditions, "Drifted")
+	require.NotNil(t, got, "no Drifted condition")
+	assert.Equal(t, drifted, got.Status, got.Message)
 }
 
 func TestQBObserveReportsACategoryPruneWouldDelete(t *testing.T) {
@@ -431,10 +444,10 @@ func TestQBObserveReportsACategoryPruneWouldDelete(t *testing.T) {
 	got := runQB(t, cfg)
 
 	assert.Empty(t, app.removed)
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Equal(t, "DriftDetected", synced.Reason)
-	assert.Equal(t, "differs: categories(old); observe policy prevents application writes", synced.Message)
+	drifted := meta.FindStatusCondition(got.Status.Conditions, "Drifted")
+	require.NotNil(t, drifted)
+	assert.Equal(t, "DriftDetected", drifted.Reason)
+	assert.Equal(t, "differs: categories(old)", drifted.Message)
 }
 
 func TestQBDeletionPolicyRemovesWhatItCreated(t *testing.T) {

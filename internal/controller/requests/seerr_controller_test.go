@@ -38,7 +38,7 @@ import (
 	"github.com/kyleseneker/arrchitect/internal/testnet"
 )
 
-func observeSeerr(t *testing.T, cfg *requestsv1alpha1.Seerr) metav1.Condition {
+func observeSeerr(t *testing.T, cfg *requestsv1alpha1.Seerr, conditionType string) metav1.Condition {
 	t.Helper()
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "observe"}
 	scheme := runtime.NewScheme()
@@ -51,8 +51,8 @@ func observeSeerr(t *testing.T, cfg *requestsv1alpha1.Seerr) metav1.Condition {
 	_, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: key})
 	require.NoError(t, err)
 	require.NoError(t, c.Get(context.Background(), key, cfg))
-	i := slices.IndexFunc(cfg.Status.Conditions, func(c metav1.Condition) bool { return c.Type == "Synced" })
-	require.GreaterOrEqual(t, i, 0, "no Synced condition")
+	i := slices.IndexFunc(cfg.Status.Conditions, func(c metav1.Condition) bool { return c.Type == conditionType })
+	require.GreaterOrEqual(t, i, 0, "no %s condition", conditionType)
 	return cfg.Status.Conditions[i]
 }
 
@@ -78,9 +78,9 @@ func TestSeerrObserveReportsMissingSetupWithoutLoggingIn(t *testing.T) {
 		UsernameSecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "username"},
 		PasswordSecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "password"},
 	}
-	synced := observeSeerr(t, cfg)
+	drifted := observeSeerr(t, cfg, "Drifted")
 	assert.Empty(t, app.writes())
-	assert.Equal(t, "DriftDetected", synced.Reason)
+	assert.Equal(t, "DriftDetected", drifted.Reason)
 }
 
 func TestSeerrObserveReportsDifferingSettingsWithoutWriting(t *testing.T) {
@@ -88,19 +88,22 @@ func TestSeerrObserveReportsDifferingSettingsWithoutWriting(t *testing.T) {
 	cfg := seerrConfig(app.serve(t))
 	cfg.Spec.Connection.APIKeySecretRef = &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "api-key"}
 	cfg.Spec.Main = &requestsv1alpha1.SeerrMain{ApplicationTitle: "Requests"}
-	synced := observeSeerr(t, cfg)
+	drifted := observeSeerr(t, cfg, "Drifted")
 	require.True(t, app.saw("GET", "/api/v1/settings/main"), "observe never read the settings")
 	assert.Empty(t, app.writes())
-	assert.Equal(t, "DriftDetected", synced.Reason)
+	assert.Equal(t, "DriftDetected", drifted.Reason)
 }
 
 func TestSeerrObserveMatchesWithNothingToCompare(t *testing.T) {
 	app := &fakeSeerr{initialized: true}
 	cfg := seerrConfig(app.serve(t))
 	cfg.Spec.Connection.APIKeySecretRef = &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "api-key"}
-	synced := observeSeerr(t, cfg)
+	ready := observeSeerr(t, cfg, "Ready")
 	assert.Empty(t, app.writes())
-	assert.Equal(t, metav1.ConditionTrue, synced.Status, synced.Message)
+	assert.Equal(t, metav1.ConditionTrue, ready.Status, ready.Message)
+	drifted := meta.FindStatusCondition(cfg.Status.Conditions, "Drifted")
+	require.NotNil(t, drifted)
+	assert.Equal(t, metav1.ConditionFalse, drifted.Status, drifted.Message)
 }
 
 // Seerr returns its whole settings document; only declared values decide
@@ -718,10 +721,10 @@ func TestSeerrObserveReportsADifferentJellyfinServerWithoutWriting(t *testing.T)
 		"ip": "jellyfin", "port": float64(80), "useSsl": false, "urlBase": "",
 	}}
 
-	synced := observeSeerr(t, jellyfinServerConfig(app.serve(t)))
+	drifted := observeSeerr(t, jellyfinServerConfig(app.serve(t)), "Drifted")
 
 	assert.Empty(t, app.writes())
-	assert.Equal(t, "DriftDetected", synced.Reason)
+	assert.Equal(t, "DriftDetected", drifted.Reason)
 }
 
 // Seerr stores a service connection wholesale and answers 2xx for keys it does not
@@ -950,9 +953,9 @@ func TestSeerrPlexFirstRunSavesTheServerThenEnablesLibraries(t *testing.T) {
 
 	require.True(t, app.saw("POST", "/api/v1/settings/initialize"), "setup never completed")
 	assert.Equal(t, "plex", app.plexServer()["ip"])
-	saved, synced := app.order("POST", "/api/v1/settings/plex"), app.order("POST", "/api/v1/settings/plex/library/sync")
-	require.NotEqual(t, -1, synced, "the Plex libraries were never synced")
-	assert.Less(t, saved, synced, "Seerr syncs libraries from the saved server, so it must be saved first")
+	saved, ready := app.order("POST", "/api/v1/settings/plex"), app.order("POST", "/api/v1/settings/plex/library/sync")
+	require.NotEqual(t, -1, ready, "the Plex libraries were never synced")
+	assert.Less(t, saved, ready, "Seerr syncs libraries from the saved server, so it must be saved first")
 	assert.True(t, app.libraryEnabled("1"), "the Plex library was not enabled")
 	assert.False(t, app.saw("POST", "/api/v1/settings/plex/sync"), "called the full-scan job instead of the library sync")
 }
@@ -1089,10 +1092,10 @@ func TestSeerrMissingMediaServerAppRefStopsBeforeSigningIn(t *testing.T) {
 
 	assert.False(t, app.saw("POST", "/api/v1/auth/jellyfin"))
 	assert.Empty(t, app.writes())
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Equal(t, "ReferenceNotFound", synced.Reason)
-	assert.Equal(t, `jellyfinAuth appRef: Jellyfin "jellyfin" not found`, synced.Message)
+	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Equal(t, "ReferenceNotFound", ready.Reason)
+	assert.Equal(t, `jellyfinAuth appRef: Jellyfin "jellyfin" not found`, ready.Message)
 }
 
 func TestSeerrMediaServerAppRefWithoutAUsableURLIsInvalidConfig(t *testing.T) {
@@ -1107,10 +1110,10 @@ func TestSeerrMediaServerAppRefWithoutAUsableURLIsInvalidConfig(t *testing.T) {
 	got := runSeerr(t, cfg, jellyfin)
 
 	assert.False(t, app.saw("POST", "/api/v1/auth/jellyfin"))
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Equal(t, "InvalidConfig", synced.Reason)
-	assert.Equal(t, `jellyfinAuth appRef: Jellyfin "jellyfin" has no usable connection URL`, synced.Message)
+	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Equal(t, "InvalidConfig", ready.Reason)
+	assert.Equal(t, `jellyfinAuth appRef: Jellyfin "jellyfin" has no usable connection URL`, ready.Message)
 }
 
 // With an API key the rest of Seerr still syncs, and a server whose reference
@@ -1131,9 +1134,9 @@ func TestSeerrMissingServerAppRefSkipsOnlyThatServer(t *testing.T) {
 
 	assert.True(t, app.saw("POST", "/api/v1/settings/main"), "main settings were held back too")
 	assert.Equal(t, []string{"Old"}, seerrServiceNames(app, "sonarr"), "a server was pruned or created while its reference was missing")
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Contains(t, synced.Message, `sonarr(Sonarr): appRef: Sonarr "sonarr" not found`)
+	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Contains(t, ready.Message, `sonarr(Sonarr): appRef: Sonarr "sonarr" not found`)
 }
 
 func seerrLibrariesApp(listed bool) *fakeSeerr {
@@ -1179,10 +1182,10 @@ func TestSeerrReportsALibraryTheServerLacks(t *testing.T) {
 
 	got := runSeerr(t, cfg)
 
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Equal(t, metav1.ConditionFalse, synced.Status)
-	assert.Contains(t, synced.Message, `the media server has no library named "Anime"`)
+	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Equal(t, metav1.ConditionFalse, ready.Status)
+	assert.Contains(t, ready.Message, `the media server has no library named "Anime"`)
 	assert.True(t, app.libraryEnabled("home"), "changed libraries while a declared one was missing")
 }
 
@@ -1253,9 +1256,9 @@ func TestSeerrReportsUnreachableMetadataProviders(t *testing.T) {
 
 	got := runSeerr(t, cfg)
 
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Contains(t, synced.Message, "metadataProviders: the providers chosen weren't reachable from Seerr, which kept its own")
+	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Contains(t, ready.Message, "metadataProviders: the providers chosen weren't reachable from Seerr, which kept its own")
 }
 
 func TestSeerrReschedulesOnlyTheJobsThatDiffer(t *testing.T) {
@@ -1277,8 +1280,8 @@ func TestSeerrReschedulesOnlyTheJobsThatDiffer(t *testing.T) {
 	app.mu.Lock()
 	assert.Equal(t, "0 0 */6 * * *", app.jobs["sonarr-scan"])
 	app.mu.Unlock()
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Contains(t, synced.Message,
+	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Contains(t, ready.Message,
 		"jobSchedule(plex-full-scan): Seerr runs no such job; it runs jellyfin-full-scan, radarr-scan, sonarr-scan")
 }

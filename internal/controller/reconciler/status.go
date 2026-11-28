@@ -26,12 +26,16 @@ import (
 // +kubebuilder:rbac:groups="",resources=events,verbs=create;patch
 // +kubebuilder:rbac:groups=events.k8s.io,resources=events,verbs=create;patch
 
-// state is how a pass ended, as the Synced condition says it.
+// state is how a pass ended, as its conditions say it.
 type state struct {
-	synced  bool
+	ready   bool
 	reason  string
 	message string
 	stalled bool
+	// compared is set when an observe pass compared the app with the
+	// resource, and drift lists what differs.
+	compared bool
+	drift    []string
 }
 
 // failedState is the state of a pass that failed with errs, which takes its
@@ -53,14 +57,15 @@ func failedState(out outcome, errs []error, observing bool) state {
 func passState(observe bool, synced, drift []string) state {
 	switch {
 	case observe && len(drift) > 0:
-		return state{reason: ReasonDriftDetected,
-			message: "differs: " + listed(drift, ", ") + "; observe policy prevents application writes"}
+		return state{ready: true, reason: ReasonObserved, compared: true, drift: drift,
+			message: "observed differences without writing to the app; the Drifted condition lists them"}
 	case observe:
-		return state{synced: true, reason: ReasonObserved, message: "observable configuration matches; no application writes performed"}
+		return state{ready: true, reason: ReasonObserved, compared: true,
+			message: "observable configuration matches; no application writes performed"}
 	case len(synced) > 0:
-		return state{synced: true, reason: ReasonSynced, message: "synced: " + listed(synced, ", ")}
+		return state{ready: true, reason: ReasonSynced, message: "synced: " + listed(synced, ", ")}
 	default:
-		return state{synced: true, reason: ReasonSynced, message: "all configuration sections synced"}
+		return state{ready: true, reason: ReasonSynced, message: "all configuration sections synced"}
 	}
 }
 
@@ -82,33 +87,34 @@ func listed(items []string, sep string) string {
 	return fmt.Sprintf("%s and %d more", strings.Join(unique[:maxListed], sep), len(unique)-maxListed)
 }
 
-// record writes st to obj's status and records a change of Ready as an event.
-// A resource deleted mid-pass gets neither.
-// Synced says whether the app matches the resource. Ready repeats it as the
-// summary GitOps tools read, and Stalled marks a failure no retry fixes.
-func record(ctx context.Context, c client.Client, recorder events.EventRecorder, obj ConfigResource, st state) error {
+// record writes st to obj's status and records changes of Ready and Drifted as
+// events. A resource deleted mid-pass gets neither.
+// Ready says whether the operator did what the resource asks, and is the
+// summary GitOps tools read. Stalled marks a failure no retry fixes. Drifted,
+// set only in observe mode, says whether the app differs from the resource.
+func record(ctx context.Context, c client.Client, recorder events.EventRecorder, obj ConfigResource, st state, observe bool) error {
 	cs := obj.GetConfigStatus()
 	status := metav1.ConditionFalse
-	if st.synced {
+	if st.ready {
 		status = metav1.ConditionTrue
 		now := metav1.Now()
 		cs.LastSyncTime = &now
 	}
 	generation := obj.GetGeneration()
 	conditions := &cs.Conditions
-	var before *metav1.Condition
-	if previous := meta.FindStatusCondition(*conditions, ConditionReady); previous != nil {
-		before = previous.DeepCopy()
-	}
-	setCondition(conditions, generation, ConditionSynced, status, st.reason, st.message)
+	readyBefore := findCondition(*conditions, ConditionReady)
+	driftedBefore := findCondition(*conditions, ConditionDrifted)
+	meta.RemoveStatusCondition(conditions, conditionSyncedRemoved)
 	setCondition(conditions, generation, ConditionReady, status, st.reason, st.message)
 	if st.stalled {
 		setCondition(conditions, generation, ConditionStalled, metav1.ConditionTrue, st.reason, st.message)
 	} else {
 		meta.RemoveStatusCondition(conditions, ConditionStalled)
 	}
+	setDrifted(conditions, generation, st, observe)
+	driftedAfter := findCondition(*conditions, ConditionDrifted)
 	cs.ObservedGeneration = generation
-	recordSynced(obj, st.synced)
+	recordReady(obj, st.ready)
 	recordManaged(obj)
 	err := writeStatus(ctx, c, obj)
 	if apierrors.IsNotFound(err) {
@@ -117,7 +123,33 @@ func record(ctx context.Context, c client.Client, recorder events.EventRecorder,
 	if err != nil {
 		return err
 	}
-	emitTransition(recorder, obj, before, st.synced, st.reason)
+	emitTransition(recorder, obj, readyBefore, st.ready, st.reason)
+	emitDrift(recorder, obj, driftedBefore, driftedAfter)
+	return nil
+}
+
+// setDrifted sets Drifted from an observe pass that compared the app with the
+// resource. A failed observe pass leaves it as it was, and outside observe
+// mode it is removed.
+func setDrifted(conditions *[]metav1.Condition, generation int64, st state, observe bool) {
+	switch {
+	case !observe:
+		meta.RemoveStatusCondition(conditions, ConditionDrifted)
+	case !st.compared:
+	case len(st.drift) > 0:
+		setCondition(conditions, generation, ConditionDrifted, metav1.ConditionTrue, ReasonDriftDetected,
+			"differs: "+listed(st.drift, ", "))
+	default:
+		setCondition(conditions, generation, ConditionDrifted, metav1.ConditionFalse, ReasonNoDriftDetected,
+			"observable configuration matches")
+	}
+}
+
+// findCondition returns a copy of the condition of type t, or nil.
+func findCondition(conditions []metav1.Condition, t string) *metav1.Condition {
+	if c := meta.FindStatusCondition(conditions, t); c != nil {
+		return c.DeepCopy()
+	}
 	return nil
 }
 
@@ -167,12 +199,12 @@ func recordManaged(obj ConfigResource) {
 	}
 }
 
-func recordSynced(obj ConfigResource, synced bool) {
+func recordReady(obj ConfigResource, ready bool) {
 	v := 0.0
-	if synced {
+	if ready {
 		v = 1.0
 	}
-	metrics.ConfigSynced.WithLabelValues(kindOf(obj), obj.GetNamespace(), obj.GetName()).Set(v)
+	metrics.ResourceReady.WithLabelValues(kindOf(obj), obj.GetNamespace(), obj.GetName()).Set(v)
 }
 
 // resourceLabels identifies a resource in metrics.
@@ -191,7 +223,7 @@ func kindOf(obj client.Object) string {
 // resource clears, and the state kept for it between passes.
 func forgetDeleted(obj ConfigResource, key types.NamespacedName, err error) error {
 	if apierrors.IsNotFound(err) {
-		metrics.ConfigSynced.DeleteLabelValues(kindOf(obj), key.Namespace, key.Name)
+		metrics.ResourceReady.DeleteLabelValues(kindOf(obj), key.Namespace, key.Name)
 		metrics.ManagedResources.DeletePartialMatch(resourceLabels(key.Namespace, key.Name, obj))
 		obj.SetNamespace(key.Namespace)
 		obj.SetName(key.Name)
@@ -206,9 +238,8 @@ func forgetDeleted(obj ConfigResource, key types.NamespacedName, err error) erro
 // so the app's own words stay in the Ready condition.
 var transitionNotes = map[string]string{
 	ReasonSynced:            "The app matches the resource again.",
-	ReasonObserved:          "The app matches the resource again.",
+	ReasonObserved:          "The operator compared the app with the resource again. The Drifted condition says whether they differ.",
 	ReasonSyncFailed:        "The app refused some settings. The Ready condition says which.",
-	ReasonDriftDetected:     "The app differs from the resource. The Ready condition says where.",
 	ReasonAppUnreachable:    "The app didn't respond.",
 	ReasonUnauthorized:      "The app refused the credentials.",
 	ReasonSecretNotFound:    "A Secret the resource uses is missing. The Ready condition names it.",
@@ -219,7 +250,7 @@ var transitionNotes = map[string]string{
 
 // emitTransition records a Warning when Ready turns False or its reason
 // changes, and a Normal event when it turns True again.
-func emitTransition(recorder events.EventRecorder, obj ConfigResource, before *metav1.Condition, synced bool, reason string) {
+func emitTransition(recorder events.EventRecorder, obj ConfigResource, before *metav1.Condition, ready bool, reason string) {
 	if recorder == nil {
 		return
 	}
@@ -228,10 +259,27 @@ func emitTransition(recorder events.EventRecorder, obj ConfigResource, before *m
 		note = "Ready is now " + reason + "."
 	}
 	switch {
-	case !synced && (before == nil || before.Status != metav1.ConditionFalse || before.Reason != reason):
+	case !ready && (before == nil || before.Status != metav1.ConditionFalse || before.Reason != reason):
 		recorder.Eventf(obj, nil, corev1.EventTypeWarning, reason, "Reconcile", "%s", note)
-	case synced && before != nil && before.Status == metav1.ConditionFalse:
+	case ready && before != nil && before.Status == metav1.ConditionFalse:
 		recorder.Eventf(obj, nil, corev1.EventTypeNormal, reason, "Reconcile", "%s", note)
+	}
+}
+
+// emitDrift records a Warning when Drifted turns True, and a Normal event when
+// it turns False again.
+func emitDrift(recorder events.EventRecorder, obj ConfigResource, before, after *metav1.Condition) {
+	if recorder == nil || after == nil {
+		return
+	}
+	wasDrifted := before != nil && before.Status == metav1.ConditionTrue
+	switch {
+	case after.Status == metav1.ConditionTrue && !wasDrifted:
+		recorder.Eventf(obj, nil, corev1.EventTypeWarning, ReasonDriftDetected, "Observe",
+			"The app differs from the resource. The Drifted condition says where.")
+	case after.Status == metav1.ConditionFalse && wasDrifted:
+		recorder.Eventf(obj, nil, corev1.EventTypeNormal, ReasonNoDriftDetected, "Observe",
+			"The app matches the resource again.")
 	}
 }
 

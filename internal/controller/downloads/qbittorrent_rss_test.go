@@ -168,9 +168,9 @@ func TestQBUpdatesAnRSSFeedURLAndRefusesOneAnotherFeedHas(t *testing.T) {
 	cfg.Spec.RSSFeeds = []downloadsv1alpha1.QBittorrentRSSFeed{{Name: "Movies", URL: "https://taken.example/rss"}}
 	got := runQB(t, cfg)
 	assert.Len(t, app.writes, 1)
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Contains(t, synced.Message, `rssFeed(Movies): qBittorrent already reads https://taken.example/rss as "Other"; rename or remove that feed`)
+	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Contains(t, ready.Message, `rssFeed(Movies): qBittorrent already reads https://taken.example/rss as "Other"; rename or remove that feed`)
 }
 
 func TestQBPrunesARenamedRSSFeedBeforeAddingItsNewName(t *testing.T) {
@@ -199,11 +199,11 @@ func TestQBObservePlansARenamedRSSFeedLikeEnforce(t *testing.T) {
 	got := runQB(t, cfg)
 
 	assert.Empty(t, app.writes)
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Equal(t, "DriftDetected", synced.Reason, synced.Message)
-	assert.Contains(t, synced.Message, "rssFeeds(Old name)")
-	assert.Contains(t, synced.Message, "rssFeeds(New name)")
+	drifted := meta.FindStatusCondition(got.Status.Conditions, "Drifted")
+	require.NotNil(t, drifted)
+	assert.Equal(t, "DriftDetected", drifted.Reason, drifted.Message)
+	assert.Contains(t, drifted.Message, "rssFeeds(Old name)")
+	assert.Contains(t, drifted.Message, "rssFeeds(New name)")
 }
 
 func TestQBPrunesNoRSSFeedWhenADeclaredURLIsTaken(t *testing.T) {
@@ -216,9 +216,9 @@ func TestQBPrunesNoRSSFeedWhenADeclaredURLIsTaken(t *testing.T) {
 	got := runQB(t, cfg)
 
 	assert.Empty(t, app.writes, "a pass that fails on the taken URL must not prune")
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Contains(t, synced.Message, `already reads https://feed.example/rss as "Theirs"`)
+	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Contains(t, ready.Message, `already reads https://feed.example/rss as "Theirs"`)
 }
 
 func TestQBRSSRuleUpdatesKeepItsMatchHistory(t *testing.T) {
@@ -271,11 +271,11 @@ func TestQBObserveReportsRSSDifferences(t *testing.T) {
 	got := runQB(t, cfg)
 
 	assert.Empty(t, app.writes)
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Equal(t, "DriftDetected", synced.Reason)
+	drifted := meta.FindStatusCondition(got.Status.Conditions, "Drifted")
+	require.NotNil(t, drifted)
+	assert.Equal(t, "DriftDetected", drifted.Reason)
 	for _, item := range []string{"rssFeeds(Shows)", "rssFeeds(Gone)", "rssRules(Show)"} {
-		assert.Contains(t, synced.Message, item)
+		assert.Contains(t, drifted.Message, item)
 	}
 }
 

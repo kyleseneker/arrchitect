@@ -168,15 +168,17 @@ spec:
 
 ## Status
 
-Each resource has a `Synced` condition, for whether the app matches the
-resource, and a `Ready` condition that repeats it with the same reason. `Ready`
-is the one GitOps tools and `kubectl wait --for=condition=Ready` read. An
-`InvalidConfig`, `NameConflict` or `Unauthorized` failure also sets `Stalled`
-to `True`, because no retry fixes it until you change the resource, a Secret or
-the app. `kubectl get` shows `Synced` and `Ready`, and `kubectl get
-arrchitect` lists every resource across apps. A change of `Ready` is recorded
-as an event: a Warning when it turns `False` or its reason changes, and a
-Normal event when it turns `True` again. [Running the
+Each resource has a `Ready` condition, which GitOps tools and `kubectl wait
+--for=condition=Ready` read. It turns `True` once a pass does what the resource
+asks: in enforce mode the app matches the resource, and in observe mode the
+operator compared the two. An `InvalidConfig`, `NameConflict` or `Unauthorized`
+failure also sets `Stalled` to `True`, because no retry fixes it until you
+change the resource, a Secret or the app. In observe mode a `Drifted` condition
+says whether the app differs; see [Observe mode](#observe-mode). `kubectl get`
+shows `Ready` and its reason, and `kubectl get arrchitect` lists every resource
+across apps. A change of `Ready` is recorded as an event: a Warning when it
+turns `False` or its reason changes, and a Normal event when it turns `True`
+again. [Running the
 operator](operations.md#health-in-argo-cd-and-flux) shows how to read these in
 Argo CD and Flux.
 
@@ -196,15 +198,18 @@ The reason is one of:
 | `InvalidConfig` | The resource asks for something the operator does not support, its URL or TLS settings don't lead to the app, or an `appRef` the resource needs can't work, such as one naming an app the operator doesn't run. |
 | `ReferenceNotFound` | An indexer's or download client's app resource doesn't exist, or an `appRef` the resource needs names a missing resource. |
 | `NameConflict` | An older resource already configures the item this one names. |
-| `Observed` | Observe mode found no differences. |
-| `DriftDetected` | Observe mode found differences. |
+| `Observed` | Observe mode compared the app with the resource. `Drifted` says whether they differ. |
 
 ## Observe mode
 
 `spec.reconcile.driftPolicy: observe` compares without writing to the app.
-Differences set `Synced` to `False` with reason `DriftDetected`, are listed in
-the condition's message (the first ten), and increment
-`arrchitect_drift_observed_total`.
+`Ready` turns `True` with reason `Observed` once a pass has compared them, and
+a `Drifted` condition reports what it found: `True` with reason
+`DriftDetected` when they differ, its message listing the first ten
+differences, or `False` with reason `NoDriftDetected`. Each difference also
+increments `arrchitect_drift_observed_total`. A Warning event marks `Drifted`
+turning `True`, and a Normal event its return to `False`. A pass that fails
+leaves `Drifted` as the last comparison set it, and enforce mode removes it.
 
 An app's indexer and download client resources follow the app resource's
 `driftPolicy`. While it observes, they hold no finalizer, and deleting one
@@ -364,7 +369,7 @@ references can use names instead:
   `indexerName` on feeds, `downloadClientName` and `filters` on lists, and
   `proxyName` on indexers and IRC networks.
 
-A name that matches nothing, or more than one item, sets `Synced` to `False`
+A name that matches nothing, or more than one item, sets `Ready` to `False`
 with reason `SyncFailed`, and the message names the reference. What uses the
 name isn't written. A reconcile isn't a transaction, so other changes in the
 same pass may still be made. See [Rebuilding apps](rebuilding.md) for more.
@@ -389,12 +394,12 @@ there through an `appRef`, as naming that resource's Secret already allows.
 Metrics are served on `:8443/metrics` over HTTPS and require a token with access
 to them. Set `metrics.serviceMonitor.enabled` in the chart to create a
 ServiceMonitor, and `metrics.prometheusRule.enabled` to create alerts for a
-resource out of sync for 15 minutes, drift that never settles and, with the
+resource that isn't Ready for 15 minutes, drift that never settles and, with the
 ServiceMonitor, the operator being down.
 
 | Metric | Description |
 | --- | --- |
-| `arrchitect_config_synced` | 1 if the resource last reconciled successfully, otherwise 0 |
+| `arrchitect_resource_ready` | 1 while the resource's `Ready` condition is `True`, otherwise 0 |
 | `arrchitect_drift_corrected_total` | Items rewritten because the app differed |
 | `arrchitect_drift_observed_total` | Differences found in observe mode |
 | `arrchitect_resources_pruned_total` | Items deleted by prune |
@@ -402,7 +407,7 @@ ServiceMonitor, the operator being down.
 | `arrchitect_app_api_request_duration_seconds` | Request latency to each app |
 | `arrchitect_app_api_errors_total` | Failed requests to each app |
 
-`arrchitect_config_synced == 0` is the condition to alert on. Give it 15
+`arrchitect_resource_ready == 0` is the condition to alert on. Give it 15
 minutes, as the chart's alert does, so an app that restarts doesn't page you.
 
 Prometheus keeps its own `namespace` label on every series it scrapes, so
