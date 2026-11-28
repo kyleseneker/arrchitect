@@ -50,31 +50,20 @@ func (o *Ownership) Candidates(kind string, declared, existing []string) []strin
 	return o.owned(kind, declared, existing)
 }
 
-// Prune deletes the candidates of kind, refusing more than
-// DefaultMaxPruneCount at once.
+// Prune deletes the candidates of kind.
 func (o *Ownership) Prune(kind string, declared, existing []string, remove func(name string) error) error {
-	names := o.Candidates(kind, declared, existing)
-	if err := pruneLimit(kind, len(names)); err != nil {
-		return err
-	}
-	return o.delete(kind, names, remove, false)
+	return o.delete(kind, o.Candidates(kind, declared, existing), remove, false)
 }
 
 // PruneOwned deletes the owned items among names, which the caller found
-// nothing declared matches, refusing more than DefaultMaxPruneCount at once.
-// An item the app refuses to delete is kept and the rest are still deleted;
-// the kept items come back as a *KeptError.
+// nothing declared matches. An item the app refuses to delete is kept and the
+// rest are still deleted; the kept items come back as a *KeptError.
 func (o *Ownership) PruneOwned(kind string, names []string, remove func(name string) error) error {
-	owned := o.owned(kind, nil, names)
-	if err := pruneLimit(kind, len(owned)); err != nil {
-		return err
-	}
-	return o.delete(kind, owned, remove, true)
+	return o.delete(kind, o.owned(kind, nil, names), remove, true)
 }
 
 // Cleanup deletes every owned item of kind that exists, for deletionPolicy
-// delete. Deleting all of it is what was asked, so prune's limit doesn't
-// apply. An item the app refuses to delete is kept and the rest are still
+// delete. An item the app refuses to delete is kept and the rest are still
 // deleted; the kept items come back as a *KeptError.
 func (o *Ownership) Cleanup(kind string, existing []string, remove func(name string) error) error {
 	return o.delete(kind, o.owned(kind, nil, existing), remove, true)
@@ -185,12 +174,4 @@ func SplitKept(err error) ([]*KeptError, error) {
 	}
 	walk(err)
 	return kept, failure.Join(rest...)
-}
-
-func pruneLimit(kind string, n int) error {
-	if n > DefaultMaxPruneCount {
-		return fmt.Errorf("refusing to delete %d %s (threshold is %d); check the resource lists everything it should",
-			n, kind, DefaultMaxPruneCount)
-	}
-	return nil
 }

@@ -28,11 +28,6 @@ func logAPIErrorDetail(ctx context.Context, err error) {
 	}
 }
 
-// DefaultMaxPruneCount is the maximum number of resources that can be pruned
-// in a single reconciliation pass per resource type. If more resources would be
-// pruned, the operation is refused as a safety measure.
-const DefaultMaxPruneCount = 25
-
 // PrunedResource describes a resource that was deleted during pruning.
 type PrunedResource struct {
 	Type string

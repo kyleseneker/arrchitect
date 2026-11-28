@@ -286,7 +286,6 @@ The API server rejects `prune: true` on Jellyfin and Plex.
 - Settings, root folders, tags, quality definitions, metadata consumers,
   libraries and Prowlarr sync profiles are never pruned, and neither is the
   default delay profile.
-- A pass that would delete more than 25 items of one kind deletes none of them.
 - Observe mode never prunes. It reports each item prune would delete as a
   difference.
 - Deleting a Maintainerr rule group also deletes its collection.
@@ -300,8 +299,6 @@ The API server rejects `prune: true` on Jellyfin and Plex.
 Deleting an app's resource leaves the app unchanged unless
 `spec.reconcile.deletionPolicy` is `delete`. Then the operator first deletes
 the items it created, the same kinds prune covers, and keeps everything else.
-Prune's limit of 25 items a kind doesn't apply, since deleting everything the
-operator created is what was asked.
 Indexers and download clients default to `delete`; see
 [Indexers and download clients](#indexers-and-download-clients).
 

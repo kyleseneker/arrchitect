@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/prometheus/client_golang/prometheus/testutil"
@@ -531,38 +532,39 @@ func TestPruneResources(t *testing.T) {
 	assert.Equal(t, before+2, after, "expected prune counter to increment by 2")
 }
 
-func TestPruneResources_SafetyThreshold(t *testing.T) {
-	// Create more than DefaultMaxPruneCount (25) unmanaged resources
+// Prune has no limit: a resource that drops 30 owned items deletes all 30.
+func TestPruneResourcesDeletesEveryOwnedItemNoLongerDeclared(t *testing.T) {
 	existing := make([]map[string]any, 30)
 	for i := range existing {
 		existing[i] = map[string]any{"id": float64(i + 1), "name": fmt.Sprintf("item-%d", i+1)}
 	}
 
+	var deleted atomic.Int32
 	handler := func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
 			_ = json.NewEncoder(w).Encode(existing)
 		case http.MethodDelete:
-			assert.Fail(t, "DELETE should not be called when safety threshold exceeded")
+			deleted.Add(1)
 		}
 	}
 
 	hc := testnet.ServeApp(t, handler)
 	endpoint := ResourceEndpoint{Name: "indexers", Path: "/api/v3/indexer", MatchField: "name", Prunable: true}
-	desired := []map[string]any{{"name": "kept"}} // all 30 would be pruned
+	desired := []map[string]any{{"name": "kept"}}
 
 	before := testutil.ToFloat64(metrics.ResourcesPrunedTotal.WithLabelValues(testnet.AppLabel, "indexers"))
 	allManaged := make([]string, len(existing))
 	for i := range existing {
 		allManaged[i] = existing[i]["name"].(string)
 	}
-	_, err := pruneResources(context.Background(), hc, endpoint, desired, allManaged)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "refusing to delete")
-	assert.Contains(t, err.Error(), "30")
+	pruned, err := pruneResources(context.Background(), hc, endpoint, desired, allManaged)
+	require.NoError(t, err)
+	assert.Len(t, pruned, 30)
+	assert.Equal(t, int32(30), deleted.Load())
 
 	after := testutil.ToFloat64(metrics.ResourcesPrunedTotal.WithLabelValues(testnet.AppLabel, "indexers"))
-	assert.Equal(t, before, after, "prune counter must NOT increment when safety threshold blocks deletion")
+	assert.Equal(t, before+30, after)
 }
 
 func TestReconcileApp(t *testing.T) {
