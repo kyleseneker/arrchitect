@@ -551,7 +551,6 @@ func TestBazarrReportsANotificationProviderItLacks(t *testing.T) {
 	c := runBazarr(t, cfg, bazarrSecrets())
 
 	assert.Equal(t, string(metav1.ConditionFalse), bazarrCondition(t, c, "Ready"))
-	assert.Equal(t, string(metav1.ConditionFalse), bazarrCondition(t, c, "Ready"), "Ready sums up Synced")
 	_, sent := app.formValue("notifications-providers")
 	assert.False(t, sent)
 }

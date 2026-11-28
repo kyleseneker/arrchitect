@@ -109,8 +109,8 @@ kubectl get sonarr -n media
 ```
 
 ```text
-NAME     SYNCED   READY   LAST SYNC   AGE
-sonarr   True     True    12s         15s
+NAME     READY   REASON   LAST SYNC   AGE
+sonarr   True    Synced   12s         15s
 ```
 
 `kubectl get arrchitect -A` lists every Arrchitect resource in the cluster. To

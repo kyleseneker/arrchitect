@@ -320,14 +320,16 @@ finalizer.
 `status.appUrl` records the address of the app that `status.managedResources`
 belongs to. When a pass reaches a different address, because `connection.url`
 changed or an indexer's app resource now points elsewhere, it starts with
-nothing owned and records an `OwnershipReset` warning event. Nothing is deleted
-in either app:
+nothing owned. If the resource created anything at the old address, it records
+an `OwnershipReset` warning event. Nothing is deleted in either app:
 
 - What the resource created at the old address stays there.
 - Items at the new address with the same names are adopted: kept in line,
   never pruned.
 - Deleting the resource with `deletionPolicy: delete` removes nothing until a
   pass has run at the new address.
+- Pointing the resource back at the old address doesn't restore what it owned
+  there.
 
 A new address for the same app counts as a move too, such as `http://sonarr:8989`
 changed to the full Service name. Its items stay in the app but are no longer

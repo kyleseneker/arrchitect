@@ -91,7 +91,7 @@ metrics:
     # Additional labels applied to the ServiceMonitor (e.g., for Prometheus selector matching).
     labels: {}
   prometheusRule:
-    # Create a PrometheusRule that alerts on a resource out of sync for 15
+    # Create a PrometheusRule that alerts on a resource that isn't Ready for 15
     # minutes, drift that never settles and, with the ServiceMonitor, the
     # operator being down. Needs the Prometheus Operator CRDs.
     enabled: false
