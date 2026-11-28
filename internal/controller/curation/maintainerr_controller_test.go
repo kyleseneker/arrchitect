@@ -382,8 +382,8 @@ func TestMaintainerrConfiguresFreshInstallThenWritesNothing(t *testing.T) {
 	run := newMaintainerrRun(t, jellyfinSpec(app.serve(t)))
 
 	run.reconcile(t)
-	synced := run.condition(t, "Synced")
-	require.Equal(t, conditionTrue, string(synced.Status), synced.Message)
+	ready := run.condition(t, "Ready")
+	require.Equal(t, conditionTrue, string(ready.Status), ready.Message)
 	assert.Equal(t, "jellyfin", app.settings["media_server_type"])
 	assert.Equal(t, "http://jellyfin:8096", app.jellyfin["jellyfin_url"], "Maintainerr stores URLs without a trailing slash")
 	require.Len(t, app.servers["radarr"], 1)
@@ -422,9 +422,9 @@ func TestMaintainerrNeverSwitchesAnExistingMediaServer(t *testing.T) {
 	run := newMaintainerrRun(t, spec)
 
 	run.reconcile(t)
-	synced := run.condition(t, "Synced")
-	assert.Equal(t, metav1.ConditionFalse, synced.Status)
-	assert.Contains(t, synced.Message, "deletes every collection")
+	ready := run.condition(t, "Ready")
+	assert.Equal(t, metav1.ConditionFalse, ready.Status)
+	assert.Contains(t, ready.Message, "deletes every collection")
 	assert.NotContains(t, app.writes(), "POST /api/settings/jellyfin")
 	assert.NotContains(t, app.writes(), "POST /api/settings/media-server/switch")
 	assert.Equal(t, "plex", app.settings["media_server_type"])
@@ -443,7 +443,7 @@ func TestMaintainerrSetsUpPlexInOrderAndComparesTheMaskedToken(t *testing.T) {
 	run := newMaintainerrRun(t, spec)
 
 	run.reconcile(t)
-	require.Equal(t, conditionTrue, string(run.condition(t, "Synced").Status), run.condition(t, "Synced").Message)
+	require.Equal(t, conditionTrue, string(run.condition(t, "Ready").Status), run.condition(t, "Ready").Message)
 	assert.Equal(t, []string{
 		"POST /api/settings/media-server/switch", "POST /api/settings/plex/token", "POST /api/settings",
 	}, app.writes())
@@ -490,9 +490,9 @@ func TestMaintainerrReportsAnUnknownServerWithoutBlockingTheRest(t *testing.T) {
 	run := newMaintainerrRun(t, spec)
 
 	run.reconcile(t)
-	synced := run.condition(t, "Synced")
-	assert.Equal(t, metav1.ConditionFalse, synced.Status)
-	assert.Contains(t, synced.Message, `Maintainerr has no Radarr server named "Missing"`)
+	ready := run.condition(t, "Ready")
+	assert.Equal(t, metav1.ConditionFalse, ready.Status)
+	assert.Contains(t, ready.Message, `Maintainerr has no Radarr server named "Missing"`)
 	assert.Len(t, app.servers["radarr"], 1, "the server section still applied")
 	assert.Empty(t, app.groups)
 }
@@ -524,9 +524,9 @@ func TestMaintainerrObserveReportsAFreshInstallWithoutWriting(t *testing.T) {
 
 	run.reconcile(t)
 	assert.Empty(t, app.writes(), "observe mode wrote to Maintainerr")
-	synced := run.condition(t, "Synced")
-	assert.Equal(t, metav1.ConditionFalse, synced.Status)
-	assert.Equal(t, "DriftDetected", synced.Reason, synced.Message)
+	drifted := run.condition(t, "Drifted")
+	assert.Equal(t, metav1.ConditionTrue, drifted.Status)
+	assert.Equal(t, "DriftDetected", drifted.Reason, drifted.Message)
 }
 
 func TestMaintainerrObserveMatchesAConfiguredInstall(t *testing.T) {
@@ -538,9 +538,9 @@ func TestMaintainerrObserveMatchesAConfiguredInstall(t *testing.T) {
 	run := newMaintainerrRun(t, observeSpec(jellyfinSpec(url)))
 	run.reconcile(t)
 	assert.Empty(t, app.writes())
-	synced := run.condition(t, "Synced")
-	assert.Equal(t, metav1.ConditionTrue, synced.Status, synced.Message)
-	assert.Equal(t, "Observed", synced.Reason)
+	ready := run.condition(t, "Ready")
+	assert.Equal(t, metav1.ConditionTrue, ready.Status, ready.Message)
+	assert.Equal(t, "Observed", ready.Reason)
 }
 
 // Once the prerequisites match, a rule group that cannot be resolved is a
@@ -554,9 +554,9 @@ func TestMaintainerrObserveReportsUnresolvableGroupsOnceTheRestMatches(t *testin
 	spec.RuleGroups[0].Sections[0].Rules[0].FirstValue = "Jellyfin.nope"
 	run := newMaintainerrRun(t, spec)
 	run.reconcile(t)
-	synced := run.condition(t, "Synced")
-	assert.Equal(t, reconciler.ReasonSyncFailed, synced.Reason)
-	assert.Contains(t, synced.Message, `Maintainerr has no Jellyfin property named "nope"`)
+	ready := run.condition(t, "Ready")
+	assert.Equal(t, reconciler.ReasonSyncFailed, ready.Reason)
+	assert.Contains(t, ready.Message, `Maintainerr has no Jellyfin property named "nope"`)
 }
 
 // A difference rule groups don't depend on, here the jobs schedule, doesn't
@@ -571,9 +571,9 @@ func TestMaintainerrObserveDoesNotExcuseABrokenGroupForAnUnrelatedDifference(t *
 	spec.RuleGroups[0].Sections[0].Rules[0].FirstValue = "Jellyfin.nope"
 	run := newMaintainerrRun(t, spec)
 	run.reconcile(t)
-	synced := run.condition(t, "Synced")
-	assert.Equal(t, reconciler.ReasonSyncFailed, synced.Reason, synced.Message)
-	assert.Contains(t, synced.Message, `Maintainerr has no Jellyfin property named "nope"`)
+	ready := run.condition(t, "Ready")
+	assert.Equal(t, reconciler.ReasonSyncFailed, ready.Reason, ready.Message)
+	assert.Contains(t, ready.Message, `Maintainerr has no Jellyfin property named "nope"`)
 }
 
 // Maintainerr strips settings keys it does not know without an error, so a spec
@@ -612,7 +612,7 @@ func TestMaintainerrAppRefsUseTheReferencedConnections(t *testing.T) {
 
 	run.reconcile(t)
 
-	require.Equal(t, conditionTrue, string(run.condition(t, "Synced").Status), run.condition(t, "Synced").Message)
+	require.Equal(t, conditionTrue, string(run.condition(t, "Ready").Status), run.condition(t, "Ready").Message)
 	assert.Equal(t, "plex.media.svc", app.settings["plex_hostname"])
 	assert.EqualValues(t, 32400, app.settings["plex_port"])
 	assert.EqualValues(t, 1, app.settings["plex_ssl"])
@@ -640,7 +640,7 @@ func TestMaintainerrSeerrAppRefNeedsTheSeerrAPIKey(t *testing.T) {
 
 	assert.Equal(t, "0 0-23/8 * * *", app.settings["rules_handler_job_cron"], "the rest of Maintainerr was held back too")
 	assert.Empty(t, app.services["seerr"])
-	assert.Contains(t, run.condition(t, "Synced").Message, `seerr: appRef: Seerr "seerr" sets no API key Secret`)
+	assert.Contains(t, run.condition(t, "Ready").Message, `seerr: appRef: Seerr "seerr" sets no API key Secret`)
 }
 
 func TestMaintainerrMissingServerAppRefIsReported(t *testing.T) {
@@ -654,7 +654,7 @@ func TestMaintainerrMissingServerAppRefIsReported(t *testing.T) {
 	run.reconcile(t)
 
 	assert.Empty(t, app.servers["radarr"])
-	assert.Contains(t, run.condition(t, "Synced").Message, `radarr: Radarr: appRef: Radarr "radarr" not found`)
+	assert.Contains(t, run.condition(t, "Ready").Message, `radarr: Radarr: appRef: Radarr "radarr" not found`)
 }
 
 func TestMaintainerrJellyfinAppRefUsesTheJellyfinAPIKey(t *testing.T) {
@@ -677,7 +677,7 @@ func TestMaintainerrJellyfinAppRefUsesTheJellyfinAPIKey(t *testing.T) {
 		app := newFakeMaintainerr()
 		run := newMaintainerrRun(t, spec(app.serve(t)), jellyfin(new(secretRef("jellyfin-api-key"))))
 		run.reconcile(t)
-		require.Equal(t, conditionTrue, string(run.condition(t, "Synced").Status), run.condition(t, "Synced").Message)
+		require.Equal(t, conditionTrue, string(run.condition(t, "Ready").Status), run.condition(t, "Ready").Message)
 		assert.Equal(t, "http://jellyfin.media.svc:8096", app.jellyfin["jellyfin_url"])
 		assert.Equal(t, "jellyfin-key", app.jellyfin["jellyfin_api_key"])
 	})
@@ -686,7 +686,7 @@ func TestMaintainerrJellyfinAppRefUsesTheJellyfinAPIKey(t *testing.T) {
 		run := newMaintainerrRun(t, spec(app.serve(t)), jellyfin(nil))
 		run.reconcile(t)
 		assert.Empty(t, app.jellyfin)
-		assert.Contains(t, run.condition(t, "Synced").Message, `Jellyfin appRef: Jellyfin "jellyfin" sets no API key Secret`)
+		assert.Contains(t, run.condition(t, "Ready").Message, `Jellyfin appRef: Jellyfin "jellyfin" sets no API key Secret`)
 	})
 }
 

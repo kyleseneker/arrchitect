@@ -191,7 +191,7 @@ func checkJellyfinAPIKey(t *testing.T, base, password string, proxy *recordingPr
 	obj := reconcileUntilCurrent(t, r, client.ObjectKeyFromObject(cfg), func() reconciler.ConfigResource {
 		return &mediaserversv1alpha1.Jellyfin{}
 	})
-	assertSynced(t, obj, "reconcile with an API key")
+	assertMatches(t, obj, "reconcile with an API key")
 	for _, req := range proxy.all() {
 		assert.NotEqual(t, "/Users/AuthenticateByName", req.Path, "signed in despite having an API key")
 	}

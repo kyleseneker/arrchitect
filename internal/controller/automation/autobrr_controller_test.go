@@ -148,12 +148,12 @@ func runAutobrr(t *testing.T, cfg *automationv1alpha1.Autobrr, withSecret bool, 
 	return c
 }
 
-func autobrrSynced(t *testing.T, c client.Client) string {
+func autobrrReady(t *testing.T, c client.Client) string {
 	t.Helper()
 	var cfg automationv1alpha1.Autobrr
 	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "autobrr", Namespace: "media"}, &cfg), "fetching config")
 	for _, cond := range cfg.Status.Conditions {
-		if cond.Type == "Synced" {
+		if cond.Type == "Ready" {
 			return string(cond.Status)
 		}
 	}
@@ -169,7 +169,7 @@ func TestAutobrrCreatesDeclaredFilter(t *testing.T) {
 	c := runAutobrr(t, cfg, true)
 
 	assert.True(t, app.saw("POST", "/api/filters"), "declared filter was never created")
-	assert.Equal(t, conditionTrue, autobrrSynced(t, c), "Synced")
+	assert.Equal(t, conditionTrue, autobrrReady(t, c), "Ready")
 }
 
 // Filters are matched by name, so an existing one must not be recreated on
@@ -195,7 +195,7 @@ func TestAutobrrMissingSecretDoesNotContactApp(t *testing.T) {
 	c := runAutobrr(t, autobrrConfig(url), false)
 
 	assert.False(t, app.saw("GET", "/api/healthz/liveness"), "contacted the app despite failing to resolve its API key")
-	assert.NotEqual(t, conditionTrue, autobrrSynced(t, c), "Synced = True despite a missing secret")
+	assert.NotEqual(t, conditionTrue, autobrrReady(t, c), "Ready = True despite a missing secret")
 }
 
 func observedAutobrr(url string) *automationv1alpha1.Autobrr {
@@ -224,8 +224,8 @@ func TestAutobrrObserveReportsMissingResourcesWithoutWriting(t *testing.T) {
 	assert.Empty(t, autobrrWrites(app), "observe mode wrote to Autobrr")
 	var cfg automationv1alpha1.Autobrr
 	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "autobrr", Namespace: "media"}, &cfg))
-	synced := cfg.Status.Conditions[slices.IndexFunc(cfg.Status.Conditions, func(c metav1.Condition) bool { return c.Type == "Synced" })]
-	assert.Equal(t, "DriftDetected", synced.Reason)
+	drifted := cfg.Status.Conditions[slices.IndexFunc(cfg.Status.Conditions, func(c metav1.Condition) bool { return c.Type == "Drifted" })]
+	assert.Equal(t, "DriftDetected", drifted.Reason)
 }
 
 func TestAutobrrObserveTellsADeclaredIndexerFromATypo(t *testing.T) {
@@ -238,9 +238,13 @@ func TestAutobrrObserveTellsADeclaredIndexerFromATypo(t *testing.T) {
 
 		var got automationv1alpha1.Autobrr
 		require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "autobrr", Namespace: "media"}, &got))
-		synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-		require.NotNil(t, synced)
-		assert.Equal(t, want, synced.Reason, "a feed referring to %q", ref)
+		conditionType := "Ready"
+		if want == "DriftDetected" {
+			conditionType = "Drifted"
+		}
+		cond := meta.FindStatusCondition(got.Status.Conditions, conditionType)
+		require.NotNil(t, cond)
+		assert.Equal(t, want, cond.Reason, "a feed referring to %q", ref)
 		assert.Empty(t, autobrrWrites(app))
 	}
 }
@@ -255,7 +259,7 @@ func TestAutobrrObserveMatchesWhatExists(t *testing.T) {
 
 	require.True(t, app.saw("GET", "/api/indexer"), "observe never read the indexers")
 	assert.Empty(t, autobrrWrites(app))
-	assert.Equal(t, conditionTrue, autobrrSynced(t, c))
+	assert.Equal(t, conditionTrue, autobrrReady(t, c))
 }
 
 // Autobrr accepts only its own constants; "qBittorrent" is answered with
@@ -370,7 +374,7 @@ func TestAutobrrRejectsAnUnknownIndexerDefinition(t *testing.T) {
 	c := runAutobrr(t, cfg, true)
 
 	assert.False(t, app.saw(http.MethodPost, "/api/indexer"))
-	assert.NotEqual(t, conditionTrue, autobrrSynced(t, c))
+	assert.NotEqual(t, conditionTrue, autobrrReady(t, c))
 }
 
 func TestAutobrrFeedLinksItsIndexerByID(t *testing.T) {
@@ -444,9 +448,9 @@ func TestAutobrrRefusesAnIndexerNameTwoIndexersShare(t *testing.T) {
 	assert.Nil(t, app.posted("/api/feeds"), "a feed was linked to one of two indexers")
 	var got automationv1alpha1.Autobrr
 	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "autobrr", Namespace: "media"}, &got))
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Contains(t, synced.Message, `indexer: the app has more than one item named "Generic"`)
+	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Contains(t, ready.Message, `indexer: the app has more than one item named "Generic"`)
 }
 
 func TestAutobrrFilterSendsTagsAsTextAndIndexersByID(t *testing.T) {
@@ -707,9 +711,9 @@ func TestAutobrrMissingDownloadClientAppRefIsReported(t *testing.T) {
 	assert.Nil(t, app.posted("/api/downloaders"))
 	var got automationv1alpha1.Autobrr
 	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "autobrr", Namespace: "media"}, &got))
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Contains(t, synced.Message, `downloadClient(qBittorrent): appRef: QBittorrent "qbittorrent" not found`)
+	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Contains(t, ready.Message, `downloadClient(qBittorrent): appRef: QBittorrent "qbittorrent" not found`)
 }
 
 func TestAutobrrNotificationTakesItsEventsAndOptions(t *testing.T) {
@@ -786,7 +790,7 @@ func TestAutobrrListRefusesAFilterAutobrrDoesNotHave(t *testing.T) {
 	c := runAutobrr(t, cfg, true)
 
 	assert.False(t, app.saw(http.MethodPost, "/api/lists"))
-	assert.Equal(t, "False", autobrrSynced(t, c))
+	assert.Equal(t, "False", autobrrReady(t, c))
 }
 
 func TestAutobrrProxyTakesItsTypeAndCredentials(t *testing.T) {
@@ -857,9 +861,13 @@ func TestAutobrrObserveTellsADeclaredProxyFromATypo(t *testing.T) {
 
 		var got automationv1alpha1.Autobrr
 		require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "autobrr", Namespace: "media"}, &got))
-		synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-		require.NotNil(t, synced)
-		assert.Equal(t, want, synced.Reason, "a network using proxy %q", ref)
+		conditionType := "Ready"
+		if want == "DriftDetected" {
+			conditionType = "Drifted"
+		}
+		cond := meta.FindStatusCondition(got.Status.Conditions, conditionType)
+		require.NotNil(t, cond)
+		assert.Equal(t, want, cond.Reason, "a network using proxy %q", ref)
 		assert.Empty(t, autobrrWrites(app))
 	}
 }

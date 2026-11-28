@@ -31,7 +31,7 @@ The latest release only. There are no backport branches.
   your own CA.
 - **Metrics are authenticated.** The `:8443/metrics` endpoint requires a
   TokenReview-validated bearer token, served over HTTPS with a self-signed cert.
-  Resource names appear in `arrchitect_config_synced` labels; no credentials
+  Resource names appear in `arrchitect_resource_ready` labels; no credentials
   do.
 
 Credentials are never written to resource specs or status. A status message

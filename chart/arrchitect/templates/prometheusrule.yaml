@@ -14,14 +14,14 @@ spec:
     - name: arrchitect
       rules:
         - alert: ArrchitectResourceNotReady
-          expr: arrchitect_config_synced == 0
+          expr: arrchitect_resource_ready == 0
           for: 15m
           labels:
             severity: warning
           annotations:
-            summary: {{`'{{ $labels.kind }} {{ or $labels.exported_namespace $labels.namespace }}/{{ $labels.name }} is not in sync'`}}
+            summary: {{`'{{ $labels.kind }} {{ or $labels.exported_namespace $labels.namespace }}/{{ $labels.name }} is not Ready'`}}
             description: >-
-              {{`{{ $labels.kind }} {{ or $labels.exported_namespace $labels.namespace }}/{{ $labels.name }} has not synced for 15
+              {{`{{ $labels.kind }} {{ or $labels.exported_namespace $labels.namespace }}/{{ $labels.name }} has not been Ready for 15
               minutes. Run kubectl -n {{ or $labels.exported_namespace $labels.namespace }} describe {{ $labels.kind }}
               {{ $labels.name }} to see why.`}}
         - alert: ArrchitectDriftNeverSettles

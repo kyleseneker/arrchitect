@@ -256,7 +256,7 @@ func TestQBObserveReadsWithoutChangingPreferencesOrCategories(t *testing.T) {
 				assert.False(t, strings.HasPrefix(req, "POST ") && req != "POST /api/v2/auth/login", "observe wrote: %s", req)
 			}
 			require.True(t, slices.ContainsFunc(cfg.Status.Conditions, func(condition metav1.Condition) bool {
-				return condition.Type == "Synced" && condition.Reason == tt.reason
+				return (condition.Type == "Ready" || condition.Type == "Drifted") && condition.Reason == tt.reason
 			}), "want %s, got %+v", tt.reason, cfg.Status.Conditions)
 		})
 	}
@@ -416,9 +416,9 @@ func TestQBLeavesAnUndeclaredCategorySavePathAlone(t *testing.T) {
 
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "observe"}
 	got := runQB(t, cfg)
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Equal(t, "Observed", synced.Reason)
+	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Equal(t, "Observed", ready.Reason)
 }
 
 func TestQBObserveReportsACategoryPruneWouldDelete(t *testing.T) {
@@ -431,10 +431,10 @@ func TestQBObserveReportsACategoryPruneWouldDelete(t *testing.T) {
 	got := runQB(t, cfg)
 
 	assert.Empty(t, app.removed)
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Equal(t, "DriftDetected", synced.Reason)
-	assert.Equal(t, "differs: categories(old); observe policy prevents application writes", synced.Message)
+	drifted := meta.FindStatusCondition(got.Status.Conditions, "Drifted")
+	require.NotNil(t, drifted)
+	assert.Equal(t, "DriftDetected", drifted.Reason)
+	assert.Equal(t, "differs: categories(old)", drifted.Message)
 }
 
 func TestQBDeletionPolicyRemovesWhatItCreated(t *testing.T) {

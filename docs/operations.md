@@ -8,8 +8,8 @@
 
 ## Health in Argo CD and Flux
 
-Every resource reports `Ready`, `Synced` and, for a failure no retry fixes,
-`Stalled`. The [status section of the guide](guide.md#status) lists the
+Every resource reports `Ready` and, for a failure no retry fixes, `Stalled`.
+In observe mode it also reports `Drifted`. The [status section of the guide](guide.md#status) lists the
 reasons.
 
 ### Argo CD
@@ -42,9 +42,9 @@ data:
         return {status = "Degraded", message = ready.reason .. ": " .. ready.message}
 ```
 
-A resource in observe mode that finds differences reports `DriftDetected`, so
-it shows as Degraded too. Add `DriftDetected = true` to `passing` if you'd
-rather see it as Progressing.
+A resource in observe mode that finds differences stays `Ready` and reports
+them in `Drifted`, so it shows as Healthy, the way Argo CD keeps an
+out-of-sync app apart from its health.
 
 ### Flux
 
@@ -70,7 +70,9 @@ spec:
 ### kubectl
 
 `kubectl wait --for=condition=Ready sonarr/sonarr` waits until the app matches
-the resource.
+the resource, or in observe mode until the operator has compared them.
+`kubectl wait --for=condition=Drifted=false` waits for observe mode to find no
+differences.
 
 ## Troubleshooting
 

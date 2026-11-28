@@ -176,7 +176,7 @@ func TestFlareSolverrObserveDoesNotCreatePruneOrClaimSessions(t *testing.T) {
 		assert.Equal(t, "sessions.list ", cmd, "unexpected observe command")
 	}
 	require.True(t, slices.ContainsFunc(cfg.Status.Conditions, func(condition metav1.Condition) bool {
-		return condition.Type == "Synced" && condition.Reason == "DriftDetected"
+		return condition.Type == "Drifted" && condition.Reason == "DriftDetected"
 	}), "drift was not reported: %+v", cfg.Status.Conditions)
 }
 

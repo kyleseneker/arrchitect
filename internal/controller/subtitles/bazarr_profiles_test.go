@@ -155,8 +155,12 @@ func TestBazarrObserveReportsAProfilePruneWouldDelete(t *testing.T) {
 			assert.False(t, wrote)
 			var got subtitlesv1alpha1.Bazarr
 			require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "bazarr", Namespace: "media"}, &got))
-			synced := metaCondition(got.Status.Conditions, "Synced")
-			assert.Equal(t, tt.reason, synced.Reason, synced.Message)
+			conditionType := "Ready"
+			if tt.reason == "DriftDetected" {
+				conditionType = "Drifted"
+			}
+			cond := metaCondition(got.Status.Conditions, conditionType)
+			assert.Equal(t, tt.reason, cond.Reason, cond.Message)
 		})
 	}
 }

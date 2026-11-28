@@ -127,13 +127,13 @@ func objectsOf(c client.Client, list client.ObjectList) handler.MapFunc {
 	}
 }
 
-// instanceChanged passes an instance's spec changes and changes to whether it
-// synced. An object can name tags and profiles the instance creates, so it is
+// instanceChanged passes an instance's spec changes and changes to its Ready
+// status. An object can name tags and profiles the instance creates, so it is
 // retried once the instance syncs rather than at its next interval.
 func instanceChanged() predicate.Predicate {
 	return predicate.Or(predicate.GenerationChangedPredicate{}, predicate.Funcs{
 		UpdateFunc: func(e event.UpdateEvent) bool {
-			return syncedStatus(e.ObjectOld) != syncedStatus(e.ObjectNew)
+			return readyStatus(e.ObjectOld) != readyStatus(e.ObjectNew)
 		},
 		CreateFunc:  func(event.CreateEvent) bool { return false },
 		DeleteFunc:  func(event.DeleteEvent) bool { return false },
@@ -141,12 +141,12 @@ func instanceChanged() predicate.Predicate {
 	})
 }
 
-func syncedStatus(obj client.Object) metav1.ConditionStatus {
+func readyStatus(obj client.Object) metav1.ConditionStatus {
 	cr, ok := obj.(reconciler.ConfigResource)
 	if !ok {
 		return ""
 	}
-	if cond := apimeta.FindStatusCondition(cr.GetConfigStatus().Conditions, reconciler.ConditionSynced); cond != nil {
+	if cond := apimeta.FindStatusCondition(cr.GetConfigStatus().Conditions, reconciler.ConditionReady); cond != nil {
 		return cond.Status
 	}
 	return ""

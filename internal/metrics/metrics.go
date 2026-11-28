@@ -80,16 +80,15 @@ var (
 		[]string{"app", "resource_type", "name"},
 	)
 
-	// ConfigSynced reports whether each config resource last reconciled
-	// successfully. 1 = synced, 0 = failed or unreachable. Alert on 0 to catch
-	// silent failure, which no error counter can express while controllers
-	// handle their own retries.
+	// ResourceReady repeats each resource's Ready condition: 1 while it is True,
+	// 0 when the last pass failed. Alert on 0 to catch silent failure, which no
+	// error counter can express while controllers handle their own retries.
 	// Labels: kind, namespace, name.
-	ConfigSynced = prometheus.NewGaugeVec(
+	ResourceReady = prometheus.NewGaugeVec(
 		prometheus.GaugeOpts{
 			Namespace: namespace,
-			Name:      "config_synced",
-			Help:      "1 if the config resource last reconciled successfully, 0 otherwise.",
+			Name:      "resource_ready",
+			Help:      "1 while the resource's Ready condition is True, 0 otherwise.",
 		},
 		[]string{"kind", "namespace", "name"},
 	)
@@ -103,6 +102,6 @@ func init() {
 		ManagedResources,
 		DriftCorrectedTotal,
 		DriftObservedTotal,
-		ConfigSynced,
+		ResourceReady,
 	)
 }

@@ -117,7 +117,7 @@ func TestMaintainerrRuleGroupNamingAMissingNotificationFails(t *testing.T) {
 	require.NoError(t, run.c.Get(context.Background(), types.NamespacedName{Name: "maintainerr", Namespace: "media"}, &cfg))
 	var message string
 	for _, c := range cfg.Status.Conditions {
-		if c.Type == "Synced" {
+		if c.Type == "Ready" {
 			message = c.Message
 		}
 	}

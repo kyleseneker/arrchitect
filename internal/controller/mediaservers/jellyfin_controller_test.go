@@ -188,12 +188,12 @@ func runJellyfin(t *testing.T, objs ...client.Object) client.Client {
 	return c
 }
 
-func jellyfinSynced(t *testing.T, c client.Client) string {
+func jellyfinReady(t *testing.T, c client.Client) string {
 	t.Helper()
 	var cfg mediaserversv1alpha1.Jellyfin
 	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "jellyfin", Namespace: "media"}, &cfg), "fetching config")
 	for _, cond := range cfg.Status.Conditions {
-		if cond.Type == "Synced" {
+		if cond.Type == "Ready" {
 			return string(cond.Status)
 		}
 	}
@@ -211,7 +211,7 @@ func TestReconcileRunsSetupWizardOnFreshInstall(t *testing.T) {
 	for _, step := range []string{"/Startup/User", "/Startup/Configuration", "/Startup/RemoteAccess", "/Startup/Complete"} {
 		assert.True(t, app.saw("POST", step), "wizard step %s was never run", step)
 	}
-	assert.Equal(t, conditionTrue, jellyfinSynced(t, c), "Synced")
+	assert.Equal(t, conditionTrue, jellyfinReady(t, c), "Ready")
 }
 
 // An already-configured server must not be put back through the wizard, which
@@ -281,7 +281,7 @@ func TestReconcileRefusesToChangeALibrarysType(t *testing.T) {
 	c := runJellyfin(t, adminSecret(), jellyfinConfig(url,
 		mediaserversv1alpha1.JellyfinLibrary{Name: "Movies", CollectionType: "movies", Paths: []string{"/media/movies"}}))
 
-	assert.NotEqual(t, conditionTrue, jellyfinSynced(t, c), "a mixed library can't become a movies library in place")
+	assert.NotEqual(t, conditionTrue, jellyfinReady(t, c), "a mixed library can't become a movies library in place")
 	assert.False(t, app.saw("DELETE", "/Library/VirtualFolders/Paths"))
 }
 
@@ -295,7 +295,7 @@ func TestReconcileRefusesALibraryNameTwoLibrariesShare(t *testing.T) {
 	c := runJellyfin(t, adminSecret(), jellyfinConfig(url,
 		mediaserversv1alpha1.JellyfinLibrary{Name: "Movies", CollectionType: "movies", Paths: []string{"/media/movies"}}))
 
-	assert.NotEqual(t, conditionTrue, jellyfinSynced(t, c))
+	assert.NotEqual(t, conditionTrue, jellyfinReady(t, c))
 	assert.False(t, app.saw("DELETE", "/Library/VirtualFolders/Paths"), "removing a folder from one of two libraries is a guess")
 }
 
@@ -306,7 +306,7 @@ func TestReconcileMissingSecretDoesNotContactApp(t *testing.T) {
 	c := runJellyfin(t, jellyfinConfig(url)) // no Secret
 
 	assert.False(t, app.saw("GET", "/System/Info/Public"), "contacted the app despite failing to resolve admin credentials")
-	assert.NotEqual(t, conditionTrue, jellyfinSynced(t, c), "Synced = True despite missing credentials")
+	assert.NotEqual(t, conditionTrue, jellyfinReady(t, c), "Ready = True despite missing credentials")
 }
 
 func TestJellyfinObserveNeverRunsSetupOrWritesConfiguration(t *testing.T) {
@@ -352,7 +352,7 @@ func TestJellyfinObserveNeverRunsSetupOrWritesConfiguration(t *testing.T) {
 				assert.Equal(t, tt.initialized, *cfg.Status.Initialized, "initialization status changed")
 			}
 			require.True(t, slices.ContainsFunc(cfg.Status.Conditions, func(condition metav1.Condition) bool {
-				return condition.Type == "Synced" && condition.Reason == tt.reason
+				return (condition.Type == "Ready" || condition.Type == "Drifted") && condition.Reason == tt.reason
 			}), "want %s, got %+v", tt.reason, cfg.Status.Conditions)
 		})
 	}
@@ -393,7 +393,7 @@ func TestReconcileWritesJellyfinNetworkSettings(t *testing.T) {
 	c := runJellyfin(t, adminSecret(), cfg)
 
 	assert.True(t, app.saw("POST", "/System/Configuration/network"), "network settings were never written")
-	assert.Equal(t, conditionTrue, jellyfinSynced(t, c))
+	assert.Equal(t, conditionTrue, jellyfinReady(t, c))
 }
 
 func TestReconcileWritesJellyfinBranding(t *testing.T) {
@@ -405,7 +405,7 @@ func TestReconcileWritesJellyfinBranding(t *testing.T) {
 	c := runJellyfin(t, adminSecret(), cfg)
 
 	assert.True(t, app.saw("POST", "/System/Configuration/branding"), "branding was never written")
-	assert.Equal(t, conditionTrue, jellyfinSynced(t, c))
+	assert.Equal(t, conditionTrue, jellyfinReady(t, c))
 }
 
 func TestJellyfinSettingsNameBrandingAsJellyfinDoes(t *testing.T) {
@@ -433,7 +433,7 @@ func TestJellyfinUsesItsAPIKeyInsteadOfSigningIn(t *testing.T) {
 	assert.False(t, app.saw("POST", "/Users/AuthenticateByName"), "signed in despite having an API key")
 	assert.True(t, app.saw("GET", "/System/Info"), "never checked the API key")
 	assert.Contains(t, app.authFor("/Library/VirtualFolders"), `Token="jf-key"`)
-	assert.Equal(t, conditionTrue, jellyfinSynced(t, c), "Synced")
+	assert.Equal(t, conditionTrue, jellyfinReady(t, c), "Ready")
 }
 
 func TestJellyfinReportsARefusedAPIKeyAsUnauthorized(t *testing.T) {
@@ -469,14 +469,14 @@ func TestJellyfinLeavesOutSettingsItsVersionLacks(t *testing.T) {
 		assert.Equal(t, tt.sent, sent, "version %q", tt.version)
 		var got mediaserversv1alpha1.Jellyfin
 		require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "jellyfin", Namespace: "media"}, &got))
-		synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-		require.NotNil(t, synced)
+		ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+		require.NotNil(t, ready)
 		if tt.sent {
-			assert.Equal(t, metav1.ConditionTrue, synced.Status, "version %q: %s", tt.version, synced.Message)
+			assert.Equal(t, metav1.ConditionTrue, ready.Status, "version %q: %s", tt.version, ready.Message)
 			continue
 		}
-		assert.Equal(t, "SyncFailed", synced.Reason)
-		assert.Contains(t, synced.Message,
+		assert.Equal(t, "SyncFailed", ready.Reason)
+		assert.Contains(t, ready.Message,
 			"encoding.subtitleExtractionTimeoutMinutes needs Jellyfin 12.0 or later, and this server runs 10.11.3")
 	}
 }

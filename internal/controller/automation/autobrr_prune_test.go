@@ -145,7 +145,7 @@ func TestAutobrrPruneListsOnlyKindsItOwns(t *testing.T) {
 	for _, kind := range unscopedKinds {
 		assert.False(t, app.saw(http.MethodGet, "/api/"+kind), "listed %s, which the operator owns nothing of", kind)
 	}
-	assert.Equal(t, conditionTrue, autobrrSynced(t, c))
+	assert.Equal(t, conditionTrue, autobrrReady(t, c))
 }
 
 func TestAutobrrCleanupListsOnlyKindsItOwns(t *testing.T) {

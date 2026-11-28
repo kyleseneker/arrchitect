@@ -175,7 +175,7 @@ func (in Integration[T, C]) finish(
 	} else {
 		st = passState(s.policy.Observe, pass.SyncedItems(), pass.Drift())
 	}
-	err := record(ctx, c, recorder, obj, st)
+	err := record(ctx, c, recorder, obj, st, s.policy.Observe)
 	if pass != nil {
 		remember(obj, pass.Owned.Managed(), err == nil)
 	}

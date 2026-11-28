@@ -2,7 +2,7 @@
 
 // Package compat reconciles every integration against a real, pinned application
 // container. Each case proves three things for that application version: the
-// operator reaches Synced, the application reflects the declared settings, and a
+// operator reaches Ready, the application reflects the declared settings, and a
 // second pass makes no writes, so nothing the operator sends is rewritten by the
 // application into a value the operator then sees as drift. A case with an
 // update also proves the application takes a change to an item it already has.
@@ -31,6 +31,7 @@ import (
 	"github.com/go-logr/logr/testr"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -336,13 +337,13 @@ func (r resource) newObjAt(t *testing.T) reconciler.ConfigResource {
 }
 
 // reconcileAll reconciles each resource in turn until its status describes its
-// current generation, and reports whether all of them synced.
+// current generation, and reports whether all of them are Ready with no drift.
 func reconcileAll(t *testing.T, resources []resource, stage string) bool {
 	t.Helper()
 	ok := true
 	for _, r := range resources {
 		obj := reconcileUntilCurrent(t, r.reconciler, r.key, r.newObj)
-		ok = assertSynced(t, obj, stage+": "+r.key.Name) && ok
+		ok = assertMatches(t, obj, stage+": "+r.key.Name) && ok
 	}
 	return ok
 }
@@ -484,15 +485,21 @@ func reconcileUntilCurrent(
 	return nil
 }
 
-func assertSynced(t *testing.T, obj reconciler.ConfigResource, stage string) bool {
+// assertMatches reports whether obj is Ready and, in observe mode, found no
+// difference from the application.
+func assertMatches(t *testing.T, obj reconciler.ConfigResource, stage string) bool {
 	t.Helper()
-	for _, c := range obj.GetConfigStatus().Conditions {
-		if c.Type == reconciler.ConditionSynced {
-			return assert.Equal(t, metav1.ConditionTrue, c.Status,
-				"%s: Synced=%s (%s): %s", stage, c.Status, c.Reason, c.Message)
-		}
+	conditions := obj.GetConfigStatus().Conditions
+	ready := apimeta.FindStatusCondition(conditions, reconciler.ConditionReady)
+	if ready == nil {
+		return assert.Fail(t, "no Ready condition", stage)
 	}
-	return assert.Fail(t, "no Synced condition", stage)
+	ok := assert.Equal(t, metav1.ConditionTrue, ready.Status,
+		"%s: Ready=%s (%s): %s", stage, ready.Status, ready.Reason, ready.Message)
+	if drifted := apimeta.FindStatusCondition(conditions, reconciler.ConditionDrifted); drifted != nil {
+		ok = assert.Equal(t, metav1.ConditionFalse, drifted.Status, "%s: %s", stage, drifted.Message) && ok
+	}
+	return ok
 }
 
 // loadFixture returns the documents of a testdata file with its variables

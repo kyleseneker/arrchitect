@@ -220,7 +220,7 @@ func TestBazarrReportsSyncedOnHealthyApp(t *testing.T) {
 	c := runBazarr(t, bazarrConfig(addr), bazarrSecrets())
 
 	assert.True(t, app.sawPath("/api/system/health"), "never health-checked the app")
-	assert.Equal(t, conditionTrue, bazarrCondition(t, c, "Synced"), "Synced")
+	assert.Equal(t, conditionTrue, bazarrCondition(t, c, "Ready"), "Ready")
 }
 
 func TestBazarrMissingSecretDoesNotContactApp(t *testing.T) {
@@ -230,7 +230,7 @@ func TestBazarrMissingSecretDoesNotContactApp(t *testing.T) {
 	c := runBazarr(t, bazarrConfig(addr)) // no Secret
 
 	assert.False(t, app.sawPath("/api/system/health"), "contacted the app despite failing to resolve its API key")
-	assert.NotEqual(t, conditionTrue, bazarrCondition(t, c, "Synced"), "Synced = True despite a missing secret")
+	assert.NotEqual(t, conditionTrue, bazarrCondition(t, c, "Ready"), "Ready = True despite a missing secret")
 }
 
 func TestBazarrObserveReportsDriftWithoutWriting(t *testing.T) {
@@ -243,7 +243,7 @@ func TestBazarrObserveReportsDriftWithoutWriting(t *testing.T) {
 
 	assert.True(t, app.sawPath("/api/system/settings"), "observe must read the settings")
 	assert.Empty(t, app.forms, "observe must not write")
-	assert.Equal(t, string(metav1.ConditionFalse), bazarrCondition(t, c, "Synced"))
+	assert.Equal(t, string(metav1.ConditionTrue), bazarrCondition(t, c, "Drifted"))
 }
 
 // Writing every section on every pass reconnected Bazarr to Sonarr and Radarr
@@ -394,9 +394,9 @@ func TestBazarrMissingAppRefSkipsOnlyThatConnection(t *testing.T) {
 	assert.False(t, app.anyKeyContains("settings-sonarr-"), "a connection was sent without its reference")
 	var got subtitlesv1alpha1.Bazarr
 	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "bazarr", Namespace: "media"}, &got))
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	assert.Contains(t, synced.Message, `sonarrConnection: appRef: Sonarr "sonarr" not found`)
+	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Contains(t, ready.Message, `sonarrConnection: appRef: Sonarr "sonarr" not found`)
 }
 
 func jellyfinForBazarr(apiKey *commonv1alpha1.SecretKeyRef) *mediaserversv1alpha1.Jellyfin {
@@ -417,9 +417,9 @@ func bazarrSynced(t *testing.T, c client.Client) string {
 	t.Helper()
 	var got subtitlesv1alpha1.Bazarr
 	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "bazarr", Namespace: "media"}, &got))
-	synced := meta.FindStatusCondition(got.Status.Conditions, "Synced")
-	require.NotNil(t, synced)
-	return synced.Message
+	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	return ready.Message
 }
 
 func TestBazarrJellyfinByReferenceSendsItsAddressKeyAndLibraryIDs(t *testing.T) {
@@ -550,7 +550,7 @@ func TestBazarrReportsANotificationProviderItLacks(t *testing.T) {
 	cfg.Spec.Notifications = []subtitlesv1alpha1.BazarrNotification{{Name: "Carrier Pigeon", Enabled: new(true)}}
 	c := runBazarr(t, cfg, bazarrSecrets())
 
-	assert.Equal(t, string(metav1.ConditionFalse), bazarrCondition(t, c, "Synced"))
+	assert.Equal(t, string(metav1.ConditionFalse), bazarrCondition(t, c, "Ready"))
 	assert.Equal(t, string(metav1.ConditionFalse), bazarrCondition(t, c, "Ready"), "Ready sums up Synced")
 	_, sent := app.formValue("notifications-providers")
 	assert.False(t, sent)
