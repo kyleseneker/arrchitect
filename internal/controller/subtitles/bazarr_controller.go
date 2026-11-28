@@ -34,8 +34,9 @@ import (
 // BazarrReconciler reconciles a Bazarr object.
 type BazarrReconciler struct {
 	client.Client
-	Recorder events.EventRecorder
-	Apps     appref.Apps
+	APIReader client.Reader
+	Recorder  events.EventRecorder
+	Apps      appref.Apps
 }
 
 // +kubebuilder:rbac:groups=arrchitect.dev,resources=bazarrs,verbs=get;list;watch;update;patch
@@ -45,7 +46,7 @@ type BazarrReconciler struct {
 // +kubebuilder:rbac:groups=arrchitect.dev,resources=sonarrs;radarrs;jellyfins,verbs=get;list;watch
 
 func (r *BazarrReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	return r.integration().Reconcile(ctx, r.Client, r.Recorder, req)
+	return r.integration().Reconcile(ctx, r.Client, r.APIReader, r.Recorder, req)
 }
 
 // SetupWithManager sets up the controller with the Manager.

@@ -132,6 +132,9 @@ Nothing else decides a reason or a retry.
   written nor pruned.
 - Apps read secrets back masked, so a change is noticed by comparing a digest
   of what this resource last wrote, through `secrets.SecretsDiffer`.
+- A pass reads its resource through the reconciler's `APIReader`, past the
+  cache, so it never starts from ownership older than the last status write.
+  Set it when you wire a new controller in `cmd/operator/main.go`.
 
 ## Agree on these first
 

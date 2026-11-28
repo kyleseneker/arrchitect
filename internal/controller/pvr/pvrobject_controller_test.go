@@ -84,7 +84,7 @@ func sonarrDownloadClient() *pvrv1alpha1.SonarrDownloadClient {
 func reconcileDownloadClient(t *testing.T, objs ...client.Object) *pvrv1alpha1.SonarrDownloadClient {
 	t.Helper()
 	c := objectClient(t, objs...)
-	r := NewObjectReconciler(SonarrDownloadClients, c, events.NewFakeRecorder(50), nil)
+	r := NewObjectReconciler(SonarrDownloadClients, c, nil, events.NewFakeRecorder(50), nil)
 	key := types.NamespacedName{Name: "tv-qbittorrent", Namespace: "media"}
 	_, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: key})
 	require.NoError(t, err)
@@ -244,7 +244,7 @@ func TestIndexerObjectReadsItsFieldsFromSecrets(t *testing.T) {
 		},
 	}
 	c := objectClient(t, apiKeySecret(), secret, sonarrInstanceAt(url, nil), idx)
-	r := NewObjectReconciler(SonarrIndexers, c, events.NewFakeRecorder(50), nil)
+	r := NewObjectReconciler(SonarrIndexers, c, nil, events.NewFakeRecorder(50), nil)
 	_, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: client.ObjectKeyFromObject(idx)})
 	require.NoError(t, err)
 
@@ -268,7 +268,7 @@ func reconcileIndexerWithClient(t *testing.T, clientName string) (*fakeArr, *pvr
 		},
 	}
 	c := objectClient(t, apiKeySecret(), sonarrInstanceAt(url, nil), idx)
-	r := NewObjectReconciler(SonarrIndexers, c, events.NewFakeRecorder(50), nil)
+	r := NewObjectReconciler(SonarrIndexers, c, nil, events.NewFakeRecorder(50), nil)
 	_, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: client.ObjectKeyFromObject(idx)})
 	require.NoError(t, err)
 	require.NoError(t, c.Get(context.Background(), client.ObjectKeyFromObject(idx), idx))
@@ -369,8 +369,8 @@ func TestEveryPVRAppsObjectsReachItsApp(t *testing.T) {
 			},
 			reconcilers: func(c client.Client) []reconcile.Reconciler {
 				return []reconcile.Reconciler{
-					NewObjectReconciler(SonarrDownloadClients, c, events.NewFakeRecorder(50), nil),
-					NewObjectReconciler(SonarrIndexers, c, events.NewFakeRecorder(50), nil),
+					NewObjectReconciler(SonarrDownloadClients, c, nil, events.NewFakeRecorder(50), nil),
+					NewObjectReconciler(SonarrIndexers, c, nil, events.NewFakeRecorder(50), nil),
 				}
 			},
 		},
@@ -385,8 +385,8 @@ func TestEveryPVRAppsObjectsReachItsApp(t *testing.T) {
 			},
 			reconcilers: func(c client.Client) []reconcile.Reconciler {
 				return []reconcile.Reconciler{
-					NewObjectReconciler(RadarrDownloadClients, c, events.NewFakeRecorder(50), nil),
-					NewObjectReconciler(RadarrIndexers, c, events.NewFakeRecorder(50), nil),
+					NewObjectReconciler(RadarrDownloadClients, c, nil, events.NewFakeRecorder(50), nil),
+					NewObjectReconciler(RadarrIndexers, c, nil, events.NewFakeRecorder(50), nil),
 				}
 			},
 		},
@@ -401,8 +401,8 @@ func TestEveryPVRAppsObjectsReachItsApp(t *testing.T) {
 			},
 			reconcilers: func(c client.Client) []reconcile.Reconciler {
 				return []reconcile.Reconciler{
-					NewObjectReconciler(LidarrDownloadClients, c, events.NewFakeRecorder(50), nil),
-					NewObjectReconciler(LidarrIndexers, c, events.NewFakeRecorder(50), nil),
+					NewObjectReconciler(LidarrDownloadClients, c, nil, events.NewFakeRecorder(50), nil),
+					NewObjectReconciler(LidarrIndexers, c, nil, events.NewFakeRecorder(50), nil),
 				}
 			},
 		},
@@ -417,8 +417,8 @@ func TestEveryPVRAppsObjectsReachItsApp(t *testing.T) {
 			},
 			reconcilers: func(c client.Client) []reconcile.Reconciler {
 				return []reconcile.Reconciler{
-					NewObjectReconciler(ReadarrDownloadClients, c, events.NewFakeRecorder(50), nil),
-					NewObjectReconciler(ReadarrIndexers, c, events.NewFakeRecorder(50), nil),
+					NewObjectReconciler(ReadarrDownloadClients, c, nil, events.NewFakeRecorder(50), nil),
+					NewObjectReconciler(ReadarrIndexers, c, nil, events.NewFakeRecorder(50), nil),
 				}
 			},
 		},
@@ -525,7 +525,7 @@ func TestObjectDownloadClientNamingAnAppTheOperatorDoesntRunWaitsForASpecChange(
 	dc.Spec.DownloadClient = commonv1alpha1.DownloadClient{Name: "qBittorrent",
 		AppRef: commonv1alpha1.AppRef{Kind: "QBittorrent", Name: "qbittorrent"}}
 	c := objectClient(t, apiKeySecret(), sonarrInstanceAt(url, nil), dc)
-	r := NewObjectReconciler(SonarrDownloadClients, c, events.NewFakeRecorder(50), appref.Apps{"sonarr": true, "sonarrdownloadclient": true})
+	r := NewObjectReconciler(SonarrDownloadClients, c, nil, events.NewFakeRecorder(50), appref.Apps{"sonarr": true, "sonarrdownloadclient": true})
 	key := types.NamespacedName{Name: "tv-qbittorrent", Namespace: "media"}
 
 	result, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: key})
@@ -599,7 +599,7 @@ func TestObjectReadsItsInstanceOncePerPass(t *testing.T) {
 			return cl.Get(ctx, key, obj, opts...)
 		},
 	})
-	r := NewObjectReconciler(SonarrDownloadClients, c, events.NewFakeRecorder(50), nil)
+	r := NewObjectReconciler(SonarrDownloadClients, c, nil, events.NewFakeRecorder(50), nil)
 
 	_, err := r.Reconcile(context.Background(), ctrl.Request{Name: "tv-qbittorrent", Namespace: "media"})
 

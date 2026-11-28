@@ -134,10 +134,17 @@ func (in Integration[T, C]) lifecycle(recorder events.EventRecorder, obj T, s se
 	return lc
 }
 
-// Reconcile reads the resource req names and runs one pass over it.
-func (in Integration[T, C]) Reconcile(ctx context.Context, c client.Client, recorder events.EventRecorder, req ctrl.Request) (ctrl.Result, error) {
+// Reconcile reads the resource req names and runs one pass over it. It reads
+// the resource through reader, past the cache, so a pass never starts from
+// ownership older than the last status write. A nil reader reads through c.
+func (in Integration[T, C]) Reconcile(
+	ctx context.Context, c client.Client, reader client.Reader, recorder events.EventRecorder, req ctrl.Request,
+) (ctrl.Result, error) {
+	if reader == nil {
+		reader = c
+	}
 	obj := in.New()
-	if err := c.Get(ctx, req.NamespacedName, obj); err != nil {
+	if err := reader.Get(ctx, req.NamespacedName, obj); err != nil {
 		return ctrl.Result{}, forgetDeleted(obj, req.NamespacedName, err)
 	}
 	s, err := in.settings(ctx, obj)
