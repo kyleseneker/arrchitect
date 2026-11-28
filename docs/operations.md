@@ -133,7 +133,7 @@ Set `metrics.prometheusRule.enabled` in the chart for these alerts:
 
 | Alert | Fires when |
 | --- | --- |
-| `ArrchitectResourceNotReady` | A resource hasn't synced for 15 minutes. |
+| `ArrchitectResourceNotReady` | A resource hasn't been `Ready` for 15 minutes. Drift in observe mode leaves it `Ready`, so it doesn't fire this. |
 | `ArrchitectDriftNeverSettles` | The operator corrected the same item more than six times in two hours. Something else keeps changing it, or the app accepts the write and ignores it. |
 | `ArrchitectDown` | Prometheus hasn't scraped the operator for 10 minutes. Needs `metrics.serviceMonitor.enabled`. |
 
