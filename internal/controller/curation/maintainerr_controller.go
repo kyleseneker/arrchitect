@@ -33,8 +33,9 @@ const (
 // MaintainerrReconciler reconciles a Maintainerr object.
 type MaintainerrReconciler struct {
 	client.Client
-	Recorder events.EventRecorder
-	Apps     appref.Apps
+	APIReader client.Reader
+	Recorder  events.EventRecorder
+	Apps      appref.Apps
 }
 
 // +kubebuilder:rbac:groups=arrchitect.dev,resources=maintainerrs,verbs=get;list;watch;update;patch
@@ -44,7 +45,7 @@ type MaintainerrReconciler struct {
 // +kubebuilder:rbac:groups=arrchitect.dev,resources=sonarrs;radarrs;seerrs;plexes;jellyfins,verbs=get;list;watch
 
 func (r *MaintainerrReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	return r.integration().Reconcile(ctx, r.Client, r.Recorder, req)
+	return r.integration().Reconcile(ctx, r.Client, r.APIReader, r.Recorder, req)
 }
 
 // SetupWithManager sets up the controller with the Manager.

@@ -81,13 +81,13 @@ func TestSonarr(t *testing.T) {
 			"SonarrIndexer": {
 				newObj: func() reconciler.ConfigResource { return &pvrv1alpha1.SonarrIndexer{} },
 				reconciler: func(c client.Client) reconcile.Reconciler {
-					return pvr.NewObjectReconciler(pvr.SonarrIndexers, c, events.NewFakeRecorder(100), nil)
+					return pvr.NewObjectReconciler(pvr.SonarrIndexers, c, nil, events.NewFakeRecorder(100), nil)
 				},
 			},
 			"SonarrDownloadClient": {
 				newObj: func() reconciler.ConfigResource { return &pvrv1alpha1.SonarrDownloadClient{} },
 				reconciler: func(c client.Client) reconcile.Reconciler {
-					return pvr.NewObjectReconciler(pvr.SonarrDownloadClients, c, events.NewFakeRecorder(100), nil)
+					return pvr.NewObjectReconciler(pvr.SonarrDownloadClients, c, nil, events.NewFakeRecorder(100), nil)
 				},
 			},
 		},
@@ -182,13 +182,13 @@ func TestRadarr(t *testing.T) {
 			"RadarrIndexer": {
 				newObj: func() reconciler.ConfigResource { return &pvrv1alpha1.RadarrIndexer{} },
 				reconciler: func(c client.Client) reconcile.Reconciler {
-					return pvr.NewObjectReconciler(pvr.RadarrIndexers, c, events.NewFakeRecorder(100), nil)
+					return pvr.NewObjectReconciler(pvr.RadarrIndexers, c, nil, events.NewFakeRecorder(100), nil)
 				},
 			},
 			"RadarrDownloadClient": {
 				newObj: func() reconciler.ConfigResource { return &pvrv1alpha1.RadarrDownloadClient{} },
 				reconciler: func(c client.Client) reconcile.Reconciler {
-					return pvr.NewObjectReconciler(pvr.RadarrDownloadClients, c, events.NewFakeRecorder(100), nil)
+					return pvr.NewObjectReconciler(pvr.RadarrDownloadClients, c, nil, events.NewFakeRecorder(100), nil)
 				},
 			},
 		},
@@ -272,13 +272,13 @@ func TestLidarr(t *testing.T) {
 			"LidarrIndexer": {
 				newObj: func() reconciler.ConfigResource { return &pvrv1alpha1.LidarrIndexer{} },
 				reconciler: func(c client.Client) reconcile.Reconciler {
-					return pvr.NewObjectReconciler(pvr.LidarrIndexers, c, events.NewFakeRecorder(100), nil)
+					return pvr.NewObjectReconciler(pvr.LidarrIndexers, c, nil, events.NewFakeRecorder(100), nil)
 				},
 			},
 			"LidarrDownloadClient": {
 				newObj: func() reconciler.ConfigResource { return &pvrv1alpha1.LidarrDownloadClient{} },
 				reconciler: func(c client.Client) reconcile.Reconciler {
-					return pvr.NewObjectReconciler(pvr.LidarrDownloadClients, c, events.NewFakeRecorder(100), nil)
+					return pvr.NewObjectReconciler(pvr.LidarrDownloadClients, c, nil, events.NewFakeRecorder(100), nil)
 				},
 			},
 		},
@@ -364,13 +364,13 @@ func TestReadarr(t *testing.T) {
 			"ReadarrIndexer": {
 				newObj: func() reconciler.ConfigResource { return &pvrv1alpha1.ReadarrIndexer{} },
 				reconciler: func(c client.Client) reconcile.Reconciler {
-					return pvr.NewObjectReconciler(pvr.ReadarrIndexers, c, events.NewFakeRecorder(100), nil)
+					return pvr.NewObjectReconciler(pvr.ReadarrIndexers, c, nil, events.NewFakeRecorder(100), nil)
 				},
 			},
 			"ReadarrDownloadClient": {
 				newObj: func() reconciler.ConfigResource { return &pvrv1alpha1.ReadarrDownloadClient{} },
 				reconciler: func(c client.Client) reconcile.Reconciler {
-					return pvr.NewObjectReconciler(pvr.ReadarrDownloadClients, c, events.NewFakeRecorder(100), nil)
+					return pvr.NewObjectReconciler(pvr.ReadarrDownloadClients, c, nil, events.NewFakeRecorder(100), nil)
 				},
 			},
 		},

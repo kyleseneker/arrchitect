@@ -29,8 +29,9 @@ import (
 // AutobrrReconciler reconciles an Autobrr object.
 type AutobrrReconciler struct {
 	client.Client
-	Recorder events.EventRecorder
-	Apps     appref.Apps
+	APIReader client.Reader
+	Recorder  events.EventRecorder
+	Apps      appref.Apps
 }
 
 // +kubebuilder:rbac:groups=arrchitect.dev,resources=autobrrs,verbs=get;list;watch;update;patch
@@ -40,7 +41,7 @@ type AutobrrReconciler struct {
 // +kubebuilder:rbac:groups=arrchitect.dev,resources=qbittorrents;sabnzbds;sonarrs;radarrs;lidarrs;readarrs,verbs=get;list;watch
 
 func (r *AutobrrReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	return r.integration().Reconcile(ctx, r.Client, r.Recorder, req)
+	return r.integration().Reconcile(ctx, r.Client, r.APIReader, r.Recorder, req)
 }
 
 // SetupWithManager sets up the controller with the Manager.

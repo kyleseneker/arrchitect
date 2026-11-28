@@ -260,18 +260,21 @@ func downloadClientKind[T, L any, O interface {
 // ObjectReconciler reconciles one object kind.
 type ObjectReconciler[O objectResource] struct {
 	client.Client
-	Recorder events.EventRecorder
-	Apps     appref.Apps
-	kind     ObjectKind[O]
+	APIReader client.Reader
+	Recorder  events.EventRecorder
+	Apps      appref.Apps
+	kind      ObjectKind[O]
 }
 
 // NewObjectReconciler returns the reconciler for an object kind.
-func NewObjectReconciler[O objectResource](kind ObjectKind[O], c client.Client, recorder events.EventRecorder, apps appref.Apps) *ObjectReconciler[O] {
-	return &ObjectReconciler[O]{Client: c, Recorder: recorder, Apps: apps, kind: kind}
+func NewObjectReconciler[O objectResource](
+	kind ObjectKind[O], c client.Client, reader client.Reader, recorder events.EventRecorder, apps appref.Apps,
+) *ObjectReconciler[O] {
+	return &ObjectReconciler[O]{Client: c, APIReader: reader, Recorder: recorder, Apps: apps, kind: kind}
 }
 
 func (r *ObjectReconciler[O]) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	return r.integration().Reconcile(ctx, r.Client, r.Recorder, req)
+	return r.integration().Reconcile(ctx, r.Client, r.APIReader, r.Recorder, req)
 }
 
 func (r *ObjectReconciler[O]) SetupWithManager(mgr ctrl.Manager) error {

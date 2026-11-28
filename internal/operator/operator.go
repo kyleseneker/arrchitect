@@ -51,9 +51,10 @@ func (rs Reconcilers) SetupWithManager(mgr ctrl.Manager) error {
 // Deps are what a reconciler is built from: the manager's client, an event
 // recorder named for the controller, and the apps the operator runs.
 type Deps struct {
-	Client   client.Client
-	Recorder events.EventRecorder
-	Apps     map[string]bool
+	Client    client.Client
+	APIReader client.Reader
+	Recorder  events.EventRecorder
+	Apps      map[string]bool
 }
 
 // Controller is one integration the manager runs.
@@ -202,9 +203,10 @@ func Run(addToSchemes []func(*runtime.Scheme) error, controllers ...Controller) 
 			continue
 		}
 		reconciler := c.New(Deps{
-			Client:   mgr.GetClient(),
-			Recorder: mgr.GetEventRecorder(c.Name + "-controller"),
-			Apps:     enabled,
+			Client:    mgr.GetClient(),
+			APIReader: mgr.GetAPIReader(),
+			Recorder:  mgr.GetEventRecorder(c.Name + "-controller"),
+			Apps:      enabled,
 		})
 		if err := reconciler.SetupWithManager(mgr); err != nil {
 			setupLog.Error(err, "Failed to create controller", "controller", c.Name)

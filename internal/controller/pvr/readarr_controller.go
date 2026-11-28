@@ -17,8 +17,9 @@ import (
 
 type ReadarrReconciler struct {
 	client.Client
-	Recorder events.EventRecorder
-	Apps     appref.Apps
+	APIReader client.Reader
+	Recorder  events.EventRecorder
+	Apps      appref.Apps
 }
 
 // +kubebuilder:rbac:groups=arrchitect.dev,resources=readarrs,verbs=get;list;watch;update;patch
@@ -28,7 +29,7 @@ type ReadarrReconciler struct {
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get;list;watch
 
 func (r *ReadarrReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	return r.integration().Reconcile(ctx, r.Client, r.Recorder, req)
+	return r.integration().Reconcile(ctx, r.Client, r.APIReader, r.Recorder, req)
 }
 
 func (r *ReadarrReconciler) SetupWithManager(mgr ctrl.Manager) error {

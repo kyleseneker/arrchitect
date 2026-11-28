@@ -23,7 +23,8 @@ import (
 
 type PlexReconciler struct {
 	client.Client
-	Recorder events.EventRecorder
+	APIReader client.Reader
+	Recorder  events.EventRecorder
 }
 
 // +kubebuilder:rbac:groups=arrchitect.dev,resources=plexes,verbs=get;list;watch;update;patch
@@ -32,7 +33,7 @@ type PlexReconciler struct {
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get;list;watch
 
 func (r *PlexReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	return r.integration().Reconcile(ctx, r.Client, r.Recorder, req)
+	return r.integration().Reconcile(ctx, r.Client, r.APIReader, r.Recorder, req)
 }
 
 // SetupWithManager sets up the controller with the Manager.

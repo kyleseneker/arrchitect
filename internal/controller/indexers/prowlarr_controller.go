@@ -21,8 +21,9 @@ import (
 
 type ProwlarrReconciler struct {
 	client.Client
-	Recorder events.EventRecorder
-	Apps     appref.Apps
+	APIReader client.Reader
+	Recorder  events.EventRecorder
+	Apps      appref.Apps
 }
 
 // +kubebuilder:rbac:groups=arrchitect.dev,resources=prowlarrs,verbs=get;list;watch;update;patch
@@ -32,7 +33,7 @@ type ProwlarrReconciler struct {
 // +kubebuilder:rbac:groups=arrchitect.dev,resources=sonarrs;radarrs;lidarrs;readarrs,verbs=get;list;watch
 
 func (r *ProwlarrReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	return r.integration().Reconcile(ctx, r.Client, r.Recorder, req)
+	return r.integration().Reconcile(ctx, r.Client, r.APIReader, r.Recorder, req)
 }
 
 // SetupWithManager sets up the controller with the Manager.

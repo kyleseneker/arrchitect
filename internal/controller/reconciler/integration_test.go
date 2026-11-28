@@ -61,7 +61,7 @@ func stored(t *testing.T, obj *pvrv1alpha1.Sonarr, funcs ...interceptor.Funcs) c
 
 func reconcileSonarr(t *testing.T, in Integration[*pvrv1alpha1.Sonarr, testConn], c client.Client) (ctrl.Result, error) {
 	t.Helper()
-	return in.Reconcile(context.Background(), c, nil, ctrl.Request{Namespace: "media", Name: "sonarr"})
+	return in.Reconcile(context.Background(), c, nil, nil, ctrl.Request{Namespace: "media", Name: "sonarr"})
 }
 
 func readSonarr(t *testing.T, c client.Client) *pvrv1alpha1.Sonarr {
@@ -253,7 +253,7 @@ func TestCleanupSkipsCheck(t *testing.T) {
 		return nil
 	}
 
-	_, err := in.Reconcile(context.Background(), c, nil, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(obj)})
+	_, err := in.Reconcile(context.Background(), c, nil, nil, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(obj)})
 
 	require.NoError(t, err)
 	assert.True(t, cleaned, "a spec problem Check finds must not block deleting what the operator created")
@@ -267,7 +267,7 @@ func TestAFailedCleanupBacksOff(t *testing.T) {
 		return failure.Unreachable.Errorf("connection refused")
 	}
 
-	_, err := in.Reconcile(context.Background(), c, nil, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(obj)})
+	_, err := in.Reconcile(context.Background(), c, nil, nil, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(obj)})
 
 	require.Error(t, err)
 	assert.True(t, controllerutil.ContainsFinalizer(readSonarr(t, c), Finalizer))
@@ -282,7 +282,7 @@ func TestDeletionWithNothingDeletableNeedsNoConnection(t *testing.T) {
 	in.Cleanup = func(context.Context, testConn, *engine.Ownership) error { return nil }
 	in.Deletable = func(*engine.Ownership) bool { return false }
 
-	_, err := in.Reconcile(context.Background(), c, nil, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(obj)})
+	_, err := in.Reconcile(context.Background(), c, nil, nil, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(obj)})
 
 	require.NoError(t, err)
 	err = c.Get(context.Background(), client.ObjectKeyFromObject(obj), &pvrv1alpha1.Sonarr{})
@@ -336,7 +336,7 @@ func TestAPassAtANewAddressStartsWithNothingOwned(t *testing.T) {
 		return nil
 	}
 
-	_, err := in.Reconcile(context.Background(), c, recorder, ctrl.Request{Namespace: "media", Name: "sonarr"})
+	_, err := in.Reconcile(context.Background(), c, nil, recorder, ctrl.Request{Namespace: "media", Name: "sonarr"})
 
 	require.NoError(t, err)
 	got := readSonarr(t, c)
@@ -359,13 +359,34 @@ func TestDeletionAtANewAddressRemovesNothing(t *testing.T) {
 		return nil
 	}
 
-	_, err := in.Reconcile(context.Background(), c, recorder, ctrl.Request{Namespace: "media", Name: "sonarr"})
+	_, err := in.Reconcile(context.Background(), c, nil, recorder, ctrl.Request{Namespace: "media", Name: "sonarr"})
 
 	require.NoError(t, err)
 	err = c.Get(context.Background(), client.ObjectKeyFromObject(obj), &pvrv1alpha1.Sonarr{})
 	assert.True(t, apierrors.IsNotFound(err), "the finalizer held the resource")
 	assert.Equal(t, "Warning OwnershipReset Removed nothing, because what the resource created (1 item) is at "+
 		"http://sonarr-old.media:8989, not at the address it reaches now.", <-recorder.Events)
+}
+
+// A cache that hasn't seen the last status write still holds the ownership
+// before it. A pass reads past the cache, so what the last pass created stays
+// owned.
+func TestAPassReadsTheResourcePastTheCache(t *testing.T) {
+	cached := stored(t, &pvrv1alpha1.Sonarr{Name: "sonarr", Namespace: "media", UID: "uid"})
+	current := &pvrv1alpha1.Sonarr{Name: "sonarr", Namespace: "media", UID: "uid"}
+	current.Status.SetManagedResources(map[string][]string{"indexers": {"created"}})
+	current.Status.AppURL = sonarrURL
+	reader := stored(t, current)
+	in := sonarrs()
+	in.Sync = func(_ context.Context, _ testConn, _ *pvrv1alpha1.Sonarr, pass *engine.Pass) []error {
+		assert.True(t, pass.Owned.Owns("indexers"), "the pass started from the cache's older ownership")
+		return nil
+	}
+
+	_, err := in.Reconcile(context.Background(), cached, reader, nil, ctrl.Request{Namespace: "media", Name: "sonarr"})
+
+	require.NoError(t, err)
+	assert.Equal(t, map[string][]string{"indexers": {"created"}}, readSonarr(t, cached).Status.GetManagedResources())
 }
 
 func deletingSonarr(t *testing.T) (*pvrv1alpha1.Sonarr, client.Client) {
