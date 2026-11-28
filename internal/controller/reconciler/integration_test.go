@@ -24,6 +24,7 @@ import (
 	pvrv1alpha1 "github.com/kyleseneker/arrchitect/api/pvr/v1alpha1"
 	"github.com/kyleseneker/arrchitect/internal/engine"
 	"github.com/kyleseneker/arrchitect/internal/failure"
+	"github.com/kyleseneker/arrchitect/internal/secrets"
 )
 
 // testConn is a connection that is only its address.
@@ -323,16 +324,20 @@ func TestOwnershipWithNoAddressIsTheApps(t *testing.T) {
 
 // A resource pointed at another app starts there with nothing owned, so prune
 // never deletes that app's items of the same names, and deletes nothing in
-// the app it left.
+// the app it left. The secrets it wrote went to the old app, so an item of the
+// same name in the new one gets its credentials written.
 func TestAPassAtANewAddressStartsWithNothingOwned(t *testing.T) {
-	obj := &pvrv1alpha1.Sonarr{Name: "sonarr", Namespace: "media"}
+	obj := &pvrv1alpha1.Sonarr{Name: "sonarr", Namespace: "media", UID: "moved"}
 	obj.Status.SetManagedResources(map[string][]string{"indexers": {"created"}})
 	obj.Status.AppURL = "http://sonarr-old.media:8989"
 	c := stored(t, obj)
+	secrets.RecordSecrets(ownerKey(obj), "downloadClients/qbit", "digest")
 	recorder := events.NewFakeRecorder(5)
 	in := sonarrs()
 	in.Sync = func(_ context.Context, _ testConn, _ *pvrv1alpha1.Sonarr, pass *engine.Pass) []error {
 		assert.False(t, pass.Owned.Owns("indexers"), "the pass took ownership recorded at another app")
+		assert.True(t, secrets.SecretsDiffer(pass.Owner, "downloadClients/qbit", "digest", false),
+			"the pass took the digest of a secret written to another app")
 		return nil
 	}
 
