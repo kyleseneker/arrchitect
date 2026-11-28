@@ -1186,6 +1186,14 @@ type ConfigStatus struct {
 	// +listType=map
 	// +listMapKey=type
 	ManagedResources []ManagedResource `json:"managedResources,omitempty"`
+
+	// appUrl is the address of the app managedResources belongs to, as the
+	// last pass reached it. A pass that reaches a different address starts
+	// with nothing owned, so prune and deletion never touch another app's
+	// items of the same names.
+	// +optional
+	// +kubebuilder:validation:MinLength=1
+	AppURL string `json:"appUrl,omitempty"`
 }
 
 // GetManagedResources returns the managed resources keyed by type.

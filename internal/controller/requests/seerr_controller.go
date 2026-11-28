@@ -75,6 +75,10 @@ type seerrConn struct {
 	mediaErr    error
 }
 
+func (c *seerrConn) BaseURL() string {
+	return c.sc.BaseURL()
+}
+
 func (r *SeerrReconciler) connect(ctx context.Context, config *requestsv1alpha1.Seerr) (*seerrConn, error) {
 	hc, err := reconciler.Dial(ctx, r.Client, config.Namespace, reconciler.Endpoint{
 		App: "seerr", URL: config.Spec.Connection.URL, TLS: config.Spec.Connection.TLS, Auth: httpapi.AuthSession,

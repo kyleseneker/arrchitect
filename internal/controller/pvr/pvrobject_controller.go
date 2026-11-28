@@ -49,6 +49,14 @@ type objectConn struct {
 	orphan client.Object
 }
 
+// BaseURL is the instance's address, or empty when the instance is missing.
+func (c objectConn) BaseURL() string {
+	if c.hc == nil {
+		return ""
+	}
+	return c.hc.BaseURL()
+}
+
 // olderClaim names an older resource in list that configures the same item in
 // the same instance as obj. That one keeps the item, so two resources never
 // take turns rewriting it or delete it from under each other.

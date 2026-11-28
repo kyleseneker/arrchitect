@@ -37,9 +37,14 @@ const (
 	maxBackoff = 10 * time.Minute
 )
 
+// Conn is a connection to one app, which says the address it reached.
+type Conn interface {
+	BaseURL() string
+}
+
 // Integration is how the operator reaches one app and syncs a resource to it.
 // Reconcile runs the steps every integration shares around it.
-type Integration[T ConfigResource, C any] struct {
+type Integration[T ConfigResource, C Conn] struct {
 	// App is the app's label, such as "sonarr".
 	App string
 	// Name names the controller, App when empty.
@@ -108,13 +113,18 @@ func (in Integration[T, C]) lifecycle(recorder events.EventRecorder, obj T, s se
 	lc := lifecycle{prune: in.Prune || s.governed, observe: s.governed && s.policy.Observe}
 	if in.Cleanup != nil {
 		lc.remove = func(ctx context.Context) error {
-			owned := engine.NewOwnership(in.App, owned(obj))
+			recorded := owned(obj)
+			owned := engine.NewOwnership(in.App, recorded.managed)
 			if in.Deletable != nil && !in.Deletable(owned) {
 				return nil
 			}
 			conn, err := in.Connect(ctx, obj)
 			if err != nil {
 				return err
+			}
+			if moved(recorded.appURL, appAddress(conn.BaseURL())) {
+				emitOwnershipReset(recorder, obj, recorded, "Delete")
+				return nil
 			}
 			err = in.Cleanup(ctx, conn, owned)
 			emitPruneEvents(recorder, obj, owned.Pruned())
@@ -151,13 +161,29 @@ func (in Integration[T, C]) Reconcile(ctx context.Context, c client.Client, reco
 		return in.finish(ctx, c, recorder, obj, s, nil, []error{err})
 	}
 
-	pass := engine.NewPass(in.App, ownerKey(obj), s.policy, owned(obj))
+	pass := engine.NewPass(in.App, ownerKey(obj), s.policy, in.ownedAt(recorder, obj, appAddress(conn.BaseURL())))
 	problems := in.Sync(ctx, conn, obj, pass)
 	if managed := pass.Owned.Managed(); managed != nil {
 		obj.GetConfigStatus().SetManagedResources(managed)
 	}
 	emitPruneEvents(recorder, obj, pass.Owned.Pruned())
 	return in.finish(ctx, c, recorder, obj, s, pass, problems)
+}
+
+// ownedAt is what obj owns in the app at address, which a pass starts from,
+// and records address in its status. Ownership recorded against another
+// address belongs to that app, so the pass starts with nothing owned.
+func (in Integration[T, C]) ownedAt(recorder events.EventRecorder, obj T, address string) map[string][]string {
+	recorded := owned(obj)
+	if address == "" {
+		return recorded.managed
+	}
+	obj.GetConfigStatus().AppURL = address
+	if moved(recorded.appURL, address) {
+		emitOwnershipReset(recorder, obj, recorded, "Reconcile")
+		return map[string][]string{}
+	}
+	return recorded.managed
 }
 
 // finish records how a pass ended, from errs or else from what pass did, and
@@ -177,7 +203,7 @@ func (in Integration[T, C]) finish(
 	}
 	err := record(ctx, c, recorder, obj, st, s.policy.Observe)
 	if pass != nil {
-		remember(obj, pass.Owned.Managed(), err == nil)
+		remember(obj, ownership{appURL: obj.GetConfigStatus().AppURL, managed: pass.Owned.Managed()}, err == nil)
 	}
 	switch {
 	case err != nil:

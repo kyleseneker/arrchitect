@@ -191,10 +191,5 @@ func emitKeptEvents(recorder events.EventRecorder, obj ConfigResource, kept []en
 // ownsNothing reports whether obj owns nothing, so deletion has nothing to
 // remove and needs no connection to the app.
 func ownsNothing(obj ConfigResource) bool {
-	for _, names := range owned(obj) {
-		if len(names) > 0 {
-			return false
-		}
-	}
-	return true
+	return count(owned(obj).managed) == 0
 }

@@ -25,6 +25,11 @@ type Client struct {
 	hc *httpapi.HTTPClient
 }
 
+// BaseURL is the app's address the client was built for.
+func (c *Client) BaseURL() string {
+	return c.hc.BaseURL()
+}
+
 // NewClient creates a new Tdarr API client.
 func NewClient(hc *httpapi.HTTPClient) *Client {
 	return &Client{hc: hc}

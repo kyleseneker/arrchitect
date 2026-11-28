@@ -1084,6 +1084,14 @@ spec:
             description: status is the observed state of the Bazarr.
             minProperties: 1
             properties:
+              appUrl:
+                description: |-
+                  appUrl is the address of the app managedResources belongs to, as the
+                  last pass reached it. A pass that reaches a different address starts
+                  with nothing owned, so prune and deletion never touch another app's
+                  items of the same names.
+                minLength: 1
+                type: string
               conditions:
                 description: conditions represent the current state of the resource.
                 items:

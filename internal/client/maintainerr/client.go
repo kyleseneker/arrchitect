@@ -21,6 +21,11 @@ type Client struct {
 	hc *httpapi.HTTPClient
 }
 
+// BaseURL is the app's address the client was built for.
+func (c *Client) BaseURL() string {
+	return c.hc.BaseURL()
+}
+
 // ArrActions are the names of the actions Maintainerr takes in Sonarr and
 // Radarr, in id order.
 var ArrActions = []string{

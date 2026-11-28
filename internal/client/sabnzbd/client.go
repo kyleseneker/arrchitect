@@ -104,6 +104,11 @@ type Client struct {
 	apiKey string
 }
 
+// BaseURL is the app's address the client was built for.
+func (c *Client) BaseURL() string {
+	return c.hc.BaseURL()
+}
+
 func NewClient(hc *httpapi.HTTPClient, apiKey string) *Client {
 	return &Client{
 		hc:     hc,

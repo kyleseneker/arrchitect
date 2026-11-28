@@ -29,6 +29,11 @@ type Client struct {
 	password string
 }
 
+// BaseURL is the app's address the client was built for.
+func (c *Client) BaseURL() string {
+	return c.hc.BaseURL()
+}
+
 // MaxRatioActions maps the spec's maxRatioAction names to qBittorrent's max_ratio_act values.
 var MaxRatioActions = map[string]int{
 	"stop":               0,

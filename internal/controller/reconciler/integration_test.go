@@ -12,6 +12,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/client-go/tools/events"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
@@ -25,15 +26,23 @@ import (
 	"github.com/kyleseneker/arrchitect/internal/failure"
 )
 
-// sonarrs is an Integration over Sonarrs that connects to "conn" and syncs
+// testConn is a connection that is only its address.
+type testConn string
+
+func (c testConn) BaseURL() string { return string(c) }
+
+// sonarrURL is the address sonarrs connects to.
+const sonarrURL = "http://sonarr.media:8989"
+
+// sonarrs is an Integration over Sonarrs that connects to sonarrURL and syncs
 // nothing, for a test to change.
-func sonarrs() Integration[*pvrv1alpha1.Sonarr, string] {
-	return Integration[*pvrv1alpha1.Sonarr, string]{
+func sonarrs() Integration[*pvrv1alpha1.Sonarr, testConn] {
+	return Integration[*pvrv1alpha1.Sonarr, testConn]{
 		App:     "sonarr",
 		New:     func() *pvrv1alpha1.Sonarr { return &pvrv1alpha1.Sonarr{} },
 		NewList: func() client.ObjectList { return &pvrv1alpha1.SonarrList{} },
-		Connect: func(context.Context, *pvrv1alpha1.Sonarr) (string, error) { return "conn", nil },
-		Sync:    func(context.Context, string, *pvrv1alpha1.Sonarr, *engine.Pass) []error { return nil },
+		Connect: func(context.Context, *pvrv1alpha1.Sonarr) (testConn, error) { return sonarrURL, nil },
+		Sync:    func(context.Context, testConn, *pvrv1alpha1.Sonarr, *engine.Pass) []error { return nil },
 	}
 }
 
@@ -50,7 +59,7 @@ func stored(t *testing.T, obj *pvrv1alpha1.Sonarr, funcs ...interceptor.Funcs) c
 	return b.Build()
 }
 
-func reconcileSonarr(t *testing.T, in Integration[*pvrv1alpha1.Sonarr, string], c client.Client) (ctrl.Result, error) {
+func reconcileSonarr(t *testing.T, in Integration[*pvrv1alpha1.Sonarr, testConn], c client.Client) (ctrl.Result, error) {
 	t.Helper()
 	return in.Reconcile(context.Background(), c, nil, ctrl.Request{Namespace: "media", Name: "sonarr"})
 }
@@ -90,7 +99,7 @@ func TestConnectFailuresFollowTheTable(t *testing.T) {
 		t.Run(tc.reason+"/"+tc.err.Error(), func(t *testing.T) {
 			c := stored(t, &pvrv1alpha1.Sonarr{Name: "sonarr", Namespace: "media"})
 			in := sonarrs()
-			in.Connect = func(context.Context, *pvrv1alpha1.Sonarr) (string, error) { return "", tc.err }
+			in.Connect = func(context.Context, *pvrv1alpha1.Sonarr) (testConn, error) { return "", tc.err }
 
 			result, err := reconcileSonarr(t, in, c)
 
@@ -129,7 +138,7 @@ func TestSyncFailuresKeepTheirReason(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			c := stored(t, &pvrv1alpha1.Sonarr{Name: "sonarr", Namespace: "media"})
 			in := sonarrs()
-			in.Sync = func(context.Context, string, *pvrv1alpha1.Sonarr, *engine.Pass) []error { return []error{tc.problem} }
+			in.Sync = func(context.Context, testConn, *pvrv1alpha1.Sonarr, *engine.Pass) []error { return []error{tc.problem} }
 
 			result, err := reconcileSonarr(t, in, c)
 
@@ -154,7 +163,7 @@ func TestARefusedLifecycleSettingIsReported(t *testing.T) {
 	obj.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true)}
 	c := stored(t, obj)
 	in := sonarrs()
-	in.Connect = func(context.Context, *pvrv1alpha1.Sonarr) (string, error) {
+	in.Connect = func(context.Context, *pvrv1alpha1.Sonarr) (testConn, error) {
 		require.Fail(t, "a refused spec connected")
 		return "", nil
 	}
@@ -185,7 +194,7 @@ func TestAFailedStatusWriteKeepsWhatThePassCreated(t *testing.T) {
 		},
 	})
 	in := sonarrs()
-	in.Sync = func(_ context.Context, _ string, _ *pvrv1alpha1.Sonarr, pass *engine.Pass) []error {
+	in.Sync = func(_ context.Context, _ testConn, _ *pvrv1alpha1.Sonarr, pass *engine.Pass) []error {
 		pass.Owned.Created("tags", "created")
 		return nil
 	}
@@ -195,7 +204,7 @@ func TestAFailedStatusWriteKeepsWhatThePassCreated(t *testing.T) {
 	assert.Empty(t, readSonarr(t, c).Status.GetManagedResources())
 
 	var ownedBefore map[string][]string
-	in.Sync = func(_ context.Context, _ string, _ *pvrv1alpha1.Sonarr, pass *engine.Pass) []error {
+	in.Sync = func(_ context.Context, _ testConn, _ *pvrv1alpha1.Sonarr, pass *engine.Pass) []error {
 		ownedBefore = cloneManaged(pass.Owned.Managed())
 		return nil
 	}
@@ -215,9 +224,9 @@ func TestAGovernorDecidesThePolicyAndInterval(t *testing.T) {
 	in.Governor = func(context.Context, *pvrv1alpha1.Sonarr) (*commonv1alpha1.ReconcileConfig, error) {
 		return &commonv1alpha1.ReconcileConfig{DriftPolicy: driftPolicyObserve, IntervalSeconds: 60}, nil
 	}
-	in.Cleanup = func(context.Context, string, *engine.Ownership) error { return nil }
+	in.Cleanup = func(context.Context, testConn, *engine.Ownership) error { return nil }
 	var observe, prune bool
-	in.Sync = func(_ context.Context, _ string, _ *pvrv1alpha1.Sonarr, pass *engine.Pass) []error {
+	in.Sync = func(_ context.Context, _ testConn, _ *pvrv1alpha1.Sonarr, pass *engine.Pass) []error {
 		observe, prune = pass.Observe, pass.PruneEnabled
 		return nil
 	}
@@ -236,11 +245,11 @@ func TestCleanupSkipsCheck(t *testing.T) {
 	obj, c := deletingSonarr(t)
 	cleaned := false
 	in := sonarrs()
-	in.Check = func(context.Context, string, *pvrv1alpha1.Sonarr) error {
+	in.Check = func(context.Context, testConn, *pvrv1alpha1.Sonarr) error {
 		return failure.InvalidConfig.Wrap(errors.New("the spec's whitelist would lock the operator out"))
 	}
-	in.Cleanup = func(_ context.Context, conn string, owned *engine.Ownership) error {
-		cleaned = conn == "conn" && owned.Owns("indexers")
+	in.Cleanup = func(_ context.Context, conn testConn, owned *engine.Ownership) error {
+		cleaned = conn == sonarrURL && owned.Owns("indexers")
 		return nil
 	}
 
@@ -254,7 +263,7 @@ func TestCleanupSkipsCheck(t *testing.T) {
 func TestAFailedCleanupBacksOff(t *testing.T) {
 	obj, c := deletingSonarr(t)
 	in := sonarrs()
-	in.Cleanup = func(context.Context, string, *engine.Ownership) error {
+	in.Cleanup = func(context.Context, testConn, *engine.Ownership) error {
 		return failure.Unreachable.Errorf("connection refused")
 	}
 
@@ -267,10 +276,10 @@ func TestAFailedCleanupBacksOff(t *testing.T) {
 func TestDeletionWithNothingDeletableNeedsNoConnection(t *testing.T) {
 	obj, c := deletingSonarr(t)
 	in := sonarrs()
-	in.Connect = func(context.Context, *pvrv1alpha1.Sonarr) (string, error) {
+	in.Connect = func(context.Context, *pvrv1alpha1.Sonarr) (testConn, error) {
 		return "", errors.New("the API key Secret is already gone")
 	}
-	in.Cleanup = func(context.Context, string, *engine.Ownership) error { return nil }
+	in.Cleanup = func(context.Context, testConn, *engine.Ownership) error { return nil }
 	in.Deletable = func(*engine.Ownership) bool { return false }
 
 	_, err := in.Reconcile(context.Background(), c, nil, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(obj)})
@@ -282,6 +291,83 @@ func TestDeletionWithNothingDeletableNeedsNoConnection(t *testing.T) {
 
 // deletingSonarr is a Sonarr with deletionPolicy delete, deleted a minute ago
 // and still holding the operator's finalizer, in a fake API server.
+// A pass records the address it reached beside what it created there.
+func TestAPassRecordsTheAddressItReached(t *testing.T) {
+	c := stored(t, &pvrv1alpha1.Sonarr{Name: "sonarr", Namespace: "media"})
+
+	_, err := reconcileSonarr(t, sonarrs(), c)
+
+	require.NoError(t, err)
+	assert.Equal(t, sonarrURL, readSonarr(t, c).Status.AppURL)
+}
+
+// Ownership recorded before 0.11 has no address, and belongs to the app the
+// resource reaches.
+func TestOwnershipWithNoAddressIsTheApps(t *testing.T) {
+	obj := &pvrv1alpha1.Sonarr{Name: "sonarr", Namespace: "media"}
+	obj.Status.SetManagedResources(map[string][]string{"indexers": {"created"}})
+	c := stored(t, obj)
+	in := sonarrs()
+	in.Sync = func(_ context.Context, _ testConn, _ *pvrv1alpha1.Sonarr, pass *engine.Pass) []error {
+		assert.True(t, pass.Owned.Owns("indexers"), "the upgrade dropped what the resource created")
+		return nil
+	}
+
+	_, err := reconcileSonarr(t, in, c)
+
+	require.NoError(t, err)
+	got := readSonarr(t, c)
+	assert.Equal(t, map[string][]string{"indexers": {"created"}}, got.Status.GetManagedResources())
+	assert.Equal(t, sonarrURL, got.Status.AppURL)
+}
+
+// A resource pointed at another app starts there with nothing owned, so prune
+// never deletes that app's items of the same names, and deletes nothing in
+// the app it left.
+func TestAPassAtANewAddressStartsWithNothingOwned(t *testing.T) {
+	obj := &pvrv1alpha1.Sonarr{Name: "sonarr", Namespace: "media"}
+	obj.Status.SetManagedResources(map[string][]string{"indexers": {"created"}})
+	obj.Status.AppURL = "http://sonarr-old.media:8989"
+	c := stored(t, obj)
+	recorder := events.NewFakeRecorder(5)
+	in := sonarrs()
+	in.Sync = func(_ context.Context, _ testConn, _ *pvrv1alpha1.Sonarr, pass *engine.Pass) []error {
+		assert.False(t, pass.Owned.Owns("indexers"), "the pass took ownership recorded at another app")
+		return nil
+	}
+
+	_, err := in.Reconcile(context.Background(), c, recorder, ctrl.Request{Namespace: "media", Name: "sonarr"})
+
+	require.NoError(t, err)
+	got := readSonarr(t, c)
+	assert.Empty(t, got.Status.GetManagedResources())
+	assert.Equal(t, sonarrURL, got.Status.AppURL)
+	assert.Equal(t, "Warning OwnershipReset The resource reaches a different address than http://sonarr-old.media:8989, "+
+		"so it no longer owns what it created there (1 item). Nothing was deleted.", <-recorder.Events)
+}
+
+// A resource deleted after it was pointed at another app removes nothing:
+// what it created is in the app it left.
+func TestDeletionAtANewAddressRemovesNothing(t *testing.T) {
+	obj, _ := deletingSonarr(t)
+	obj.Status.AppURL = "http://sonarr-old.media:8989"
+	c := stored(t, obj)
+	recorder := events.NewFakeRecorder(5)
+	in := sonarrs()
+	in.Cleanup = func(context.Context, testConn, *engine.Ownership) error {
+		require.Fail(t, "cleanup ran against an app the resource didn't create its items in")
+		return nil
+	}
+
+	_, err := in.Reconcile(context.Background(), c, recorder, ctrl.Request{Namespace: "media", Name: "sonarr"})
+
+	require.NoError(t, err)
+	err = c.Get(context.Background(), client.ObjectKeyFromObject(obj), &pvrv1alpha1.Sonarr{})
+	assert.True(t, apierrors.IsNotFound(err), "the finalizer held the resource")
+	assert.Equal(t, "Warning OwnershipReset Removed nothing, because what the resource created (1 item) is at "+
+		"http://sonarr-old.media:8989, not at the address it reaches now.", <-recorder.Events)
+}
+
 func deletingSonarr(t *testing.T) (*pvrv1alpha1.Sonarr, client.Client) {
 	t.Helper()
 	deleted := metav1.NewTime(time.Now().Add(-time.Minute))

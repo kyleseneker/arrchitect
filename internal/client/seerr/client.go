@@ -27,6 +27,11 @@ type Client struct {
 	hc *httpapi.HTTPClient
 }
 
+// BaseURL is the app's address the client was built for.
+func (c *Client) BaseURL() string {
+	return c.hc.BaseURL()
+}
+
 // NewClient creates a new Seerr API client wrapping the given httpapi.HTTPClient.
 func NewClient(hc *httpapi.HTTPClient) *Client {
 	return &Client{hc: hc}
