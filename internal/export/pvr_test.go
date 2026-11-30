@@ -213,6 +213,36 @@ func TestPVRIndexerNormalizesProtocolAndReferencesMaskedFields(t *testing.T) {
 	assert.Equal(t, "qBit", idx.DownloadClientName, "the pinned client is exported by name")
 }
 
+func TestLidarrIndexerExportDoesNotInlineReadableCredentials(t *testing.T) {
+	o := Options{App: "lidarr", APIKey: fakeSonarrKey, URL: fakePVR(t, "/api/v1", map[string]string{
+		"/config/metadataprovider": `{"id":1}`,
+		"/metadataprofile":         `[]`,
+		"/importlist":              `[]`,
+		"/indexer": `[{"name":"Example", "protocol":"UsenetDownloadProtocol", "implementation":"Newznab", "fields":[
+			{"name":"baseUrl", "value":"https://indexer.example.com"},
+			{"name":"username", "value":"example-login"},
+			{"name":"password", "value":"dummy-lidarr-export-pass"},
+			{"name":"apiKey", "value":"********"}]}]`,
+		"/indexer/schema": `[{"implementation":"Newznab","fields":[{"name":"baseUrl","value":""}]}]`,
+	})}
+	res, err := Run(t.Context(), o)
+	require.NoError(t, err)
+	objects := objectsOf[*pvrv1alpha1.LidarrIndexer](res)
+	require.Len(t, objects, 1)
+	for _, key := range []string{"username", "password", "apiKey"} {
+		field := fieldNamed(t, objects[0].Spec.Fields, key)
+		assert.Nil(t, field.Value)
+		assert.Equal(t, "indexer-example-"+strings.ToLower(key), field.ValueFrom.SecretKeyRef.Key)
+	}
+	assert.Equal(t, "example-login", res.Secret.StringData["indexer-example-username"])
+	assert.Equal(t, "dummy-lidarr-export-pass", res.Secret.StringData["indexer-example-password"])
+	assert.Contains(t, res.Unfilled, "indexer-example-apikey")
+	manifest, err := res.ConfigYAML()
+	require.NoError(t, err)
+	assert.NotContains(t, string(manifest), "example-login")
+	assert.NotContains(t, string(manifest), "dummy-lidarr-export-pass")
+}
+
 func TestPVRNotificationSkipsEventsTheImplementationLacks(t *testing.T) {
 	cfg, _ := exportSonarr(t, Options{})
 	require.Len(t, cfg.Spec.Notifications, 1)
