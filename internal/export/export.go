@@ -612,8 +612,8 @@ func (r *reader) resources(spec map[string]any, resources []resource) error {
 }
 
 // fields keeps provider fields that differ from the implementation's defaults,
-// turning masked values into Secret references where the resource can read
-// one (readsSecrets) and warning where it cannot.
+// turning masked values and readable indexer credentials into Secret
+// references where the resource can read one (readsSecrets).
 func (r *reader) fields(item map[string]any, defaults map[string]map[string]any, skip map[string]bool, kind string, readsSecrets bool) []any {
 	impl, _ := item["implementation"].(string)
 	name, _ := item["name"].(string)
@@ -627,12 +627,28 @@ func (r *reader) fields(item map[string]any, defaults map[string]map[string]any,
 			out = append(out, map[string]any{"name": key, "valueFrom": map[string]any{"secretKeyRef": r.creds.ref("", kind, name, key)}})
 		case secrets.IsMasked(value):
 			r.warn("%s %q: the app hides %s and the config can't read it from a Secret; set it in the app", kind, name, key)
+		case kind == "indexer" && indexerCredentialField(key):
+			if text, ok := value.(string); ok && text != "" && readsSecrets {
+				out = append(out, map[string]any{"name": key, "valueFrom": map[string]any{"secretKeyRef": r.creds.ref(text, kind, name, key)}})
+			} else if value != nil && value != "" {
+				r.warn("%s %q: skipped credential field %s; set it in the app or add a Secret reference", kind, name, key)
+			}
 		case reflect.DeepEqual(value, defaults[impl][key]):
 		default:
 			out = append(out, map[string]any{"name": key, "value": value})
 		}
 	}
 	return out
+}
+
+func indexerCredentialField(key string) bool {
+	key = strings.NewReplacer("-", "", "_", "").Replace(strings.ToLower(key))
+	switch key {
+	case "username", "user", "login", "password", "pass", "passwd", "apikey", "apitoken", "token", "cookie", "cookies", "secret", "clientsecret":
+		return true
+	default:
+		return false
+	}
 }
 
 func (r *reader) tagLabels(item map[string]any) []any {
