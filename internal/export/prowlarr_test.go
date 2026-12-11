@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 	indexersv1alpha1 "github.com/kyleseneker/arrchitect/api/indexers/v1alpha1"
 )
 
@@ -25,7 +24,9 @@ var fakeProwlarrAPI = map[string]string{
 	"/indexer": `[{"id":1,"name":"Tracker","implementation":"Cardigann","configContract":"CardigannSettings","enable":true,
 		"priority":25,"appProfileId":1,"tags":[1],"fields":[{"name":"definitionFile","value":"tracker"},
 		{"name":"baseSettings.queryLimit","value":null},{"name":"torrentBaseSettings.seedRatio","value":1.5},
-		{"name":"freeleech","value":true},{"name":"apiKey","value":"********"},{"name":"sort","value":[1,2]},{"name":"empty","value":""}]}]`,
+		{"name":"freeleech","value":true},{"name":"username","value":"tracker-login"},
+		{"name":"password","value":"dummy-tracker-pass","type":"password"},{"name":"cookie","value":"uid=1; pass=dummy"},
+		{"name":"apikey","value":"dummy-tracker-key"},{"name":"sort","value":[1,2]},{"name":"empty","value":""}]}]`,
 	"/indexerproxy": `[{"id":1,"name":"FlareSolverr","implementation":"FlareSolverr","configContract":"FlareSolverrSettings","tags":[1],
 		"fields":[{"name":"host","value":"http://flaresolverr:8191/"},{"name":"requestTimeout","value":60}]},
 		{"id":2,"name":"Socks","implementation":"Socks5","configContract":"Socks5Settings","tags":[],
@@ -64,20 +65,28 @@ func TestProwlarrIndexerFieldsKeepTheirTypes(t *testing.T) {
 	assert.Equal(t, "Standard", idx.AppProfileName)
 	assert.Equal(t, []string{"private"}, idx.TagLabels)
 	values := map[string]any{}
-	var apiKey *commonv1alpha1.ValueSource
 	for _, f := range idx.Fields {
 		if f.Value != nil {
 			values[f.Name] = f.Value.ToInterface()
-		}
-		if f.Name == "apiKey" {
-			apiKey = &f.ValueFrom
 		}
 	}
 	assert.Equal(t, map[string]any{
 		"definitionFile": "tracker", "torrentBaseSettings.seedRatio": 1.5, "freeleech": true, "sort": []any{float64(1), float64(2)},
 	}, values)
-	require.NotNil(t, apiKey)
-	assert.Equal(t, "indexer-tracker-apikey", apiKey.SecretKeyRef.Key)
+}
+
+func TestProwlarrTrackerCredentialsGoToTheSecret(t *testing.T) {
+	cfg, res := exportProwlarrFrom(t)
+	require.Len(t, cfg.Spec.Indexers, 1)
+	fields := cfg.Spec.Indexers[0].Fields
+	for key, value := range map[string]string{
+		"username": "tracker-login", "password": "dummy-tracker-pass", "cookie": "uid=1; pass=dummy", "apikey": "dummy-tracker-key",
+	} {
+		field := fieldNamed(t, fields, key)
+		assert.Nil(t, field.Value, key)
+		assert.Equal(t, "indexer-tracker-"+key, field.ValueFrom.SecretKeyRef.Key)
+		assert.Equal(t, value, res.Secret.StringData[field.ValueFrom.SecretKeyRef.Key], key)
+	}
 }
 
 func TestProwlarrApplicationReferencesItsKeyAndWarnsAboutUnmodelledFields(t *testing.T) {

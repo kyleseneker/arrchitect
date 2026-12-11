@@ -14,8 +14,6 @@ import (
 	"github.com/kyleseneker/arrchitect/internal/secrets"
 )
 
-var bazarrSecretSettings = []string{"password", "apikey", "api_key", "token", "secret", "passkey", "cookie"}
-
 func exportBazarr(r *reader) (map[string]any, error) {
 	bc := bazarrclient.NewClient(r.hc)
 	settings, err := bc.GetSettings(r.ctx)
@@ -210,7 +208,7 @@ func (r *reader) bazarrProviderSettings(provider string, values map[string]any) 
 		if text == "" || text == "[]" {
 			continue
 		}
-		if slices.ContainsFunc(bazarrSecretSettings, func(s string) bool { return strings.Contains(key, s) }) {
+		if isCredential(key) {
 			if secrets.IsMasked(text) {
 				text = ""
 			}

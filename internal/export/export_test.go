@@ -146,3 +146,19 @@ func TestDecodeStrictRefusesAFieldTheResourceLacks(t *testing.T) {
 	err := decodeStrict([]byte(`{"spec":{"tagz":[{"label":"anime"}]}}`), &pvrv1alpha1.Sonarr{})
 	require.ErrorContains(t, err, `unknown field "tagz"`, "a misspelled key in a mapping must fail, not vanish")
 }
+
+func TestIsCredential(t *testing.T) {
+	for _, name := range []string{
+		"username", "user", "authUser", "authUsername", "login", "email", "pin",
+		"password", "authPass", "hashed_password", "apiKey", "api_key", "passkey", "rsskey", "pgpPrivateKey",
+		"accessToken", "refreshToken", "requestTokenSecret", "cookie", "cookies", "webHookUrl", "botAPI", "authHeader",
+	} {
+		assert.True(t, isCredential(name), name)
+	}
+	for _, name := range []string{
+		"baseUrl", "apiPath", "author", "botUsername", "chatId", "emailFrom", "enableMentions", "keywordId",
+		"pass_video_name", "smtpHost", "useragent", "uploader",
+	} {
+		assert.False(t, isCredential(name), name)
+	}
+}
