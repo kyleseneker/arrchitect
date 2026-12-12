@@ -110,10 +110,13 @@ func TestBazarrProviderSecretsMoveToTheSecret(t *testing.T) {
 			SecretKeyRef: commonv1alpha1.SecretKeyRef{Name: "bazarr-credentials", Key: "provider-opensubtitlescom-password"},
 		}},
 		{Name: "use_hash", Value: text("true")},
-		{Name: "username", Value: text("me")},
+		{Name: "username", ValueFrom: commonv1alpha1.ValueSource{
+			SecretKeyRef: commonv1alpha1.SecretKeyRef{Name: "bazarr-credentials", Key: "provider-opensubtitlescom-username"},
+		}},
 		{Name: "vip", Value: text("false")},
 	}, os.Settings)
 	assert.Equal(t, "hunter2", res.Secret.StringData["provider-opensubtitlescom-password"])
+	assert.Equal(t, "me", res.Secret.StringData["provider-opensubtitlescom-username"])
 	assert.Contains(t, res.Warnings, `provider "opensubtitlescom": the config's provider settings hold text, so extra stays as set in Bazarr`)
 	assert.Empty(t, cfg.Spec.Providers[1].Settings)
 }

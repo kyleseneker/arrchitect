@@ -118,12 +118,3 @@ func TestSeerrExportsMainListsQuotasAndStringNumbers(t *testing.T) {
 	assert.Zero(t, main.DefaultQuotas.TV, "Seerr has no TV quota stored")
 	assert.Contains(t, res.Warnings, `blocklisted tag "abc" isn't a TMDB keyword ID, so it isn't exported`)
 }
-
-func TestIsCredentialOption(t *testing.T) {
-	for _, name := range []string{"botAPI", "accessToken", "authPass", "webhookUrl", "pgpPrivateKey"} {
-		assert.True(t, isCredentialOption(name), name)
-	}
-	for _, name := range []string{"chatId", "botUsername", "enableMentions", "smtpHost"} {
-		assert.False(t, isCredentialOption(name), name)
-	}
-}

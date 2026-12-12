@@ -19,15 +19,6 @@ var seerrNotificationAgents = []string{
 	"discord", "email", "gotify", "lunasea", "ntfy", "pushbullet", "pushover", "slack", "telegram", "webhook", "webpush",
 }
 
-var credentialOptions = []string{"token", "password", "pass", "key", "secret", "auth", "webhookurl", "botapi"}
-
-// isCredentialOption reports whether a notification option's name looks like
-// it holds a credential.
-func isCredentialOption(name string) bool {
-	lower := strings.ToLower(name)
-	return slices.ContainsFunc(credentialOptions, func(s string) bool { return strings.Contains(lower, s) })
-}
-
 const (
 	seerrPlex     = 1
 	seerrJellyfin = 2
@@ -165,7 +156,7 @@ func (r *reader) seerrOptions(agent string, v any) (map[string]any, map[string]a
 		case string:
 			switch {
 			case x == "":
-			case isCredentialOption(key):
+			case isCredential(key):
 				secrets[key] = r.creds.ref(x, "notification", agent, key)
 			default:
 				options[key] = x

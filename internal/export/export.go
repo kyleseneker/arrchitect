@@ -611,9 +611,9 @@ func (r *reader) resources(spec map[string]any, resources []resource) error {
 	return nil
 }
 
-// fields keeps provider fields that differ from the implementation's defaults,
-// turning masked values and readable indexer credentials into Secret
-// references where the resource can read one (readsSecrets).
+// fields keeps provider fields that differ from the implementation's defaults.
+// Masked values and readable credentials become Secret references where the
+// resource can read one (readsSecrets), and warnings where it cannot.
 func (r *reader) fields(item map[string]any, defaults map[string]map[string]any, skip map[string]bool, kind string, readsSecrets bool) []any {
 	impl, _ := item["implementation"].(string)
 	name, _ := item["name"].(string)
@@ -621,18 +621,17 @@ func (r *reader) fields(item map[string]any, defaults map[string]map[string]any,
 	for _, f := range fieldList(item) {
 		key, _ := f["name"].(string)
 		value := f["value"]
+		text, _ := value.(string)
 		switch {
 		case skip[key]:
 		case secrets.IsMasked(value) && readsSecrets:
 			out = append(out, map[string]any{"name": key, "valueFrom": map[string]any{"secretKeyRef": r.creds.ref("", kind, name, key)}})
 		case secrets.IsMasked(value):
 			r.warn("%s %q: the app hides %s and the config can't read it from a Secret; set it in the app", kind, name, key)
-		case kind == "indexer" && indexerCredentialField(key):
-			if text, ok := value.(string); ok && text != "" && readsSecrets {
-				out = append(out, map[string]any{"name": key, "valueFrom": map[string]any{"secretKeyRef": r.creds.ref(text, kind, name, key)}})
-			} else if value != nil && value != "" {
-				r.warn("%s %q: skipped credential field %s; set it in the app or add a Secret reference", kind, name, key)
-			}
+		case text != "" && isCredential(key) && readsSecrets:
+			out = append(out, map[string]any{"name": key, "valueFrom": map[string]any{"secretKeyRef": r.creds.ref(text, kind, name, key)}})
+		case text != "" && isCredential(key):
+			r.warn("%s %q: %s is a credential and the config can't read it from a Secret; set it in the app", kind, name, key)
 		case reflect.DeepEqual(value, defaults[impl][key]):
 		default:
 			out = append(out, map[string]any{"name": key, "value": value})
@@ -641,14 +640,22 @@ func (r *reader) fields(item map[string]any, defaults map[string]map[string]any,
 	return out
 }
 
-func indexerCredentialField(key string) bool {
-	key = strings.NewReplacer("-", "", "_", "").Replace(strings.ToLower(key))
-	switch key {
-	case "username", "user", "login", "password", "pass", "passwd", "apikey", "apitoken", "token", "cookie", "cookies", "secret", "clientsecret":
-		return true
-	default:
-		return false
-	}
+var (
+	credentialNames    = []string{"username", "authusername", "login", "email", "pin"}
+	credentialSuffixes = []string{"user", "password", "passwd", "pass", "key", "token", "secret", "cookie", "cookies", "webhookurl", "botapi", "authheader"}
+)
+
+// isCredential reports whether a setting's name marks it as a credential, for
+// the settings an app returns readable. Case and punctuation are ignored, so
+// api_key and apiKey match alike.
+func isCredential(name string) bool {
+	n := strings.Map(func(r rune) rune {
+		if 'a' <= r && r <= 'z' || '0' <= r && r <= '9' {
+			return r
+		}
+		return -1
+	}, strings.ToLower(name))
+	return slices.Contains(credentialNames, n) || slices.ContainsFunc(credentialSuffixes, func(s string) bool { return strings.HasSuffix(n, s) })
 }
 
 func (r *reader) tagLabels(item map[string]any) []any {

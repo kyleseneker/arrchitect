@@ -58,15 +58,18 @@ FlareSolverr and Maintainerr need no credentials. Every other app takes
 
 ## Output
 
-Credentials the app returns are written to the Secret. Ones it masks are left
-out of it and listed on stderr; add them before applying. Until then the
-resource reports the missing key. Use `--secret-file` to keep the Secret out of
-a file you commit.
+Credentials the app returns are written to the Secret. Some apps return a few
+in clear, such as Prowlarr's tracker logins, so export also treats a setting as
+a credential when its name marks it as one, such as a username, password, key,
+token, secret, cookie or webhook URL. Ones the app masks are left out of the
+Secret and listed on stderr; add them before applying. Until then the resource
+reports the missing key. Use `--secret-file` to keep the Secret out of a file
+you commit.
 
 Fields still at the app's defaults are omitted where the app reports its
 defaults. The command also prints a warning for anything the resource can't
 represent or the app doesn't report, such as a Plex preference Plex doesn't
-list. Seerr notification options that look like credentials go to the Secret.
+list.
 
 Use `--exclude` for parts managed by another tool, for example `indexers` when
 Prowlarr syncs them, or `customFormats,qualityProfiles,qualityDefinitions` when
