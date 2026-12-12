@@ -40,7 +40,7 @@ const (
 	// renovate: datasource=docker
 	seerrImage = "ghcr.io/seerr-team/seerr:v3.5.2"
 	// renovate: datasource=docker
-	maintainerrImage = "ghcr.io/maintainerr/maintainerr:3.33.0"
+	maintainerrImage = "ghcr.io/maintainerr/maintainerr:3.34.0"
 	// renovate: datasource=docker
 	tdarrImage = "ghcr.io/haveagitgat/tdarr:3.11.00"
 	// renovate: datasource=docker
