@@ -25,15 +25,19 @@ import (
 
 func TestTdarr(t *testing.T) {
 	t.Parallel()
+	const key = "tapi_compat_seeded_key"
 	tdarr := startContainer(t, containerSpec{
 		name: "tdarr", image: tdarrImage, port: 8265,
 		env: withEnv(linuxserverEnv, map[string]string{
 			"serverIP": "0.0.0.0", "serverPort": "8266", "webUIPort": "8265",
-			"internalNode": "true", "inContainer": "true", "nodeName": "InternalNode", "auth": "false",
+			"internalNode": "true", "inContainer": "true", "nodeName": "InternalNode",
+			// Before 3.01.00 the internal node has no key of its own.
+			"auth": "true", "seededApiKey": key, "apiKey": key,
 		}),
 	})
 	tdarr.exec(t, "mkdir -p /media/movies /temp")
-	hc, err := httpapi.NewHTTPClient(tdarr.url(), httpapi.AuthNone, httpapi.WithAppLabel("compat"))
+	hc, err := httpapi.NewHTTPClient(tdarr.url(), httpapi.AuthAPIKey,
+		append(tdarrclient.HTTPOptions(), httpapi.WithAPIKey(key), httpapi.WithAppLabel("compat"))...)
 	require.NoError(t, err)
 	tc := tdarrclient.NewClient(hc)
 	// Worker limits belong to a node, so wait for the internal node to register.
@@ -47,6 +51,10 @@ func TestTdarr(t *testing.T) {
 		}
 		return nil
 	})
+	keyless, err := httpapi.NewHTTPClient(tdarr.url(), httpapi.AuthNone, httpapi.WithAppLabel("compat"))
+	require.NoError(t, err)
+	_, err = tdarrclient.NewClient(keyless).GetNodes(context.Background())
+	require.Error(t, err, "Tdarr answered without an API key, so authentication is off")
 	proxy := newRecordingProxy(t, tdarr.url())
 
 	checkCompat(t, compatCase{
@@ -56,11 +64,9 @@ func TestTdarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/flows/0/description", "value": "Checks the container"},
 			{"op": "replace", "path": "/spec/libraries/0/folderWatchScanInterval", "value": 90}
 		]`,
-		export: "tdarr",
-		vars:   map[string]string{"URL": proxy.url()},
-		// Tdarr 3 enables authentication on a fresh config; this runs it without, as
-		// homelab does. The key is still required by the CRD.
-		secrets: map[string]string{"api-key": "unused", "discord-webhook": "http://discord.invalid/hook"},
+		export:  "tdarr",
+		vars:    map[string]string{"URL": proxy.url()},
+		secrets: map[string]string{"api-key": key, "discord-webhook": "http://discord.invalid/hook"},
 		newObj:  func() reconciler.ConfigResource { return &transcodev1alpha1.Tdarr{} },
 		reconciler: func(c client.Client) reconcile.Reconciler {
 			return &transcode.TdarrReconciler{Client: c, Recorder: events.NewFakeRecorder(100)}
