@@ -258,7 +258,8 @@ Readarr has no preferred size.
 
 Metadata consumers are a fixed set too. Sonarr, Radarr and Lidarr keep one of
 each type, off until turned on. The operator updates the ones listed, matched
-by `implementation`, and leaves the rest alone. Readarr has none.
+by `implementation`, and leaves the rest alone. A listed consumer stays on or
+off as the app has it unless `enable` is set. Readarr has none.
 
 ## Prune
 

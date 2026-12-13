@@ -841,8 +841,9 @@ spec:
                     images beside the media.
                   properties:
                     enable:
-                      default: true
-                      description: enable turns the consumer on.
+                      description: |-
+                        enable turns the consumer on. Left out, the consumer stays on or off as the
+                        app has it.
                       type: boolean
                     fields:
                       description: |-

@@ -441,9 +441,9 @@ type MetadataConsumer struct {
 	// +kubebuilder:validation:MinLength=1
 	Implementation string `json:"implementation,omitempty"`
 
-	// enable turns the consumer on.
+	// enable turns the consumer on. Left out, the consumer stays on or off as the
+	// app has it.
 	// +optional
-	// +kubebuilder:default=true
 	Enable *bool `json:"enable,omitempty"`
 
 	// fields sets the consumer's settings by name, such as seriesMetadata or

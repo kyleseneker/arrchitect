@@ -2365,7 +2365,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `implementation` _string_ | implementation is the consumer's type: XbmcMetadata (Kodi (XBMC) / Emby),<br />RoksboxMetadata or WdtvMetadata; PlexMetadata or KometaMetadata in Sonarr;<br />MediaBrowserMetadata (Emby legacy) in Radarr. |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `enable` _boolean_ | enable turns the consumer on. | true | Optional: \{\} <br /> |
+| `enable` _boolean_ | enable turns the consumer on. Left out, the consumer stays on or off as the<br />app has it. |  | Optional: \{\} <br /> |
 | `fields` _[MetadataConsumerField](#metadataconsumerfield) array_ | fields sets the consumer's settings by name, such as seriesMetadata or<br />movieImages, as the app's /metadata/schema lists them. Fields left out<br />keep their values. |  | Optional: \{\} <br /> |
 
 
