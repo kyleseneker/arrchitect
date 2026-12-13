@@ -3,6 +3,7 @@ package pvr
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -15,8 +16,9 @@ import (
 )
 
 // buildQualityProfilePayload builds the API payload for a quality profile.
-// cfIDs maps custom format names to their IDs for resolving formatItems references.
-func buildQualityProfilePayload(qp commonv1alpha1.QualityProfile, cfIDs map[string]int) map[string]any {
+// cfIDs maps custom format names to their IDs for resolving formatItems
+// references, and qualities maps the app's quality names to their IDs.
+func buildQualityProfilePayload(qp commonv1alpha1.QualityProfile, cfIDs, qualities map[string]int) map[string]any {
 	payload := map[string]any{
 		"name": qp.Name,
 	}
@@ -35,11 +37,11 @@ func buildQualityProfilePayload(qp commonv1alpha1.QualityProfile, cfIDs map[stri
 	}
 
 	if len(qp.Items) > 0 {
-		items := buildQualityItems(qp.Items)
+		items := buildQualityItems(qp.Items, qualities)
 		payload["items"] = items
 
 		if qp.Cutoff != "" {
-			if id, ok := findCutoffID(qp.Items, qp.Cutoff); ok {
+			if id, ok := findCutoffID(qp.Items, qp.Cutoff, qualities); ok {
 				payload["cutoff"] = id
 			}
 		}
@@ -63,14 +65,14 @@ func buildQualityProfilePayload(qp commonv1alpha1.QualityProfile, cfIDs map[stri
 }
 
 // buildQualityItems converts CRD quality profile items to API payload format.
-func buildQualityItems(items []commonv1alpha1.QualityProfileItem) []map[string]any {
+func buildQualityItems(items []commonv1alpha1.QualityProfileItem, qualities map[string]int) []map[string]any {
 	result := make([]map[string]any, len(items))
 	for i, item := range items {
 		m := map[string]any{}
 
 		if item.Quality != (commonv1alpha1.QualityReference{}) {
 			m["quality"] = map[string]any{
-				"id":   qualityID(item.Quality.ID),
+				"id":   qualities[item.Quality.Name],
 				"name": item.Quality.Name,
 			}
 			m["items"] = []any{}
@@ -85,7 +87,7 @@ func buildQualityItems(items []commonv1alpha1.QualityProfileItem) []map[string]a
 				childAllowed := child.Allowed == nil || *child.Allowed
 				children[j] = map[string]any{
 					"quality": map[string]any{
-						"id":   qualityID(child.Quality.ID),
+						"id":   qualities[child.Quality.Name],
 						"name": child.Quality.Name,
 					},
 					"items":   []any{},
@@ -109,10 +111,10 @@ func buildQualityItems(items []commonv1alpha1.QualityProfileItem) []map[string]a
 // findCutoffID resolves a cutoff name (quality name or group name) to the corresponding ID.
 // For individual qualities, returns quality.id. For groups, returns the group item index + 1000
 // (the IDs these apps give quality groups).
-func findCutoffID(items []commonv1alpha1.QualityProfileItem, cutoffName string) (int, bool) {
+func findCutoffID(items []commonv1alpha1.QualityProfileItem, cutoffName string, qualities map[string]int) (int, bool) {
 	for i, item := range items {
 		if item.Quality != (commonv1alpha1.QualityReference{}) && item.Quality.Name == cutoffName {
-			return qualityID(item.Quality.ID), true
+			return qualities[cutoffName], true
 		}
 		if item.Quality == (commonv1alpha1.QualityReference{}) && item.Name == cutoffName {
 			return 1000 + i, true
@@ -132,6 +134,13 @@ func qualityProfileResources(
 	definitions, err := client.GetJSONList(ctx, fmt.Sprintf("/api/%s/qualitydefinition", apiVersion))
 	if err != nil {
 		return nil, err
+	}
+	qualities := map[string]int{}
+	for _, definition := range definitions {
+		quality, _ := definition["quality"].(map[string]any)
+		if id, ok := quality["id"].(float64); ok {
+			qualities[qualityName(definition)] = int(id)
+		}
 	}
 	current, err := client.GetJSONList(ctx, fmt.Sprintf("/api/%s/qualityprofile", apiVersion))
 	if err != nil {
@@ -156,12 +165,15 @@ func qualityProfileResources(
 			}
 			cfIDs[format.Name] = id
 		}
-		payload := buildQualityProfilePayload(qp, cfIDs)
+		if err := checkQualities(qp.Items, qualities); err != nil {
+			return nil, fmt.Errorf("qualityProfiles(%s): %w", qp.Name, err)
+		}
+		payload := buildQualityProfilePayload(qp, cfIDs, qualities)
 		if items, ok := payload["items"].([]map[string]any); ok {
 			if profile, ok := existing[qp.Name]; ok {
 				keepGroupIDs(payload, profile)
 			}
-			payload["items"] = completeQualityItems(items, qp.Items, definitions)
+			payload["items"] = completeQualityItems(items, definitions)
 		}
 		if _, ok := existing[qp.Name]; !ok {
 			declared, _ := payload["formatItems"].([]map[string]any)
@@ -177,6 +189,33 @@ func qualityProfileResources(
 		qps = append(qps, payload)
 	}
 	return qps, nil
+}
+
+// checkQualities refuses a quality the app doesn't have, and an id that isn't
+// the app's for the named quality.
+func checkQualities(items []commonv1alpha1.QualityProfileItem, qualities map[string]int) error {
+	var refs []commonv1alpha1.QualityReference
+	for _, item := range items {
+		if item.Quality != (commonv1alpha1.QualityReference{}) {
+			refs = append(refs, item.Quality)
+		}
+		for _, child := range item.Items {
+			refs = append(refs, child.Quality)
+		}
+	}
+	var errs []error
+	for _, ref := range refs {
+		id, ok := qualities[ref.Name]
+		switch {
+		case ref.Name == "":
+			errs = append(errs, fmt.Errorf("quality %d needs its name", *ref.ID))
+		case !ok:
+			errs = append(errs, fmt.Errorf("the app has no quality named %q", ref.Name))
+		case ref.ID != nil && int(*ref.ID) != id:
+			errs = append(errs, fmt.Errorf("quality %s has id %d in the app, not %d", ref.Name, id, *ref.ID))
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // profileLanguages maps the app's language names to their IDs, read only when
@@ -361,7 +400,7 @@ func completeFormatItems(declared []map[string]any, formats engine.NamedIDs) []m
 // declared ones. The PVR apps reject a profile that omits any quality, and read
 // qualities back with app-specific keys (source, resolution, modifier) that a
 // bare id and name would strip on every write.
-func completeQualityItems(items []map[string]any, declared []commonv1alpha1.QualityProfileItem, definitions []map[string]any) []map[string]any {
+func completeQualityItems(items []map[string]any, definitions []map[string]any) []map[string]any {
 	byID := map[int]map[string]any{}
 	var order []int
 	for _, definition := range definitions {
@@ -373,11 +412,15 @@ func completeQualityItems(items []map[string]any, declared []commonv1alpha1.Qual
 		byID[int(raw)] = quality
 		order = append(order, int(raw))
 	}
+	mentioned := map[int]bool{}
 	var resolve func(item map[string]any)
 	resolve = func(item map[string]any) {
 		if quality, ok := item["quality"].(map[string]any); ok {
-			if id, ok := quality["id"].(int); ok && byID[id] != nil {
-				item["quality"] = maps.Clone(byID[id])
+			if id, ok := quality["id"].(int); ok {
+				mentioned[id] = true
+				if byID[id] != nil {
+					item["quality"] = maps.Clone(byID[id])
+				}
 			}
 		}
 		if children, ok := item["items"].([]map[string]any); ok {
@@ -390,15 +433,6 @@ func completeQualityItems(items []map[string]any, declared []commonv1alpha1.Qual
 		resolve(item)
 	}
 
-	mentioned := map[int]bool{}
-	for _, item := range declared {
-		if item.Quality != (commonv1alpha1.QualityReference{}) {
-			mentioned[qualityID(item.Quality.ID)] = true
-		}
-		for _, child := range item.Items {
-			mentioned[qualityID(child.Quality.ID)] = true
-		}
-	}
 	var missing []map[string]any
 	for _, id := range order {
 		if mentioned[id] {
@@ -412,14 +446,6 @@ func completeQualityItems(items []map[string]any, declared []commonv1alpha1.Qual
 		})
 	}
 	return append(missing, items...)
-}
-
-// qualityID is a declared quality's ID; the API server requires one.
-func qualityID(id *int32) int {
-	if id == nil {
-		return 0
-	}
-	return int(*id)
 }
 
 // scoreOf is a declared format score; the API server requires one.

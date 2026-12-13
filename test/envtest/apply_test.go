@@ -185,6 +185,13 @@ func TestAdmissionRules(t *testing.T) {
 		{name: "a Sonarr quality profile language", kind: "Sonarr", spec: conn + `
   qualityProfiles: [{name: HD, language: English}]`,
 			rejected: "only Radarr quality profiles take a language"},
+		{name: "a quality named without its ID", kind: "Sonarr", spec: conn + `
+  qualityProfiles:
+    - name: HD
+      items: [{quality: {name: Bluray-1080p}}, {name: WEB, items: [{quality: {name: WEBDL-1080p}}]}]`},
+		{name: "a quality with only an ID", kind: "Sonarr", spec: conn + `
+  qualityProfiles: [{name: HD, items: [{quality: {id: 7}}]}]`,
+			rejected: "Required value"},
 		{name: "a symbolic folder mode", kind: "Sonarr", spec: conn + `
   mediaManagement: {chmodFolder: rwxr-xr-x}`,
 			rejected: "should match '^[0-7]{3,4}$'"},
