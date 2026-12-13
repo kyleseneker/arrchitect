@@ -37,7 +37,7 @@ var maintainerrGroupFieldsOnCollection = []string{
 	"arrAction", "listExclusions", "cleanupLeftoverFolders", "forceSeerr", "forceOmbi",
 	"tautulliWatchedPercentOverride", "radarrSettingsId", "sonarrSettingsId", "sportarrSettingsId",
 	"radarrQualityProfileId", "sonarrQualityProfileId", "sportarrQualityProfileId", "tagInArr",
-	"keepInMaintainerrOnly",
+	"keepInMaintainerrOnly", "additionalArrSettingsIds",
 }
 
 // The collection settings a save takes under "collection".
@@ -558,8 +558,11 @@ func storedRuleGroup(g map[string]any) map[string]any {
 		"dataType": g["dataType"], "isActive": g["isActive"], "useRules": g["useRules"],
 		"ruleHandlerCronSchedule": schedule,
 	}
+	// A setting newer than the running Maintainerr is left out, not sent as null.
 	for _, k := range maintainerrGroupFieldsOnCollection {
-		body[k] = col[k]
+		if v, ok := col[k]; ok {
+			body[k] = v
+		}
 	}
 	collection := map[string]any{}
 	for _, k := range maintainerrCollectionFields {

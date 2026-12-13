@@ -249,3 +249,27 @@ func TestRuleGroupUpdateKeepsWhatTheResourceLeavesOut(t *testing.T) {
 	assert.Equal(t, true, created["isActive"], "a new group is active")
 	assert.Equal(t, false, created["listExclusions"])
 }
+
+// Maintainerr 3.34 reads a save without additionalArrSettingsIds as none, so an
+// update carries over the servers chosen in its UI. Older releases list no
+// such setting, and the update leaves it out.
+func TestRuleGroupUpdateKeepsAdditionalServers(t *testing.T) {
+	g := &curationv1alpha1.MaintainerrRuleGroup{
+		Name: "g", Library: "Movies", ArrAction: "delete", RadarrServer: "Radarr",
+		Sections: []curationv1alpha1.MaintainerrRuleSection{{Rules: []curationv1alpha1.MaintainerrRule{
+			rule("", "Plex.addDate", "BEFORE"),
+		}}},
+	}
+	send, _, err := buildRuleGroup(g, testRuleEnv("plex"), nil)
+	require.NoError(t, err)
+	listed := map[string]any{
+		"id": 4.0, "name": "g", "collection": map[string]any{"radarrSettingsId": 3.0, "additionalArrSettingsIds": []any{7.0}},
+	}
+
+	body := overlayRuleGroup(storedRuleGroup(listed), send)
+	assert.Equal(t, []any{7.0}, body["additionalArrSettingsIds"])
+
+	delete(listed["collection"].(map[string]any), "additionalArrSettingsIds")
+	body = overlayRuleGroup(storedRuleGroup(listed), send)
+	assert.NotContains(t, body, "additionalArrSettingsIds")
+}
