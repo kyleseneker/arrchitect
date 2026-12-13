@@ -203,17 +203,17 @@ type BazarrGeneral struct {
 	// +listMapKey=remotePath
 	PathMappingsMovie []BazarrPathMapping `json:"pathMappingsMovie,omitempty"`
 
-	// seriesDefaultProfile is the language profile, by name, that new series
+	// seriesDefaultProfileName is the language profile, by name, that new series
 	// get. Setting it turns the default on.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
-	SeriesDefaultProfile string `json:"seriesDefaultProfile,omitempty"`
+	SeriesDefaultProfileName string `json:"seriesDefaultProfileName,omitempty"`
 
-	// movieDefaultProfile is the language profile, by name, that new movies
+	// movieDefaultProfileName is the language profile, by name, that new movies
 	// get. Setting it turns the default on.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
-	MovieDefaultProfile string `json:"movieDefaultProfile,omitempty"`
+	MovieDefaultProfileName string `json:"movieDefaultProfileName,omitempty"`
 
 	// useEmbeddedSubs counts subtitles embedded in the media file as present.
 	// +optional

@@ -265,7 +265,7 @@ _Appears in:_
 | `delay` _integer_ | delay is the delay in seconds before grabbing a matched release. |  | Optional: \{\} <br /> |
 | `useRegex` _boolean_ | useRegex enables regex matching for release patterns. |  | Optional: \{\} <br /> |
 | `tags` _string array_ | tags is a list of tags for organizational purposes. |  | Optional: \{\} <br /> |
-| `indexers` _string array_ | indexers lists the indexers, by name, whose releases this filter checks.<br />Autobrr checks a filter only against the indexers it lists. |  | Optional: \{\} <br /> |
+| `indexerNames` _string array_ | indexerNames lists the indexers, by name, whose releases this filter<br />checks. Autobrr checks a filter only against the indexers it lists. |  | Optional: \{\} <br /> |
 | `matchReleaseGroups` _string_ | matchReleaseGroups is a comma-separated list of release groups to match. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `exceptReleaseGroups` _string_ | exceptReleaseGroups is a comma-separated list of release groups to skip. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `exceptCategories` _string_ | exceptCategories is a comma-separated list of categories to skip. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -628,8 +628,8 @@ _Appears in:_
 | `hiExtension` _string_ | hiExtension is the file extension used for hearing-impaired subtitle files. |  | Enum: [hi cc sdh] <br />Optional: \{\} <br /> |
 | `pathMappings` _[BazarrPathMapping](#bazarrpathmapping) array_ | pathMappings translate Sonarr's paths into the paths Bazarr sees the same<br />files at. Bazarr separates the two with a comma, so neither may have one. |  | Optional: \{\} <br /> |
 | `pathMappingsMovie` _[BazarrPathMapping](#bazarrpathmapping) array_ | pathMappingsMovie translate Radarr's paths into the paths Bazarr sees the<br />same files at. |  | Optional: \{\} <br /> |
-| `seriesDefaultProfile` _string_ | seriesDefaultProfile is the language profile, by name, that new series<br />get. Setting it turns the default on. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `movieDefaultProfile` _string_ | movieDefaultProfile is the language profile, by name, that new movies<br />get. Setting it turns the default on. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `seriesDefaultProfileName` _string_ | seriesDefaultProfileName is the language profile, by name, that new series<br />get. Setting it turns the default on. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `movieDefaultProfileName` _string_ | movieDefaultProfileName is the language profile, by name, that new movies<br />get. Setting it turns the default on. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `useEmbeddedSubs` _boolean_ | useEmbeddedSubs counts subtitles embedded in the media file as present. |  | Optional: \{\} <br /> |
 | `subfolder` _string_ | subfolder is where subtitles are saved: next to the media file, in a<br />folder relative to it, or in an absolute folder. |  | Enum: [current relative absolute] <br />Optional: \{\} <br /> |
 | `subfolderCustom` _string_ | subfolderCustom is the folder subfolder relative or absolute saves to. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -2009,7 +2009,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `name` _string_ | name identifies the server here and in ruleGroups[].sonarrServer and<br />ruleGroups[].radarrServer. It is the server name Maintainerr shows. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `name` _string_ | name identifies the server here and in ruleGroups[].sonarrServerName and<br />ruleGroups[].radarrServerName. It is the server name Maintainerr shows. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `appRef` _[AppRef](#appref)_ | appRef names the server's resource, a Sonarr in sonarr or a Radarr in<br />radarr, whose connection is used in place of url and apiKeySecretRef. |  | Optional: \{\} <br /> |
 | `url` _string_ | url is the server URL as Maintainerr reaches it (e.g., http://radarr.media.svc.cluster.local:7878). |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the server's API key. |  | Optional: \{\} <br /> |
@@ -2190,14 +2190,14 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `name` _string_ | name identifies the rule group and names its collection. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `description` _string_ | description is shown on the collection. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `library` _string_ | library is the title of the media server library the rules run against. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `libraryName` _string_ | libraryName is the title of the media server library the rules run<br />against. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `dataType` _string_ | dataType is what a show library's rules match: whole shows, seasons or<br />episodes. Movie libraries always match movies. Changing it empties the<br />collection. |  | Enum: [movie show season episode] <br />Optional: \{\} <br /> |
 | `active` _boolean_ | active runs the rule group. Inactive groups keep their collection but are<br />not evaluated or acted on. A new group is active unless this is false. |  | Optional: \{\} <br /> |
-| `arrAction` _string_ | arrAction is what Maintainerr does with media once actionAfterDays have<br />passed. It runs through radarrServer for movies and sonarrServer for shows,<br />seasons and episodes. Without either, the media server acts and only delete<br />and doNothing apply. Through Radarr, movies take delete,<br />unmonitorDeleteAll, unmonitor, doNothing or changeQualityProfile. Through<br />Sonarr, shows take the same and unmonitorDeleteExisting; seasons take<br />delete, deleteShowIfEmpty, unmonitorDeleteExisting, unmonitor,<br />unmonitorShowIfEmpty or doNothing; episodes take delete, unmonitor or<br />doNothing. changeQualityProfile needs qualityProfile. |  | Enum: [delete unmonitorDeleteAll unmonitorDeleteExisting unmonitor doNothing deleteShowIfEmpty unmonitorShowIfEmpty changeQualityProfile] <br />Required: \{\} <br /> |
+| `arrAction` _string_ | arrAction is what Maintainerr does with media once actionAfterDays have<br />passed. It runs through radarrServerName for movies and sonarrServerName for shows,<br />seasons and episodes. Without either, the media server acts and only delete<br />and doNothing apply. Through Radarr, movies take delete,<br />unmonitorDeleteAll, unmonitor, doNothing or changeQualityProfile. Through<br />Sonarr, shows take the same and unmonitorDeleteExisting; seasons take<br />delete, deleteShowIfEmpty, unmonitorDeleteExisting, unmonitor,<br />unmonitorShowIfEmpty or doNothing; episodes take delete, unmonitor or<br />doNothing. changeQualityProfile needs qualityProfileName. |  | Enum: [delete unmonitorDeleteAll unmonitorDeleteExisting unmonitor doNothing deleteShowIfEmpty unmonitorShowIfEmpty changeQualityProfile] <br />Required: \{\} <br /> |
 | `actionAfterDays` _integer_ | actionAfterDays is how long media stays in the collection before arrAction<br />runs. A new group without it fills its collection but never acts. Removing<br />it later leaves Maintainerr's value in place: Maintainerr cannot clear it. |  | Maximum: 36500 <br />Minimum: 0 <br />Optional: \{\} <br /> |
-| `radarrServer` _string_ | radarrServer names the spec.radarr server to act through. Required when a<br />rule reads Radarr. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `sonarrServer` _string_ | sonarrServer names the spec.sonarr server to act through. Required when a<br />rule reads Sonarr. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `qualityProfile` _string_ | qualityProfile is the name of the Sonarr or Radarr quality profile that<br />changeQualityProfile switches media to. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `radarrServerName` _string_ | radarrServerName names the spec.radarr server to act through. Required when a<br />rule reads Radarr. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `sonarrServerName` _string_ | sonarrServerName names the spec.sonarr server to act through. Required when a<br />rule reads Sonarr. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `qualityProfileName` _string_ | qualityProfileName is the name of the Sonarr or Radarr quality profile<br />that<br />changeQualityProfile switches media to. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `listExclusions` _boolean_ | listExclusions adds deleted media to the Sonarr or Radarr import list<br />exclusions, so lists do not add it again. |  | Optional: \{\} <br /> |
 | `cleanupLeftoverFolders` _boolean_ | cleanupLeftoverFolders deletes folders a deleting action leaves behind.<br />Maintainerr supports it for unmonitorDeleteAll on movies and shows,<br />unmonitorDeleteExisting on shows and seasons, and delete or<br />deleteShowIfEmpty on seasons. |  | Optional: \{\} <br /> |
 | `forceSeerr` _boolean_ | forceSeerr removes the media's requests from Seerr when it is acted on,<br />even if Seerr is not otherwise involved. Not supported for episodes. |  | Optional: \{\} <br /> |
@@ -2206,7 +2206,7 @@ _Appears in:_
 | `visibleOnHome` _boolean_ | visibleOnHome shows the collection on the media server's home screen. |  | Optional: \{\} <br /> |
 | `visibleOnRecommended` _boolean_ | visibleOnRecommended shows the collection in the library's recommendations. |  | Optional: \{\} <br /> |
 | `schedule` _string_ | schedule is a cron expression for this group's rule runs. Unset, the group<br />runs on spec.jobs.rules. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `notifications` _string array_ | notifications names the spec.notifications, or notifications made in<br />Maintainerr, that report on this group. Unset, the group keeps the ones<br />it has. |  | Optional: \{\} <br /> |
+| `notificationNames` _string array_ | notificationNames names the spec.notifications, or notifications made<br />in Maintainerr, that report on this group. Unset, the group keeps the<br />ones it has. |  | Optional: \{\} <br /> |
 | `sections` _[MaintainerrRuleSection](#maintainerrrulesection) array_ | sections are evaluated in order. Rules within a section combine with each<br />other first; each section then combines with the result of the ones before<br />it. |  | MinItems: 1 <br />Required: \{\} <br /> |
 
 

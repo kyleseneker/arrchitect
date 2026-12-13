@@ -138,7 +138,7 @@ func (r *reader) bazarrJellyfin(values map[string]any) map[string]any {
 
 // bazarrDefaultProfiles are settings Bazarr stores as a profile id and the
 // config names; the export resolves them once it has the profiles.
-var bazarrDefaultProfiles = map[string]string{"seriesDefaultProfile": "serie_default_enabled", "movieDefaultProfile": "movie_default_enabled"}
+var bazarrDefaultProfiles = map[string]string{"seriesDefaultProfileName": "serie_default_enabled", "movieDefaultProfileName": "movie_default_enabled"}
 
 func bazarrSettings(section string, values map[string]any, t reflect.Type) map[string]any {
 	out := map[string]any{}

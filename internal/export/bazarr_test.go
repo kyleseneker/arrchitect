@@ -84,8 +84,8 @@ func TestBazarrSettingsMapBackToSpecFields(t *testing.T) {
 	assert.Equal(t, []subtitlesv1alpha1.BazarrPathMapping{{RemotePath: "/tv", LocalPath: "/media/tv"}}, cfg.Spec.General.PathMappings)
 	assert.Empty(t, cfg.Spec.General.PathMappingsMovie)
 	assert.Equal(t, "0640", cfg.Spec.General.Chmod)
-	assert.Equal(t, "Picky", cfg.Spec.General.SeriesDefaultProfile, "the profile id is exported by name")
-	assert.Empty(t, cfg.Spec.General.MovieDefaultProfile, "a default that is off isn't exported")
+	assert.Equal(t, "Picky", cfg.Spec.General.SeriesDefaultProfileName, "the profile id is exported by name")
+	assert.Empty(t, cfg.Spec.General.MovieDefaultProfileName, "a default that is off isn't exported")
 	assert.Equal(t, []string{"no-subs"}, cfg.Spec.SonarrConnection.ExcludedTags)
 	general := cfg.Spec.General
 	assert.Equal(t, "2w", general.AdaptiveSearchingDelay)

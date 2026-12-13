@@ -834,10 +834,10 @@ spec:
                         match, such as 50%,75%-100%.
                       minLength: 1
                       type: string
-                    indexers:
+                    indexerNames:
                       description: |-
-                        indexers lists the indexers, by name, whose releases this filter checks.
-                        Autobrr checks a filter only against the indexers it lists.
+                        indexerNames lists the indexers, by name, whose releases this filter
+                        checks. Autobrr checks a filter only against the indexers it lists.
                       items:
                         type: string
                       type: array
@@ -1333,9 +1333,9 @@ spec:
                       description: enabled turns the list on. A new list is enabled
                         unless this is false.
                       type: boolean
-                    filters:
-                      description: filters names the filters the list's titles go
-                        into.
+                    filterNames:
+                      description: filterNames names the filters the list's titles
+                        go into.
                       items:
                         minLength: 1
                         type: string
@@ -1403,7 +1403,7 @@ spec:
                       minLength: 1
                       type: string
                   required:
-                  - filters
+                  - filterNames
                   - name
                   - type
                   type: object

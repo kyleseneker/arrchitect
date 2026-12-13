@@ -186,13 +186,13 @@ func (s *maintainerrSync) qualityProfile(
 	ctx context.Context, g *curationv1alpha1.MaintainerrRuleGroup, env ruleEnv,
 ) (*int, error) {
 	if g.ArrAction != "changeQualityProfile" {
-		if g.QualityProfile != "" {
-			return nil, failure.InvalidConfig.Errorf("qualityProfile is used only by arrAction changeQualityProfile")
+		if g.QualityProfileName != "" {
+			return nil, failure.InvalidConfig.Errorf("qualityProfileName is used only by arrAction changeQualityProfile")
 		}
 		return nil, nil
 	}
-	if g.QualityProfile == "" {
-		return nil, failure.InvalidConfig.Errorf("arrAction changeQualityProfile needs qualityProfile")
+	if g.QualityProfileName == "" {
+		return nil, failure.InvalidConfig.Errorf("arrAction changeQualityProfile needs qualityProfileName")
 	}
 	_, dataType, err := groupDataType(g, env)
 	if err != nil {
@@ -211,14 +211,14 @@ func (s *maintainerrSync) qualityProfile(
 		return nil, fmt.Errorf("listing %s quality profiles: %w", httpapi.AppName(string(kind)), err)
 	}
 	for _, p := range profiles {
-		if p["name"] == g.QualityProfile {
+		if p["name"] == g.QualityProfileName {
 			if pid, ok := p["id"].(float64); ok {
 				n := int(pid)
 				return &n, nil
 			}
 		}
 	}
-	return nil, fmt.Errorf("%s server %q has no quality profile named %q", httpapi.AppName(string(kind)), name, g.QualityProfile)
+	return nil, fmt.Errorf("%s server %q has no quality profile named %q", httpapi.AppName(string(kind)), name, g.QualityProfileName)
 }
 
 // buildRuleGroup renders a rule group as Maintainerr saves it (send) and the
@@ -246,11 +246,11 @@ func buildRuleGroup(
 	if isTrue(g.ForceSeerr) && dataType == dataEpisode {
 		return nil, nil, failure.InvalidConfig.Errorf("Maintainerr does not support forceSeerr for episodes; it would store it as false")
 	}
-	radarr, err := serverID(env, maintainerrclient.Radarr, g.RadarrServer)
+	radarr, err := serverID(env, maintainerrclient.Radarr, g.RadarrServerName)
 	if err != nil {
 		return nil, nil, err
 	}
-	sonarr, err := serverID(env, maintainerrclient.Sonarr, g.SonarrServer)
+	sonarr, err := serverID(env, maintainerrclient.Sonarr, g.SonarrServerName)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -293,8 +293,8 @@ func buildRuleGroup(
 	setDeclared(send, "forceSeerr", g.ForceSeerr)
 	setDeclared(send, "tagInArr", g.TagInArr)
 	setDeclared(send, "keepInMaintainerrOnly", g.KeepInMaintainerrOnly)
-	if g.Notifications != nil {
-		if send["notifications"], err = notificationIDs(g.Notifications, env.notifications); err != nil {
+	if g.NotificationNames != nil {
+		if send["notifications"], err = notificationIDs(g.NotificationNames, env.notifications); err != nil {
 			return nil, nil, err
 		}
 	}
@@ -512,7 +512,7 @@ func findLibrary(libraries []map[string]any, title string) (map[string]any, erro
 // groupDataType finds a group's library and the collection type Maintainerr
 // stores for it.
 func groupDataType(g *curationv1alpha1.MaintainerrRuleGroup, env ruleEnv) (map[string]any, string, error) {
-	library, err := findLibrary(env.libraries, g.Library)
+	library, err := findLibrary(env.libraries, g.LibraryName)
 	if err != nil {
 		return nil, "", err
 	}
@@ -525,7 +525,7 @@ func groupDataType(g *curationv1alpha1.MaintainerrRuleGroup, env ruleEnv) (map[s
 func ruleDataType(g *curationv1alpha1.MaintainerrRuleGroup, library map[string]any) (string, error) {
 	if library["type"] == dataMovie {
 		if g.DataType != "" && g.DataType != dataMovie {
-			return "", failure.InvalidConfig.Errorf("library %q holds movies, so dataType must be movie", g.Library)
+			return "", failure.InvalidConfig.Errorf("library %q holds movies, so dataType must be movie", g.LibraryName)
 		}
 		return dataMovie, nil
 	}
@@ -533,7 +533,7 @@ func ruleDataType(g *curationv1alpha1.MaintainerrRuleGroup, library map[string]a
 	case "":
 		return dataShow, nil
 	case dataMovie:
-		return "", failure.InvalidConfig.Errorf("library %q holds shows, so dataType cannot be movie", g.Library)
+		return "", failure.InvalidConfig.Errorf("library %q holds shows, so dataType cannot be movie", g.LibraryName)
 	}
 	return g.DataType, nil
 }
@@ -545,7 +545,7 @@ func actingServer(g *curationv1alpha1.MaintainerrRuleGroup, dataType string) (ma
 	servers := []struct {
 		kind maintainerrclient.Arr
 		name string
-	}{{maintainerrclient.Sonarr, g.SonarrServer}, {maintainerrclient.Radarr, g.RadarrServer}}
+	}{{maintainerrclient.Sonarr, g.SonarrServerName}, {maintainerrclient.Radarr, g.RadarrServerName}}
 	if dataType == dataMovie {
 		slices.Reverse(servers)
 	}

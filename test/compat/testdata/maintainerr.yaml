@@ -45,14 +45,14 @@ spec:
   ruleGroups:
     - name: Stale unwatched movies
       description: Added over 180 days ago and never watched
-      library: Movies
+      libraryName: Movies
       arrAction: unmonitorDeleteAll
       actionAfterDays: 30
-      radarrServer: Radarr
+      radarrServerName: Radarr
       listExclusions: true
       cleanupLeftoverFolders: true
       schedule: "0 3 * * *"
-      notifications:
+      notificationNames:
         - Compat webhook
       sections:
         - rules:

@@ -145,7 +145,7 @@ func TestRuleDataTypeFollowsTheLibrary(t *testing.T) {
 func TestBuildRuleGroupRejectsSettingsMaintainerrWouldDrop(t *testing.T) {
 	base := func() *curationv1alpha1.MaintainerrRuleGroup {
 		return &curationv1alpha1.MaintainerrRuleGroup{
-			Name: "g", Library: "TV Shows", ArrAction: "unmonitor", SonarrServer: "Sonarr",
+			Name: "g", LibraryName: "TV Shows", ArrAction: "unmonitor", SonarrServerName: "Sonarr",
 			Sections: []curationv1alpha1.MaintainerrRuleSection{{Rules: []curationv1alpha1.MaintainerrRule{rule("", "Plex.viewCount", "EQUALS")}}},
 		}
 	}
@@ -191,8 +191,8 @@ func TestBuildRuleGroupRunsOnlyActionsMaintainerrOffers(t *testing.T) {
 		{library: "TV Shows", dataType: "episode", action: "unmonitorDeleteAll", sonarr: "Sonarr", refused: "it runs delete, unmonitor, doNothing"},
 	} {
 		g := &curationv1alpha1.MaintainerrRuleGroup{
-			Name: "g", Library: tc.library, DataType: tc.dataType, ArrAction: tc.action,
-			RadarrServer: tc.radarr, SonarrServer: tc.sonarr,
+			Name: "g", LibraryName: tc.library, DataType: tc.dataType, ArrAction: tc.action,
+			RadarrServerName: tc.radarr, SonarrServerName: tc.sonarr,
 			Sections: []curationv1alpha1.MaintainerrRuleSection{{Rules: []curationv1alpha1.MaintainerrRule{rule("", "Plex.viewCount", "EQUALS")}}},
 		}
 		_, _, err := buildRuleGroup(g, env, nil)
@@ -209,8 +209,8 @@ func TestBuildRuleGroupRunsOnlyActionsMaintainerrOffers(t *testing.T) {
 // even when the group names a Radarr server too.
 func TestBuildRuleGroupSendsTheQualityProfileToTheActingServer(t *testing.T) {
 	g := &curationv1alpha1.MaintainerrRuleGroup{
-		Name: "g", Library: "TV Shows", ArrAction: "changeQualityProfile", QualityProfile: "SD",
-		RadarrServer: "Radarr", SonarrServer: "Sonarr",
+		Name: "g", LibraryName: "TV Shows", ArrAction: "changeQualityProfile", QualityProfileName: "SD",
+		RadarrServerName: "Radarr", SonarrServerName: "Sonarr",
 		Sections: []curationv1alpha1.MaintainerrRuleSection{{Rules: []curationv1alpha1.MaintainerrRule{rule("", "Plex.viewCount", "EQUALS")}}},
 	}
 	send, _, err := buildRuleGroup(g, testRuleEnv("plex"), new(7))
@@ -218,7 +218,7 @@ func TestBuildRuleGroupSendsTheQualityProfileToTheActingServer(t *testing.T) {
 	assert.Equal(t, 7, send["sonarrQualityProfileId"])
 	assert.Nil(t, send["radarrQualityProfileId"])
 
-	g.Library = "Movies"
+	g.LibraryName = "Movies"
 	send, _, err = buildRuleGroup(g, testRuleEnv("plex"), new(7))
 	require.NoError(t, err)
 	assert.Equal(t, 7, send["radarrQualityProfileId"])
@@ -227,20 +227,20 @@ func TestBuildRuleGroupSendsTheQualityProfileToTheActingServer(t *testing.T) {
 
 func TestBuildRuleGroupRefusesAServerNameSeveralServersShare(t *testing.T) {
 	g := &curationv1alpha1.MaintainerrRuleGroup{
-		Name: "g", Library: "Movies", ArrAction: "delete", RadarrServer: "Twice",
+		Name: "g", LibraryName: "Movies", ArrAction: "delete", RadarrServerName: "Twice",
 		Sections: []curationv1alpha1.MaintainerrRuleSection{{Rules: []curationv1alpha1.MaintainerrRule{rule("", "Plex.viewCount", "EQUALS")}}},
 	}
 	_, _, err := buildRuleGroup(g, testRuleEnv("plex"), nil)
 	assert.EqualError(t, err, `Maintainerr has more than one Radarr server named "Twice"`)
 
-	g.RadarrServer = "Missing"
+	g.RadarrServerName = "Missing"
 	_, _, err = buildRuleGroup(g, testRuleEnv("plex"), nil)
 	assert.EqualError(t, err, `Maintainerr has no Radarr server named "Missing"`)
 }
 
 func TestBuildRuleGroupNeedsAValueUnlessTheActionTestsExistence(t *testing.T) {
 	g := &curationv1alpha1.MaintainerrRuleGroup{
-		Name: "g", Library: "Movies", ArrAction: "delete",
+		Name: "g", LibraryName: "Movies", ArrAction: "delete",
 		Sections: []curationv1alpha1.MaintainerrRuleSection{{Rules: []curationv1alpha1.MaintainerrRule{
 			{FirstValue: "Plex.viewCount", Action: "EQUALS"},
 		}}},
@@ -258,7 +258,7 @@ func TestBuildRuleGroupNeedsAValueUnlessTheActionTestsExistence(t *testing.T) {
 // collection, keeps each rule as sent, and returns a UI-saved operator as text.
 func TestStoredRuleGroupCoversWhatWasSaved(t *testing.T) {
 	g := &curationv1alpha1.MaintainerrRuleGroup{
-		Name: "g", Library: "Movies", ArrAction: "delete", RadarrServer: "Radarr", ActionAfterDays: new(int32(30)),
+		Name: "g", LibraryName: "Movies", ArrAction: "delete", RadarrServerName: "Radarr", ActionAfterDays: new(int32(30)),
 		Sections: []curationv1alpha1.MaintainerrRuleSection{{Rules: []curationv1alpha1.MaintainerrRule{
 			rule("", "Plex.addDate", "BEFORE"), rule("AND", "Plex.viewCount", "EQUALS"),
 		}}},
@@ -282,7 +282,7 @@ func TestStoredRuleGroupCoversWhatWasSaved(t *testing.T) {
 
 func TestRuleGroupUpdateKeepsWhatTheResourceLeavesOut(t *testing.T) {
 	g := &curationv1alpha1.MaintainerrRuleGroup{
-		Name: "g", Library: "Movies", ArrAction: "delete", RadarrServer: "Radarr", ActionAfterDays: new(int32(30)),
+		Name: "g", LibraryName: "Movies", ArrAction: "delete", RadarrServerName: "Radarr", ActionAfterDays: new(int32(30)),
 		Sections: []curationv1alpha1.MaintainerrRuleSection{{Rules: []curationv1alpha1.MaintainerrRule{
 			rule("", "Plex.addDate", "BEFORE"),
 		}}},
@@ -314,7 +314,7 @@ func TestRuleGroupUpdateKeepsWhatTheResourceLeavesOut(t *testing.T) {
 // such setting, and the update leaves it out.
 func TestRuleGroupUpdateKeepsAdditionalServers(t *testing.T) {
 	g := &curationv1alpha1.MaintainerrRuleGroup{
-		Name: "g", Library: "Movies", ArrAction: "delete", RadarrServer: "Radarr",
+		Name: "g", LibraryName: "Movies", ArrAction: "delete", RadarrServerName: "Radarr",
 		Sections: []curationv1alpha1.MaintainerrRuleSection{{Rules: []curationv1alpha1.MaintainerrRule{
 			rule("", "Plex.addDate", "BEFORE"),
 		}}},

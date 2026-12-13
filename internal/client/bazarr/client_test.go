@@ -275,6 +275,6 @@ func TestStructToFormDataSendsListsAsRepeatedValues(t *testing.T) {
 	assert.Equal(t, []string{"no-subs", "4k"}, form["settings-sonarr-excluded_tags"])
 	assert.Equal(t, []string{""}, form["settings-sonarr-excluded_series_types"], "an empty list clears the setting")
 
-	general := StructToFormData("general", &subtitlesv1alpha1.BazarrGeneral{SeriesDefaultProfile: "English"})
+	general := StructToFormData("general", &subtitlesv1alpha1.BazarrGeneral{SeriesDefaultProfileName: "English"})
 	assert.Equal(t, "English", general.Get("settings-general-serie_default_profile"), "the controller swaps the name for the id")
 }

@@ -320,7 +320,7 @@ func jellyfinSpec(url string) curationv1alpha1.MaintainerrSpec {
 		Seerr: curationv1alpha1.MaintainerrSeerrConnection{URL: "http://seerr:5055", APIKeySecretRef: new(secretRef("seerr-api-key"))},
 		Jobs:  &curationv1alpha1.MaintainerrJobs{Rules: "0 0-23/8 * * *"},
 		RuleGroups: []curationv1alpha1.MaintainerrRuleGroup{{
-			Name: "Stale movies", Library: "Movies", ArrAction: "delete", RadarrServer: "Radarr",
+			Name: "Stale movies", LibraryName: "Movies", ArrAction: "delete", RadarrServerName: "Radarr",
 			ActionAfterDays: new(int32(30)),
 			Sections: []curationv1alpha1.MaintainerrRuleSection{{Rules: []curationv1alpha1.MaintainerrRule{
 				{FirstValue: "Jellyfin.addDate", Action: "BEFORE",
@@ -486,7 +486,7 @@ func TestMaintainerrRuleGroupUpdateKeepsUnmanagedSettings(t *testing.T) {
 func TestMaintainerrReportsAnUnknownServerWithoutBlockingTheRest(t *testing.T) {
 	app := newFakeMaintainerr()
 	spec := jellyfinSpec(app.serve(t))
-	spec.RuleGroups[0].RadarrServer = "Missing"
+	spec.RuleGroups[0].RadarrServerName = "Missing"
 	run := newMaintainerrRun(t, spec)
 
 	run.reconcile(t)

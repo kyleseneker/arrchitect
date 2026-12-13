@@ -463,7 +463,7 @@ func TestAutobrrFilterSendsTagsAsTextAndIndexersByID(t *testing.T) {
 		"indexer": {{"id": float64(7), "name": "B"}, {"id": float64(3), "name": "A"}},
 	}}
 	cfg := autobrrConfig(app.serve(t))
-	cfg.Spec.Filters = []automationv1alpha1.AutobrrFilter{{Name: "TV", Tags: []string{"tv", "hd"}, Indexers: []string{"B", "A"}}}
+	cfg.Spec.Filters = []automationv1alpha1.AutobrrFilter{{Name: "TV", Tags: []string{"tv", "hd"}, IndexerNames: []string{"B", "A"}}}
 
 	runAutobrr(t, cfg, true)
 
@@ -772,7 +772,7 @@ func TestAutobrrListNamesItsDownloadClientAndFiltersByID(t *testing.T) {
 	}}
 	cfg := autobrrConfig(app.serve(t))
 	cfg.Spec.Lists = []automationv1alpha1.AutobrrTitleList{{
-		Name: "Shows", Type: "Sonarr", DownloadClientName: "Sonarr", Filters: []string{"TV"},
+		Name: "Shows", Type: "Sonarr", DownloadClientName: "Sonarr", FilterNames: []string{"TV"},
 		IncludeAlternateTitles: new(true), TagsExcluded: []string{"anime"},
 	}}
 	runAutobrr(t, cfg, true)
@@ -788,10 +788,31 @@ func TestAutobrrListNamesItsDownloadClientAndFiltersByID(t *testing.T) {
 	assert.Equal(t, true, body["enabled"], "a new list is enabled")
 }
 
+func TestAutobrrListWithoutFilterNamesKeepsItsFilters(t *testing.T) {
+	app := &fakeAutobrr{existing: map[string][]map[string]any{
+		"filters": {{"id": float64(7), "name": "TV"}},
+		"lists": {{
+			"id": float64(3), "name": "Shows", "type": "PLAINTEXT", "enabled": true, "url": "http://old",
+			"filters": []any{map[string]any{"id": float64(7), "name": "TV"}},
+		}},
+	}}
+	cfg := autobrrConfig(app.serve(t))
+	cfg.Spec.Lists = []automationv1alpha1.AutobrrTitleList{{Name: "Shows", Type: "Plaintext", URL: "http://new"}}
+	runAutobrr(t, cfg, true)
+
+	app.mu.Lock()
+	defer app.mu.Unlock()
+	body := app.bodies[http.MethodPut+" /api/lists/3"]
+	require.NotNil(t, body, "the list was not updated; requests: %v", app.requests)
+	assert.Equal(t, "http://new", body["url"])
+	assert.Equal(t, []any{map[string]any{"id": float64(7), "name": "TV"}}, body["filters"],
+		"a list stored before filterNames keeps the filters Autobrr has")
+}
+
 func TestAutobrrListRefusesAFilterAutobrrDoesNotHave(t *testing.T) {
 	app := &fakeAutobrr{}
 	cfg := autobrrConfig(app.serve(t))
-	cfg.Spec.Lists = []automationv1alpha1.AutobrrTitleList{{Name: "Shows", Type: "Plaintext", URL: "http://list", Filters: []string{"TV"}}}
+	cfg.Spec.Lists = []automationv1alpha1.AutobrrTitleList{{Name: "Shows", Type: "Plaintext", URL: "http://list", FilterNames: []string{"TV"}}}
 	c := runAutobrr(t, cfg, true)
 
 	assert.False(t, app.saw(http.MethodPost, "/api/lists"))

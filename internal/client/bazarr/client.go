@@ -215,7 +215,7 @@ func LanguagesForm(langs *subtitlesv1alpha1.BazarrLanguages) (url.Values, error)
 // snake_case alone does not get there.
 var settingNameOverrides = map[string]map[string]string{
 	"general": {
-		"seriesDefaultProfile": "serie_default_profile", "movieDefaultProfile": "movie_default_profile",
+		"seriesDefaultProfileName": "serie_default_profile", "movieDefaultProfileName": "movie_default_profile",
 		"seriesTagEnabled": "serie_tag_enabled",
 	},
 	"sonarr": {"host": "ip", "basePath": "base_url", "syncInterval": "series_sync"},

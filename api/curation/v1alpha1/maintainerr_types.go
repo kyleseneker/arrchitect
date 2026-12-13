@@ -198,8 +198,8 @@ type MaintainerrJellyfin struct {
 // MaintainerrArrServer is a Sonarr or Radarr server in Maintainerr.
 // +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.url) && !has(self.apiKeySecretRef) : has(self.url) && has(self.apiKeySecretRef)",message="set appRef, or url and apiKeySecretRef, not both"
 type MaintainerrArrServer struct {
-	// name identifies the server here and in ruleGroups[].sonarrServer and
-	// ruleGroups[].radarrServer. It is the server name Maintainerr shows.
+	// name identifies the server here and in ruleGroups[].sonarrServerName and
+	// ruleGroups[].radarrServerName. It is the server name Maintainerr shows.
 	// +required
 	// +kubebuilder:validation:MinLength=1
 	Name string `json:"name,omitempty"`
@@ -288,14 +288,14 @@ type MaintainerrJobs struct {
 
 // MaintainerrRuleGroup is a set of rules, the collection the matching media goes
 // into and what Maintainerr does with it.
-// +kubebuilder:validation:XValidation:rule="has(self.radarrServer) || has(self.sonarrServer) || self.arrAction in ['delete', 'doNothing']",message="without radarrServer or sonarrServer, arrAction must be delete or doNothing"
-// +kubebuilder:validation:XValidation:rule="!has(self.dataType) || self.dataType != 'movie' || has(self.radarrServer) || !has(self.sonarrServer)",message="movies need radarrServer, since Sonarr can't act on them"
-// +kubebuilder:validation:XValidation:rule="!has(self.dataType) || self.dataType == 'movie' || has(self.sonarrServer) || !has(self.radarrServer)",message="shows, seasons and episodes need sonarrServer, since Radarr can't act on them"
-// +kubebuilder:validation:XValidation:rule="!has(self.dataType) || self.dataType != 'movie' || !has(self.radarrServer) || self.arrAction in ['delete', 'unmonitorDeleteAll', 'unmonitor', 'doNothing', 'changeQualityProfile']",message="through Radarr, movies take arrAction delete, unmonitorDeleteAll, unmonitor, doNothing or changeQualityProfile"
-// +kubebuilder:validation:XValidation:rule="!has(self.dataType) || self.dataType != 'show' || !has(self.sonarrServer) || self.arrAction in ['delete', 'unmonitorDeleteAll', 'unmonitorDeleteExisting', 'unmonitor', 'doNothing', 'changeQualityProfile']",message="through Sonarr, shows take arrAction delete, unmonitorDeleteAll, unmonitorDeleteExisting, unmonitor, doNothing or changeQualityProfile"
-// +kubebuilder:validation:XValidation:rule="!has(self.dataType) || self.dataType != 'season' || !has(self.sonarrServer) || self.arrAction in ['delete', 'deleteShowIfEmpty', 'unmonitorDeleteExisting', 'unmonitor', 'unmonitorShowIfEmpty', 'doNothing']",message="through Sonarr, seasons take arrAction delete, deleteShowIfEmpty, unmonitorDeleteExisting, unmonitor, unmonitorShowIfEmpty or doNothing"
-// +kubebuilder:validation:XValidation:rule="!has(self.dataType) || self.dataType != 'episode' || !has(self.sonarrServer) || self.arrAction in ['delete', 'unmonitor', 'doNothing']",message="through Sonarr, episodes take arrAction delete, unmonitor or doNothing"
-// +kubebuilder:validation:XValidation:rule="has(self.qualityProfile) == (self.arrAction == 'changeQualityProfile')",message="set qualityProfile with arrAction changeQualityProfile, and only then"
+// +kubebuilder:validation:XValidation:rule="has(self.radarrServerName) || has(self.sonarrServerName) || self.arrAction in ['delete', 'doNothing']",message="without radarrServerName or sonarrServerName, arrAction must be delete or doNothing"
+// +kubebuilder:validation:XValidation:rule="!has(self.dataType) || self.dataType != 'movie' || has(self.radarrServerName) || !has(self.sonarrServerName)",message="movies need radarrServerName, since Sonarr can't act on them"
+// +kubebuilder:validation:XValidation:rule="!has(self.dataType) || self.dataType == 'movie' || has(self.sonarrServerName) || !has(self.radarrServerName)",message="shows, seasons and episodes need sonarrServerName, since Radarr can't act on them"
+// +kubebuilder:validation:XValidation:rule="!has(self.dataType) || self.dataType != 'movie' || !has(self.radarrServerName) || self.arrAction in ['delete', 'unmonitorDeleteAll', 'unmonitor', 'doNothing', 'changeQualityProfile']",message="through Radarr, movies take arrAction delete, unmonitorDeleteAll, unmonitor, doNothing or changeQualityProfile"
+// +kubebuilder:validation:XValidation:rule="!has(self.dataType) || self.dataType != 'show' || !has(self.sonarrServerName) || self.arrAction in ['delete', 'unmonitorDeleteAll', 'unmonitorDeleteExisting', 'unmonitor', 'doNothing', 'changeQualityProfile']",message="through Sonarr, shows take arrAction delete, unmonitorDeleteAll, unmonitorDeleteExisting, unmonitor, doNothing or changeQualityProfile"
+// +kubebuilder:validation:XValidation:rule="!has(self.dataType) || self.dataType != 'season' || !has(self.sonarrServerName) || self.arrAction in ['delete', 'deleteShowIfEmpty', 'unmonitorDeleteExisting', 'unmonitor', 'unmonitorShowIfEmpty', 'doNothing']",message="through Sonarr, seasons take arrAction delete, deleteShowIfEmpty, unmonitorDeleteExisting, unmonitor, unmonitorShowIfEmpty or doNothing"
+// +kubebuilder:validation:XValidation:rule="!has(self.dataType) || self.dataType != 'episode' || !has(self.sonarrServerName) || self.arrAction in ['delete', 'unmonitor', 'doNothing']",message="through Sonarr, episodes take arrAction delete, unmonitor or doNothing"
+// +kubebuilder:validation:XValidation:rule="has(self.qualityProfileName) == (self.arrAction == 'changeQualityProfile')",message="set qualityProfileName with arrAction changeQualityProfile, and only then"
 // +kubebuilder:validation:XValidation:rule="!has(self.cleanupLeftoverFolders) || !self.cleanupLeftoverFolders || (has(self.dataType) ? (self.arrAction == 'unmonitorDeleteAll' && self.dataType in ['movie', 'show']) || (self.arrAction == 'unmonitorDeleteExisting' && self.dataType in ['show', 'season']) || (self.arrAction in ['delete', 'deleteShowIfEmpty'] && self.dataType == 'season') : self.arrAction in ['unmonitorDeleteAll', 'unmonitorDeleteExisting'])",message="Maintainerr cleans up leftover folders only for unmonitorDeleteAll on movies and shows, unmonitorDeleteExisting on shows and seasons, and delete or deleteShowIfEmpty on seasons"
 // +kubebuilder:validation:XValidation:rule="!has(self.forceSeerr) || !self.forceSeerr || !has(self.dataType) || self.dataType != 'episode'",message="Maintainerr doesn't support forceSeerr for episodes"
 type MaintainerrRuleGroup struct {
@@ -309,10 +309,11 @@ type MaintainerrRuleGroup struct {
 	// +kubebuilder:validation:MinLength=1
 	Description string `json:"description,omitempty"`
 
-	// library is the title of the media server library the rules run against.
+	// libraryName is the title of the media server library the rules run
+	// against.
 	// +required
 	// +kubebuilder:validation:MinLength=1
-	Library string `json:"library,omitempty"`
+	LibraryName string `json:"libraryName,omitempty"`
 
 	// dataType is what a show library's rules match: whole shows, seasons or
 	// episodes. Movie libraries always match movies. Changing it empties the
@@ -327,14 +328,14 @@ type MaintainerrRuleGroup struct {
 	Active *bool `json:"active,omitempty"`
 
 	// arrAction is what Maintainerr does with media once actionAfterDays have
-	// passed. It runs through radarrServer for movies and sonarrServer for shows,
+	// passed. It runs through radarrServerName for movies and sonarrServerName for shows,
 	// seasons and episodes. Without either, the media server acts and only delete
 	// and doNothing apply. Through Radarr, movies take delete,
 	// unmonitorDeleteAll, unmonitor, doNothing or changeQualityProfile. Through
 	// Sonarr, shows take the same and unmonitorDeleteExisting; seasons take
 	// delete, deleteShowIfEmpty, unmonitorDeleteExisting, unmonitor,
 	// unmonitorShowIfEmpty or doNothing; episodes take delete, unmonitor or
-	// doNothing. changeQualityProfile needs qualityProfile.
+	// doNothing. changeQualityProfile needs qualityProfileName.
 	// +required
 	// +kubebuilder:validation:Enum=delete;unmonitorDeleteAll;unmonitorDeleteExisting;unmonitor;doNothing;deleteShowIfEmpty;unmonitorShowIfEmpty;changeQualityProfile
 	ArrAction string `json:"arrAction,omitempty"`
@@ -347,23 +348,24 @@ type MaintainerrRuleGroup struct {
 	// +kubebuilder:validation:Maximum=36500
 	ActionAfterDays *int32 `json:"actionAfterDays,omitempty"`
 
-	// radarrServer names the spec.radarr server to act through. Required when a
+	// radarrServerName names the spec.radarr server to act through. Required when a
 	// rule reads Radarr.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
-	RadarrServer string `json:"radarrServer,omitempty"`
+	RadarrServerName string `json:"radarrServerName,omitempty"`
 
-	// sonarrServer names the spec.sonarr server to act through. Required when a
+	// sonarrServerName names the spec.sonarr server to act through. Required when a
 	// rule reads Sonarr.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
-	SonarrServer string `json:"sonarrServer,omitempty"`
+	SonarrServerName string `json:"sonarrServerName,omitempty"`
 
-	// qualityProfile is the name of the Sonarr or Radarr quality profile that
+	// qualityProfileName is the name of the Sonarr or Radarr quality profile
+	// that
 	// changeQualityProfile switches media to.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
-	QualityProfile string `json:"qualityProfile,omitempty"`
+	QualityProfileName string `json:"qualityProfileName,omitempty"`
 
 	// listExclusions adds deleted media to the Sonarr or Radarr import list
 	// exclusions, so lists do not add it again.
@@ -405,12 +407,12 @@ type MaintainerrRuleGroup struct {
 	// +kubebuilder:validation:MinLength=1
 	Schedule string `json:"schedule,omitempty"`
 
-	// notifications names the spec.notifications, or notifications made in
-	// Maintainerr, that report on this group. Unset, the group keeps the ones
-	// it has.
+	// notificationNames names the spec.notifications, or notifications made
+	// in Maintainerr, that report on this group. Unset, the group keeps the
+	// ones it has.
 	// +optional
 	// +listType=set
-	Notifications []string `json:"notifications,omitempty"`
+	NotificationNames []string `json:"notificationNames,omitempty"`
 
 	// sections are evaluated in order. Rules within a section combine with each
 	// other first; each section then combines with the result of the ones before

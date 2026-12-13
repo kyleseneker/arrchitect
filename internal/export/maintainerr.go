@@ -145,7 +145,7 @@ func (e *maintainerrExport) ruleGroup(g map[string]any) map[string]any {
 	name, _ := g["name"].(string)
 	col, _ := g["collection"].(map[string]any)
 	group := map[string]any{
-		"name": name, "library": e.libraries[g["libraryId"]], "dataType": g["dataType"], "active": g["isActive"],
+		"name": name, "libraryName": e.libraries[g["libraryId"]], "dataType": g["dataType"], "active": g["isActive"],
 	}
 	setText(group, "description", g["description"])
 	setText(group, "schedule", g["ruleHandlerCronSchedule"])
@@ -166,8 +166,8 @@ func (e *maintainerrExport) ruleGroup(g map[string]any) map[string]any {
 		kind               maintainerrclient.Arr
 		field, id, profile string
 	}{
-		{maintainerrclient.Radarr, "radarrServer", "radarrSettingsId", "radarrQualityProfileId"},
-		{maintainerrclient.Sonarr, "sonarrServer", "sonarrSettingsId", "sonarrQualityProfileId"},
+		{maintainerrclient.Radarr, "radarrServerName", "radarrSettingsId", "radarrQualityProfileId"},
+		{maintainerrclient.Sonarr, "sonarrServerName", "sonarrSettingsId", "sonarrQualityProfileId"},
 	} {
 		id, ok := col[s.id].(float64)
 		if !ok {
@@ -175,7 +175,7 @@ func (e *maintainerrExport) ruleGroup(g map[string]any) map[string]any {
 		}
 		group[s.field] = e.servers[s.kind][id]
 		if profile, ok := col[s.profile].(float64); ok {
-			group["qualityProfile"] = e.qualityProfileName(s.kind, int(id), profile, name)
+			group["qualityProfileName"] = e.qualityProfileName(s.kind, int(id), profile, name)
 		}
 	}
 	var notifications []any
@@ -185,7 +185,7 @@ func (e *maintainerrExport) ruleGroup(g map[string]any) map[string]any {
 		}
 	}
 	if len(notifications) > 0 {
-		group["notifications"] = notifications
+		group["notificationNames"] = notifications
 	}
 	group["sections"] = e.ruleSections(g["rules"], name)
 	return group
@@ -260,7 +260,7 @@ func (e *maintainerrExport) qualityProfileName(kind maintainerrclient.Arr, serve
 			}
 		}
 	}
-	e.warn("rule group %q: couldn't name its quality profile %v, so qualityProfile is left out", group, id)
+	e.warn("rule group %q: couldn't name its quality profile %v, so qualityProfileName is left out", group, id)
 	return nil
 }
 

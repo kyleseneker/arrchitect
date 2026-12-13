@@ -779,26 +779,30 @@ func (s *autobrrSync) titleList(ctx context.Context, l automationv1alpha1.Autobr
 		}
 		obj["client_id"] = id
 	}
-	filters, err := s.ac.ListFilters(ctx)
-	if err != nil {
-		return fmt.Errorf("listing filters: %w", err)
-	}
-	ids := engine.NamedIDsOf(filters, "name")
-	refs := make([]any, 0, len(l.Filters))
-	for _, name := range l.Filters {
-		id, found, err := ids.Find(name)
-		switch {
-		case err != nil:
-			return fmt.Errorf("filter: %w", err)
-		case !found && s.planned("filters", name):
-			s.RecordDrift("list", l.Name)
-			return nil
-		case !found:
-			return fmt.Errorf("references filter %q, which does not exist", name)
+	// Admission requires filterNames, so only a list stored under the old
+	// filters field lacks them; Autobrr keeps its filters then.
+	if len(l.FilterNames) > 0 {
+		filters, err := s.ac.ListFilters(ctx)
+		if err != nil {
+			return fmt.Errorf("listing filters: %w", err)
 		}
-		refs = append(refs, map[string]any{"id": id, "name": name})
+		ids := engine.NamedIDsOf(filters, "name")
+		refs := make([]any, 0, len(l.FilterNames))
+		for _, name := range l.FilterNames {
+			id, found, err := ids.Find(name)
+			switch {
+			case err != nil:
+				return fmt.Errorf("filter: %w", err)
+			case !found && s.planned("filters", name):
+				s.RecordDrift("list", l.Name)
+				return nil
+			case !found:
+				return fmt.Errorf("references filter %q, which does not exist", name)
+			}
+			refs = append(refs, map[string]any{"id": id, "name": name})
+		}
+		obj["filters"] = refs
 	}
-	obj["filters"] = refs
 	return s.upsert(ctx, "list", l.Name, existing, obj,
 		s.created("lists", l.Name, func() error {
 			return s.ac.CreateList(ctx, createBody(obj, map[string]any{
@@ -884,8 +888,8 @@ func (s *autobrrSync) filter(ctx context.Context, filter automationv1alpha1.Auto
 	if len(filter.ExceptTags) > 0 {
 		obj["except_tags"] = strings.Join(filter.ExceptTags, ",")
 	}
-	if len(filter.Indexers) > 0 {
-		indexers, missing, err := s.filterIndexers(ctx, filter.Indexers)
+	if len(filter.IndexerNames) > 0 {
+		indexers, missing, err := s.filterIndexers(ctx, filter.IndexerNames)
 		switch {
 		case err != nil:
 			return err
