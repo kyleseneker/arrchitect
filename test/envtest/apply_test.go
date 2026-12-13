@@ -350,6 +350,21 @@ func TestAdmissionRules(t *testing.T) {
   languages:
     profiles: [{profileId: 1, name: English, items: [{language: en}], tag: English}]`,
 			rejected: "should match"},
+		{name: "two Bazarr profiles with one ID", kind: "Bazarr", spec: conn + `
+  languages:
+    profiles:
+      - {profileId: 1, name: English, items: [{language: en}]}
+      - {profileId: 1, name: Spanish, items: [{language: es}]}`,
+			rejected: "Duplicate value"},
+		{name: "a Bazarr profile ID of 0", kind: "Bazarr", spec: conn + `
+  languages:
+    profiles: [{profileId: 0, name: English, items: [{language: en}]}]`,
+			rejected: "should be greater than or equal to 1"},
+		{name: "two Bazarr profiles with one name", kind: "Bazarr", spec: conn + `
+  languages:
+    profiles:
+      - {profileId: 1, name: English, items: [{language: en}]}
+      - {profileId: 2, name: English, items: [{language: en, hi: true}]}`},
 		{name: "SABnzbd login, quota and duplicate handling", kind: "Sabnzbd", spec: conn + `
   general: {duplicateDetection: tag, smartDuplicateDetection: pause, preQueueScript: check.sh}
   servers: [{name: Primary, host: news.example.com, port: 563, timeout: 20, sslCiphers: AES128}]

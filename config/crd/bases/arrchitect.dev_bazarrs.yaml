@@ -513,7 +513,9 @@ spec:
                     type: array
                     x-kubernetes-list-type: set
                   profiles:
-                    description: profiles defines language profiles for subtitle selection.
+                    description: |-
+                      profiles defines language profiles for subtitle selection, one per
+                      profileId.
                     items:
                       description: BazarrLanguageProfile defines a language profile
                         for subtitle selection.
@@ -592,9 +594,12 @@ spec:
                             of converting them.
                           type: boolean
                         profileId:
-                          description: profileId is the unique identifier for this
-                            profile.
+                          description: |-
+                            profileId is the ID Bazarr saves the profile under. Series and movies
+                            keep their profile by this ID, so it stays the same when the name
+                            changes.
                           format: int32
+                          minimum: 1
                           type: integer
                         tag:
                           description: |-
@@ -610,7 +615,7 @@ spec:
                       type: object
                     type: array
                     x-kubernetes-list-map-keys:
-                    - name
+                    - profileId
                     x-kubernetes-list-type: map
                 type: object
               notifications:

@@ -64,11 +64,7 @@ func ItemLabel(language string, hi, forced bool) string {
 // handler takes, with only the optional keys the spec sets.
 func buildLanguageProfiles(profiles []subtitlesv1alpha1.BazarrLanguageProfile) ([]map[string]any, error) {
 	out := make([]map[string]any, 0, len(profiles))
-	for i, p := range profiles {
-		id := i + 1
-		if p.ProfileID != nil {
-			id = int(*p.ProfileID)
-		}
+	for _, p := range profiles {
 		items := make([]map[string]any, 0, len(p.Items))
 		for j, it := range p.Items {
 			items = append(items, map[string]any{
@@ -80,7 +76,7 @@ func buildLanguageProfiles(profiles []subtitlesv1alpha1.BazarrLanguageProfile) (
 				"audio_only_include": boolStr(it.AudioOnlyInclude),
 			})
 		}
-		profile := map[string]any{"profileId": id, "name": p.Name, "items": items}
+		profile := map[string]any{"profileId": int(p.ProfileID), "name": p.Name, "items": items}
 		if p.Cutoff != "" {
 			cutoff, err := cutoffID(p)
 			if err != nil {

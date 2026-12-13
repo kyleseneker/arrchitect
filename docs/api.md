@@ -696,7 +696,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `profileId` _integer_ | profileId is the unique identifier for this profile. |  | Required: \{\} <br /> |
+| `profileId` _integer_ | profileId is the ID Bazarr saves the profile under. Series and movies<br />keep their profile by this ID, so it stays the same when the name<br />changes. |  | Minimum: 1 <br />Required: \{\} <br /> |
 | `name` _string_ | name is the display name of the language profile. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `items` _[BazarrLanguageItem](#bazarrlanguageitem) array_ | items defines the language items in this profile. |  | Optional: \{\} <br /> |
 | `cutoff` _string_ | cutoff is the item whose subtitle ends the search for the others, named<br />as Bazarr shows it: the language code, with :hi or :forced for such an<br />item, such as en or en:hi. any ends it at whichever item is found first,<br />and none searches for every item. |  | MaxLength: 32 <br />MinLength: 1 <br />Optional: \{\} <br /> |
@@ -720,7 +720,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `enabled` _string array_ | enabled is the list of enabled subtitle languages as ISO 639-1 codes. |  | Optional: \{\} <br /> |
-| `profiles` _[BazarrLanguageProfile](#bazarrlanguageprofile) array_ | profiles defines language profiles for subtitle selection. |  | Optional: \{\} <br /> |
+| `profiles` _[BazarrLanguageProfile](#bazarrlanguageprofile) array_ | profiles defines language profiles for subtitle selection, one per<br />profileId. |  | Optional: \{\} <br /> |
 
 
 #### BazarrNotification
