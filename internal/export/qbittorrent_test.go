@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 	downloadsv1alpha1 "github.com/kyleseneker/arrchitect/api/downloads/v1alpha1"
 )
 
@@ -57,7 +58,7 @@ func TestQBittorrentExportsPreferencesCategoriesAndLogin(t *testing.T) {
 	assert.Equal(t, "/downloads/", prefs.SavePath)
 	assert.False(t, *prefs.DHT)
 	assert.Equal(t, int32(400), *prefs.MaxConnec)
-	assert.Equal(t, "2.5", *prefs.MaxRatio)
+	assert.Equal(t, commonv1alpha1.Decimal("2.5"), *prefs.MaxRatio)
 	assert.Equal(t, "removeWithContent", prefs.MaxRatioAction)
 	assert.Equal(t, []downloadsv1alpha1.QBittorrentCategory{{Name: "movies"}, {Name: "tv", SavePath: "/downloads/tv"}}, cfg.Spec.Categories)
 	assert.Equal(t, "/downloads/incomplete", prefs.TempPath)
@@ -100,4 +101,28 @@ func TestQBittorrentExportsPreferencesCategoriesAndLogin(t *testing.T) {
 	assert.Empty(t, res.Unfilled)
 	assert.True(t, NeedsLogin("qbittorrent"))
 	assert.False(t, NeedsAPIKey("qbittorrent"))
+}
+
+func TestQBittorrentExportLeavesOutNoRatioLimit(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v2/auth/login":
+			http.SetCookie(w, &http.Cookie{Name: "SID", Value: "session", Path: "/"})
+			_, _ = w.Write([]byte("Ok."))
+		case "/api/v2/app/preferences":
+			_, _ = w.Write([]byte(`{"max_ratio":-1,"max_ratio_enabled":false}`))
+		case "/api/v2/torrents/categories", "/api/v2/rss/items", "/api/v2/rss/rules":
+			_, _ = w.Write([]byte(`{}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	res, err := Run(context.Background(), Options{App: "qbittorrent", URL: srv.URL, Username: "admin", Password: "secret"})
+	require.NoError(t, err)
+	cfg, ok := res.Config.(*downloadsv1alpha1.QBittorrent)
+	require.True(t, ok)
+	assert.Nil(t, cfg.Spec.Preferences.MaxRatio)
+	assert.False(t, *cfg.Spec.Preferences.MaxRatioEnabled)
 }

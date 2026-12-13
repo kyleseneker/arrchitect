@@ -981,6 +981,7 @@ _Validation:_
 _Appears in:_
 - [AutobrrFilterAction](#autobrrfilteraction)
 - [JellyfinEncoding](#jellyfinencoding)
+- [QBittorrentPreferences](#qbittorrentpreferences)
 - [QualityDefinition](#qualitydefinition)
 
 
@@ -2920,7 +2921,7 @@ _Appears in:_
 | `maxUploads` _integer_ | maxUploads is the global maximum number of upload slots. -1 means unlimited. |  | Optional: \{\} <br /> |
 | `maxUploadsPerTorrent` _integer_ | maxUploadsPerTorrent is the maximum upload slots per torrent. -1 means unlimited. |  | Optional: \{\} <br /> |
 | `maxRatioEnabled` _boolean_ | maxRatioEnabled enables the global share ratio limit. |  | Optional: \{\} <br /> |
-| `maxRatio` _string_ | maxRatio is the global share ratio limit (e.g., "2.0").<br />Represented as a string to preserve decimal precision in JSON. It applies<br />while maxRatioEnabled is true, here or in qBittorrent. |  | Optional: \{\} <br /> |
+| `maxRatio` _[Decimal](#decimal)_ | maxRatio is the global share ratio limit, such as 2.5. It applies while<br />maxRatioEnabled is true, here or in qBittorrent. |  | Minimum: 0 <br />Type: number <br />Optional: \{\} <br /> |
 | `maxRatioAction` _string_ | maxRatioAction is what qBittorrent does when a share limit is reached. |  | Enum: [stop remove enableSuperSeeding removeWithContent] <br />Optional: \{\} <br /> |
 | `maxSeedingTimeEnabled` _boolean_ | maxSeedingTimeEnabled enables the global seeding time limit. |  | Optional: \{\} <br /> |
 | `maxSeedingTime` _integer_ | maxSeedingTime is the global seeding time limit in minutes. It applies<br />while maxSeedingTimeEnabled is true, here or in qBittorrent. |  | Optional: \{\} <br /> |

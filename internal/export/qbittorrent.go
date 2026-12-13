@@ -4,7 +4,6 @@ import (
 	"maps"
 	"math"
 	"slices"
-	"strconv"
 	"strings"
 
 	qbclient "github.com/kyleseneker/arrchitect/internal/client/qbittorrent"
@@ -59,9 +58,6 @@ func exportQBittorrent(r *reader) (map[string]any, error) {
 		if len(entries) > 0 {
 			preferences[field] = entries
 		}
-	}
-	if ratio, ok := prefs["max_ratio"].(float64); ok {
-		preferences["maxRatio"] = strconv.FormatFloat(ratio, 'f', -1, 64)
 	}
 	if mode, ok := prefs["encryption"].(float64); ok {
 		for name, value := range qbclient.Encryptions {
@@ -155,10 +151,14 @@ func exportQBRSS(r *reader, qb *qbclient.Client, spec map[string]any) error {
 	return nil
 }
 
-// qbExtraPreferences exports the RSS smart episode filters, banned addresses,
-// added trackers and proxy credentials, which qBittorrent keeps in its own
-// forms.
+// qbExtraPreferences exports the share ratio, RSS smart episode filters,
+// banned addresses, added trackers and proxy credentials, which qBittorrent
+// keeps in its own forms.
 func (r *reader) qbExtraPreferences(preferences, prefs map[string]any) {
+	// qBittorrent reports -1 for no limit, which maxRatioEnabled covers.
+	if ratio, ok := prefs["max_ratio"].(float64); ok && ratio >= 0 {
+		preferences["maxRatio"] = ratio
+	}
 	if filters, _ := prefs["rss_smart_episode_filters"].(string); filters != "" {
 		preferences["rssSmartEpisodeFilters"] = strings.Split(filters, "\n")
 	}

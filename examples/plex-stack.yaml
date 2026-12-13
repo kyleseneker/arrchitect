@@ -155,7 +155,7 @@ spec:
   preferences:
     savePath: /data/torrents
     maxRatioEnabled: true
-    maxRatio: "2.0"
+    maxRatio: 2.0
     maxSeedingTimeEnabled: true
     maxSeedingTime: 10080  # 7 days
   categories:
