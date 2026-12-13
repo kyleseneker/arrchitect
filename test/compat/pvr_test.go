@@ -254,7 +254,8 @@ func TestLidarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/delayProfiles/0/torrentDelay", "value": 20},
 			{"op": "replace", "path": "/spec/metadataProfiles/0/primaryAlbumTypes", "value": ["Album"]},
 			{"op": "replace", "path": "/spec/rootFolders/0/defaultMonitorOption", "value": "missing"},
-			{"op": "add", "path": "/spec/rootFolders/0/name", "value": "Compat Music"}
+			{"op": "add", "path": "/spec/rootFolders/0/name", "value": "Compat Music"},
+			{"op": "add", "path": "/spec/releaseProfiles/0/enabled", "value": false}
 		]`,
 		export: "lidarr",
 		vars: map[string]string{
@@ -351,7 +352,8 @@ func TestReadarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/delayProfiles/0/torrentDelay", "value": 45},
 			{"op": "replace", "path": "/spec/metadataProfiles/0/minPages", "value": 30},
 			{"op": "replace", "path": "/spec/rootFolders/0/defaultTagLabels", "value": []},
-			{"op": "replace", "path": "/spec/metadataProvider/writeBookTags", "value": "newFiles"}
+			{"op": "replace", "path": "/spec/metadataProvider/writeBookTags", "value": "newFiles"},
+			{"op": "add", "path": "/spec/releaseProfiles/0/enabled", "value": false}
 		]`,
 		export:  "readarr",
 		vars:    map[string]string{"URL": proxy.url(), "HOST": hostIP, "FAKES": fakes},

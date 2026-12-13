@@ -582,3 +582,47 @@ func TestResolveNotificationsFillsInTheMediaServer(t *testing.T) {
 		assert.Equal(t, tt.invalid, failure.KindOf(err) == failure.InvalidConfig, "only a spec change fixes it: %v", err)
 	}
 }
+
+func TestUnnamedReleaseProfilesMatchWhatTheyHold(t *testing.T) {
+	for _, app := range pvrApps {
+		if app.name != "lidarr" && app.name != "readarr" {
+			continue
+		}
+		t.Run(app.name, func(t *testing.T) {
+			fa, url := newFakeArr(t, app.apiVer, map[string][]map[string]any{
+				"indexer": {{"id": float64(3), "name": "Geek"}},
+				"tag":     {{"id": float64(5), "label": "lossless"}},
+				"releaseprofile": {{
+					"id": float64(1), "enabled": true, "required": []any{"FLAC", "24bit"}, "ignored": []any{},
+					"indexerId": float64(0), "tags": []any{},
+				}},
+			})
+			cfg := app.build(url, buildOpts{})
+			profiles := []commonv1alpha1.UnnamedReleaseProfile{
+				{Required: []string{"24bit", "FLAC"}, Enabled: new(false)},
+				{Ignored: []string{"MP3"}, IndexerName: "Geek", TagLabels: []string{"lossless"}},
+			}
+			switch obj := cfg.(type) {
+			case *pvrv1alpha1.Lidarr:
+				obj.Spec.ReleaseProfiles = profiles
+			case *pvrv1alpha1.Readarr:
+				obj.Spec.ReleaseProfiles = profiles
+			}
+			c := run(t, app, apiKeySecret(), cfg)
+
+			updated := fa.sent(fa.path("releaseprofile/1"))
+			require.Len(t, updated, 1, "the app's profile with the same terms in another order is the declared one")
+			assert.Equal(t, false, updated[0]["enabled"])
+			created := fa.sent(fa.path("releaseprofile"))
+			require.Len(t, created, 1)
+			assert.NotContains(t, created[0], "name")
+			assert.Equal(t, []any{"MP3"}, created[0]["ignored"])
+			assert.Equal(t, float64(3), created[0]["indexerId"])
+			assert.Equal(t, []any{float64(5)}, created[0]["tags"])
+			obj := app.empty()
+			require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "app", Namespace: "media"}, obj))
+			assert.Equal(t, []string{`[[],["MP3"],3,[5]]`}, obj.GetConfigStatus().GetManagedResources()["releaseProfiles"],
+				"only the created profile is owned")
+		})
+	}
+}

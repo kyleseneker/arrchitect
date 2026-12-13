@@ -190,6 +190,13 @@ spec:
         - live
       usenetDelay: 5
     - usenetDelay: 30
+  releaseProfiles:
+    - required:
+        - FLAC
+      tagLabels:
+        - favorites
+    - ignored:
+        - MP3
 ---
 apiVersion: arrchitect.dev/v1alpha1
 kind: LidarrDownloadClient

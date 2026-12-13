@@ -1436,6 +1436,78 @@ spec:
                 - message: deletionPolicy delete conflicts with driftPolicy observe
                   rule: '!has(self.deletionPolicy) || self.deletionPolicy != ''delete''
                     || !has(self.driftPolicy) || self.driftPolicy != ''observe'''
+              releaseProfiles:
+                description: |-
+                  releaseProfiles defines release profiles: terms a release must or must
+                  not contain. The app gives them no name, so each is matched by its terms,
+                  indexer and tags. Changing any of those makes a new profile, and prune
+                  deletes the old one if the operator created it.
+                items:
+                  description: |-
+                    UnnamedReleaseProfile defines a release profile in Lidarr or Readarr, which
+                    give release profiles no name: terms a release must or must not contain.
+                  properties:
+                    enabled:
+                      description: |-
+                        enabled turns the profile on. A new profile is enabled unless this is
+                        false.
+                      type: boolean
+                    ignored:
+                      description: |-
+                        ignored are terms a release must not contain. A term between slashes is a
+                        regular expression.
+                      items:
+                        maxLength: 256
+                        minLength: 1
+                        type: string
+                      maxItems: 100
+                      type: array
+                      x-kubernetes-list-type: set
+                    indexerName:
+                      description: |-
+                        indexerName limits the profile to releases from one indexer, resolved by
+                        name against the app on each reconciliation. Left out, the profile applies
+                        to every indexer.
+                      maxLength: 256
+                      minLength: 1
+                      type: string
+                    required:
+                      description: |-
+                        required are terms a release must contain at least one of. A term between
+                        slashes is a regular expression.
+                      items:
+                        maxLength: 256
+                        minLength: 1
+                        type: string
+                      maxItems: 100
+                      type: array
+                      x-kubernetes-list-type: set
+                    tagLabels:
+                      description: |-
+                        tagLabels references tags by label, resolved against the app on each
+                        reconciliation; the profile applies to artists or authors with any of
+                        them. Left out, it applies to all of them.
+                      items:
+                        maxLength: 256
+                        type: string
+                      maxItems: 20
+                      type: array
+                      x-kubernetes-list-type: set
+                  type: object
+                  x-kubernetes-validations:
+                  - message: set required, ignored or both
+                    rule: has(self.required) || has(self.ignored)
+                maxItems: 50
+                type: array
+                x-kubernetes-list-type: atomic
+                x-kubernetes-validations:
+                - message: two release profiles have the same terms, indexer and tags
+                  rule: 'self.all(a, self.exists_one(b, (has(a.required) ? a.required
+                    : []) == (has(b.required) ? b.required : []) && (has(a.ignored)
+                    ? a.ignored : []) == (has(b.ignored) ? b.ignored : []) && (has(a.indexerName)
+                    ? a.indexerName : '''') == (has(b.indexerName) ? b.indexerName
+                    : '''') && (has(a.tagLabels) ? a.tagLabels : []) == (has(b.tagLabels)
+                    ? b.tagLabels : [])))'
               remotePathMappings:
                 description: |-
                   remotePathMappings translates paths reported by remote download clients.

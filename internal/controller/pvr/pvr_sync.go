@@ -2,6 +2,7 @@ package pvr
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -25,9 +26,9 @@ type App struct {
 	CategoryField    string
 	ImportListFields ImportListFields
 	MetadataProfiles bool
-	// ReleaseProfiles marks apps whose release profiles have names (Sonarr,
-	// Radarr), so the operator can match them.
-	ReleaseProfiles bool
+	// NamedReleaseProfiles marks apps whose release profiles have names
+	// (Sonarr, Radarr). Lidarr's and Readarr's are matched by what they hold.
+	NamedReleaseProfiles bool
 	// Choices are settings, by section and field, that the resource names and
 	// the app stores as numbers.
 	Choices map[string]map[string]map[string]int
@@ -55,7 +56,7 @@ var bookAndMusicChoices = map[string]map[string]map[string]int{"naming": {
 
 var (
 	Sonarr = App{
-		Name: "sonarr", Kind: "Sonarr", APIVersion: "v3", CategoryField: "tvCategory", ReleaseProfiles: true,
+		Name: "sonarr", Kind: "Sonarr", APIVersion: "v3", CategoryField: "tvCategory", NamedReleaseProfiles: true,
 		ImportListFields: ImportListFields{
 			AutomaticAdd: "enableAutomaticAdd", Monitor: "shouldMonitor", Search: "searchForMissingEpisodes",
 			MonitorNewItems: "monitorNewItems",
@@ -67,7 +68,7 @@ var (
 		}},
 	}
 	Radarr = App{
-		Name: "radarr", Kind: "Radarr", APIVersion: "v3", CategoryField: "movieCategory", ReleaseProfiles: true,
+		Name: "radarr", Kind: "Radarr", APIVersion: "v3", CategoryField: "movieCategory", NamedReleaseProfiles: true,
 		ImportListFields: ImportListFields{Enable: "enabled", AutomaticAdd: "enableAuto", Monitor: "monitor", Search: "searchOnAdd"},
 		Sections:         []string{"metadataConfig", "importListConfig"},
 	}
@@ -100,6 +101,13 @@ func Definition(app App) engine.AppDefinition {
 	rootFolders := engine.CreateOnly
 	if app.MetadataProfiles {
 		rootFolders = engine.CreateOrUpdate
+	}
+	releaseProfiles := engine.ResourceEndpoint{
+		Name: "releaseProfiles", Path: prefix + "/releaseprofile", MatchField: "name", Policy: engine.CreateOrUpdate, Prunable: true,
+		CreateDefaults: map[string]any{"enabled": true, "required": []any{}, "ignored": []any{}, "indexerId": 0, "tags": []any{}},
+	}
+	if !app.NamedReleaseProfiles {
+		releaseProfiles.MatchField, releaseProfiles.MatchKey = "", releaseProfileKey
 	}
 	importListDefaults := map[string]any{"fields": []any{}, "tags": []any{}}
 	if app.ImportListFields.Enable != "" {
@@ -143,10 +151,7 @@ func Definition(app App) engine.AppDefinition {
 				Name: "notifications", Path: prefix + "/notification", MatchField: "name", Policy: engine.CreateOrUpdate, Prunable: true,
 				CreateDefaults: map[string]any{"fields": []any{}, "tags": []any{}},
 			},
-			{
-				Name: "releaseProfiles", Path: prefix + "/releaseprofile", MatchField: "name", Policy: engine.CreateOrUpdate, Prunable: true,
-				CreateDefaults: map[string]any{"enabled": true, "required": []any{}, "ignored": []any{}, "indexerId": 0, "tags": []any{}},
-			},
+			releaseProfiles,
 			// Auto tags after the tags and quality profiles their conditions name.
 			{
 				Name: "autoTags", Path: prefix + "/autotagging", MatchField: "name", Policy: engine.CreateOrUpdate, Prunable: true,
@@ -413,10 +418,18 @@ func releaseProfileResources(
 	ctx context.Context, client *httpapi.HTTPClient, apiVersion string, declared []commonv1alpha1.ReleaseProfile,
 	tagIDs engine.NamedIDs, plannedIndexers []string,
 ) ([]map[string]any, error) {
+	if err := checkUnnamedReleaseProfiles(declared); err != nil {
+		return nil, err
+	}
 	var indexers engine.NamedIDs
 	profiles := make([]map[string]any, 0, len(declared))
-	for _, rp := range declared {
+	for i, rp := range declared {
+		where := fmt.Sprintf("releaseProfiles(%s)", rp.Name)
 		payload := map[string]any{"name": rp.Name}
+		if rp.Name == "" {
+			where = fmt.Sprintf("releaseProfiles[%d]", i)
+			delete(payload, "name")
+		}
 		if rp.Enabled != nil {
 			payload["enabled"] = *rp.Enabled
 		}
@@ -429,7 +442,7 @@ func releaseProfileResources(
 		if rp.TagLabels != nil {
 			tags, err := tagIDs.ResolveTags(rp.TagLabels)
 			if err != nil {
-				return nil, fmt.Errorf("releaseProfiles(%s): %w", rp.Name, err)
+				return nil, fmt.Errorf("%s: %w", where, err)
 			}
 			payload["tags"] = provider.TagsPayload(tags)
 		}
@@ -443,13 +456,65 @@ func releaseProfileResources(
 			}
 			id, err := indexers.Resolve(rp.IndexerName)
 			if err != nil {
-				return nil, fmt.Errorf("releaseProfiles(%s): indexer: %w", rp.Name, err)
+				return nil, fmt.Errorf("%s: indexer: %w", where, err)
 			}
 			payload["indexerId"] = id
 		}
 		profiles = append(profiles, payload)
 	}
 	return profiles, nil
+}
+
+// checkUnnamedReleaseProfiles refuses two Lidarr or Readarr release profiles
+// that hold the same terms, indexer and tags, in any order, since the app
+// tells them apart only by those.
+func checkUnnamedReleaseProfiles(declared []commonv1alpha1.ReleaseProfile) error {
+	seen := map[string]int{}
+	for i, rp := range declared {
+		if rp.Name != "" {
+			continue
+		}
+		raw, _ := json.Marshal([]any{sortedTerms(rp.Required), sortedTerms(rp.Ignored), rp.IndexerName, sortedTerms(rp.TagLabels)})
+		key := string(raw)
+		if first, ok := seen[key]; ok {
+			return failure.InvalidConfig.Errorf("releaseProfiles[%d] has the same terms, indexer and tags as releaseProfiles[%d]", i, first)
+		}
+		seen[key] = i
+	}
+	return nil
+}
+
+// releaseProfileKey identifies a release profile that has no name by its
+// terms, indexer ID and tag IDs, with each list sorted.
+func releaseProfileKey(item map[string]any) string {
+	var rp struct {
+		Required  []string  `json:"required"`
+		Ignored   []string  `json:"ignored"`
+		IndexerID float64   `json:"indexerId"`
+		Tags      []float64 `json:"tags"`
+	}
+	raw, err := json.Marshal(item)
+	if err != nil || json.Unmarshal(raw, &rp) != nil {
+		return ""
+	}
+	key, _ := json.Marshal([]any{sortedTerms(rp.Required), sortedTerms(rp.Ignored), rp.IndexerID, sortedTerms(rp.Tags)})
+	return string(key)
+}
+
+func sortedTerms[T cmp.Ordered](terms []T) []T {
+	return append([]T{}, slices.Sorted(slices.Values(terms))...)
+}
+
+// unnamedReleaseProfiles gives Lidarr's and Readarr's release profiles the
+// shape of Sonarr's and Radarr's, without a name.
+func unnamedReleaseProfiles(profiles []commonv1alpha1.UnnamedReleaseProfile) []commonv1alpha1.ReleaseProfile {
+	out := make([]commonv1alpha1.ReleaseProfile, 0, len(profiles))
+	for _, p := range profiles {
+		out = append(out, commonv1alpha1.ReleaseProfile{
+			Enabled: p.Enabled, Required: p.Required, Ignored: p.Ignored, IndexerName: p.IndexerName, TagLabels: p.TagLabels,
+		})
+	}
+	return out
 }
 
 func notificationResources(

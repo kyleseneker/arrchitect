@@ -141,6 +141,13 @@ spec:
       preferredProtocol: torrent
       torrentDelay: 30
     - usenetDelay: 15
+  releaseProfiles:
+    - required:
+        - EPUB
+      tagLabels:
+        - favorites
+    - ignored:
+        - abridged
 ---
 apiVersion: arrchitect.dev/v1alpha1
 kind: ReadarrIndexer

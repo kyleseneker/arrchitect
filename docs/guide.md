@@ -270,7 +270,7 @@ prune, removing an item from the resource only stops managing it.
 
 | App | Pruned |
 |---|---|
-| Sonarr, Radarr, Lidarr, Readarr | notifications, import lists, custom formats, quality profiles, remote path mappings, delay profiles; release profiles in Sonarr and Radarr; auto tags in Sonarr, Radarr and Lidarr; metadata profiles in Lidarr and Readarr |
+| Sonarr, Radarr, Lidarr, Readarr | notifications, import lists, custom formats, quality profiles, remote path mappings, delay profiles, release profiles (in Lidarr and Readarr, matched by their terms, indexer and tags); auto tags in Sonarr, Radarr and Lidarr; metadata profiles in Lidarr and Readarr |
 | Prowlarr | applications, indexers, proxies, download clients, notifications |
 | FlareSolverr | sessions |
 | Tdarr | library variables |
@@ -376,8 +376,7 @@ references can use names instead:
 - `appProfileName` on Prowlarr indexers.
 - `downloadClientName` on Sonarr, Radarr, Lidarr and Readarr indexers, which
   sends the indexer's releases to that download client.
-- `indexerName` on Sonarr and Radarr release profiles, which limits the profile
-  to that indexer.
+- `indexerName` on release profiles, which limits the profile to that indexer.
 - `importListConfig.listSyncTagLabel` in Sonarr.
 - In Sonarr, Radarr and Lidarr auto tags: `tagLabels`, and
   `qualityProfileName`, `metadataProfileName` (Lidarr) and `tagLabel` on

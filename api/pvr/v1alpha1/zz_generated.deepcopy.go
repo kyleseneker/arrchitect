@@ -582,6 +582,13 @@ func (in *LidarrSpec) DeepCopyInto(out *LidarrSpec) {
 			(*in)[i].DeepCopyInto(&(*out)[i])
 		}
 	}
+	if in.ReleaseProfiles != nil {
+		in, out := &in.ReleaseProfiles, &out.ReleaseProfiles
+		*out = make([]commonv1alpha1.UnnamedReleaseProfile, len(*in))
+		for i := range *in {
+			(*in)[i].DeepCopyInto(&(*out)[i])
+		}
+	}
 	if in.Tags != nil {
 		in, out := &in.Tags, &out.Tags
 		*out = make([]commonv1alpha1.Tag, len(*in))
@@ -1912,6 +1919,13 @@ func (in *ReadarrSpec) DeepCopyInto(out *ReadarrSpec) {
 	if in.MetadataProfiles != nil {
 		in, out := &in.MetadataProfiles, &out.MetadataProfiles
 		*out = make([]ReadarrMetadataProfile, len(*in))
+		for i := range *in {
+			(*in)[i].DeepCopyInto(&(*out)[i])
+		}
+	}
+	if in.ReleaseProfiles != nil {
+		in, out := &in.ReleaseProfiles, &out.ReleaseProfiles
+		*out = make([]commonv1alpha1.UnnamedReleaseProfile, len(*in))
 		for i := range *in {
 			(*in)[i].DeepCopyInto(&(*out)[i])
 		}

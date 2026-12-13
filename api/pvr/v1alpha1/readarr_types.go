@@ -148,6 +148,16 @@ type ReadarrSpec struct {
 	// +listMapKey=name
 	MetadataProfiles []ReadarrMetadataProfile `json:"metadataProfiles,omitempty"`
 
+	// releaseProfiles defines release profiles: terms a release must or must
+	// not contain. The app gives them no name, so each is matched by its terms,
+	// indexer and tags. Changing any of those makes a new profile, and prune
+	// deletes the old one if the operator created it.
+	// +optional
+	// +listType=atomic
+	// +kubebuilder:validation:MaxItems=50
+	// +kubebuilder:validation:XValidation:rule="self.all(a, self.exists_one(b, (has(a.required) ? a.required : []) == (has(b.required) ? b.required : []) && (has(a.ignored) ? a.ignored : []) == (has(b.ignored) ? b.ignored : []) && (has(a.indexerName) ? a.indexerName : '') == (has(b.indexerName) ? b.indexerName : '') && (has(a.tagLabels) ? a.tagLabels : []) == (has(b.tagLabels) ? b.tagLabels : [])))",message="two release profiles have the same terms, indexer and tags"
+	ReleaseProfiles []commonv1alpha1.UnnamedReleaseProfile `json:"releaseProfiles,omitempty"`
+
 	// tags defines tags for linking resources together.
 	// +optional
 	// +listType=map

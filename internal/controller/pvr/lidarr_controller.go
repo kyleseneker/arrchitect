@@ -55,6 +55,7 @@ func (r *LidarrReconciler) integration() reconciler.Integration[*pvrv1alpha1.Lid
 			MetadataConsumers:      s.MetadataConsumers,
 			AutoTags:               s.AutoTags,
 			DelayProfiles:          s.DelayProfiles,
+			ReleaseProfiles:        unnamedReleaseProfiles(s.ReleaseProfiles),
 			LidarrMetadataProfiles: s.MetadataProfiles,
 		}}
 	})

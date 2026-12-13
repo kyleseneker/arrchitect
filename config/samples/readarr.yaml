@@ -35,6 +35,11 @@ spec:
       defaultMetadataProfileName: Standard
   tags:
     - label: audiobook
+  releaseProfiles:
+    - required:
+        - M4B
+      tagLabels:
+        - audiobook
   notifications:
     - name: Discord
       implementation: Discord

@@ -1904,6 +1904,7 @@ _Appears in:_
 | `autoTags` _[AutoTag](#autotag) array_ | autoTags tags the app's items that match each auto tag's conditions. |  | Optional: \{\} <br /> |
 | `delayProfiles` _[DelayProfile](#delayprofile) array_ | delayProfiles defines delay profiles. The app checks tagged profiles in<br />the order listed, and the default profile, the one without tags, last.<br />Only operator-created profiles can be pruned, so the default never is. |  | MaxItems: 50 <br />Optional: \{\} <br /> |
 | `metadataProfiles` _[LidarrMetadataProfile](#lidarrmetadataprofile) array_ | metadataProfiles defines metadata profiles, matched by name: which album<br />types and release statuses Lidarr considers for an artist. Root folders<br />and import lists can name a profile declared here. |  | Optional: \{\} <br /> |
+| `releaseProfiles` _[UnnamedReleaseProfile](#unnamedreleaseprofile) array_ | releaseProfiles defines release profiles: terms a release must or must<br />not contain. The app gives them no name, so each is matched by its terms,<br />indexer and tags. Changing any of those makes a new profile, and prune<br />deletes the old one if the operator created it. |  | MaxItems: 50 <br />Optional: \{\} <br /> |
 | `tags` _[Tag](#tag) array_ | tags defines tags for linking resources together. |  | Optional: \{\} <br /> |
 | `notifications` _[Notification](#notification) array_ | notifications defines notification/connection configurations. |  | Optional: \{\} <br /> |
 
@@ -3973,6 +3974,7 @@ _Appears in:_
 | `qualityDefinitions` _[QualityDefinition](#qualitydefinition) array_ | qualityDefinitions sets the size limits of the app's qualities. The app<br />has a fixed set of qualities, so none is created or pruned, and qualities<br />left out keep their limits. |  | Optional: \{\} <br /> |
 | `delayProfiles` _[DelayProfile](#delayprofile) array_ | delayProfiles defines delay profiles. The app checks tagged profiles in<br />the order listed, and the default profile, the one without tags, last.<br />Only operator-created profiles can be pruned, so the default never is. |  | MaxItems: 50 <br />Optional: \{\} <br /> |
 | `metadataProfiles` _[ReadarrMetadataProfile](#readarrmetadataprofile) array_ | metadataProfiles defines metadata profiles, matched by name: which books<br />Readarr considers for an author. Root folders and import lists can name a<br />profile declared here. |  | Optional: \{\} <br /> |
+| `releaseProfiles` _[UnnamedReleaseProfile](#unnamedreleaseprofile) array_ | releaseProfiles defines release profiles: terms a release must or must<br />not contain. The app gives them no name, so each is matched by its terms,<br />indexer and tags. Changing any of those makes a new profile, and prune<br />deletes the old one if the operator created it. |  | MaxItems: 50 <br />Optional: \{\} <br /> |
 | `tags` _[Tag](#tag) array_ | tags defines tags for linking resources together. |  | Optional: \{\} <br /> |
 | `notifications` _[Notification](#notification) array_ | notifications defines notification/connection configurations. |  | Optional: \{\} <br /> |
 
@@ -5324,6 +5326,28 @@ _Appears in:_
 | `transcodeCpu` _integer_ | transcodeCpu is the number of CPU transcode workers. |  | Optional: \{\} <br /> |
 | `healthcheckGpu` _integer_ | healthcheckGpu is the number of GPU health check workers. |  | Optional: \{\} <br /> |
 | `healthcheckCpu` _integer_ | healthcheckCpu is the number of CPU health check workers. |  | Optional: \{\} <br /> |
+
+
+#### UnnamedReleaseProfile
+
+
+
+UnnamedReleaseProfile defines a release profile in Lidarr or Readarr, which
+give release profiles no name: terms a release must or must not contain.
+
+
+
+_Appears in:_
+- [LidarrSpec](#lidarrspec)
+- [ReadarrSpec](#readarrspec)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `enabled` _boolean_ | enabled turns the profile on. A new profile is enabled unless this is<br />false. |  | Optional: \{\} <br /> |
+| `required` _string array_ | required are terms a release must contain at least one of. A term between<br />slashes is a regular expression. |  | MaxItems: 100 <br />items:MaxLength: 256 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
+| `ignored` _string array_ | ignored are terms a release must not contain. A term between slashes is a<br />regular expression. |  | MaxItems: 100 <br />items:MaxLength: 256 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
+| `indexerName` _string_ | indexerName limits the profile to releases from one indexer, resolved by<br />name against the app on each reconciliation. Left out, the profile applies<br />to every indexer. |  | MaxLength: 256 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation; the profile applies to artists or authors with any of<br />them. Left out, it applies to all of them. |  | MaxItems: 20 <br />items:MaxLength: 256 <br />Optional: \{\} <br /> |
 
 
 #### ValueSource

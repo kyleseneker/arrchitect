@@ -856,3 +856,24 @@ func messages(errs []error) []string {
 	}
 	return out
 }
+
+func TestUnnamedReleaseProfilesWithTheSameContentAreRefused(t *testing.T) {
+	err := checkUnnamedReleaseProfiles(unnamedReleaseProfiles([]commonv1alpha1.UnnamedReleaseProfile{
+		{Required: []string{"FLAC", "24bit"}},
+		{Required: []string{"FLAC"}, IndexerName: "Geek"},
+		{Required: []string{"24bit", "FLAC"}, Enabled: new(false)},
+	}))
+	require.Error(t, err)
+	assert.Equal(t, "releaseProfiles[2] has the same terms, indexer and tags as releaseProfiles[0]", err.Error())
+	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
+}
+
+func TestReleaseProfileKeyMatchesTheAppsJSON(t *testing.T) {
+	declared := map[string]any{"required": []string{"b", "a"}, "indexerId": 3, "tags": []any{7, 2}}
+	stored := map[string]any{
+		"id": float64(9), "enabled": true, "required": []any{"a", "b"}, "ignored": []any{},
+		"indexerId": float64(3), "tags": []any{float64(2), float64(7)},
+	}
+	assert.Equal(t, releaseProfileKey(stored), releaseProfileKey(declared))
+	assert.Equal(t, `[["a","b"],[],3,[2,7]]`, releaseProfileKey(stored))
+}
