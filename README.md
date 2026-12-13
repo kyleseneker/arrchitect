@@ -144,16 +144,16 @@ exceptions.
 | Lidarr | `Lidarr`, `LidarrIndexer`, `LidarrDownloadClient` | 3.1.0 to 3.1.6 |
 | Readarr | `Readarr`, `ReadarrIndexer`, `ReadarrDownloadClient` | 0.4.17 to 0.4.18 |
 | Prowlarr | `Prowlarr` | 2.3.0 to 3.1.0 |
-| FlareSolverr | `FlareSolverr` | 3.4.5 to 3.5.2 |
+| FlareSolverr | `FlareSolverr` | 3.4.6 to 3.5.2 |
 | Bazarr | `Bazarr` | 1.5.3 to 1.6.2 |
 | qBittorrent | `QBittorrent` | 5.1.4 to 5.3.1 |
 | SABnzbd | `Sabnzbd` | 4.5.5 to 5.1.3 |
-| Jellyfin | `Jellyfin` | 10.11.3 to 12.4 |
+| Jellyfin | `Jellyfin` | 10.11.4 to 12.4 |
 | Plex | `Plex` | 1.42.2 to 1.43.6 |
 | Seerr | `Seerr` | 3.5.0 to 3.5.2 |
 | Maintainerr | `Maintainerr` | 3.30.0 to 3.34.0 |
 | Tdarr | `Tdarr` | 3.00.00 to 3.12.00 |
-| Autobrr | `Autobrr` | 1.69.0 to 1.92.0 |
+| Autobrr | `Autobrr` | 1.70.0 to 1.92.0 |
 
 ## Other tools
 
