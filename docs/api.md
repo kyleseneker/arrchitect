@@ -2764,8 +2764,7 @@ _Appears in:_
 | `implementation` _string_ | implementation is the indexer type (e.g., Newznab, Torznab). |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `configContract` _string_ | configContract is the configuration contract name.<br />Defaults to "<implementation>Settings" if not set. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `enable` _boolean_ | enable controls whether this indexer is active. A new indexer is enabled<br />unless this is false. |  | Optional: \{\} <br /> |
-| `appProfileId` _integer_ | appProfileId is the sync profile's ID, used when appProfileName is not<br />set. |  | Optional: \{\} <br /> |
-| `appProfileName` _string_ | appProfileName is the sync profile's name, resolved against Prowlarr on<br />each reconciliation. It takes precedence over appProfileId. A missing or<br />ambiguous name blocks writes. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `appProfileName` _string_ | appProfileName is the sync profile's name, resolved against Prowlarr on<br />each reconciliation. A missing or ambiguous name blocks writes. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `priority` _integer_ | priority is the indexer priority. Lower values are higher priority. |  | Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines configuration fields for the indexer. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against Prowlarr on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | Optional: \{\} <br /> |
@@ -4667,8 +4666,7 @@ _Appears in:_
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the service API key. |  | Optional: \{\} <br /> |
 | `useSsl` _boolean_ | useSsl enables SSL for the service connection. |  | Optional: \{\} <br /> |
 | `baseUrl` _string_ | baseUrl is the URL base path for the service. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `activeProfileId` _integer_ | activeProfileId is the quality profile's ID, used when activeProfileName<br />is not set. |  | Optional: \{\} <br /> |
-| `activeProfileName` _string_ | activeProfileName is the quality profile's name, resolved against the<br />server on each reconciliation. It takes precedence over activeProfileId.<br />A missing or ambiguous name blocks writes. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `activeProfileName` _string_ | activeProfileName is the quality profile's name, resolved against the<br />server on each reconciliation. A missing or ambiguous name blocks writes. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `activeDirectory` _string_ | activeDirectory is the root folder path for media. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `is4k` _boolean_ | is4k indicates this is a 4K instance. |  | Optional: \{\} <br /> |
 | `isDefault` _boolean_ | isDefault indicates this is the default service for its type. |  | Optional: \{\} <br /> |

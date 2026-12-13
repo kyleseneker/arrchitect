@@ -241,9 +241,8 @@ func TestProwlarrProfileCreatedBeforeIndexer(t *testing.T) {
 	app := &fakeProwlarr{}
 	cfg := prowlarrConfig(app.serve(t))
 	enabled := true
-	legacy := int32(7)
 	cfg.Spec.AppProfiles = []indexersv1alpha1.ProwlarrAppProfile{{Name: "Search", EnableRSS: &enabled}}
-	cfg.Spec.Indexers = []indexersv1alpha1.ProwlarrIndexer{{Name: "indexer", AppProfileName: "Search", AppProfileID: &legacy}}
+	cfg.Spec.Indexers = []indexersv1alpha1.ProwlarrIndexer{{Name: "indexer", AppProfileName: "Search"}}
 	c := runProwlarr(t, cfg, prowlarrSecret())
 	posts := app.postsTo("/api/v1/indexer")
 	require.Len(t, app.postsTo("/api/v1/appprofile"), 1)
@@ -252,7 +251,6 @@ func TestProwlarrProfileCreatedBeforeIndexer(t *testing.T) {
 	var got indexersv1alpha1.Prowlarr
 	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "prowlarr", Namespace: "media"}, &got))
 	require.Equal(t, []string{"Search"}, got.Status.GetManagedResources()["appProfiles"])
-	require.Equal(t, int32(7), *got.Spec.Indexers[0].AppProfileID)
 }
 
 func TestProwlarrProfileReferenceFailuresPreserveOwnership(t *testing.T) {
@@ -279,27 +277,6 @@ func TestProwlarrProfileReferenceFailuresPreserveOwnership(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func TestProwlarrRestoredProfileIDAndLegacyFallback(t *testing.T) {
-	for _, named := range []bool{false, true} {
-		app := &fakeProwlarr{existing: map[string][]map[string]any{"appprofile": {{"name": "Search", "id": 84}}}}
-		cfg := prowlarrConfig(app.serve(t))
-		legacy := int32(7)
-		idx := indexersv1alpha1.ProwlarrIndexer{Name: "indexer", AppProfileID: &legacy}
-		if named {
-			idx.AppProfileName = "Search"
-		}
-		cfg.Spec.Indexers = []indexersv1alpha1.ProwlarrIndexer{idx}
-		runProwlarr(t, cfg, prowlarrSecret())
-		posts := app.postsTo("/api/v1/indexer")
-		require.Len(t, posts, 1)
-		want := float64(7)
-		if named {
-			want = 84
-		}
-		require.Equal(t, want, posts[0]["appProfileId"])
 	}
 }
 

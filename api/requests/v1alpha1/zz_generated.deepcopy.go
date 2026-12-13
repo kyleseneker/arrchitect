@@ -401,11 +401,6 @@ func (in *SeerrServiceConnection) DeepCopyInto(out *SeerrServiceConnection) {
 		*out = new(bool)
 		**out = **in
 	}
-	if in.ActiveProfileID != nil {
-		in, out := &in.ActiveProfileID, &out.ActiveProfileID
-		*out = new(int32)
-		**out = **in
-	}
 	if in.Is4k != nil {
 		in, out := &in.Is4k, &out.Is4k
 		*out = new(bool)

@@ -523,9 +523,6 @@ func buildServicePayload(svc *requestsv1alpha1.SeerrServiceConnection, apiKey st
 	if svc.BaseURL != "" {
 		payload["baseUrl"] = svc.BaseURL
 	}
-	if svc.ActiveProfileID != nil {
-		payload["activeProfileId"] = *svc.ActiveProfileID
-	}
 	if svc.ActiveProfileName != "" {
 		payload["activeProfileName"] = svc.ActiveProfileName
 	}

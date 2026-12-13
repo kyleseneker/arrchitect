@@ -433,14 +433,8 @@ type SeerrServiceConnection struct {
 	// +kubebuilder:validation:MinLength=1
 	BaseURL string `json:"baseUrl,omitempty"`
 
-	// activeProfileId is the quality profile's ID, used when activeProfileName
-	// is not set.
-	// +optional
-	ActiveProfileID *int32 `json:"activeProfileId,omitempty"`
-
 	// activeProfileName is the quality profile's name, resolved against the
-	// server on each reconciliation. It takes precedence over activeProfileId.
-	// A missing or ambiguous name blocks writes.
+	// server on each reconciliation. A missing or ambiguous name blocks writes.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	ActiveProfileName string `json:"activeProfileName,omitempty"`
