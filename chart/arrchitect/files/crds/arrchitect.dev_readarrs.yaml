@@ -1124,18 +1124,18 @@ spec:
                                   properties:
                                     id:
                                       description: |-
-                                        id is the quality ID (e.g., 7 for Bluray-1080p). IDs are app-specific,
-                                        and 0 is Unknown.
+                                        id is the app's ID for the quality, such as 7 for Bluray-1080p in Radarr.
+                                        Left out, it's read from the app by name. Set, it must match the app's.
                                       format: int32
                                       minimum: 0
                                       type: integer
                                     name:
-                                      description: name is the quality display name
-                                        (e.g., "Bluray-1080p").
+                                      description: name is the quality's name in the
+                                        app, such as Bluray-1080p.
                                       minLength: 1
                                       type: string
                                   required:
-                                  - id
+                                  - name
                                   type: object
                               required:
                               - quality
@@ -1154,18 +1154,18 @@ spec:
                             properties:
                               id:
                                 description: |-
-                                  id is the quality ID (e.g., 7 for Bluray-1080p). IDs are app-specific,
-                                  and 0 is Unknown.
+                                  id is the app's ID for the quality, such as 7 for Bluray-1080p in Radarr.
+                                  Left out, it's read from the app by name. Set, it must match the app's.
                                 format: int32
                                 minimum: 0
                                 type: integer
                               name:
-                                description: name is the quality display name (e.g.,
-                                  "Bluray-1080p").
+                                description: name is the quality's name in the app,
+                                  such as Bluray-1080p.
                                 minLength: 1
                                 type: string
                             required:
-                            - id
+                            - name
                             type: object
                         type: object
                         x-kubernetes-validations:

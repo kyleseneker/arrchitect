@@ -404,16 +404,16 @@ type LocalObjectReference struct {
 	Name string `json:"name,omitempty"`
 }
 
-// QualityReference identifies a specific quality level by ID and name.
+// QualityReference identifies a quality level by the name the app gives it.
 type QualityReference struct {
-	// id is the quality ID (e.g., 7 for Bluray-1080p). IDs are app-specific,
-	// and 0 is Unknown.
-	// +required
+	// id is the app's ID for the quality, such as 7 for Bluray-1080p in Radarr.
+	// Left out, it's read from the app by name. Set, it must match the app's.
+	// +optional
 	// +kubebuilder:validation:Minimum=0
 	ID *int32 `json:"id,omitempty"`
 
-	// name is the quality display name (e.g., "Bluray-1080p").
-	// +optional
+	// name is the quality's name in the app, such as Bluray-1080p.
+	// +required
 	// +kubebuilder:validation:MinLength=1
 	Name string `json:"name,omitempty"`
 }

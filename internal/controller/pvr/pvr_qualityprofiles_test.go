@@ -19,6 +19,11 @@ import (
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
 )
 
+var testQualities = map[string]int{
+	"Unknown": 0, "SDTV": 1, "WEBDL-1080p": 3, "HDTV": 4, "HDTV-1080p": 4, "WEBDL-720p": 5,
+	"WEBRip-720p": 6, "Bluray-1080p": 7, "WEBRip-1080p": 15,
+}
+
 func TestBuildQualityProfilePayload(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -75,18 +80,18 @@ func TestBuildQualityProfilePayload(t *testing.T) {
 				Name:   "HD",
 				Cutoff: "Bluray-1080p",
 				Items: []commonv1alpha1.QualityProfileItem{
-					{Quality: commonv1alpha1.QualityReference{ID: new(int32(7)), Name: "Bluray-1080p"}},
+					{Quality: commonv1alpha1.QualityReference{Name: "Bluray-1080p"}},
 				},
 			},
 			cfIDs: map[string]int{},
 			check: func(t *testing.T, p map[string]any) {
-				assert.Equal(t, 7, p["cutoff"])
+				assert.Equal(t, 7, p["cutoff"], "the cutoff takes the app's ID for the quality")
 			},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			p := buildQualityProfilePayload(tt.qp, tt.cfIDs)
+			p := buildQualityProfilePayload(tt.qp, tt.cfIDs, testQualities)
 			tt.check(t, p)
 		})
 	}
@@ -113,7 +118,7 @@ func TestFindCutoffID(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			id, ok := findCutoffID(items, tt.cutoff)
+			id, ok := findCutoffID(items, tt.cutoff, testQualities)
 			assert.Equal(t, tt.wantOK, ok)
 			if ok {
 				assert.Equal(t, tt.wantID, id)
@@ -138,7 +143,7 @@ func TestCompleteQualityItemsAddsUndeclaredQualitiesAsDisallowed(t *testing.T) {
 		{Quality: commonv1alpha1.QualityReference{ID: new(int32(7)), Name: "Bluray-1080p"}},
 	}
 
-	items := completeQualityItems(buildQualityItems(declared), declared, definitions)
+	items := completeQualityItems(buildQualityItems(declared, testQualities), definitions)
 
 	require.Len(t, items, 4, "Unknown and SDTV are added; grouped and listed qualities are not repeated")
 	for i, name := range []string{"Unknown", "SDTV"} {
@@ -216,7 +221,7 @@ func TestBuildQualityItems(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result := buildQualityItems(tt.items)
+			result := buildQualityItems(tt.items, testQualities)
 			tt.check(t, result)
 		})
 	}
@@ -315,7 +320,7 @@ func TestKeepGroupIDsReusesTheAppsGroupIDs(t *testing.T) {
 			{Name: "New group", Items: []commonv1alpha1.QualityProfileGroupItem{{Quality: commonv1alpha1.QualityReference{ID: new(int32(6)), Name: "WEBRip-720p"}}}},
 			{Name: "WEB 1080p", Items: []commonv1alpha1.QualityProfileGroupItem{{Quality: commonv1alpha1.QualityReference{ID: new(int32(3)), Name: "WEBDL-1080p"}}}},
 		},
-	}, nil)
+	}, nil, testQualities)
 	profile := map[string]any{"items": []any{
 		map[string]any{"quality": map[string]any{"id": float64(1)}},
 		map[string]any{"id": float64(1001), "name": "WEB 720p"},
@@ -479,4 +484,21 @@ func TestQualityProfileLanguageIsLookedUpByName(t *testing.T) {
 	mu.Lock()
 	defer mu.Unlock()
 	assert.NotContains(t, paths, "/api/v3/language", "the languages are read only for a profile that names one")
+}
+
+func TestCheckQualitiesTakesTheAppsIDs(t *testing.T) {
+	assert.NoError(t, checkQualities([]commonv1alpha1.QualityProfileItem{
+		{Quality: commonv1alpha1.QualityReference{Name: "Bluray-1080p"}},
+		{Name: "WEB", Items: []commonv1alpha1.QualityProfileGroupItem{{Quality: commonv1alpha1.QualityReference{ID: new(int32(3)), Name: "WEBDL-1080p"}}}},
+	}, testQualities))
+
+	err := checkQualities([]commonv1alpha1.QualityProfileItem{
+		{Quality: commonv1alpha1.QualityReference{Name: "Bluray-4320p"}},
+		{Name: "WEB", Items: []commonv1alpha1.QualityProfileGroupItem{{Quality: commonv1alpha1.QualityReference{ID: new(int32(7)), Name: "WEBDL-1080p"}}}},
+		{Quality: commonv1alpha1.QualityReference{ID: new(int32(1))}},
+	}, testQualities)
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "quality 1 needs its name", "a resource stored before names were required")
+	assert.ErrorContains(t, err, `the app has no quality named "Bluray-4320p"`)
+	assert.ErrorContains(t, err, "quality WEBDL-1080p has id 3 in the app, not 7")
 }

@@ -3231,7 +3231,7 @@ _Appears in:_
 
 
 
-QualityReference identifies a specific quality level by ID and name.
+QualityReference identifies a quality level by the name the app gives it.
 
 
 
@@ -3241,8 +3241,8 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `id` _integer_ | id is the quality ID (e.g., 7 for Bluray-1080p). IDs are app-specific,<br />and 0 is Unknown. |  | Minimum: 0 <br />Required: \{\} <br /> |
-| `name` _string_ | name is the quality display name (e.g., "Bluray-1080p"). |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `id` _integer_ | id is the app's ID for the quality, such as 7 for Bluray-1080p in Radarr.<br />Left out, it's read from the app by name. Set, it must match the app's. |  | Minimum: 0 <br />Optional: \{\} <br /> |
+| `name` _string_ | name is the quality's name in the app, such as Bluray-1080p. |  | MinLength: 1 <br />Required: \{\} <br /> |
 
 
 #### Radarr
