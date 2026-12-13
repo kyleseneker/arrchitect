@@ -86,7 +86,6 @@ func TestIndexersFollowARecreatedAppProfile(t *testing.T) {
 	payloads, err = opts.builders(context.Background(), hc, false)["indexers"].Build(nil)
 	require.NoError(t, err)
 	assert.Equal(t, int32(7), payloads[0]["appProfileId"])
-	assert.Nil(t, opts.Indexers[0].AppProfileID, "the options must not carry the app's IDs")
 }
 
 func TestIndexersRejectAMissingAppProfile(t *testing.T) {
@@ -201,7 +200,7 @@ func TestBuildProwlarrIndexerPayload(t *testing.T) {
 			name: "all options",
 			idx: indexersv1alpha1.ProwlarrIndexer{
 				Name: "NZBgeek", Implementation: "Newznab", ConfigContract: "NewznabSettings",
-				Enable: new(false), AppProfileID: new(int32(1)), Priority: new(int32(25)),
+				Enable: new(false), Priority: new(int32(25)),
 				Fields: []commonv1alpha1.ConfigField{
 					{Name: "baseUrl", Value: &commonv1alpha1.FieldValue{Raw: []byte(`"http://nzbgeek.info"`)}},
 					{Name: "apiKey", Value: nil},
@@ -210,7 +209,6 @@ func TestBuildProwlarrIndexerPayload(t *testing.T) {
 			},
 			check: func(t *testing.T, p map[string]any) {
 				assert.Equal(t, false, p["enable"])
-				assert.Equal(t, int32(1), p["appProfileId"])
 				assert.Equal(t, int32(25), p["priority"])
 
 				fields := p["fields"].([]map[string]any)

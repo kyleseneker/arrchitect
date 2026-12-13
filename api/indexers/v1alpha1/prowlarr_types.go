@@ -197,14 +197,8 @@ type ProwlarrIndexer struct {
 	// +optional
 	Enable *bool `json:"enable,omitempty"`
 
-	// appProfileId is the sync profile's ID, used when appProfileName is not
-	// set.
-	// +optional
-	AppProfileID *int32 `json:"appProfileId,omitempty"`
-
 	// appProfileName is the sync profile's name, resolved against Prowlarr on
-	// each reconciliation. It takes precedence over appProfileId. A missing or
-	// ambiguous name blocks writes.
+	// each reconciliation. A missing or ambiguous name blocks writes.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	AppProfileName string `json:"appProfileName,omitempty"`

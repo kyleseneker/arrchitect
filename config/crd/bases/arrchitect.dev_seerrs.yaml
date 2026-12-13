@@ -669,17 +669,10 @@ spec:
                       description: activeDirectory is the root folder path for media.
                       minLength: 1
                       type: string
-                    activeProfileId:
-                      description: |-
-                        activeProfileId is the quality profile's ID, used when activeProfileName
-                        is not set.
-                      format: int32
-                      type: integer
                     activeProfileName:
                       description: |-
                         activeProfileName is the quality profile's name, resolved against the
-                        server on each reconciliation. It takes precedence over activeProfileId.
-                        A missing or ambiguous name blocks writes.
+                        server on each reconciliation. A missing or ambiguous name blocks writes.
                       minLength: 1
                       type: string
                     animeSeriesType:
@@ -902,17 +895,10 @@ spec:
                       description: activeDirectory is the root folder path for media.
                       minLength: 1
                       type: string
-                    activeProfileId:
-                      description: |-
-                        activeProfileId is the quality profile's ID, used when activeProfileName
-                        is not set.
-                      format: int32
-                      type: integer
                     activeProfileName:
                       description: |-
                         activeProfileName is the quality profile's name, resolved against the
-                        server on each reconciliation. It takes precedence over activeProfileId.
-                        A missing or ambiguous name blocks writes.
+                        server on each reconciliation. A missing or ambiguous name blocks writes.
                       minLength: 1
                       type: string
                     animeSeriesType:

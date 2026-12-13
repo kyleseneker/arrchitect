@@ -76,7 +76,6 @@ func TestSeerrExportsSettingsServicesAndNotifications(t *testing.T) {
 	assert.True(t, *fourK.Is4k)
 	assert.Equal(t, "k4k", res.Secret.StringData[fourK.APIKeySecretRef.Key])
 	assert.Equal(t, "HD-1080p", sonarr.ActiveProfileName)
-	assert.Nil(t, sonarr.ActiveProfileID, "the name is portable; the id is not")
 	assert.Equal(t, "sonarr-key", res.Secret.StringData[sonarr.APIKeySecretRef.Key])
 	assert.NotEqual(t, fourK.APIKeySecretRef.Key, sonarr.APIKeySecretRef.Key)
 	assert.Nil(t, cfg.Spec.Radarr)

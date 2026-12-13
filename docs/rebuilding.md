@@ -15,8 +15,7 @@ point; replace its endpoints, paths and Secret references before applying it.
 
 Declared items are created before references to them are looked up. Tags in
 `spec.tags` come first. Prowlarr sync profiles come before indexers, custom
-formats before quality profiles, and quality profiles before import lists. A
-Prowlarr indexer's `appProfileName` takes precedence over its `appProfileId`.
+formats before quality profiles, and quality profiles before import lists.
 Sync profiles are never pruned or deleted, since indexers the operator doesn't
 manage may use them. Seerr's `activeProfileName` is looked up from the Sonarr
 or Radarr it connects to. When another tool, such as Recyclarr, owns those

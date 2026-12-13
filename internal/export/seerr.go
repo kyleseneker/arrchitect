@@ -136,9 +136,6 @@ func seerrLibraries(r *reader, sc *seerrclient.Client, spec map[string]any, serv
 
 func (r *reader) seerrService(service string, s map[string]any) map[string]any {
 	out := seerrFields(s, reflect.TypeFor[requestsv1alpha1.SeerrServiceConnection]())
-	if name, _ := s["activeProfileName"].(string); name != "" {
-		delete(out, "activeProfileId")
-	}
 	key, _ := s["apiKey"].(string)
 	name, _ := s["name"].(string)
 	out["apiKeySecretRef"] = r.creds.ref(key, service, name, "api-key")

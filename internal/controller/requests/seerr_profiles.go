@@ -24,7 +24,7 @@ func (r *SeerrReconciler) resolvedServicePayload(
 ) (map[string]any, error) {
 	payload := buildServicePayload(svc, apiKey)
 	if svc.ActiveProfileName == "" && svc.ActiveAnimeProfileName == "" {
-		return payload, nil // Preserve ID-only configurations.
+		return payload, nil
 	}
 	if svc.Port == nil || *svc.Port < 1 || *svc.Port > 65535 {
 		return nil, fmt.Errorf("a valid service port is required for profile name resolution")

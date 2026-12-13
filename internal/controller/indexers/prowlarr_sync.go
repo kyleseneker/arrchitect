@@ -171,6 +171,7 @@ func (o prowlarrOptions) indexerPayload(
 ) func(indexersv1alpha1.ProwlarrIndexer, []int) (map[string]any, error) {
 	var profiles engine.NamedIDs
 	return func(idx indexersv1alpha1.ProwlarrIndexer, tags []int) (map[string]any, error) {
+		payload := buildIndexerPayload(idx, tags)
 		if idx.AppProfileName != "" {
 			if profiles == nil {
 				var err error
@@ -187,9 +188,9 @@ func (o prowlarrOptions) indexerPayload(
 			if err != nil {
 				return nil, fmt.Errorf("appProfileName: %w", err)
 			}
-			idx.AppProfileID = new(int32(id))
+			payload["appProfileId"] = int32(id)
 		}
-		return buildIndexerPayload(idx, tags), nil
+		return payload, nil
 	}
 }
 
@@ -270,9 +271,6 @@ func buildIndexerPayload(idx indexersv1alpha1.ProwlarrIndexer, tags []int) map[s
 		desired["fields"] = provider.FieldsPayload(idx.Fields)
 	}
 	setTags(desired, tags)
-	if idx.AppProfileID != nil {
-		desired["appProfileId"] = *idx.AppProfileID
-	}
 	if idx.Priority != nil {
 		desired["priority"] = *idx.Priority
 	}

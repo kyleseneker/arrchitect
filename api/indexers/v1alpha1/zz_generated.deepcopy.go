@@ -339,11 +339,6 @@ func (in *ProwlarrIndexer) DeepCopyInto(out *ProwlarrIndexer) {
 		*out = new(bool)
 		**out = **in
 	}
-	if in.AppProfileID != nil {
-		in, out := &in.AppProfileID, &out.AppProfileID
-		*out = new(int32)
-		**out = **in
-	}
 	if in.Priority != nil {
 		in, out := &in.Priority, &out.Priority
 		*out = new(int32)
