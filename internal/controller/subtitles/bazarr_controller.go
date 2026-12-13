@@ -391,9 +391,7 @@ func resolveBazarrDefaultProfiles(ctx context.Context, bc *bazarrclient.Client, 
 	declared := engine.NamedIDs{}
 	if spec.Languages != nil {
 		for _, p := range spec.Languages.Profiles {
-			if p.ProfileID != nil {
-				declared[p.Name] = append(declared[p.Name], int(*p.ProfileID))
-			}
+			declared[p.Name] = append(declared[p.Name], int(p.ProfileID))
 		}
 	}
 	var stored engine.NamedIDs

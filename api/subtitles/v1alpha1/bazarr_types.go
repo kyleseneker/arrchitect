@@ -470,18 +470,22 @@ type BazarrLanguages struct {
 	// +listType=set
 	Enabled []string `json:"enabled,omitempty"`
 
-	// profiles defines language profiles for subtitle selection.
+	// profiles defines language profiles for subtitle selection, one per
+	// profileId.
 	// +optional
 	// +listType=map
-	// +listMapKey=name
+	// +listMapKey=profileId
 	Profiles []BazarrLanguageProfile `json:"profiles,omitempty"`
 }
 
 // BazarrLanguageProfile defines a language profile for subtitle selection.
 type BazarrLanguageProfile struct {
-	// profileId is the unique identifier for this profile.
+	// profileId is the ID Bazarr saves the profile under. Series and movies
+	// keep their profile by this ID, so it stays the same when the name
+	// changes.
 	// +required
-	ProfileID *int32 `json:"profileId,omitempty"`
+	// +kubebuilder:validation:Minimum=1
+	ProfileID int32 `json:"profileId,omitempty"`
 
 	// name is the display name of the language profile.
 	// +required

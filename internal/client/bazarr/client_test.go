@@ -220,7 +220,7 @@ func TestSettingNameConvertsCamelCaseAndHonoursOverrides(t *testing.T) {
 func TestBuildLanguageProfilesMatchesBazarrSchema(t *testing.T) {
 	hi := true
 	profiles := []subtitlesv1alpha1.BazarrLanguageProfile{
-		{Name: "English", Items: []subtitlesv1alpha1.BazarrLanguageItem{{Language: "en", HI: &hi}}},
+		{ProfileID: 2, Name: "English", Items: []subtitlesv1alpha1.BazarrLanguageItem{{Language: "en", HI: &hi}}},
 	}
 	out, err := buildLanguageProfiles(profiles)
 	require.NoError(t, err)
@@ -230,7 +230,7 @@ func TestBuildLanguageProfilesMatchesBazarrSchema(t *testing.T) {
 	for k := range NewProfileDefaults {
 		assert.NotContains(t, p, k, "an unset key is the controller's to fill or keep")
 	}
-	assert.Equal(t, 1, p["profileId"], "profileId defaults to a 1-based index")
+	assert.Equal(t, 2, p["profileId"])
 
 	items := p["items"].([]map[string]any)
 	require.Len(t, items, 1)
