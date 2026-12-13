@@ -112,11 +112,10 @@ type QBittorrentPreferences struct {
 	// +optional
 	MaxRatioEnabled *bool `json:"maxRatioEnabled,omitempty"`
 
-	// maxRatio is the global share ratio limit (e.g., "2.0").
-	// Represented as a string to preserve decimal precision in JSON. It applies
-	// while maxRatioEnabled is true, here or in qBittorrent.
+	// maxRatio is the global share ratio limit, such as 2.5. It applies while
+	// maxRatioEnabled is true, here or in qBittorrent.
 	// +optional
-	MaxRatio *string `json:"maxRatio,omitempty"`
+	MaxRatio *commonv1alpha1.Decimal `json:"maxRatio,omitempty"`
 
 	// maxRatioAction is what qBittorrent does when a share limit is reached.
 	// +optional

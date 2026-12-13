@@ -156,7 +156,7 @@ func qbPreferencePayload(prefs *downloadsv1alpha1.QBittorrentPreferences, secret
 		out["scheduler_days"] = days
 	}
 	if prefs.MaxRatio != nil {
-		ratio, err := strconv.ParseFloat(*prefs.MaxRatio, 64)
+		ratio, err := strconv.ParseFloat(string(*prefs.MaxRatio), 64)
 		if err != nil {
 			return nil, fmt.Errorf("parsing maxRatio %q: %w", *prefs.MaxRatio, err)
 		}

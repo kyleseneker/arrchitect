@@ -379,10 +379,10 @@ spec:
                     type: boolean
                   maxRatio:
                     description: |-
-                      maxRatio is the global share ratio limit (e.g., "2.0").
-                      Represented as a string to preserve decimal precision in JSON. It applies
-                      while maxRatioEnabled is true, here or in qBittorrent.
-                    type: string
+                      maxRatio is the global share ratio limit, such as 2.5. It applies while
+                      maxRatioEnabled is true, here or in qBittorrent.
+                    minimum: 0
+                    type: number
                   maxRatioAction:
                     description: maxRatioAction is what qBittorrent does when a share
                       limit is reached.

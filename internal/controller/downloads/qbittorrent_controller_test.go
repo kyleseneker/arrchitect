@@ -41,7 +41,7 @@ func TestQBPreferencePayloadUsesAPIKeyNames(t *testing.T) {
 		MaxUploads:            new(int32(20)),
 		MaxUploadsPerTorrent:  new(int32(5)),
 		MaxRatioEnabled:       new(true),
-		MaxRatio:              new("2.0"),
+		MaxRatio:              new(commonv1alpha1.Decimal("2.0")),
 		MaxRatioAction:        "stop",
 		MaxSeedingTimeEnabled: new(true),
 		MaxSeedingTime:        new(int32(10080)),
@@ -84,7 +84,7 @@ func TestQBPreferencePayloadCoversEverySpecField(t *testing.T) {
 			return out
 		},
 		func(p *downloadsv1alpha1.QBittorrentPreferences) {
-			p.MaxRatio = new("1.0")
+			p.MaxRatio = new(commonv1alpha1.Decimal("1.0"))
 			p.MaxRatioAction = "stop"
 			p.Encryption = "require"
 			p.MaxRatioEnabled = new(true)
@@ -146,7 +146,7 @@ func TestQBPreferencePayloadJoinsTheWebUILists(t *testing.T) {
 }
 
 func TestQBPreferencePayloadRejectsBadValues(t *testing.T) {
-	_, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{MaxRatio: new("abc")}, nil)
+	_, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{MaxRatio: new(commonv1alpha1.Decimal("abc"))}, nil)
 	assert.Error(t, err, "expected error for unparseable maxRatio")
 	_, err = qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{MaxRatioAction: "nope"}, nil)
 	assert.Error(t, err, "expected error for unknown maxRatioAction")
@@ -191,7 +191,7 @@ func TestQBObserveReadsWithoutChangingPreferencesOrCategories(t *testing.T) {
 		{"matching", "/existing", "", "Observed", metav1.ConditionFalse},
 		{"empty spec", "", "", "Observed", metav1.ConditionFalse},
 		{"empty preferences", "", "", "Observed", metav1.ConditionFalse},
-		{"invalid ratio", "", "", "SyncFailed", ""},
+		{"invalid ratio action", "", "", "SyncFailed", ""},
 		{"drift", "/new", "", "Observed", metav1.ConditionTrue},
 		{"preferences unavailable", "/existing", "/api/v2/app/preferences", "SyncFailed", ""},
 		{"categories unavailable", "/existing", "/api/v2/torrents/categories", "SyncFailed", ""},
@@ -239,8 +239,8 @@ func TestQBObserveReadsWithoutChangingPreferencesOrCategories(t *testing.T) {
 			case "empty preferences":
 				cfg.Spec.Preferences = &downloadsv1alpha1.QBittorrentPreferences{}
 				cfg.Spec.Categories = nil
-			case "invalid ratio":
-				cfg.Spec.Preferences.MaxRatio = new("invalid")
+			case "invalid ratio action":
+				cfg.Spec.Preferences.MaxRatioAction = "invalid"
 			}
 			if tt.name == "drift" {
 				cfg.Spec.Categories = append(cfg.Spec.Categories, downloadsv1alpha1.QBittorrentCategory{Name: "missing"})
@@ -468,13 +468,13 @@ func TestQBDeletionPolicyRemovesWhatItCreated(t *testing.T) {
 // qBittorrent stores a disabled limit as -1 and ignores a limit sent with it.
 func TestQBDisabledLimitIsNotCompared(t *testing.T) {
 	payload, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{
-		MaxRatioEnabled: new(false), MaxRatio: new("2.0"),
+		MaxRatioEnabled: new(false), MaxRatio: new(commonv1alpha1.Decimal("2.0")),
 		MaxSeedingTimeEnabled: new(false), MaxSeedingTime: new(int32(1440)),
 	}, nil)
 	require.NoError(t, err)
 	assert.Equal(t, map[string]any{"max_ratio_enabled": false, "max_seeding_time_enabled": false}, payload)
 
-	enabled, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{MaxRatioEnabled: new(true), MaxRatio: new("2.0")}, nil)
+	enabled, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{MaxRatioEnabled: new(true), MaxRatio: new(commonv1alpha1.Decimal("2.0"))}, nil)
 	require.NoError(t, err)
 	assert.Equal(t, 2.0, enabled["max_ratio"])
 }

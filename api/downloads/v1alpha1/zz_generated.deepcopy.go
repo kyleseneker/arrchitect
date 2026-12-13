@@ -155,7 +155,7 @@ func (in *QBittorrentPreferences) DeepCopyInto(out *QBittorrentPreferences) {
 	}
 	if in.MaxRatio != nil {
 		in, out := &in.MaxRatio, &out.MaxRatio
-		*out = new(string)
+		*out = new(commonv1alpha1.Decimal)
 		**out = **in
 	}
 	if in.MaxSeedingTimeEnabled != nil {
