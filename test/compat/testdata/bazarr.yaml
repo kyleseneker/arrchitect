@@ -43,8 +43,8 @@ spec:
     pathMappingsMovie:
       - remotePath: /data/media/movies
         localPath: /media/movies
-    seriesDefaultProfile: English
-    movieDefaultProfile: Hand-made
+    seriesDefaultProfileName: English
+    movieDefaultProfileName: Hand-made
     useEmbeddedSubs: true
     subfolder: relative
     subfolderCustom: Subs

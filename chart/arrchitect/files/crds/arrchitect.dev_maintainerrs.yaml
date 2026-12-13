@@ -461,8 +461,8 @@ spec:
                       type: string
                     name:
                       description: |-
-                        name identifies the server here and in ruleGroups[].sonarrServer and
-                        ruleGroups[].radarrServer. It is the server name Maintainerr shows.
+                        name identifies the server here and in ruleGroups[].sonarrServerName and
+                        ruleGroups[].radarrServerName. It is the server name Maintainerr shows.
                       minLength: 1
                       type: string
                     tagExclusions:
@@ -568,14 +568,14 @@ spec:
                     arrAction:
                       description: |-
                         arrAction is what Maintainerr does with media once actionAfterDays have
-                        passed. It runs through radarrServer for movies and sonarrServer for shows,
+                        passed. It runs through radarrServerName for movies and sonarrServerName for shows,
                         seasons and episodes. Without either, the media server acts and only delete
                         and doNothing apply. Through Radarr, movies take delete,
                         unmonitorDeleteAll, unmonitor, doNothing or changeQualityProfile. Through
                         Sonarr, shows take the same and unmonitorDeleteExisting; seasons take
                         delete, deleteShowIfEmpty, unmonitorDeleteExisting, unmonitor,
                         unmonitorShowIfEmpty or doNothing; episodes take delete, unmonitor or
-                        doNothing. changeQualityProfile needs qualityProfile.
+                        doNothing. changeQualityProfile needs qualityProfileName.
                       enum:
                       - delete
                       - unmonitorDeleteAll
@@ -618,9 +618,10 @@ spec:
                         keepInMaintainerrOnly keeps the collection in Maintainerr without creating
                         it on the media server.
                       type: boolean
-                    library:
-                      description: library is the title of the media server library
-                        the rules run against.
+                    libraryName:
+                      description: |-
+                        libraryName is the title of the media server library the rules run
+                        against.
                       minLength: 1
                       type: string
                     listExclusions:
@@ -632,24 +633,25 @@ spec:
                       description: name identifies the rule group and names its collection.
                       minLength: 1
                       type: string
-                    notifications:
+                    notificationNames:
                       description: |-
-                        notifications names the spec.notifications, or notifications made in
-                        Maintainerr, that report on this group. Unset, the group keeps the ones
-                        it has.
+                        notificationNames names the spec.notifications, or notifications made
+                        in Maintainerr, that report on this group. Unset, the group keeps the
+                        ones it has.
                       items:
                         type: string
                       type: array
                       x-kubernetes-list-type: set
-                    qualityProfile:
+                    qualityProfileName:
                       description: |-
-                        qualityProfile is the name of the Sonarr or Radarr quality profile that
+                        qualityProfileName is the name of the Sonarr or Radarr quality profile
+                        that
                         changeQualityProfile switches media to.
                       minLength: 1
                       type: string
-                    radarrServer:
+                    radarrServerName:
                       description: |-
-                        radarrServer names the spec.radarr server to act through. Required when a
+                        radarrServerName names the spec.radarr server to act through. Required when a
                         rule reads Radarr.
                       minLength: 1
                       type: string
@@ -785,9 +787,9 @@ spec:
                       minItems: 1
                       type: array
                       x-kubernetes-list-type: atomic
-                    sonarrServer:
+                    sonarrServerName:
                       description: |-
-                        sonarrServer names the spec.sonarr server to act through. Required when a
+                        sonarrServerName names the spec.sonarr server to act through. Required when a
                         rule reads Sonarr.
                       minLength: 1
                       type: string
@@ -804,46 +806,47 @@ spec:
                       type: boolean
                   required:
                   - arrAction
-                  - library
+                  - libraryName
                   - name
                   - sections
                   type: object
                   x-kubernetes-validations:
-                  - message: without radarrServer or sonarrServer, arrAction must
-                      be delete or doNothing
-                    rule: has(self.radarrServer) || has(self.sonarrServer) || self.arrAction
-                      in ['delete', 'doNothing']
-                  - message: movies need radarrServer, since Sonarr can't act on them
-                    rule: '!has(self.dataType) || self.dataType != ''movie'' || has(self.radarrServer)
-                      || !has(self.sonarrServer)'
-                  - message: shows, seasons and episodes need sonarrServer, since
+                  - message: without radarrServerName or sonarrServerName, arrAction
+                      must be delete or doNothing
+                    rule: has(self.radarrServerName) || has(self.sonarrServerName)
+                      || self.arrAction in ['delete', 'doNothing']
+                  - message: movies need radarrServerName, since Sonarr can't act
+                      on them
+                    rule: '!has(self.dataType) || self.dataType != ''movie'' || has(self.radarrServerName)
+                      || !has(self.sonarrServerName)'
+                  - message: shows, seasons and episodes need sonarrServerName, since
                       Radarr can't act on them
-                    rule: '!has(self.dataType) || self.dataType == ''movie'' || has(self.sonarrServer)
-                      || !has(self.radarrServer)'
+                    rule: '!has(self.dataType) || self.dataType == ''movie'' || has(self.sonarrServerName)
+                      || !has(self.radarrServerName)'
                   - message: through Radarr, movies take arrAction delete, unmonitorDeleteAll,
                       unmonitor, doNothing or changeQualityProfile
-                    rule: '!has(self.dataType) || self.dataType != ''movie'' || !has(self.radarrServer)
+                    rule: '!has(self.dataType) || self.dataType != ''movie'' || !has(self.radarrServerName)
                       || self.arrAction in [''delete'', ''unmonitorDeleteAll'', ''unmonitor'',
                       ''doNothing'', ''changeQualityProfile'']'
                   - message: through Sonarr, shows take arrAction delete, unmonitorDeleteAll,
                       unmonitorDeleteExisting, unmonitor, doNothing or changeQualityProfile
-                    rule: '!has(self.dataType) || self.dataType != ''show'' || !has(self.sonarrServer)
+                    rule: '!has(self.dataType) || self.dataType != ''show'' || !has(self.sonarrServerName)
                       || self.arrAction in [''delete'', ''unmonitorDeleteAll'', ''unmonitorDeleteExisting'',
                       ''unmonitor'', ''doNothing'', ''changeQualityProfile'']'
                   - message: through Sonarr, seasons take arrAction delete, deleteShowIfEmpty,
                       unmonitorDeleteExisting, unmonitor, unmonitorShowIfEmpty or
                       doNothing
-                    rule: '!has(self.dataType) || self.dataType != ''season'' || !has(self.sonarrServer)
+                    rule: '!has(self.dataType) || self.dataType != ''season'' || !has(self.sonarrServerName)
                       || self.arrAction in [''delete'', ''deleteShowIfEmpty'', ''unmonitorDeleteExisting'',
                       ''unmonitor'', ''unmonitorShowIfEmpty'', ''doNothing'']'
                   - message: through Sonarr, episodes take arrAction delete, unmonitor
                       or doNothing
                     rule: '!has(self.dataType) || self.dataType != ''episode'' ||
-                      !has(self.sonarrServer) || self.arrAction in [''delete'', ''unmonitor'',
-                      ''doNothing'']'
-                  - message: set qualityProfile with arrAction changeQualityProfile,
+                      !has(self.sonarrServerName) || self.arrAction in [''delete'',
+                      ''unmonitor'', ''doNothing'']'
+                  - message: set qualityProfileName with arrAction changeQualityProfile,
                       and only then
-                    rule: has(self.qualityProfile) == (self.arrAction == 'changeQualityProfile')
+                    rule: has(self.qualityProfileName) == (self.arrAction == 'changeQualityProfile')
                   - message: Maintainerr cleans up leftover folders only for unmonitorDeleteAll
                       on movies and shows, unmonitorDeleteExisting on shows and seasons,
                       and delete or deleteShowIfEmpty on seasons
@@ -998,8 +1001,8 @@ spec:
                       type: string
                     name:
                       description: |-
-                        name identifies the server here and in ruleGroups[].sonarrServer and
-                        ruleGroups[].radarrServer. It is the server name Maintainerr shows.
+                        name identifies the server here and in ruleGroups[].sonarrServerName and
+                        ruleGroups[].radarrServerName. It is the server name Maintainerr shows.
                       minLength: 1
                       type: string
                     tagExclusions:

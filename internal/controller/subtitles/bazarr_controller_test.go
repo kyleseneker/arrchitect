@@ -298,7 +298,7 @@ func TestBazarrPathMappingsUseBazarrsFromToForm(t *testing.T) {
 
 func TestBazarrDefaultProfilesResolveByName(t *testing.T) {
 	spec := subtitlesv1alpha1.BazarrSpec{
-		General: &subtitlesv1alpha1.BazarrGeneral{SeriesDefaultProfile: "English", MovieDefaultProfile: "Spanish"},
+		General: &subtitlesv1alpha1.BazarrGeneral{SeriesDefaultProfileName: "English", MovieDefaultProfileName: "Spanish"},
 		Languages: &subtitlesv1alpha1.BazarrLanguages{Profiles: []subtitlesv1alpha1.BazarrLanguageProfile{
 			{ProfileID: 3, Name: "English"},
 		}},
@@ -313,18 +313,18 @@ func TestBazarrDefaultProfilesResolveByName(t *testing.T) {
 	assert.Equal(t, "true", form.Get("settings-general-serie_default_enabled"))
 	assert.Equal(t, "true", form.Get("settings-general-movie_default_enabled"))
 
-	spec.General.MovieDefaultProfile = "French"
+	spec.General.MovieDefaultProfileName = "French"
 	form = bazarrclient.StructToFormData("general", spec.General)
 	err := resolveBazarrDefaultProfiles(context.Background(), bc, spec, form)
-	require.ErrorContains(t, err, `movieDefaultProfile: Bazarr has no language profile named "French"`)
+	require.ErrorContains(t, err, `movieDefaultProfileName: Bazarr has no language profile named "French"`)
 	assert.False(t, form.Has("settings-general-movie_default_profile"), "an unknown name is never sent")
 	assert.Equal(t, "3", form.Get("settings-general-serie_default_profile"))
 
 	app.profiles = append(app.profiles, map[string]any{"profileId": float64(8), "name": "Spanish"})
-	spec.General.MovieDefaultProfile = "Spanish"
+	spec.General.MovieDefaultProfileName = "Spanish"
 	form = bazarrclient.StructToFormData("general", spec.General)
 	err = resolveBazarrDefaultProfiles(context.Background(), bc, spec, form)
-	require.ErrorContains(t, err, `movieDefaultProfile: Bazarr has more than one language profile named "Spanish"`)
+	require.ErrorContains(t, err, `movieDefaultProfileName: Bazarr has more than one language profile named "Spanish"`)
 	assert.False(t, form.Has("settings-general-movie_default_profile"), "an ambiguous name never picks one of the profiles")
 }
 

@@ -157,9 +157,9 @@ func TestEveryMappedFieldReachesAutobrr(t *testing.T) {
 		table   map[string]string
 		special []string
 	}{
-		{reflect.TypeFor[automationv1alpha1.AutobrrFilter](), FilterFields, []string{"name", "enabled", "tags", "exceptTags", "indexers", "actions"}},
+		{reflect.TypeFor[automationv1alpha1.AutobrrFilter](), FilterFields, []string{"name", "enabled", "tags", "exceptTags", "indexerNames", "actions"}},
 		{reflect.TypeFor[automationv1alpha1.AutobrrFilterAction](), ActionFields, []string{"name", "enabled", "type", "downloadClientName"}},
-		{reflect.TypeFor[automationv1alpha1.AutobrrTitleList](), ListFields, []string{"name", "type", "enabled", "downloadClientName", "apiKeySecretRef", "filters"}},
+		{reflect.TypeFor[automationv1alpha1.AutobrrTitleList](), ListFields, []string{"name", "type", "enabled", "downloadClientName", "apiKeySecretRef", "filterNames"}},
 	} {
 		for field := range tc.typ.Fields() {
 			name, _, _ := strings.Cut(field.Tag.Get("json"), ",")

@@ -126,7 +126,7 @@ func TestAdmissionRules(t *testing.T) {
 		return `
   connection: {url: http://maintainerr:6246}
   ruleGroups:
-    - {name: g, library: L, sections: [{rules: [{firstValue: Plex.viewCount, action: EQUALS}]}], ` + fields + `}`
+    - {name: g, libraryName: L, sections: [{rules: [{firstValue: Plex.viewCount, action: EQUALS}]}], ` + fields + `}`
 	}
 	for i, tt := range []struct {
 		name, kind, spec string
@@ -670,40 +670,41 @@ func TestAdmissionRules(t *testing.T) {
 			spec: ruleGroup("arrAction: delete")},
 		{name: "a Maintainerr rule group unmonitoring without a server", kind: "Maintainerr",
 			spec:     ruleGroup("arrAction: unmonitor"),
-			rejected: "without radarrServer or sonarrServer, arrAction must be delete or doNothing"},
+			rejected: "without radarrServerName or sonarrServerName, arrAction must be delete or doNothing"},
 		{name: "a Maintainerr movie group acting through Sonarr", kind: "Maintainerr",
-			spec:     ruleGroup("dataType: movie, arrAction: delete, sonarrServer: S"),
-			rejected: "movies need radarrServer, since Sonarr can't act on them"},
+			spec:     ruleGroup("dataType: movie, arrAction: delete, sonarrServerName: S"),
+			rejected: "movies need radarrServerName, since Sonarr can't act on them"},
 		{name: "a Maintainerr season group acting through Radarr", kind: "Maintainerr",
-			spec:     ruleGroup("dataType: season, arrAction: delete, radarrServer: R"),
-			rejected: "shows, seasons and episodes need sonarrServer, since Radarr can't act on them"},
+			spec:     ruleGroup("dataType: season, arrAction: delete, radarrServerName: R"),
+			rejected: "shows, seasons and episodes need sonarrServerName, since Radarr can't act on them"},
 		{name: "a Maintainerr movie group unmonitoring and deleting existing", kind: "Maintainerr",
-			spec:     ruleGroup("dataType: movie, arrAction: unmonitorDeleteExisting, radarrServer: R"),
+			spec:     ruleGroup("dataType: movie, arrAction: unmonitorDeleteExisting, radarrServerName: R"),
 			rejected: "through Radarr, movies take arrAction"},
 		{name: "a Maintainerr show group changing quality profile", kind: "Maintainerr",
-			spec: ruleGroup("dataType: show, arrAction: changeQualityProfile, sonarrServer: S, qualityProfile: SD")},
+			spec: ruleGroup("dataType: show, arrAction: changeQualityProfile, sonarrServerName: S, qualityProfileName: SD")},
 		{name: "a Maintainerr show group deleting the show if empty", kind: "Maintainerr",
-			spec:     ruleGroup("dataType: show, arrAction: deleteShowIfEmpty, sonarrServer: S"),
+			spec:     ruleGroup("dataType: show, arrAction: deleteShowIfEmpty, sonarrServerName: S"),
 			rejected: "through Sonarr, shows take arrAction"},
 		{name: "a Maintainerr season group changing quality profile", kind: "Maintainerr",
-			spec:     ruleGroup("dataType: season, arrAction: changeQualityProfile, sonarrServer: S, qualityProfile: SD"),
+			spec: ruleGroup(
+				"dataType: season, arrAction: changeQualityProfile, sonarrServerName: S, qualityProfileName: SD"),
 			rejected: "through Sonarr, seasons take arrAction"},
 		{name: "a Maintainerr episode group unmonitoring and deleting all", kind: "Maintainerr",
-			spec:     ruleGroup("dataType: episode, arrAction: unmonitorDeleteAll, sonarrServer: S"),
+			spec:     ruleGroup("dataType: episode, arrAction: unmonitorDeleteAll, sonarrServerName: S"),
 			rejected: "through Sonarr, episodes take arrAction"},
 		{name: "a Maintainerr quality profile change without a profile", kind: "Maintainerr",
-			spec:     ruleGroup("arrAction: changeQualityProfile, radarrServer: R"),
-			rejected: "set qualityProfile with arrAction changeQualityProfile, and only then"},
+			spec:     ruleGroup("arrAction: changeQualityProfile, radarrServerName: R"),
+			rejected: "set qualityProfileName with arrAction changeQualityProfile, and only then"},
 		{name: "a Maintainerr quality profile on a deleting group", kind: "Maintainerr",
-			spec:     ruleGroup("arrAction: delete, radarrServer: R, qualityProfile: SD"),
-			rejected: "set qualityProfile with arrAction changeQualityProfile, and only then"},
+			spec:     ruleGroup("arrAction: delete, radarrServerName: R, qualityProfileName: SD"),
+			rejected: "set qualityProfileName with arrAction changeQualityProfile, and only then"},
 		{name: "Maintainerr leftover folder cleanup after unmonitoring and deleting all", kind: "Maintainerr",
-			spec: ruleGroup("arrAction: unmonitorDeleteAll, radarrServer: R, cleanupLeftoverFolders: true")},
+			spec: ruleGroup("arrAction: unmonitorDeleteAll, radarrServerName: R, cleanupLeftoverFolders: true")},
 		{name: "Maintainerr leftover folder cleanup after deleting a movie", kind: "Maintainerr",
-			spec:     ruleGroup("arrAction: delete, radarrServer: R, cleanupLeftoverFolders: true"),
+			spec:     ruleGroup("arrAction: delete, radarrServerName: R, cleanupLeftoverFolders: true"),
 			rejected: "Maintainerr cleans up leftover folders only for"},
 		{name: "Maintainerr forceSeerr on episodes", kind: "Maintainerr",
-			spec:     ruleGroup("dataType: episode, arrAction: delete, sonarrServer: S, forceSeerr: true"),
+			spec:     ruleGroup("dataType: episode, arrAction: delete, sonarrServerName: S, forceSeerr: true"),
 			rejected: "Maintainerr doesn't support forceSeerr for episodes"},
 		{name: "a download client by reference", kind: "SonarrDownloadClient", spec: `
   sonarrRef: {name: tv}
@@ -728,16 +729,16 @@ func TestAdmissionRules(t *testing.T) {
 			rejected: "a download client refers to a QBittorrent, Sabnzbd, Sonarr, Radarr, Lidarr or Readarr"},
 		{name: "Autobrr lists", kind: "Autobrr", spec: conn + `
   lists:
-    - {name: Shows, type: Sonarr, downloadClientName: Sonarr, filters: [TV]}
-    - {name: Picks, type: Trakt, url: "https://trakt.example/list", filters: [TV]}`},
+    - {name: Shows, type: Sonarr, downloadClientName: Sonarr, filterNames: [TV]}
+    - {name: Picks, type: Trakt, url: "https://trakt.example/list", filterNames: [TV]}`},
 		{name: "an Autobrr Sonarr list without a download client", kind: "Autobrr", spec: conn + `
-  lists: [{name: Shows, type: Sonarr, filters: [TV]}]`,
+  lists: [{name: Shows, type: Sonarr, filterNames: [TV]}]`,
 			rejected: "a Sonarr, Radarr, Lidarr, Readarr or Whisparr list needs downloadClientName"},
 		{name: "an Autobrr Trakt list without a URL", kind: "Autobrr", spec: conn + `
-  lists: [{name: Picks, type: Trakt, filters: [TV]}]`,
+  lists: [{name: Picks, type: Trakt, filterNames: [TV]}]`,
 			rejected: "an MDBList, Metacritic, Plaintext, Trakt, Steam or AniList list needs url"},
 		{name: "an Autobrr list without filters", kind: "Autobrr", spec: conn + `
-  lists: [{name: Picks, type: Plaintext, url: "http://list", filters: []}]`,
+  lists: [{name: Picks, type: Plaintext, url: "http://list", filterNames: []}]`,
 			rejected: "should have at least 1 items"},
 		{name: "Autobrr proxies", kind: "Autobrr", spec: conn + `
   proxies:

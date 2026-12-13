@@ -20,8 +20,8 @@ spec:
     hiExtension: hi
     upgradeFrequency: 12
     wantedSearchFrequency: 12
-    seriesDefaultProfile: English
-    movieDefaultProfile: English
+    seriesDefaultProfileName: English
+    movieDefaultProfileName: English
     pathMappings:
       - remotePath: /data/media/tv
         localPath: /tv

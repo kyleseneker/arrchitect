@@ -355,12 +355,12 @@ type AutobrrTitleList struct {
 	// +optional
 	APIKeySecretRef *commonv1alpha1.SecretKeyRef `json:"apiKeySecretRef,omitempty"`
 
-	// filters names the filters the list's titles go into.
+	// filterNames names the filters the list's titles go into.
 	// +required
 	// +listType=set
 	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:items:MinLength=1
-	Filters []string `json:"filters,omitempty"`
+	FilterNames []string `json:"filterNames,omitempty"`
 
 	// matchRelease matches the titles against release names rather than show
 	// or movie names.
@@ -597,11 +597,11 @@ type AutobrrFilter struct {
 	// +listType=set
 	Tags []string `json:"tags,omitempty"`
 
-	// indexers lists the indexers, by name, whose releases this filter checks.
-	// Autobrr checks a filter only against the indexers it lists.
+	// indexerNames lists the indexers, by name, whose releases this filter
+	// checks. Autobrr checks a filter only against the indexers it lists.
 	// +optional
 	// +listType=set
-	Indexers []string `json:"indexers,omitempty"`
+	IndexerNames []string `json:"indexerNames,omitempty"`
 
 	// matchReleaseGroups is a comma-separated list of release groups to match.
 	// +optional

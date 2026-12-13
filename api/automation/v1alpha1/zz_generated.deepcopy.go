@@ -215,8 +215,8 @@ func (in *AutobrrFilter) DeepCopyInto(out *AutobrrFilter) {
 		*out = make([]string, len(*in))
 		copy(*out, *in)
 	}
-	if in.Indexers != nil {
-		in, out := &in.Indexers, &out.Indexers
+	if in.IndexerNames != nil {
+		in, out := &in.IndexerNames, &out.IndexerNames
 		*out = make([]string, len(*in))
 		copy(*out, *in)
 	}
@@ -770,8 +770,8 @@ func (in *AutobrrTitleList) DeepCopyInto(out *AutobrrTitleList) {
 		*out = new(commonv1alpha1.SecretKeyRef)
 		**out = **in
 	}
-	if in.Filters != nil {
-		in, out := &in.Filters, &out.Filters
+	if in.FilterNames != nil {
+		in, out := &in.FilterNames, &out.FilterNames
 		*out = make([]string, len(*in))
 		copy(*out, *in)
 	}

@@ -239,7 +239,7 @@ func (r *reader) autobrrList(l map[string]any, clientNames map[float64]any) map[
 		filters = append(filters, f["name"])
 	}
 	if len(filters) > 0 {
-		out["filters"] = filters
+		out["filterNames"] = filters
 	}
 	return out
 }
@@ -360,7 +360,7 @@ func (r *reader) autobrrFilter(f map[string]any, actions []map[string]any, clien
 		}
 	}
 	if len(indexers) > 0 {
-		filter["indexers"] = indexers
+		filter["indexerNames"] = indexers
 	}
 	as := make([]any, 0, len(actions))
 	for _, a := range actions {

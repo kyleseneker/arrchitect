@@ -64,11 +64,11 @@ func TestMaintainerrExportsConnectionsAndRuleGroups(t *testing.T) {
 
 	require.Len(t, cfg.Spec.RuleGroups, 1)
 	g := cfg.Spec.RuleGroups[0]
-	assert.Equal(t, "Movies", g.Library)
+	assert.Equal(t, "Movies", g.LibraryName)
 	assert.Equal(t, "changeQualityProfile", g.ArrAction)
 	assert.Equal(t, int32(30), *g.ActionAfterDays)
-	assert.Equal(t, "Radarr", g.RadarrServer)
-	assert.Equal(t, "HD-1080p", g.QualityProfile)
+	assert.Equal(t, "Radarr", g.RadarrServerName)
+	assert.Equal(t, "HD-1080p", g.QualityProfileName)
 	require.Len(t, g.Sections, 2)
 	assert.Empty(t, g.Sections[0].Operator)
 	assert.Equal(t, "OR", g.Sections[1].Operator)
@@ -82,7 +82,7 @@ func TestMaintainerrExportsConnectionsAndRuleGroups(t *testing.T) {
 	assert.Empty(t, last.Operator, "the section carries the operator joining it")
 	assert.Equal(t, "Radarr.monitored", last.FirstValue)
 	assert.Equal(t, curationv1alpha1.MaintainerrCustomValue{Type: "boolean", Value: new(intstr.FromString("false"))}, last.CustomValue)
-	assert.Equal(t, []string{"Discord"}, g.Notifications)
+	assert.Equal(t, []string{"Discord"}, g.NotificationNames)
 
 	require.Len(t, cfg.Spec.Notifications, 1)
 	n := cfg.Spec.Notifications[0]

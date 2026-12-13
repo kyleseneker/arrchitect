@@ -196,9 +196,9 @@ spec:
                     maximum: 100
                     minimum: 0
                     type: integer
-                  movieDefaultProfile:
+                  movieDefaultProfileName:
                     description: |-
-                      movieDefaultProfile is the language profile, by name, that new movies
+                      movieDefaultProfileName is the language profile, by name, that new movies
                       get. Setting it turns the default on.
                     minLength: 1
                     type: string
@@ -298,9 +298,9 @@ spec:
                       type: string
                     type: array
                     x-kubernetes-list-type: set
-                  seriesDefaultProfile:
+                  seriesDefaultProfileName:
                     description: |-
-                      seriesDefaultProfile is the language profile, by name, that new series
+                      seriesDefaultProfileName is the language profile, by name, that new series
                       get. Setting it turns the default on.
                     minLength: 1
                     type: string

@@ -119,7 +119,7 @@ func TestAutobrrExportsEachResourceWithSecretsInTheSecret(t *testing.T) {
 	require.Len(t, cfg.Spec.Filters, 1)
 	filter := cfg.Spec.Filters[0]
 	assert.Equal(t, []string{"1080p"}, filter.Resolutions)
-	assert.Equal(t, []string{"Tracker"}, filter.Indexers)
+	assert.Equal(t, []string{"Tracker"}, filter.IndexerNames)
 	assert.Equal(t, []string{"tv", "hd"}, filter.Tags)
 	require.Len(t, filter.Actions, 1)
 	assert.Equal(t, "qBit", filter.Actions[0].DownloadClientName, "an action names its download client")
@@ -180,7 +180,7 @@ func TestAutobrrExportsListsAndProxiesByName(t *testing.T) {
 	l := cfg.Spec.Lists[0]
 	assert.Equal(t, "Sonarr", l.Type)
 	assert.Equal(t, "Sonarr", l.DownloadClientName)
-	assert.Equal(t, []string{"TV"}, l.Filters)
+	assert.Equal(t, []string{"TV"}, l.FilterNames)
 	assert.Equal(t, []string{"anime"}, l.TagsExcluded)
 	assert.True(t, *l.IncludeAlternateTitles)
 	assert.Nil(t, l.MatchRelease, "Autobrr's empty defaults aren't exported")

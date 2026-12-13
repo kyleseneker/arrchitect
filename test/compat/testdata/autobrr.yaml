@@ -95,7 +95,7 @@ spec:
     - name: TV - 1080p
       enabled: true
       priority: 1
-      indexers:
+      indexerNames:
         - IPTorrents
       tags:
         - tv
@@ -155,7 +155,7 @@ spec:
       type: Sonarr
       enabled: false
       downloadClientName: Sonarr
-      filters:
+      filterNames:
         - TV - 1080p
       includeAlternateTitles: true
       tagsExcluded:

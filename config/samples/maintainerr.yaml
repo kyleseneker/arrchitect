@@ -64,11 +64,11 @@ spec:
     # Properties and comparisons use the names in Maintainerr's rule YAML export.
     - name: Stale unwatched movies
       description: Added over 180 days ago and never watched
-      library: Movies
+      libraryName: Movies
       active: true
       arrAction: unmonitorDeleteAll
       actionAfterDays: 30
-      radarrServer: Radarr
+      radarrServerName: Radarr
       listExclusions: true
       cleanupLeftoverFolders: true
       forceSeerr: true
@@ -77,7 +77,7 @@ spec:
       visibleOnHome: true
       visibleOnRecommended: false
       schedule: 0 3 * * *
-      notifications:
+      notificationNames:
         - Discord
       sections:
         - rules:
@@ -100,11 +100,11 @@ spec:
                 type: boolean
                 value: "false"
     - name: Watched shows to SD
-      library: TV Shows
+      libraryName: TV Shows
       dataType: show
       arrAction: changeQualityProfile
-      sonarrServer: Sonarr
-      qualityProfile: SD
+      sonarrServerName: Sonarr
+      qualityProfileName: SD
       sections:
         - rules:
             - firstValue: Tautulli.sw_allEpisodesSeenBy

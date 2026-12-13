@@ -385,7 +385,7 @@ func bazarrPathMappings(g *subtitlesv1alpha1.BazarrGeneral) url.Values {
 // the ids Bazarr stores, looking in the declared profiles before Bazarr's, and
 // turns each default on. An unknown name drops the setting.
 func resolveBazarrDefaultProfiles(ctx context.Context, bc *bazarrclient.Client, spec subtitlesv1alpha1.BazarrSpec, form url.Values) error {
-	if spec.General == nil || (spec.General.SeriesDefaultProfile == "" && spec.General.MovieDefaultProfile == "") {
+	if spec.General == nil || (spec.General.SeriesDefaultProfileName == "" && spec.General.MovieDefaultProfileName == "") {
 		return nil
 	}
 	declared := engine.NamedIDs{}
@@ -397,8 +397,8 @@ func resolveBazarrDefaultProfiles(ctx context.Context, bc *bazarrclient.Client, 
 	var stored engine.NamedIDs
 	var errs []error
 	for _, d := range []struct{ field, name, enabled string }{
-		{"seriesDefaultProfile", spec.General.SeriesDefaultProfile, "serie_default_enabled"},
-		{"movieDefaultProfile", spec.General.MovieDefaultProfile, "movie_default_enabled"},
+		{"seriesDefaultProfileName", spec.General.SeriesDefaultProfileName, "serie_default_enabled"},
+		{"movieDefaultProfileName", spec.General.MovieDefaultProfileName, "movie_default_enabled"},
 	} {
 		if d.name == "" {
 			continue

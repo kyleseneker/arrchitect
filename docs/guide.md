@@ -384,9 +384,12 @@ references can use names instead:
 - `activeProfileName` on Seerr's Sonarr and Radarr connections, looked up from
   that Sonarr or Radarr. A connection with `appRef` uses the resource's
   `connection.tls` for the lookup.
-- In Autobrr: `indexers` on filters, `downloadClientName` on actions,
-  `indexerName` on feeds, `downloadClientName` and `filters` on lists, and
+- In Autobrr: `indexerNames` on filters, `downloadClientName` on actions,
+  `indexerName` on feeds, `downloadClientName` and `filterNames` on lists, and
   `proxyName` on indexers and IRC networks.
+- In Maintainerr rule groups: `libraryName`, `radarrServerName`,
+  `sonarrServerName`, `qualityProfileName` and `notificationNames`.
+- In Bazarr: `general.seriesDefaultProfileName` and `movieDefaultProfileName`.
 
 A name that matches nothing, or more than one item, sets `Ready` to `False`
 with reason `SyncFailed`, and the message names the reference. What uses the

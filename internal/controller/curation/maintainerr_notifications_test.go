@@ -36,7 +36,7 @@ func TestMaintainerrCreatesNotificationsAndLinksThemToRuleGroups(t *testing.T) {
 	app := newFakeMaintainerr()
 	spec := jellyfinSpec(app.serve(t))
 	spec.Notifications = []curationv1alpha1.MaintainerrNotification{discordNotification()}
-	spec.RuleGroups[0].Notifications = []string{"Discord"}
+	spec.RuleGroups[0].NotificationNames = []string{"Discord"}
 	run := newMaintainerrRun(t, spec)
 
 	run.reconcile(t)
@@ -107,7 +107,7 @@ func TestMaintainerrPrunesOnlyTheNotificationsItCreated(t *testing.T) {
 func TestMaintainerrRuleGroupNamingAMissingNotificationFails(t *testing.T) {
 	app := newFakeMaintainerr()
 	spec := jellyfinSpec(app.serve(t))
-	spec.RuleGroups[0].Notifications = []string{"Nowhere"}
+	spec.RuleGroups[0].NotificationNames = []string{"Nowhere"}
 	run := newMaintainerrRun(t, spec)
 
 	run.reconcile(t)

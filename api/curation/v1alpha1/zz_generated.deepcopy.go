@@ -327,8 +327,8 @@ func (in *MaintainerrRuleGroup) DeepCopyInto(out *MaintainerrRuleGroup) {
 		*out = new(bool)
 		**out = **in
 	}
-	if in.Notifications != nil {
-		in, out := &in.Notifications, &out.Notifications
+	if in.NotificationNames != nil {
+		in, out := &in.NotificationNames, &out.NotificationNames
 		*out = make([]string, len(*in))
 		copy(*out, *in)
 	}
