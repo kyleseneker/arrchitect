@@ -288,6 +288,16 @@ type MaintainerrJobs struct {
 
 // MaintainerrRuleGroup is a set of rules, the collection the matching media goes
 // into and what Maintainerr does with it.
+// +kubebuilder:validation:XValidation:rule="has(self.radarrServer) || has(self.sonarrServer) || self.arrAction in ['delete', 'doNothing']",message="without radarrServer or sonarrServer, arrAction must be delete or doNothing"
+// +kubebuilder:validation:XValidation:rule="!has(self.dataType) || self.dataType != 'movie' || has(self.radarrServer) || !has(self.sonarrServer)",message="movies need radarrServer, since Sonarr can't act on them"
+// +kubebuilder:validation:XValidation:rule="!has(self.dataType) || self.dataType == 'movie' || has(self.sonarrServer) || !has(self.radarrServer)",message="shows, seasons and episodes need sonarrServer, since Radarr can't act on them"
+// +kubebuilder:validation:XValidation:rule="!has(self.dataType) || self.dataType != 'movie' || !has(self.radarrServer) || self.arrAction in ['delete', 'unmonitorDeleteAll', 'unmonitor', 'doNothing', 'changeQualityProfile']",message="through Radarr, movies take arrAction delete, unmonitorDeleteAll, unmonitor, doNothing or changeQualityProfile"
+// +kubebuilder:validation:XValidation:rule="!has(self.dataType) || self.dataType != 'show' || !has(self.sonarrServer) || self.arrAction in ['delete', 'unmonitorDeleteAll', 'unmonitorDeleteExisting', 'unmonitor', 'doNothing', 'changeQualityProfile']",message="through Sonarr, shows take arrAction delete, unmonitorDeleteAll, unmonitorDeleteExisting, unmonitor, doNothing or changeQualityProfile"
+// +kubebuilder:validation:XValidation:rule="!has(self.dataType) || self.dataType != 'season' || !has(self.sonarrServer) || self.arrAction in ['delete', 'deleteShowIfEmpty', 'unmonitorDeleteExisting', 'unmonitor', 'unmonitorShowIfEmpty', 'doNothing']",message="through Sonarr, seasons take arrAction delete, deleteShowIfEmpty, unmonitorDeleteExisting, unmonitor, unmonitorShowIfEmpty or doNothing"
+// +kubebuilder:validation:XValidation:rule="!has(self.dataType) || self.dataType != 'episode' || !has(self.sonarrServer) || self.arrAction in ['delete', 'unmonitor', 'doNothing']",message="through Sonarr, episodes take arrAction delete, unmonitor or doNothing"
+// +kubebuilder:validation:XValidation:rule="has(self.qualityProfile) == (self.arrAction == 'changeQualityProfile')",message="set qualityProfile with arrAction changeQualityProfile, and only then"
+// +kubebuilder:validation:XValidation:rule="!has(self.cleanupLeftoverFolders) || !self.cleanupLeftoverFolders || (has(self.dataType) ? (self.arrAction == 'unmonitorDeleteAll' && self.dataType in ['movie', 'show']) || (self.arrAction == 'unmonitorDeleteExisting' && self.dataType in ['show', 'season']) || (self.arrAction in ['delete', 'deleteShowIfEmpty'] && self.dataType == 'season') : self.arrAction in ['unmonitorDeleteAll', 'unmonitorDeleteExisting'])",message="Maintainerr cleans up leftover folders only for unmonitorDeleteAll on movies and shows, unmonitorDeleteExisting on shows and seasons, and delete or deleteShowIfEmpty on seasons"
+// +kubebuilder:validation:XValidation:rule="!has(self.forceSeerr) || !self.forceSeerr || !has(self.dataType) || self.dataType != 'episode'",message="Maintainerr doesn't support forceSeerr for episodes"
 type MaintainerrRuleGroup struct {
 	// name identifies the rule group and names its collection.
 	// +required
@@ -317,8 +327,14 @@ type MaintainerrRuleGroup struct {
 	Active *bool `json:"active,omitempty"`
 
 	// arrAction is what Maintainerr does with media once actionAfterDays have
-	// passed. Without a Sonarr or Radarr server, deleting actions delete through
-	// the media server. changeQualityProfile needs qualityProfile.
+	// passed. It runs through radarrServer for movies and sonarrServer for shows,
+	// seasons and episodes. Without either, the media server acts and only delete
+	// and doNothing apply. Through Radarr, movies take delete,
+	// unmonitorDeleteAll, unmonitor, doNothing or changeQualityProfile. Through
+	// Sonarr, shows take the same and unmonitorDeleteExisting; seasons take
+	// delete, deleteShowIfEmpty, unmonitorDeleteExisting, unmonitor,
+	// unmonitorShowIfEmpty or doNothing; episodes take delete, unmonitor or
+	// doNothing. changeQualityProfile needs qualityProfile.
 	// +required
 	// +kubebuilder:validation:Enum=delete;unmonitorDeleteAll;unmonitorDeleteExisting;unmonitor;doNothing;deleteShowIfEmpty;unmonitorShowIfEmpty;changeQualityProfile
 	ArrAction string `json:"arrAction,omitempty"`

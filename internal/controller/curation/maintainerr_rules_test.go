@@ -10,6 +10,7 @@ import (
 	curationv1alpha1 "github.com/kyleseneker/arrchitect/api/curation/v1alpha1"
 	maintainerrclient "github.com/kyleseneker/arrchitect/internal/client/maintainerr"
 	"github.com/kyleseneker/arrchitect/internal/engine"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/jsondiff"
 )
 
@@ -144,7 +145,7 @@ func TestRuleDataTypeFollowsTheLibrary(t *testing.T) {
 func TestBuildRuleGroupRejectsSettingsMaintainerrWouldDrop(t *testing.T) {
 	base := func() *curationv1alpha1.MaintainerrRuleGroup {
 		return &curationv1alpha1.MaintainerrRuleGroup{
-			Name: "g", Library: "TV Shows", ArrAction: "unmonitor",
+			Name: "g", Library: "TV Shows", ArrAction: "unmonitor", SonarrServer: "Sonarr",
 			Sections: []curationv1alpha1.MaintainerrRuleSection{{Rules: []curationv1alpha1.MaintainerrRule{rule("", "Plex.viewCount", "EQUALS")}}},
 		}
 	}
@@ -154,6 +155,7 @@ func TestBuildRuleGroupRejectsSettingsMaintainerrWouldDrop(t *testing.T) {
 	g.CleanupLeftoverFolders = new(true)
 	_, _, err := buildRuleGroup(g, env, nil)
 	assert.ErrorContains(t, err, "leftover folders")
+	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
 
 	g = base()
 	g.DataType, g.ForceSeerr = "episode", new(true)
@@ -164,6 +166,63 @@ func TestBuildRuleGroupRejectsSettingsMaintainerrWouldDrop(t *testing.T) {
 	g.ArrAction, g.CleanupLeftoverFolders = "unmonitorDeleteExisting", new(true)
 	_, _, err = buildRuleGroup(g, env, nil)
 	assert.NoError(t, err)
+}
+
+// The server that acts is picked as Maintainerr picks it, and only the
+// actions Maintainerr offers for it and the collection type get through.
+func TestBuildRuleGroupRunsOnlyActionsMaintainerrOffers(t *testing.T) {
+	env := testRuleEnv("plex")
+	for _, tc := range []struct {
+		library, dataType, action, radarr, sonarr string
+		refused                                   string
+	}{
+		{library: "Movies", action: "delete"},
+		{library: "TV Shows", action: "doNothing"},
+		{library: "Movies", action: "unmonitor", refused: "can't run arrAction unmonitor on movies through the media server; it runs delete, doNothing"},
+		{library: "Movies", action: "changeQualityProfile", radarr: "Radarr"},
+		{library: "Movies", action: "unmonitorDeleteExisting", radarr: "Radarr", refused: "can't run arrAction unmonitorDeleteExisting on movies through Radarr"},
+		{library: "Movies", action: "delete", sonarr: "Sonarr", refused: "Maintainerr acts on movies through Sonarr, which can't act on them"},
+		{library: "Movies", action: "unmonitor", radarr: "Radarr", sonarr: "Sonarr"},
+		{library: "TV Shows", action: "unmonitorDeleteExisting", sonarr: "Sonarr"},
+		{library: "TV Shows", action: "delete", radarr: "Radarr", refused: "Maintainerr acts on shows through Radarr, which can't act on them"},
+		{library: "TV Shows", action: "changeQualityProfile", radarr: "Radarr", sonarr: "Sonarr"},
+		{library: "TV Shows", dataType: "season", action: "unmonitorShowIfEmpty", sonarr: "Sonarr"},
+		{library: "TV Shows", dataType: "season", action: "changeQualityProfile", sonarr: "Sonarr", refused: "can't run arrAction changeQualityProfile on seasons through Sonarr"},
+		{library: "TV Shows", dataType: "episode", action: "unmonitorDeleteAll", sonarr: "Sonarr", refused: "it runs delete, unmonitor, doNothing"},
+	} {
+		g := &curationv1alpha1.MaintainerrRuleGroup{
+			Name: "g", Library: tc.library, DataType: tc.dataType, ArrAction: tc.action,
+			RadarrServer: tc.radarr, SonarrServer: tc.sonarr,
+			Sections: []curationv1alpha1.MaintainerrRuleSection{{Rules: []curationv1alpha1.MaintainerrRule{rule("", "Plex.viewCount", "EQUALS")}}},
+		}
+		_, _, err := buildRuleGroup(g, env, nil)
+		if tc.refused == "" {
+			assert.NoError(t, err, "%+v", tc)
+			continue
+		}
+		assert.ErrorContains(t, err, tc.refused, "%+v", tc)
+		assert.Equal(t, failure.InvalidConfig, failure.KindOf(err), "%+v", tc)
+	}
+}
+
+// A quality profile goes to the server that acts, which for a show is Sonarr
+// even when the group names a Radarr server too.
+func TestBuildRuleGroupSendsTheQualityProfileToTheActingServer(t *testing.T) {
+	g := &curationv1alpha1.MaintainerrRuleGroup{
+		Name: "g", Library: "TV Shows", ArrAction: "changeQualityProfile", QualityProfile: "SD",
+		RadarrServer: "Radarr", SonarrServer: "Sonarr",
+		Sections: []curationv1alpha1.MaintainerrRuleSection{{Rules: []curationv1alpha1.MaintainerrRule{rule("", "Plex.viewCount", "EQUALS")}}},
+	}
+	send, _, err := buildRuleGroup(g, testRuleEnv("plex"), new(7))
+	require.NoError(t, err)
+	assert.Equal(t, 7, send["sonarrQualityProfileId"])
+	assert.Nil(t, send["radarrQualityProfileId"])
+
+	g.Library = "Movies"
+	send, _, err = buildRuleGroup(g, testRuleEnv("plex"), new(7))
+	require.NoError(t, err)
+	assert.Equal(t, 7, send["radarrQualityProfileId"])
+	assert.Nil(t, send["sonarrQualityProfileId"])
 }
 
 func TestBuildRuleGroupRefusesAServerNameSeveralServersShare(t *testing.T) {
