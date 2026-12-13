@@ -74,10 +74,8 @@ func (e *pvrExport) spec() (map[string]any, error) {
 	if e.downloadClients, err = e.names("/downloadclient", "name"); err != nil {
 		return nil, err
 	}
-	if e.app.ReleaseProfiles {
-		if e.indexers, err = e.names("/indexer", "name"); err != nil {
-			return nil, err
-		}
+	if e.indexers, err = e.names("/indexer", "name"); err != nil {
+		return nil, err
 	}
 	if e.app.MetadataProfiles {
 		if e.metadataProfiles, err = e.names("/metadataprofile", "name"); err != nil {
@@ -109,9 +107,7 @@ func (e *pvrExport) spec() (map[string]any, error) {
 		{"qualityProfiles", "/qualityprofile", "", qualityProfile},
 		{"notifications", "/notification", "/notification/schema", e.notification},
 		{"importLists", "/importlist", "/importlist/schema", e.importList},
-	}
-	if e.app.ReleaseProfiles {
-		resources = append(resources, resource{"releaseProfiles", "/releaseprofile", "", e.releaseProfile})
+		{"releaseProfiles", "/releaseprofile", "", e.releaseProfile},
 	}
 	if e.app.Name != "readarr" {
 		resources = append(resources, resource{"autoTags", "/autotagging", "", e.autoTag})
@@ -209,7 +205,10 @@ func readarrMetadataProfile(item map[string]any, _ map[string]map[string]any) ma
 }
 
 func (e *pvrExport) releaseProfile(item map[string]any, _ map[string]map[string]any) map[string]any {
-	rp := pick(item, "name", "enabled")
+	rp := pick(item, "enabled")
+	if e.app.NamedReleaseProfiles {
+		rp["name"] = item["name"]
+	}
 	for _, terms := range []string{"required", "ignored"} {
 		if list, ok := item[terms].([]any); ok && len(list) > 0 {
 			rp[terms] = list

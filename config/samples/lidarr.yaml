@@ -35,6 +35,11 @@ spec:
       defaultMetadataProfileName: Standard
   tags:
     - label: lossless
+  releaseProfiles:
+    - required:
+        - FLAC
+      tagLabels:
+        - lossless
   notifications:
     - name: Discord
       implementation: Discord

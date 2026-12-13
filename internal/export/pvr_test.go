@@ -441,3 +441,29 @@ func TestPVRLidarrRootFolderExportsItsDefaults(t *testing.T) {
 		"defaultMonitorOption": "future", "defaultNewItemMonitorOption": "new", "defaultTagLabels": []any{"flac"},
 	}, rf)
 }
+
+func TestLidarrReleaseProfilesExportWithoutANameByReference(t *testing.T) {
+	o := Options{App: "lidarr", APIKey: fakeSonarrKey, URL: fakePVR(t, "/api/v1", map[string]string{
+		"/config/metadataprovider": `{"id":1}`,
+		"/metadataprofile":         `[]`,
+		"/importlist":              `[]`,
+		"/indexer":                 `[{"id":3,"name":"Geek","protocol":"usenet","implementation":"Newznab","fields":[]}]`,
+		"/indexer/schema":          `[]`,
+		"/tag":                     `[{"id":5,"label":"lossless"}]`,
+		"/releaseprofile": `[{"id":1,"enabled":false,"required":["FLAC"],"ignored":[],"indexerId":3,"tags":[5]},
+			{"id":2,"enabled":true,"required":[],"ignored":["MP3"],"indexerId":0,"tags":[]}]`,
+	})}
+	res, err := Run(t.Context(), o)
+	require.NoError(t, err)
+	cfg, ok := res.Config.(*pvrv1alpha1.Lidarr)
+	require.True(t, ok)
+	require.Len(t, cfg.Spec.ReleaseProfiles, 2)
+	flac := cfg.Spec.ReleaseProfiles[0]
+	assert.False(t, *flac.Enabled)
+	assert.Equal(t, []string{"FLAC"}, flac.Required)
+	assert.Empty(t, flac.Ignored)
+	assert.Equal(t, "Geek", flac.IndexerName)
+	assert.Equal(t, []string{"lossless"}, flac.TagLabels)
+	assert.Equal(t, []string{"MP3"}, cfg.Spec.ReleaseProfiles[1].Ignored)
+	assert.Empty(t, cfg.Spec.ReleaseProfiles[1].IndexerName)
+}

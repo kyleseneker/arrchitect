@@ -198,6 +198,17 @@ func TestAdmissionRules(t *testing.T) {
 		{name: "a quality with only an ID", kind: "Sonarr", spec: conn + `
   qualityProfiles: [{name: HD, items: [{quality: {id: 7}}]}]`,
 			rejected: "Required value"},
+		{name: "Lidarr release profiles", kind: "Lidarr", spec: conn + `
+  releaseProfiles:
+    - {required: [FLAC], indexerName: Geek, tagLabels: [lossless]}
+    - {required: [FLAC]}
+    - {ignored: [MP3], enabled: false}`},
+		{name: "two Readarr release profiles that hold the same", kind: "Readarr", spec: conn + `
+  releaseProfiles: [{required: [EPUB], ignored: [PDF]}, {required: [EPUB], ignored: [PDF], enabled: false}]`,
+			rejected: "two release profiles have the same terms, indexer and tags"},
+		{name: "a Lidarr release profile without terms", kind: "Lidarr", spec: conn + `
+  releaseProfiles: [{indexerName: Geek}]`,
+			rejected: "set required, ignored or both"},
 		{name: "a symbolic folder mode", kind: "Sonarr", spec: conn + `
   mediaManagement: {chmodFolder: rwxr-xr-x}`,
 			rejected: "should match '^[0-7]{3,4}$'"},

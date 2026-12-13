@@ -49,6 +49,7 @@ func (r *ReadarrReconciler) integration() reconciler.Integration[*pvrv1alpha1.Re
 			ImportLists:             s.ImportLists,
 			QualityDefinitions:      s.QualityDefinitions,
 			DelayProfiles:           s.DelayProfiles,
+			ReleaseProfiles:         unnamedReleaseProfiles(s.ReleaseProfiles),
 			ReadarrMetadataProfiles: s.MetadataProfiles,
 		}}
 	})

@@ -826,6 +826,51 @@ type ReleaseProfile struct {
 	TagLabels []string `json:"tagLabels,omitempty"`
 }
 
+// UnnamedReleaseProfile defines a release profile in Lidarr or Readarr, which
+// give release profiles no name: terms a release must or must not contain.
+// +kubebuilder:validation:XValidation:rule="has(self.required) || has(self.ignored)",message="set required, ignored or both"
+type UnnamedReleaseProfile struct {
+	// enabled turns the profile on. A new profile is enabled unless this is
+	// false.
+	// +optional
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// required are terms a release must contain at least one of. A term between
+	// slashes is a regular expression.
+	// +optional
+	// +listType=set
+	// +kubebuilder:validation:MaxItems=100
+	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:MaxLength=256
+	Required []string `json:"required,omitempty"`
+
+	// ignored are terms a release must not contain. A term between slashes is a
+	// regular expression.
+	// +optional
+	// +listType=set
+	// +kubebuilder:validation:MaxItems=100
+	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:MaxLength=256
+	Ignored []string `json:"ignored,omitempty"`
+
+	// indexerName limits the profile to releases from one indexer, resolved by
+	// name against the app on each reconciliation. Left out, the profile applies
+	// to every indexer.
+	// +optional
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=256
+	IndexerName string `json:"indexerName,omitempty"`
+
+	// tagLabels references tags by label, resolved against the app on each
+	// reconciliation; the profile applies to artists or authors with any of
+	// them. Left out, it applies to all of them.
+	// +optional
+	// +listType=set
+	// +kubebuilder:validation:MaxItems=20
+	// +kubebuilder:validation:items:MaxLength=256
+	TagLabels []string `json:"tagLabels,omitempty"`
+}
+
 // Notification defines a notification (a "Connect" entry) in Sonarr, Radarr, Lidarr, Readarr or Prowlarr.
 // +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.implementation) && !has(self.configContract) : has(self.implementation)",message="set appRef, or implementation, not both"
 type Notification struct {
