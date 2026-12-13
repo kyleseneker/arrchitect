@@ -61,10 +61,10 @@ var oldestImages = map[string]string{
 	lidarrImage:       "lscr.io/linuxserver/lidarr:3.1.0.4875-ls45",
 	readarrImage:      "lscr.io/linuxserver/readarr:develop-0.4.17.2801-ls156",
 	prowlarrImage:     "lscr.io/linuxserver/prowlarr:2.3.0.5236-ls140",
-	flaresolverrImage: "ghcr.io/flaresolverr/flaresolverr:v3.4.5",
-	autobrrImage:      "ghcr.io/autobrr/autobrr:v1.69.0",
+	flaresolverrImage: "ghcr.io/flaresolverr/flaresolverr:v3.4.6",
+	autobrrImage:      "ghcr.io/autobrr/autobrr:v1.70.0",
 	bazarrImage:       "lscr.io/linuxserver/bazarr:v1.5.3-ls329",
-	jellyfinImage:     "docker.io/jellyfin/jellyfin:10.11.3",
+	jellyfinImage:     "docker.io/jellyfin/jellyfin:10.11.4",
 	// Seerr's first-time setup needs 3.5.0 or later.
 	seerrImage:       "ghcr.io/seerr-team/seerr:v3.5.0",
 	maintainerrImage: "ghcr.io/maintainerr/maintainerr:3.30.0",
