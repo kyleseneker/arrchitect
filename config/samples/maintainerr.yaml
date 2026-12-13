@@ -99,9 +99,9 @@ spec:
               customValue:
                 type: boolean
                 value: "false"
-    - name: Watched seasons to SD
+    - name: Watched shows to SD
       library: TV Shows
-      dataType: season
+      dataType: show
       arrAction: changeQualityProfile
       sonarrServer: Sonarr
       qualityProfile: SD

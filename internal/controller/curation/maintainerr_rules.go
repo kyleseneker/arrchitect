@@ -14,6 +14,7 @@ import (
 	curationv1alpha1 "github.com/kyleseneker/arrchitect/api/curation/v1alpha1"
 	maintainerrclient "github.com/kyleseneker/arrchitect/internal/client/maintainerr"
 	"github.com/kyleseneker/arrchitect/internal/engine"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
 	"github.com/kyleseneker/arrchitect/internal/jsondiff"
 )
@@ -25,6 +26,23 @@ const (
 	dataSeason  = "season"
 	dataEpisode = "episode"
 )
+
+// maintainerrActions are the actions Maintainerr runs, by the server that acts
+// and the collection type, as in its SERVARR_ACTIONS. A server of the other
+// kind can't act at all.
+var maintainerrActions = map[maintainerrclient.Arr]map[string][]string{
+	maintainerrclient.Radarr: {
+		dataMovie: {"delete", "unmonitorDeleteAll", "unmonitor", "doNothing", "changeQualityProfile"},
+	},
+	maintainerrclient.Sonarr: {
+		dataShow:    {"delete", "unmonitorDeleteAll", "unmonitorDeleteExisting", "unmonitor", "doNothing", "changeQualityProfile"},
+		dataSeason:  {"delete", "deleteShowIfEmpty", "unmonitorDeleteExisting", "unmonitor", "unmonitorShowIfEmpty", "doNothing"},
+		dataEpisode: {"delete", "unmonitor", "doNothing"},
+	},
+}
+
+// mediaServerActions are what Maintainerr runs when no server acts.
+var mediaServerActions = []string{"delete", "doNothing"}
 
 // The rule applications that stand for the media server. Maintainerr routes all
 // of them to the configured server but keeps the property id, and the ids differ
@@ -169,20 +187,21 @@ func (s *maintainerrSync) qualityProfile(
 ) (*int, error) {
 	if g.ArrAction != "changeQualityProfile" {
 		if g.QualityProfile != "" {
-			return nil, fmt.Errorf("qualityProfile is used only by arrAction changeQualityProfile")
+			return nil, failure.InvalidConfig.Errorf("qualityProfile is used only by arrAction changeQualityProfile")
 		}
 		return nil, nil
 	}
 	if g.QualityProfile == "" {
-		return nil, fmt.Errorf("arrAction changeQualityProfile needs qualityProfile")
+		return nil, failure.InvalidConfig.Errorf("arrAction changeQualityProfile needs qualityProfile")
 	}
-	kind, name := maintainerrclient.Sonarr, g.SonarrServer
-	if g.RadarrServer != "" {
-		kind, name = maintainerrclient.Radarr, g.RadarrServer
+	_, dataType, err := groupDataType(g, env)
+	if err != nil {
+		return nil, err
 	}
-	if name == "" {
-		return nil, fmt.Errorf("arrAction changeQualityProfile needs radarrServer or sonarrServer")
+	if err := checkArrAction(g, dataType); err != nil {
+		return nil, err
 	}
+	kind, name := actingServer(g, dataType)
 	id, err := oneNamed(env.servers[kind], httpapi.AppName(string(kind))+" server", name)
 	if err != nil {
 		return nil, err
@@ -209,24 +228,23 @@ func (s *maintainerrSync) qualityProfile(
 func buildRuleGroup(
 	g *curationv1alpha1.MaintainerrRuleGroup, env ruleEnv, qualityProfile *int,
 ) (send, compare map[string]any, err error) {
-	library, err := findLibrary(env.libraries, g.Library)
-	if err != nil {
-		return nil, nil, err
-	}
-	dataType, err := ruleDataType(g, library)
+	library, dataType, err := groupDataType(g, env)
 	if err != nil {
 		return nil, nil, err
 	}
 	action := slices.Index(maintainerrclient.ArrActions, g.ArrAction)
 	if action < 0 {
-		return nil, nil, fmt.Errorf("unknown arrAction %q", g.ArrAction)
+		return nil, nil, failure.InvalidConfig.Errorf("unknown arrAction %q", g.ArrAction)
+	}
+	if err := checkArrAction(g, dataType); err != nil {
+		return nil, nil, err
 	}
 	if isTrue(g.CleanupLeftoverFolders) && !leftoverCleanupAllowed(dataType, g.ArrAction) {
-		return nil, nil, fmt.Errorf("Maintainerr does not clean up leftover folders for %s on %s; "+
+		return nil, nil, failure.InvalidConfig.Errorf("Maintainerr does not clean up leftover folders for %s on %s; "+
 			"it would store cleanupLeftoverFolders as false", g.ArrAction, dataType)
 	}
 	if isTrue(g.ForceSeerr) && dataType == dataEpisode {
-		return nil, nil, fmt.Errorf("Maintainerr does not support forceSeerr for episodes; it would store it as false")
+		return nil, nil, failure.InvalidConfig.Errorf("Maintainerr does not support forceSeerr for episodes; it would store it as false")
 	}
 	radarr, err := serverID(env, maintainerrclient.Radarr, g.RadarrServer)
 	if err != nil {
@@ -251,7 +269,7 @@ func buildRuleGroup(
 	}
 	var radarrProfile, sonarrProfile any
 	if qualityProfile != nil {
-		if g.RadarrServer != "" {
+		if kind, _ := actingServer(g, dataType); kind == maintainerrclient.Radarr {
 			radarrProfile = *qualityProfile
 		} else {
 			sonarrProfile = *qualityProfile
@@ -491,12 +509,23 @@ func findLibrary(libraries []map[string]any, title string) (map[string]any, erro
 	return match, nil
 }
 
+// groupDataType finds a group's library and the collection type Maintainerr
+// stores for it.
+func groupDataType(g *curationv1alpha1.MaintainerrRuleGroup, env ruleEnv) (map[string]any, string, error) {
+	library, err := findLibrary(env.libraries, g.Library)
+	if err != nil {
+		return nil, "", err
+	}
+	dataType, err := ruleDataType(g, library)
+	return library, dataType, err
+}
+
 // ruleDataType is the collection type Maintainerr stores: always movie for a
 // movie library, and the group's dataType (show by default) otherwise.
 func ruleDataType(g *curationv1alpha1.MaintainerrRuleGroup, library map[string]any) (string, error) {
 	if library["type"] == dataMovie {
 		if g.DataType != "" && g.DataType != dataMovie {
-			return "", fmt.Errorf("library %q holds movies, so dataType must be movie", g.Library)
+			return "", failure.InvalidConfig.Errorf("library %q holds movies, so dataType must be movie", g.Library)
 		}
 		return dataMovie, nil
 	}
@@ -504,9 +533,47 @@ func ruleDataType(g *curationv1alpha1.MaintainerrRuleGroup, library map[string]a
 	case "":
 		return dataShow, nil
 	case dataMovie:
-		return "", fmt.Errorf("library %q holds shows, so dataType cannot be movie", g.Library)
+		return "", failure.InvalidConfig.Errorf("library %q holds shows, so dataType cannot be movie", g.Library)
 	}
 	return g.DataType, nil
+}
+
+// actingServer is the server a group's action runs through, picked in
+// Maintainerr's order: Radarr first for movies, Sonarr first for the rest.
+// It is empty when the media server acts.
+func actingServer(g *curationv1alpha1.MaintainerrRuleGroup, dataType string) (maintainerrclient.Arr, string) {
+	servers := []struct {
+		kind maintainerrclient.Arr
+		name string
+	}{{maintainerrclient.Sonarr, g.SonarrServer}, {maintainerrclient.Radarr, g.RadarrServer}}
+	if dataType == dataMovie {
+		slices.Reverse(servers)
+	}
+	for _, s := range servers {
+		if s.name != "" {
+			return s.kind, s.name
+		}
+	}
+	return "", ""
+}
+
+// checkArrAction refuses an action Maintainerr can't run on the group's
+// collection type through the server that acts. Maintainerr 3.34 refuses such a
+// group on save, and older releases store it but never run its action.
+func checkArrAction(g *curationv1alpha1.MaintainerrRuleGroup, dataType string) error {
+	kind, _ := actingServer(g, dataType)
+	allowed, through := mediaServerActions, "the media server"
+	if kind != "" {
+		allowed, through = maintainerrActions[kind][dataType], httpapi.AppName(string(kind))
+	}
+	switch {
+	case slices.Contains(allowed, g.ArrAction):
+		return nil
+	case len(allowed) == 0:
+		return failure.InvalidConfig.Errorf("Maintainerr acts on %ss through %s, which can't act on them", dataType, through)
+	}
+	return failure.InvalidConfig.Errorf("Maintainerr can't run arrAction %s on %ss through %s; it runs %s",
+		g.ArrAction, dataType, through, strings.Join(allowed, ", "))
 }
 
 // leftoverCleanupAllowed mirrors Maintainerr's leftoverCleanupScope: the action

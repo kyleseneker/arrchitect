@@ -122,6 +122,12 @@ func TestAdmissionRules(t *testing.T) {
   connection:
     url: http://app:8080
     apiKeySecretRef: {name: app, key: api-key}`
+	ruleGroup := func(fields string) string {
+		return `
+  connection: {url: http://maintainerr:6246}
+  ruleGroups:
+    - {name: g, library: L, sections: [{rules: [{firstValue: Plex.viewCount, action: EQUALS}]}], ` + fields + `}`
+	}
 	for i, tt := range []struct {
 		name, kind, spec string
 		rejected         string
@@ -627,6 +633,45 @@ func TestAdmissionRules(t *testing.T) {
   connection: {url: http://maintainerr:6246}
   radarr: [{name: Radarr, appRef: {kind: Sonarr, name: sonarr}}]`,
 			rejected: "a radarr server refers to a Radarr"},
+		{name: "a Maintainerr rule group deleting through the media server", kind: "Maintainerr",
+			spec: ruleGroup("arrAction: delete")},
+		{name: "a Maintainerr rule group unmonitoring without a server", kind: "Maintainerr",
+			spec:     ruleGroup("arrAction: unmonitor"),
+			rejected: "without radarrServer or sonarrServer, arrAction must be delete or doNothing"},
+		{name: "a Maintainerr movie group acting through Sonarr", kind: "Maintainerr",
+			spec:     ruleGroup("dataType: movie, arrAction: delete, sonarrServer: S"),
+			rejected: "movies need radarrServer, since Sonarr can't act on them"},
+		{name: "a Maintainerr season group acting through Radarr", kind: "Maintainerr",
+			spec:     ruleGroup("dataType: season, arrAction: delete, radarrServer: R"),
+			rejected: "shows, seasons and episodes need sonarrServer, since Radarr can't act on them"},
+		{name: "a Maintainerr movie group unmonitoring and deleting existing", kind: "Maintainerr",
+			spec:     ruleGroup("dataType: movie, arrAction: unmonitorDeleteExisting, radarrServer: R"),
+			rejected: "through Radarr, movies take arrAction"},
+		{name: "a Maintainerr show group changing quality profile", kind: "Maintainerr",
+			spec: ruleGroup("dataType: show, arrAction: changeQualityProfile, sonarrServer: S, qualityProfile: SD")},
+		{name: "a Maintainerr show group deleting the show if empty", kind: "Maintainerr",
+			spec:     ruleGroup("dataType: show, arrAction: deleteShowIfEmpty, sonarrServer: S"),
+			rejected: "through Sonarr, shows take arrAction"},
+		{name: "a Maintainerr season group changing quality profile", kind: "Maintainerr",
+			spec:     ruleGroup("dataType: season, arrAction: changeQualityProfile, sonarrServer: S, qualityProfile: SD"),
+			rejected: "through Sonarr, seasons take arrAction"},
+		{name: "a Maintainerr episode group unmonitoring and deleting all", kind: "Maintainerr",
+			spec:     ruleGroup("dataType: episode, arrAction: unmonitorDeleteAll, sonarrServer: S"),
+			rejected: "through Sonarr, episodes take arrAction"},
+		{name: "a Maintainerr quality profile change without a profile", kind: "Maintainerr",
+			spec:     ruleGroup("arrAction: changeQualityProfile, radarrServer: R"),
+			rejected: "set qualityProfile with arrAction changeQualityProfile, and only then"},
+		{name: "a Maintainerr quality profile on a deleting group", kind: "Maintainerr",
+			spec:     ruleGroup("arrAction: delete, radarrServer: R, qualityProfile: SD"),
+			rejected: "set qualityProfile with arrAction changeQualityProfile, and only then"},
+		{name: "Maintainerr leftover folder cleanup after unmonitoring and deleting all", kind: "Maintainerr",
+			spec: ruleGroup("arrAction: unmonitorDeleteAll, radarrServer: R, cleanupLeftoverFolders: true")},
+		{name: "Maintainerr leftover folder cleanup after deleting a movie", kind: "Maintainerr",
+			spec:     ruleGroup("arrAction: delete, radarrServer: R, cleanupLeftoverFolders: true"),
+			rejected: "Maintainerr cleans up leftover folders only for"},
+		{name: "Maintainerr forceSeerr on episodes", kind: "Maintainerr",
+			spec:     ruleGroup("dataType: episode, arrAction: delete, sonarrServer: S, forceSeerr: true"),
+			rejected: "Maintainerr doesn't support forceSeerr for episodes"},
 		{name: "a download client by reference", kind: "SonarrDownloadClient", spec: `
   sonarrRef: {name: tv}
   name: qBittorrent
