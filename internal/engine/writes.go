@@ -36,6 +36,18 @@ func (w *Writes) ApplyChange(change Change, write func() error) error {
 	return w.ApplyBatch([]Change{change}, write)
 }
 
+// ApplyPatch describes only the fields present in a partial-update payload.
+// Its caller has already decided to write, even if no fields are reportable.
+func (w *Writes) ApplyPatch(kind, name string, current, patch map[string]any, write func() error) error {
+	before := make(map[string]any, len(patch))
+	for key := range patch {
+		if val, ok := current[key]; ok {
+			before[key] = val
+		}
+	}
+	return w.ApplyChange(Describe(kind, name, Update, before, patch, false), write)
+}
+
 // Prune deletes what owned.Prune would, or in observe mode records each item it
 // would delete as a difference.
 func (w *Writes) Prune(owned *Ownership, kind string, declared, existing []string, remove func(name string) error) error {
@@ -126,7 +138,7 @@ func (w *Writes) Sync(kind, name string, current map[string]any, desired any, wr
 	if current == nil {
 		op = Create
 	}
-	return w.ApplyChange(Change{Kind: kind, Name: name, Operation: op}, func() error { return write(out.Merged) })
+	return w.ApplyChange(Describe(kind, name, op, current, out.Merged, false), func() error { return write(out.Merged) })
 }
 
 // Drift lists the differences observe mode recorded, as kind(name).

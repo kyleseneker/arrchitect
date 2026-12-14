@@ -247,7 +247,7 @@ func (s *maintainerrSync) jellyfin(ctx context.Context, jf *curationv1alpha1.Mai
 	if jf.UserID != "" {
 		conn["jellyfin_user_id"] = jf.UserID
 	}
-	return s.Apply("mediaServer", mediaJellyfin, func() error { return s.mc.SaveJellyfin(ctx, conn) })
+	return s.ApplyPatch("mediaServer", mediaJellyfin, stored, conn, func() error { return s.mc.SaveJellyfin(ctx, conn) })
 }
 
 func (s *maintainerrSync) plex(ctx context.Context, plex *curationv1alpha1.MaintainerrPlex, settings map[string]any, fresh bool) error {
@@ -276,7 +276,7 @@ func (s *maintainerrSync) plex(ctx context.Context, plex *curationv1alpha1.Maint
 	if jsondiff.Covers(settings, mustJSON(desired)) {
 		return nil
 	}
-	return s.Apply("mediaServer", mediaPlex, func() error { return s.mc.UpdateSettings(ctx, desired) })
+	return s.ApplyPatch("mediaServer", mediaPlex, settings, desired, func() error { return s.mc.UpdateSettings(ctx, desired) })
 }
 
 // plexFields renders the Plex server settings as Maintainerr stores them: a
@@ -376,7 +376,7 @@ func (s *maintainerrSync) arrServer(
 	}
 	if match == nil {
 		add := s.created(string(kind), server.Name, func() error { return s.mc.AddArr(ctx, kind, desired) })
-		return !s.Observe, s.Apply(string(kind), server.Name, add)
+		return !s.Observe, s.ApplyChange(engine.Describe(string(kind), server.Name, engine.Create, nil, desired, false), add)
 	}
 	if jsondiff.Covers(match, mustJSON(desired)) {
 		return false, nil
@@ -385,7 +385,7 @@ func (s *maintainerrSync) arrServer(
 	if !ok {
 		return false, fmt.Errorf("server %q has no valid id", server.Name)
 	}
-	return false, s.Apply(string(kind), server.Name, func() error { return s.mc.UpdateArr(ctx, kind, int(id), desired) })
+	return false, s.ApplyPatch(string(kind), server.Name, match, desired, func() error { return s.mc.UpdateArr(ctx, kind, int(id), desired) })
 }
 
 func (s *maintainerrSync) service(
@@ -403,7 +403,7 @@ func (s *maintainerrSync) service(
 	if jsondiff.Covers(stored, mustJSON(desired)) {
 		return nil
 	}
-	return s.Apply(string(svc), string(svc), func() error { return s.mc.SaveService(ctx, svc, desired) })
+	return s.ApplyPatch(string(svc), string(svc), stored, desired, func() error { return s.mc.SaveService(ctx, svc, desired) })
 }
 
 // seerrConnection returns the Seerr connection, following its appRef.
@@ -452,7 +452,7 @@ func (s *maintainerrSync) jobs(ctx context.Context, jobs *curationv1alpha1.Maint
 	if len(desired) == 0 || jsondiff.Covers(settings, mustJSON(desired)) {
 		return nil
 	}
-	return s.Apply("jobs", "jobs", func() error { return s.mc.UpdateSettings(ctx, desired) })
+	return s.ApplyPatch("jobs", "jobs", settings, desired, func() error { return s.mc.UpdateSettings(ctx, desired) })
 }
 
 // buildMaintainerrJobs renders the job schedules under Maintainerr's names.

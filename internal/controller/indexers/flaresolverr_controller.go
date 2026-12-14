@@ -94,7 +94,7 @@ func reconcileFlareSolverrSessions(
 		if slices.Contains(existing, name) {
 			continue
 		}
-		err := pass.Apply("sessions", name, func() error {
+		err := pass.ApplyChange(engine.Change{Kind: "sessions", Name: name, Operation: engine.Create}, func() error {
 			if err := fc.CreateSession(ctx, name); err != nil {
 				return err
 			}
