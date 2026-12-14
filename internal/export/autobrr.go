@@ -466,8 +466,10 @@ func (r *reader) autobrrActionWebhook(action, a map[string]any) {
 		}
 		if isCredential(key) && value != "" {
 			refs[key] = r.creds.ref(value, "action", name, key)
+			delete(values, key)
 		} else {
 			values[key] = value
+			delete(refs, key)
 		}
 	}
 	if len(values)+len(refs) > 0 {
