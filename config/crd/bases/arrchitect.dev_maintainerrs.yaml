@@ -208,7 +208,7 @@ spec:
                       appRef:
                         description: |-
                           appRef names the Plex resource whose connection URL and token are used in
-                          place of hostname, port, ssl and tokenSecretRef.
+                          place of host, port, ssl and tokenSecretRef.
                         properties:
                           group:
                             default: arrchitect.dev
@@ -243,9 +243,9 @@ spec:
                         x-kubernetes-validations:
                         - message: plex refers to a Plex
                           rule: self.kind == 'Plex'
-                      hostname:
+                      host:
                         description: |-
-                          hostname is the Plex host as Maintainerr reaches it, without a scheme
+                          host is the Plex host as Maintainerr reaches it, without a scheme
                           (e.g., plex.media.svc.cluster.local).
                         minLength: 1
                         type: string
@@ -277,9 +277,9 @@ spec:
                         type: object
                     type: object
                     x-kubernetes-validations:
-                    - message: set appRef, or hostname and tokenSecretRef, not both
-                      rule: 'has(self.appRef) ? !has(self.hostname) && !has(self.port)
-                        && !has(self.ssl) && !has(self.tokenSecretRef) : has(self.hostname)
+                    - message: set appRef, or host and tokenSecretRef, not both
+                      rule: 'has(self.appRef) ? !has(self.host) && !has(self.port)
+                        && !has(self.ssl) && !has(self.tokenSecretRef) : has(self.host)
                         && has(self.tokenSecretRef)'
                 type: object
                 x-kubernetes-validations:

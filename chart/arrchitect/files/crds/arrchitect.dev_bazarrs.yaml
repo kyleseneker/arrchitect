@@ -461,9 +461,9 @@ spec:
                     x-kubernetes-validations:
                     - message: jellyfin refers to a Jellyfin
                       rule: self.kind == 'Jellyfin'
-                  movieLibraries:
+                  movieLibraryNames:
                     description: |-
-                      movieLibraries names the Jellyfin movie libraries Bazarr finds a movie
+                      movieLibraryNames names the Jellyfin movie libraries Bazarr finds a movie
                       in, and turns on refreshing a movie whose subtitles change. Left out,
                       Bazarr keeps its movie library settings.
                     items:
@@ -481,9 +481,9 @@ spec:
                     - immediate
                     - async
                     type: string
-                  seriesLibraries:
+                  seriesLibraryNames:
                     description: |-
-                      seriesLibraries names the Jellyfin TV libraries Bazarr finds a series in,
+                      seriesLibraryNames names the Jellyfin TV libraries Bazarr finds a series in,
                       and turns on refreshing an episode whose subtitles change. Left out,
                       Bazarr keeps its series library settings.
                     items:
@@ -728,9 +728,8 @@ spec:
                 x-kubernetes-list-map-keys:
                 - name
                 x-kubernetes-list-type: map
-              radarrConnection:
-                description: radarrConnection configures the connection to a Radarr
-                  instance.
+              radarr:
+                description: radarr connects Bazarr to Radarr.
                 minProperties: 1
                 properties:
                   apiKeySecretRef:
@@ -861,7 +860,7 @@ spec:
                     type: integer
                 type: object
                 x-kubernetes-validations:
-                - message: radarrConnection refers to a Radarr
+                - message: radarr refers to a Radarr
                   rule: '!has(self.appRef) || self.appRef.kind == ''Radarr'''
                 - message: set appRef, or host, port and apiKeySecretRef, not both
                   rule: 'has(self.appRef) ? !has(self.host) && !has(self.port) &&
@@ -921,9 +920,8 @@ spec:
                   rule: '!has(self.deletionPolicy) || self.deletionPolicy.lowerAscii()
                     != ''delete'' || !has(self.driftPolicy) || self.driftPolicy.lowerAscii()
                     != ''observe'''
-              sonarrConnection:
-                description: sonarrConnection configures the connection to a Sonarr
-                  instance.
+              sonarr:
+                description: sonarr connects Bazarr to Sonarr.
                 minProperties: 1
                 properties:
                   apiKeySecretRef:
@@ -1054,7 +1052,7 @@ spec:
                     type: integer
                 type: object
                 x-kubernetes-validations:
-                - message: sonarrConnection refers to a Sonarr
+                - message: sonarr refers to a Sonarr
                   rule: '!has(self.appRef) || self.appRef.kind == ''Sonarr'''
                 - message: set appRef, or host, port and apiKeySecretRef, not both
                   rule: 'has(self.appRef) ? !has(self.host) && !has(self.port) &&

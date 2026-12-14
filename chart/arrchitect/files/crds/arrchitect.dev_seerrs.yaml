@@ -124,7 +124,7 @@ spec:
                   appRef:
                     description: |-
                       appRef names the Jellyfin resource whose connection URL and admin user are
-                      used in place of hostname, port, useSsl, urlBase, usernameSecretRef and
+                      used in place of host, port, useSsl, urlBase, usernameSecretRef and
                       passwordSecretRef.
                     properties:
                       group:
@@ -160,8 +160,8 @@ spec:
                     x-kubernetes-validations:
                     - message: jellyfinAuth refers to a Jellyfin
                       rule: self.kind == 'Jellyfin'
-                  hostname:
-                    description: hostname is the Jellyfin server hostname.
+                  host:
+                    description: host is the hostname or IP of the Jellyfin server.
                     minLength: 1
                     type: string
                   passwordSecretRef:
@@ -210,11 +210,11 @@ spec:
                     type: object
                 type: object
                 x-kubernetes-validations:
-                - message: set appRef, or hostname, port, usernameSecretRef and passwordSecretRef,
+                - message: set appRef, or host, port, usernameSecretRef and passwordSecretRef,
                     not both
-                  rule: 'has(self.appRef) ? !has(self.hostname) && !has(self.port)
-                    && !has(self.useSsl) && !has(self.urlBase) && !has(self.usernameSecretRef)
-                    && !has(self.passwordSecretRef) : has(self.hostname) && has(self.port)
+                  rule: 'has(self.appRef) ? !has(self.host) && !has(self.port) &&
+                    !has(self.useSsl) && !has(self.urlBase) && !has(self.usernameSecretRef)
+                    && !has(self.passwordSecretRef) : has(self.host) && has(self.port)
                     && has(self.usernameSecretRef) && has(self.passwordSecretRef)'
               jobSchedules:
                 description: |-
@@ -256,9 +256,9 @@ spec:
                 x-kubernetes-list-map-keys:
                 - id
                 x-kubernetes-list-type: map
-              libraries:
+              libraryNames:
                 description: |-
-                  libraries names the media server's libraries Seerr shows and takes
+                  libraryNames names the media server's libraries Seerr shows and takes
                   requests for. Those are enabled and the rest disabled, on every pass.
                   Left out, first-time setup enables every library and later passes leave
                   them as they are.
@@ -577,7 +577,7 @@ spec:
                   appRef:
                     description: |-
                       appRef names the Plex resource whose connection URL and token are used in
-                      place of hostname, port, useSsl and tokenSecretRef.
+                      place of host, port, useSsl and tokenSecretRef.
                     properties:
                       group:
                         default: arrchitect.dev
@@ -612,8 +612,8 @@ spec:
                     x-kubernetes-validations:
                     - message: plexAuth refers to a Plex
                       rule: self.kind == 'Plex'
-                  hostname:
-                    description: hostname is the Plex server hostname.
+                  host:
+                    description: host is the hostname or IP of the Plex server.
                     minLength: 1
                     type: string
                   port:
@@ -641,9 +641,9 @@ spec:
                     type: boolean
                 type: object
                 x-kubernetes-validations:
-                - message: set appRef, or hostname and tokenSecretRef, not both
-                  rule: 'has(self.appRef) ? !has(self.hostname) && !has(self.port)
-                    && !has(self.useSsl) && !has(self.tokenSecretRef) : has(self.hostname)
+                - message: set appRef, or host and tokenSecretRef, not both
+                  rule: 'has(self.appRef) ? !has(self.host) && !has(self.port) &&
+                    !has(self.useSsl) && !has(self.tokenSecretRef) : has(self.host)
                     && has(self.tokenSecretRef)'
               radarr:
                 description: |-
@@ -704,7 +704,7 @@ spec:
                     appRef:
                       description: |-
                         appRef names the server's resource, a Sonarr in sonarr or a Radarr in
-                        radarr, whose connection is used in place of hostname, port, useSsl,
+                        radarr, whose connection is used in place of host, port, useSsl,
                         baseUrl and apiKeySecretRef.
                       properties:
                         group:
@@ -751,8 +751,8 @@ spec:
                         at, for links in Seerr.
                       minLength: 1
                       type: string
-                    hostname:
-                      description: hostname is the service hostname.
+                    host:
+                      description: host is the hostname or IP of the server.
                       minLength: 1
                       type: string
                     is4k:
@@ -812,11 +812,10 @@ spec:
                   - name
                   type: object
                   x-kubernetes-validations:
-                  - message: set appRef, or hostname, port and apiKeySecretRef, not
-                      both
-                    rule: 'has(self.appRef) ? !has(self.hostname) && !has(self.port)
-                      && !has(self.useSsl) && !has(self.baseUrl) && !has(self.apiKeySecretRef)
-                      : has(self.hostname) && has(self.port) && has(self.apiKeySecretRef)'
+                  - message: set appRef, or host, port and apiKeySecretRef, not both
+                    rule: 'has(self.appRef) ? !has(self.host) && !has(self.port) &&
+                      !has(self.useSsl) && !has(self.baseUrl) && !has(self.apiKeySecretRef)
+                      : has(self.host) && has(self.port) && has(self.apiKeySecretRef)'
                 type: array
                 x-kubernetes-list-map-keys:
                 - name
@@ -937,7 +936,7 @@ spec:
                     appRef:
                       description: |-
                         appRef names the server's resource, a Sonarr in sonarr or a Radarr in
-                        radarr, whose connection is used in place of hostname, port, useSsl,
+                        radarr, whose connection is used in place of host, port, useSsl,
                         baseUrl and apiKeySecretRef.
                       properties:
                         group:
@@ -984,8 +983,8 @@ spec:
                         at, for links in Seerr.
                       minLength: 1
                       type: string
-                    hostname:
-                      description: hostname is the service hostname.
+                    host:
+                      description: host is the hostname or IP of the server.
                       minLength: 1
                       type: string
                     is4k:
@@ -1045,11 +1044,10 @@ spec:
                   - name
                   type: object
                   x-kubernetes-validations:
-                  - message: set appRef, or hostname, port and apiKeySecretRef, not
-                      both
-                    rule: 'has(self.appRef) ? !has(self.hostname) && !has(self.port)
-                      && !has(self.useSsl) && !has(self.baseUrl) && !has(self.apiKeySecretRef)
-                      : has(self.hostname) && has(self.port) && has(self.apiKeySecretRef)'
+                  - message: set appRef, or host, port and apiKeySecretRef, not both
+                    rule: 'has(self.appRef) ? !has(self.host) && !has(self.port) &&
+                      !has(self.useSsl) && !has(self.baseUrl) && !has(self.apiKeySecretRef)
+                      : has(self.host) && has(self.port) && has(self.apiKeySecretRef)'
                 type: array
                 x-kubernetes-list-map-keys:
                 - name
@@ -1063,8 +1061,8 @@ spec:
             x-kubernetes-validations:
             - message: jellyfinAuth and plexAuth are mutually exclusive
               rule: '!(has(self.jellyfinAuth) && has(self.plexAuth))'
-            - message: libraries needs jellyfinAuth or plexAuth
-              rule: '!has(self.libraries) || has(self.jellyfinAuth) || has(self.plexAuth)'
+            - message: libraryNames needs jellyfinAuth or plexAuth
+              rule: '!has(self.libraryNames) || has(self.jellyfinAuth) || has(self.plexAuth)'
           status:
             description: status is the observed state of the Seerr.
             minProperties: 1

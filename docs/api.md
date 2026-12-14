@@ -658,8 +658,8 @@ _Appears in:_
 | `appRef` _[AppRef](#appref)_ | appRef names the Jellyfin resource whose connection URL and API key are<br />used in place of url and apiKeySecretRef. That resource must set its<br />connection's apiKeySecretRef. |  | Optional: \{\} <br /> |
 | `url` _string_ | url is the Jellyfin URL as Bazarr reaches it (e.g., http://jellyfin.media.svc.cluster.local:8096). |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing a Jellyfin API key. |  | Optional: \{\} <br /> |
-| `movieLibraries` _string array_ | movieLibraries names the Jellyfin movie libraries Bazarr finds a movie<br />in, and turns on refreshing a movie whose subtitles change. Left out,<br />Bazarr keeps its movie library settings. |  | MinItems: 1 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
-| `seriesLibraries` _string array_ | seriesLibraries names the Jellyfin TV libraries Bazarr finds a series in,<br />and turns on refreshing an episode whose subtitles change. Left out,<br />Bazarr keeps its series library settings. |  | MinItems: 1 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
+| `movieLibraryNames` _string array_ | movieLibraryNames names the Jellyfin movie libraries Bazarr finds a movie<br />in, and turns on refreshing a movie whose subtitles change. Left out,<br />Bazarr keeps its movie library settings. |  | MinItems: 1 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
+| `seriesLibraryNames` _string array_ | seriesLibraryNames names the Jellyfin TV libraries Bazarr finds a series in,<br />and turns on refreshing an episode whose subtitles change. Left out,<br />Bazarr keeps its series library settings. |  | MinItems: 1 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
 | `refreshMethod` _string_ | refreshMethod is how Bazarr tells Jellyfin: immediate refreshes the item<br />at once, and async reports the changed file for Jellyfin to pick up with<br />other changes. |  | Enum: [immediate async] <br />Optional: \{\} <br /> |
 
 
@@ -794,8 +794,8 @@ _Appears in:_
 | `connection` _[AppConnection](#appconnection)_ | connection defines how to connect to the Bazarr instance. |  | Required: \{\} <br /> |
 | `reconcile` _[ReconcileConfig](#reconcileconfig)_ | reconcile configures reconciliation behavior (e.g., sync interval). |  | Optional: \{\} <br /> |
 | `general` _[BazarrGeneral](#bazarrgeneral)_ | general configures general Bazarr settings. |  | Optional: \{\} <br /> |
-| `sonarrConnection` _[BazarrAppConnection](#bazarrappconnection)_ | sonarrConnection configures the connection to a Sonarr instance. |  | MinProperties: 1 <br />Optional: \{\} <br /> |
-| `radarrConnection` _[BazarrAppConnection](#bazarrappconnection)_ | radarrConnection configures the connection to a Radarr instance. |  | MinProperties: 1 <br />Optional: \{\} <br /> |
+| `sonarr` _[BazarrAppConnection](#bazarrappconnection)_ | sonarr connects Bazarr to Sonarr. |  | MinProperties: 1 <br />Optional: \{\} <br /> |
+| `radarr` _[BazarrAppConnection](#bazarrappconnection)_ | radarr connects Bazarr to Radarr. |  | MinProperties: 1 <br />Optional: \{\} <br /> |
 | `jellyfin` _[BazarrJellyfin](#bazarrjellyfin)_ | jellyfin has Bazarr refresh a movie or episode in Jellyfin after its<br />subtitles change, so they show without waiting for a library scan.<br />Setting it turns Bazarr's Jellyfin integration on. Needs Bazarr 1.6.0 or<br />later. |  | Optional: \{\} <br /> |
 | `subSync` _[BazarrSubSync](#bazarrsubsync)_ | subSync configures subtitle synchronization settings. |  | Optional: \{\} <br /> |
 | `notifications` _[BazarrNotification](#bazarrnotification) array_ | notifications sets up Bazarr's notification providers, matched by name.<br />Bazarr lists every provider Apprise supports, and one left out keeps its<br />settings. |  | MinProperties: 2 <br />Optional: \{\} <br /> |
@@ -2144,8 +2144,8 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `appRef` _[AppRef](#appref)_ | appRef names the Plex resource whose connection URL and token are used in<br />place of hostname, port, ssl and tokenSecretRef. |  | Optional: \{\} <br /> |
-| `hostname` _string_ | hostname is the Plex host as Maintainerr reaches it, without a scheme<br />(e.g., plex.media.svc.cluster.local). |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `appRef` _[AppRef](#appref)_ | appRef names the Plex resource whose connection URL and token are used in<br />place of host, port, ssl and tokenSecretRef. |  | Optional: \{\} <br /> |
+| `host` _string_ | host is the Plex host as Maintainerr reaches it, without a scheme<br />(e.g., plex.media.svc.cluster.local). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `port` _integer_ | port is the Plex port. Defaults to 32400. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `ssl` _boolean_ | ssl connects to Plex over HTTPS. |  | Optional: \{\} <br /> |
 | `tokenSecretRef` _[SecretKeyRef](#secretkeyref)_ | tokenSecretRef references a Secret containing a Plex token for an account<br />with access to the server. |  | Optional: \{\} <br /> |
@@ -4490,8 +4490,8 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `appRef` _[AppRef](#appref)_ | appRef names the Jellyfin resource whose connection URL and admin user are<br />used in place of hostname, port, useSsl, urlBase, usernameSecretRef and<br />passwordSecretRef. |  | Optional: \{\} <br /> |
-| `hostname` _string_ | hostname is the Jellyfin server hostname. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `appRef` _[AppRef](#appref)_ | appRef names the Jellyfin resource whose connection URL and admin user are<br />used in place of host, port, useSsl, urlBase, usernameSecretRef and<br />passwordSecretRef. |  | Optional: \{\} <br /> |
+| `host` _string_ | host is the hostname or IP of the Jellyfin server. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `port` _integer_ | port is the Jellyfin server port. |  | Optional: \{\} <br /> |
 | `useSsl` _boolean_ | useSsl enables SSL for the Jellyfin connection. |  | Optional: \{\} <br /> |
 | `urlBase` _string_ | urlBase is the subpath Jellyfin is served under, if any. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -4624,8 +4624,8 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `appRef` _[AppRef](#appref)_ | appRef names the Plex resource whose connection URL and token are used in<br />place of hostname, port, useSsl and tokenSecretRef. |  | Optional: \{\} <br /> |
-| `hostname` _string_ | hostname is the Plex server hostname. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `appRef` _[AppRef](#appref)_ | appRef names the Plex resource whose connection URL and token are used in<br />place of host, port, useSsl and tokenSecretRef. |  | Optional: \{\} <br /> |
+| `host` _string_ | host is the hostname or IP of the Plex server. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `port` _integer_ | port is the Plex server port. Defaults to 32400. |  | Optional: \{\} <br /> |
 | `useSsl` _boolean_ | useSsl enables SSL for the Plex connection. |  | Optional: \{\} <br /> |
 | `tokenSecretRef` _[SecretKeyRef](#secretkeyref)_ | tokenSecretRef references a Secret containing a Plex token. |  | Optional: \{\} <br /> |
@@ -4663,8 +4663,8 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `name` _string_ | name is the display name for this service connection. |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `appRef` _[AppRef](#appref)_ | appRef names the server's resource, a Sonarr in sonarr or a Radarr in<br />radarr, whose connection is used in place of hostname, port, useSsl,<br />baseUrl and apiKeySecretRef. |  | Optional: \{\} <br /> |
-| `hostname` _string_ | hostname is the service hostname. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `appRef` _[AppRef](#appref)_ | appRef names the server's resource, a Sonarr in sonarr or a Radarr in<br />radarr, whose connection is used in place of host, port, useSsl,<br />baseUrl and apiKeySecretRef. |  | Optional: \{\} <br /> |
+| `host` _string_ | host is the hostname or IP of the server. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `port` _integer_ | port is the service port. |  | Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the service API key. |  | Optional: \{\} <br /> |
 | `useSsl` _boolean_ | useSsl enables SSL for the service connection. |  | Optional: \{\} <br /> |
@@ -4703,7 +4703,7 @@ _Appears in:_
 | `reconcile` _[ReconcileConfig](#reconcileconfig)_ | reconcile configures reconciliation behavior (e.g., sync interval). |  | Optional: \{\} <br /> |
 | `jellyfinAuth` _[SeerrJellyfinAuth](#seerrjellyfinauth)_ | jellyfinAuth defines Jellyfin authentication settings.<br />Set this for Jellyfin-based Seerr instances. Mutually exclusive with plexAuth. |  | MinProperties: 1 <br />Optional: \{\} <br /> |
 | `plexAuth` _[SeerrPlexAuth](#seerrplexauth)_ | plexAuth defines Plex authentication settings.<br />Set this for Plex-based Seerr instances. Mutually exclusive with jellyfinAuth. |  | MinProperties: 1 <br />Optional: \{\} <br /> |
-| `libraries` _string array_ | libraries names the media server's libraries Seerr shows and takes<br />requests for. Those are enabled and the rest disabled, on every pass.<br />Left out, first-time setup enables every library and later passes leave<br />them as they are. |  | MinItems: 1 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
+| `libraryNames` _string array_ | libraryNames names the media server's libraries Seerr shows and takes<br />requests for. Those are enabled and the rest disabled, on every pass.<br />Left out, first-time setup enables every library and later passes leave<br />them as they are. |  | MinItems: 1 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
 | `main` _[SeerrMain](#seerrmain)_ | main configures general application settings. |  | Optional: \{\} <br /> |
 | `network` _[SeerrNetwork](#seerrnetwork)_ | network configures how Seerr treats the network in front of it. |  | MinProperties: 1 <br />Optional: \{\} <br /> |
 | `metadataProviders` _[SeerrMetadataProviders](#seerrmetadataproviders)_ | metadataProviders chooses where Seerr gets series and anime metadata.<br />Seerr checks it can reach the providers chosen before it saves them. |  | MinProperties: 1 <br />Optional: \{\} <br /> |

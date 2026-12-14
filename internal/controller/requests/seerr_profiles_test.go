@@ -63,7 +63,7 @@ func TestResolveServiceProfileByName(t *testing.T) {
 			endpoint, _ := url.Parse(server.URL)
 			n, _ := strconv.Atoi(endpoint.Port())
 			port := int32(n)
-			svc := &requestsv1alpha1.SeerrServiceConnection{Hostname: endpoint.Hostname(), Port: &port, BaseURL: "/sonarr/", ActiveProfileName: "WEB-1080p"}
+			svc := &requestsv1alpha1.SeerrServiceConnection{Host: endpoint.Hostname(), Port: &port, BaseURL: "/sonarr/", ActiveProfileName: "WEB-1080p"}
 			payload, err := (&SeerrReconciler{}).resolvedServicePayload(context.Background(), "media", "sonarr", svc, nil, "lab-key")
 			if tc.wantError {
 				require.Error(t, err)
@@ -77,7 +77,7 @@ func TestResolveServiceProfileByName(t *testing.T) {
 }
 
 func TestResolveServiceWithoutProfileNames(t *testing.T) {
-	svc := &requestsv1alpha1.SeerrServiceConnection{Hostname: ""}
+	svc := &requestsv1alpha1.SeerrServiceConnection{Host: ""}
 	payload, err := (&SeerrReconciler{}).resolvedServicePayload(context.Background(), "media", "sonarr", svc, nil, "lab-key")
 	require.NoError(t, err, "a service without profile names needs no lookup")
 	assert.NotContains(t, payload, "activeProfileId")

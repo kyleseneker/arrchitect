@@ -126,7 +126,7 @@ func (r *SeerrReconciler) sync(ctx context.Context, conn *seerrConn, config *req
 	initialized := true
 	config.Status.Initialized = &initialized
 
-	problems := reconcileSeerrMediaServer(ctx, sc, &pass.Writes, conn.media, conn.mediaErr, config.Spec.Libraries)
+	problems := reconcileSeerrMediaServer(ctx, sc, &pass.Writes, conn.media, conn.mediaErr, config.Spec.LibraryNames)
 	for _, k := range seerrServers(config.Spec) {
 		kind, declared := k.kind, k.servers
 		failed := r.reconcileServiceConnections(ctx, sc, &pass.Writes, pass.Owned, config, kind, declared)
@@ -221,13 +221,13 @@ func (r *SeerrReconciler) setup(
 	var initErrors []error
 
 	if media.jellyfin != nil {
-		if err := syncJellyfinLibraries(ctx, sc, writes, media.jellyfin, config.Spec.Libraries); err != nil {
+		if err := syncJellyfinLibraries(ctx, sc, writes, media.jellyfin, config.Spec.LibraryNames); err != nil {
 			logger.Error(err, "failed to configure Jellyfin libraries")
 			initErrors = append(initErrors, err)
 		}
 	}
 	if media.plex != nil {
-		if err := syncPlexLibraries(ctx, sc, writes, media.plex, config.Spec.Libraries); err != nil {
+		if err := syncPlexLibraries(ctx, sc, writes, media.plex, config.Spec.LibraryNames); err != nil {
 			logger.Error(err, "failed to configure Plex libraries")
 			initErrors = append(initErrors, err)
 		}
@@ -449,8 +449,11 @@ func (r *SeerrReconciler) resolveService(
 		if err != nil {
 			return svc, nil, fmt.Errorf("appRef: %w", err)
 		}
-		svc.Hostname, svc.Port, svc.UseSSL, svc.BaseURL, svc.APIKeySecretRef = addr.Host, &addr.Port, &addr.TLS, addr.Base, app.APIKeySecretRef
+		svc.Host, svc.Port, svc.UseSSL, svc.BaseURL, svc.APIKeySecretRef = addr.Host, &addr.Port, &addr.TLS, addr.Base, app.APIKeySecretRef
 		tlsSpec = app.TLS
+	}
+	if svc.Host == "" {
+		return svc, nil, failure.InvalidConfig.Errorf("set appRef or host")
 	}
 	if svc.APIKeySecretRef == nil {
 		return svc, nil, failure.InvalidConfig.Errorf("no API key Secret")
@@ -473,9 +476,12 @@ func (r *SeerrReconciler) mediaServer(ctx context.Context, config *requestsv1alp
 				return m, fmt.Errorf("jellyfinAuth appRef: %w", err)
 			}
 			auth = requestsv1alpha1.SeerrJellyfinAuth{
-				Hostname: addr.Host, Port: &addr.Port, UseSSL: &addr.TLS, URLBase: addr.Base,
+				Host: addr.Host, Port: &addr.Port, UseSSL: &addr.TLS, URLBase: addr.Base,
 				UsernameSecretRef: app.UsernameSecretRef, PasswordSecretRef: app.PasswordSecretRef,
 			}
+		}
+		if auth.Host == "" {
+			return m, failure.InvalidConfig.Errorf("jellyfinAuth: set appRef or host")
 		}
 		m.jellyfin = &auth
 	}
@@ -485,7 +491,10 @@ func (r *SeerrReconciler) mediaServer(ctx context.Context, config *requestsv1alp
 			if err != nil {
 				return m, fmt.Errorf("plexAuth appRef: %w", err)
 			}
-			auth = requestsv1alpha1.SeerrPlexAuth{Hostname: addr.Host, Port: &addr.Port, UseSSL: &addr.TLS, TokenSecretRef: app.TokenSecretRef}
+			auth = requestsv1alpha1.SeerrPlexAuth{Host: addr.Host, Port: &addr.Port, UseSSL: &addr.TLS, TokenSecretRef: app.TokenSecretRef}
+		}
+		if auth.Host == "" {
+			return m, failure.InvalidConfig.Errorf("plexAuth: set appRef or host")
 		}
 		m.plex = &auth
 	}
@@ -511,7 +520,7 @@ func seerrAppRefs(o client.Object) []commonv1alpha1.AppRef {
 func buildServicePayload(svc *requestsv1alpha1.SeerrServiceConnection, apiKey string) map[string]any {
 	payload := map[string]any{
 		"name":     svc.Name,
-		"hostname": svc.Hostname,
+		"hostname": svc.Host,
 		"apiKey":   apiKey,
 	}
 	if svc.Port != nil {
@@ -792,7 +801,7 @@ func reconcileSeerrJellyfin(ctx context.Context, sc *seerrclient.Client, w *engi
 		port = int(*auth.Port)
 	}
 	payload := map[string]any{
-		"ip":      auth.Hostname,
+		"ip":      auth.Host,
 		"port":    port,
 		"useSsl":  auth.UseSSL != nil && *auth.UseSSL,
 		"urlBase": auth.URLBase,
@@ -838,7 +847,7 @@ func reconcileSeerrPlex(ctx context.Context, sc *seerrclient.Client, w *engine.W
 		port = int(*auth.Port)
 	}
 	payload := map[string]any{
-		"ip":     auth.Hostname,
+		"ip":     auth.Host,
 		"port":   port,
 		"useSsl": auth.UseSSL != nil && *auth.UseSSL,
 	}
@@ -932,7 +941,7 @@ func (r *SeerrReconciler) authenticate(ctx context.Context, sc *seerrclient.Clie
 		if err != nil {
 			return fmt.Errorf("reading media server state: %w", err)
 		}
-		return sc.AuthenticateJellyfin(ctx, jfUsername, jfPassword, jf.Hostname, jfPort, jf.URLBase, useSsl, configured)
+		return sc.AuthenticateJellyfin(ctx, jfUsername, jfPassword, jf.Host, jfPort, jf.URLBase, useSsl, configured)
 	}
 	return failure.InvalidConfig.Errorf("either jellyfinAuth or plexAuth must be configured")
 }

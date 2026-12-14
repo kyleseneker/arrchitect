@@ -183,7 +183,7 @@ func TestBazarrSubstitutesResolvedAPIKeyIntoForm(t *testing.T) {
 
 	cfg := bazarrConfig(addr)
 	port := int32(8989)
-	cfg.Spec.SonarrConnection = subtitlesv1alpha1.BazarrAppConnection{
+	cfg.Spec.Sonarr = subtitlesv1alpha1.BazarrAppConnection{
 		Host:            "sonarr",
 		Port:            &port,
 		APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "bazarr-secrets", Key: "sonarr-api-key"},
@@ -357,8 +357,8 @@ func TestBazarrProviderSecretSettingsReadFromASecret(t *testing.T) {
 func TestBazarrAppRefUsesTheReferencedConnection(t *testing.T) {
 	app := &fakeBazarr{settings: map[string]any{"radarr": map[string]any{"base_url": "/radarr"}}}
 	cfg := bazarrConfig(app.serve(t))
-	cfg.Spec.SonarrConnection = subtitlesv1alpha1.BazarrAppConnection{AppRef: &commonv1alpha1.AppRef{Kind: "Sonarr", Name: "sonarr"}}
-	cfg.Spec.RadarrConnection = subtitlesv1alpha1.BazarrAppConnection{AppRef: &commonv1alpha1.AppRef{Kind: "Radarr", Name: "radarr"}}
+	cfg.Spec.Sonarr = subtitlesv1alpha1.BazarrAppConnection{AppRef: &commonv1alpha1.AppRef{Kind: "Sonarr", Name: "sonarr"}}
+	cfg.Spec.Radarr = subtitlesv1alpha1.BazarrAppConnection{AppRef: &commonv1alpha1.AppRef{Kind: "Radarr", Name: "radarr"}}
 	key := commonv1alpha1.SecretKeyRef{Name: "bazarr-secrets", Key: "sonarr-api-key"}
 	sonarr := &pvrv1alpha1.Sonarr{Name: "sonarr", Namespace: "media", Spec: pvrv1alpha1.SonarrSpec{
 		Connection: commonv1alpha1.AppConnection{URL: "https://sonarr.media.svc/sonarr", APIKeySecretRef: key},
@@ -384,7 +384,7 @@ func TestBazarrAppRefUsesTheReferencedConnection(t *testing.T) {
 func TestBazarrMissingAppRefSkipsOnlyThatConnection(t *testing.T) {
 	app := &fakeBazarr{}
 	cfg := bazarrConfig(app.serve(t))
-	cfg.Spec.SonarrConnection = subtitlesv1alpha1.BazarrAppConnection{AppRef: &commonv1alpha1.AppRef{Kind: "Sonarr", Name: "sonarr"}}
+	cfg.Spec.Sonarr = subtitlesv1alpha1.BazarrAppConnection{AppRef: &commonv1alpha1.AppRef{Kind: "Sonarr", Name: "sonarr"}}
 	cfg.Spec.Languages = &subtitlesv1alpha1.BazarrLanguages{Enabled: []string{"en"}}
 
 	c := runBazarr(t, cfg, bazarrSecrets())
@@ -396,7 +396,7 @@ func TestBazarrMissingAppRefSkipsOnlyThatConnection(t *testing.T) {
 	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "bazarr", Namespace: "media"}, &got))
 	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
 	require.NotNil(t, ready)
-	assert.Contains(t, ready.Message, `sonarrConnection: appRef: Sonarr "sonarr" not found`)
+	assert.Contains(t, ready.Message, `sonarr: appRef: Sonarr "sonarr" not found`)
 }
 
 func jellyfinForBazarr(apiKey *commonv1alpha1.SecretKeyRef) *mediaserversv1alpha1.Jellyfin {
@@ -426,10 +426,10 @@ func TestBazarrJellyfinByReferenceSendsItsAddressKeyAndLibraryIDs(t *testing.T) 
 	app := &fakeBazarr{jellyfinLibraries: bazarrJellyfinLibraries()}
 	cfg := bazarrConfig(app.serve(t))
 	cfg.Spec.Jellyfin = &subtitlesv1alpha1.BazarrJellyfin{
-		AppRef:          &commonv1alpha1.AppRef{Kind: "Jellyfin", Name: "jellyfin"},
-		MovieLibraries:  []string{"Movies"},
-		SeriesLibraries: []string{"TV Shows", "Anime"},
-		RefreshMethod:   "async",
+		AppRef:             &commonv1alpha1.AppRef{Kind: "Jellyfin", Name: "jellyfin"},
+		MovieLibraryNames:  []string{"Movies"},
+		SeriesLibraryNames: []string{"TV Shows", "Anime"},
+		RefreshMethod:      "async",
 	}
 	secrets := bazarrSecrets()
 	secrets.Data["jellyfin-api-key"] = []byte("jf-key")
@@ -464,10 +464,10 @@ func TestBazarrJellyfinLibraryItCantFindKeepsOnlyThatKindsSettings(t *testing.T)
 	app := &fakeBazarr{jellyfinLibraries: bazarrJellyfinLibraries()}
 	cfg := bazarrConfig(app.serve(t))
 	cfg.Spec.Jellyfin = &subtitlesv1alpha1.BazarrJellyfin{
-		URL:             "http://jellyfin:8096",
-		APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "bazarr-secrets", Key: "sonarr-api-key"},
-		MovieLibraries:  []string{"TV Shows"},
-		SeriesLibraries: []string{"Anime"},
+		URL:                "http://jellyfin:8096",
+		APIKeySecretRef:    &commonv1alpha1.SecretKeyRef{Name: "bazarr-secrets", Key: "sonarr-api-key"},
+		MovieLibraryNames:  []string{"TV Shows"},
+		SeriesLibraryNames: []string{"Anime"},
 	}
 
 	c := runBazarr(t, cfg, bazarrSecrets())
@@ -480,16 +480,16 @@ func TestBazarrJellyfinLibraryItCantFindKeepsOnlyThatKindsSettings(t *testing.T)
 	require.True(t, ok, "the connection was held back too")
 	assert.Equal(t, "http://jellyfin:8096", addr)
 	assert.Contains(t, bazarrSynced(t, c),
-		`jellyfin: movieLibraries: no Jellyfin movie library named "TV Shows"; Bazarr finds ["Movies"]`)
+		`jellyfin: movieLibraryNames: no Jellyfin movie library named "TV Shows"; Bazarr finds ["Movies"]`)
 }
 
 func TestBazarrJellyfinWithoutLibrariesFromBazarrSendsOnlyTheConnection(t *testing.T) {
 	app := &fakeBazarr{}
 	cfg := bazarrConfig(app.serve(t))
 	cfg.Spec.Jellyfin = &subtitlesv1alpha1.BazarrJellyfin{
-		URL:             "http://jellyfin:8096",
-		APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "bazarr-secrets", Key: "sonarr-api-key"},
-		MovieLibraries:  []string{"Movies"},
+		URL:               "http://jellyfin:8096",
+		APIKeySecretRef:   &commonv1alpha1.SecretKeyRef{Name: "bazarr-secrets", Key: "sonarr-api-key"},
+		MovieLibraryNames: []string{"Movies"},
 	}
 
 	c := runBazarr(t, cfg, bazarrSecrets())
@@ -497,15 +497,15 @@ func TestBazarrJellyfinWithoutLibrariesFromBazarrSendsOnlyTheConnection(t *testi
 	assert.False(t, app.anyKeyContains("_library"), "libraries were sent without their ids")
 	_, ok := app.formValue("settings-general-use_jellyfin")
 	assert.True(t, ok, "the integration was never turned on")
-	assert.Contains(t, bazarrSynced(t, c), "jellyfin: movieLibraries: no Jellyfin libraries came back from Bazarr")
+	assert.Contains(t, bazarrSynced(t, c), "jellyfin: movieLibraryNames: no Jellyfin libraries came back from Bazarr")
 }
 
 func TestBazarrJellyfinWithoutAnAPIKeyIsReportedAndNotSent(t *testing.T) {
 	app := &fakeBazarr{jellyfinLibraries: bazarrJellyfinLibraries()}
 	cfg := bazarrConfig(app.serve(t))
 	cfg.Spec.Jellyfin = &subtitlesv1alpha1.BazarrJellyfin{
-		AppRef:         &commonv1alpha1.AppRef{Kind: "Jellyfin", Name: "jellyfin"},
-		MovieLibraries: []string{"Movies"},
+		AppRef:            &commonv1alpha1.AppRef{Kind: "Jellyfin", Name: "jellyfin"},
+		MovieLibraryNames: []string{"Movies"},
 	}
 	cfg.Spec.Languages = &subtitlesv1alpha1.BazarrLanguages{Enabled: []string{"en"}}
 

@@ -46,7 +46,7 @@ func exportMaintainerr(r *reader) (map[string]any, error) {
 		spec["mediaServer"] = map[string]any{"jellyfin": jellyfin}
 	case "plex":
 		plex := map[string]any{
-			"hostname": settings["plex_hostname"], "port": settings["plex_port"], "ssl": num(settings["plex_ssl"]) == 1,
+			"host": settings["plex_hostname"], "port": settings["plex_port"], "ssl": num(settings["plex_ssl"]) == 1,
 			"tokenSecretRef": r.creds.ref("", "plex", "token"),
 		}
 		spec["mediaServer"] = map[string]any{"plex": plex}

@@ -19,15 +19,15 @@ type BazarrSpec struct {
 	// +optional
 	General *BazarrGeneral `json:"general,omitempty"`
 
-	// sonarrConnection configures the connection to a Sonarr instance.
+	// sonarr connects Bazarr to Sonarr.
 	// +optional
-	// +kubebuilder:validation:XValidation:rule="!has(self.appRef) || self.appRef.kind == 'Sonarr'",message="sonarrConnection refers to a Sonarr"
-	SonarrConnection BazarrAppConnection `json:"sonarrConnection,omitzero"`
+	// +kubebuilder:validation:XValidation:rule="!has(self.appRef) || self.appRef.kind == 'Sonarr'",message="sonarr refers to a Sonarr"
+	Sonarr BazarrAppConnection `json:"sonarr,omitzero"`
 
-	// radarrConnection configures the connection to a Radarr instance.
+	// radarr connects Bazarr to Radarr.
 	// +optional
-	// +kubebuilder:validation:XValidation:rule="!has(self.appRef) || self.appRef.kind == 'Radarr'",message="radarrConnection refers to a Radarr"
-	RadarrConnection BazarrAppConnection `json:"radarrConnection,omitzero"`
+	// +kubebuilder:validation:XValidation:rule="!has(self.appRef) || self.appRef.kind == 'Radarr'",message="radarr refers to a Radarr"
+	Radarr BazarrAppConnection `json:"radarr,omitzero"`
 
 	// jellyfin has Bazarr refresh a movie or episode in Jellyfin after its
 	// subtitles change, so they show without waiting for a library scan.
@@ -373,23 +373,23 @@ type BazarrJellyfin struct {
 	// +optional
 	APIKeySecretRef *commonv1alpha1.SecretKeyRef `json:"apiKeySecretRef,omitempty"`
 
-	// movieLibraries names the Jellyfin movie libraries Bazarr finds a movie
+	// movieLibraryNames names the Jellyfin movie libraries Bazarr finds a movie
 	// in, and turns on refreshing a movie whose subtitles change. Left out,
 	// Bazarr keeps its movie library settings.
 	// +optional
 	// +listType=set
 	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:items:MinLength=1
-	MovieLibraries []string `json:"movieLibraries,omitempty"`
+	MovieLibraryNames []string `json:"movieLibraryNames,omitempty"`
 
-	// seriesLibraries names the Jellyfin TV libraries Bazarr finds a series in,
+	// seriesLibraryNames names the Jellyfin TV libraries Bazarr finds a series in,
 	// and turns on refreshing an episode whose subtitles change. Left out,
 	// Bazarr keeps its series library settings.
 	// +optional
 	// +listType=set
 	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:items:MinLength=1
-	SeriesLibraries []string `json:"seriesLibraries,omitempty"`
+	SeriesLibraryNames []string `json:"seriesLibraryNames,omitempty"`
 
 	// refreshMethod is how Bazarr tells Jellyfin: immediate refreshes the item
 	// at once, and async reports the changed file for Jellyfin to pick up with

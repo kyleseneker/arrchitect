@@ -160,18 +160,18 @@ func (r *BazarrReconciler) bazarrDesired(ctx context.Context, config *subtitlesv
 	for _, c := range []struct {
 		section string
 		conn    subtitlesv1alpha1.BazarrAppConnection
-	}{{"sonarr", spec.SonarrConnection}, {"radarr", spec.RadarrConnection}} {
+	}{{"sonarr", spec.Sonarr}, {"radarr", spec.Radarr}} {
 		if reflect.ValueOf(c.conn).IsZero() {
 			continue
 		}
 		conn, err := r.resolveConnection(ctx, config.Namespace, c.conn)
 		if err != nil {
-			problems = append(problems, fmt.Errorf("%sConnection: %w", c.section, err))
+			problems = append(problems, fmt.Errorf("%s: %w", c.section, err))
 			continue
 		}
 		key, err := secrets.ResolveSecretKeyRef(ctx, r.Client, config.Namespace, *conn.APIKeySecretRef)
 		if err != nil {
-			problems = append(problems, fmt.Errorf("%sConnection: resolving apiKeySecretRef: %w", c.section, err))
+			problems = append(problems, fmt.Errorf("%s: resolving apiKeySecretRef: %w", c.section, err))
 			continue
 		}
 		merge(bazarrclient.StructToFormData(c.section, conn))
@@ -230,7 +230,7 @@ func (r *BazarrReconciler) resolveConnection(
 func bazarrAppRefs(o client.Object) []commonv1alpha1.AppRef {
 	spec := o.(*subtitlesv1alpha1.Bazarr).Spec
 	var refs []commonv1alpha1.AppRef
-	candidates := []*commonv1alpha1.AppRef{spec.SonarrConnection.AppRef, spec.RadarrConnection.AppRef}
+	candidates := []*commonv1alpha1.AppRef{spec.Sonarr.AppRef, spec.Radarr.AppRef}
 	if spec.Jellyfin != nil {
 		candidates = append(candidates, spec.Jellyfin.AppRef)
 	}
@@ -277,7 +277,7 @@ func (r *BazarrReconciler) bazarrJellyfinForm(
 	for _, l := range []struct {
 		kind  string
 		names []string
-	}{{"movie", jf.MovieLibraries}, {"series", jf.SeriesLibraries}} {
+	}{{"movie", jf.MovieLibraryNames}, {"series", jf.SeriesLibraryNames}} {
 		if len(l.names) > 0 {
 			form["settings-jellyfin-"+l.kind+"_library"] = slices.Clone(l.names)
 			form.Set("settings-jellyfin-update_"+l.kind+"_library", "true")
@@ -320,7 +320,7 @@ func resolveBazarrJellyfinLibraries(ctx context.Context, bc *bazarrclient.Client
 		ids, err := jellyfinLibraryIDs(libraries, names, k.collection, k.label)
 		if err != nil {
 			dropBazarrJellyfinLibraries(form, k.kind)
-			errs = append(errs, fmt.Errorf("%sLibraries: %w", k.kind, err))
+			errs = append(errs, fmt.Errorf("%sLibraryNames: %w", k.kind, err))
 			continue
 		}
 		form[key+"_ids"] = ids

@@ -7,7 +7,7 @@ import (
 
 // SeerrSpec defines the desired state of Seerr.
 // +kubebuilder:validation:XValidation:rule="!(has(self.jellyfinAuth) && has(self.plexAuth))",message="jellyfinAuth and plexAuth are mutually exclusive"
-// +kubebuilder:validation:XValidation:rule="!has(self.libraries) || has(self.jellyfinAuth) || has(self.plexAuth)",message="libraries needs jellyfinAuth or plexAuth"
+// +kubebuilder:validation:XValidation:rule="!has(self.libraryNames) || has(self.jellyfinAuth) || has(self.plexAuth)",message="libraryNames needs jellyfinAuth or plexAuth"
 type SeerrSpec struct {
 	// connection defines how to connect to the Seerr instance.
 	// +required
@@ -27,7 +27,7 @@ type SeerrSpec struct {
 	// +optional
 	PlexAuth SeerrPlexAuth `json:"plexAuth,omitzero"`
 
-	// libraries names the media server's libraries Seerr shows and takes
+	// libraryNames names the media server's libraries Seerr shows and takes
 	// requests for. Those are enabled and the rest disabled, on every pass.
 	// Left out, first-time setup enables every library and later passes leave
 	// them as they are.
@@ -35,7 +35,7 @@ type SeerrSpec struct {
 	// +listType=set
 	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:items:MinLength=1
-	Libraries []string `json:"libraries,omitempty"`
+	LibraryNames []string `json:"libraryNames,omitempty"`
 
 	// main configures general application settings.
 	// +optional
@@ -132,18 +132,18 @@ type SeerrConnection struct {
 
 // SeerrPlexAuth defines Plex authentication for Seerr setup.
 // +kubebuilder:validation:MinProperties=1
-// +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.hostname) && !has(self.port) && !has(self.useSsl) && !has(self.tokenSecretRef) : has(self.hostname) && has(self.tokenSecretRef)",message="set appRef, or hostname and tokenSecretRef, not both"
+// +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.host) && !has(self.port) && !has(self.useSsl) && !has(self.tokenSecretRef) : has(self.host) && has(self.tokenSecretRef)",message="set appRef, or host and tokenSecretRef, not both"
 type SeerrPlexAuth struct {
 	// appRef names the Plex resource whose connection URL and token are used in
-	// place of hostname, port, useSsl and tokenSecretRef.
+	// place of host, port, useSsl and tokenSecretRef.
 	// +optional
 	// +kubebuilder:validation:XValidation:rule="self.kind == 'Plex'",message="plexAuth refers to a Plex"
 	AppRef *commonv1alpha1.AppRef `json:"appRef,omitempty"`
 
-	// hostname is the Plex server hostname.
+	// host is the hostname or IP of the Plex server.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
-	Hostname string `json:"hostname,omitempty"`
+	Host string `json:"host,omitempty"`
 
 	// port is the Plex server port. Defaults to 32400.
 	// +optional
@@ -160,19 +160,19 @@ type SeerrPlexAuth struct {
 
 // SeerrJellyfinAuth defines the Jellyfin authentication configuration for Seerr.
 // +kubebuilder:validation:MinProperties=1
-// +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.hostname) && !has(self.port) && !has(self.useSsl) && !has(self.urlBase) && !has(self.usernameSecretRef) && !has(self.passwordSecretRef) : has(self.hostname) && has(self.port) && has(self.usernameSecretRef) && has(self.passwordSecretRef)",message="set appRef, or hostname, port, usernameSecretRef and passwordSecretRef, not both"
+// +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.host) && !has(self.port) && !has(self.useSsl) && !has(self.urlBase) && !has(self.usernameSecretRef) && !has(self.passwordSecretRef) : has(self.host) && has(self.port) && has(self.usernameSecretRef) && has(self.passwordSecretRef)",message="set appRef, or host, port, usernameSecretRef and passwordSecretRef, not both"
 type SeerrJellyfinAuth struct {
 	// appRef names the Jellyfin resource whose connection URL and admin user are
-	// used in place of hostname, port, useSsl, urlBase, usernameSecretRef and
+	// used in place of host, port, useSsl, urlBase, usernameSecretRef and
 	// passwordSecretRef.
 	// +optional
 	// +kubebuilder:validation:XValidation:rule="self.kind == 'Jellyfin'",message="jellyfinAuth refers to a Jellyfin"
 	AppRef *commonv1alpha1.AppRef `json:"appRef,omitempty"`
 
-	// hostname is the Jellyfin server hostname.
+	// host is the hostname or IP of the Jellyfin server.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
-	Hostname string `json:"hostname,omitempty"`
+	Host string `json:"host,omitempty"`
 
 	// port is the Jellyfin server port.
 	// +optional
@@ -398,7 +398,7 @@ type SeerrQuota struct {
 }
 
 // SeerrServiceConnection defines a connection to a Sonarr or Radarr instance.
-// +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.hostname) && !has(self.port) && !has(self.useSsl) && !has(self.baseUrl) && !has(self.apiKeySecretRef) : has(self.hostname) && has(self.port) && has(self.apiKeySecretRef)",message="set appRef, or hostname, port and apiKeySecretRef, not both"
+// +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.host) && !has(self.port) && !has(self.useSsl) && !has(self.baseUrl) && !has(self.apiKeySecretRef) : has(self.host) && has(self.port) && has(self.apiKeySecretRef)",message="set appRef, or host, port and apiKeySecretRef, not both"
 type SeerrServiceConnection struct {
 	// name is the display name for this service connection.
 	// +required
@@ -406,15 +406,15 @@ type SeerrServiceConnection struct {
 	Name string `json:"name,omitempty"`
 
 	// appRef names the server's resource, a Sonarr in sonarr or a Radarr in
-	// radarr, whose connection is used in place of hostname, port, useSsl,
+	// radarr, whose connection is used in place of host, port, useSsl,
 	// baseUrl and apiKeySecretRef.
 	// +optional
 	AppRef *commonv1alpha1.AppRef `json:"appRef,omitempty"`
 
-	// hostname is the service hostname.
+	// host is the hostname or IP of the server.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
-	Hostname string `json:"hostname,omitempty"`
+	Host string `json:"host,omitempty"`
 
 	// port is the service port.
 	// +optional

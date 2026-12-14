@@ -28,7 +28,7 @@ spec:
     pathMappingsMovie:
       - remotePath: /data/media/movies
         localPath: /movies
-  sonarrConnection:
+  sonarr:
     host: sonarr.media.svc.cluster.local
     port: 8989
     apiKeySecretRef:
@@ -37,7 +37,7 @@ spec:
     httpTimeout: 300
     fullUpdate: Daily
     syncInterval: 60
-  radarrConnection:
+  radarr:
     host: radarr.media.svc.cluster.local
     port: 7878
     apiKeySecretRef:
@@ -51,9 +51,9 @@ spec:
     apiKeySecretRef:
       name: jellyfin-credentials
       key: api-key
-    movieLibraries:
+    movieLibraryNames:
       - Movies
-    seriesLibraries:
+    seriesLibraryNames:
       - TV Shows
   subSync:
     useSubsync: false

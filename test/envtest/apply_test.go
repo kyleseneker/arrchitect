@@ -425,12 +425,12 @@ func TestAdmissionRules(t *testing.T) {
     url: http://seerr:5055
     apiKeySecretRef: {name: app, key: api-key}
   jellyfinAuth:
-    hostname: jellyfin
+    host: jellyfin
     port: 8096
     usernameSecretRef: {name: app, key: username}
     passwordSecretRef: {name: app, key: password}
   plexAuth:
-    hostname: plex
+    host: plex
     tokenSecretRef: {name: app, key: token}`,
 			rejected: "jellyfinAuth and plexAuth are mutually exclusive"},
 		{name: "a Prowlarr application by reference", kind: "Prowlarr", spec: conn + `
@@ -624,21 +624,21 @@ func TestAdmissionRules(t *testing.T) {
   connection: {url: http://seerr:5055}
   main: {defaultQuotas: {movie: {}}}`,
 			rejected: "should have at least 1 properties"},
-		{name: "a Seerr plexAuth by reference and hostname", kind: "Seerr", spec: `
+		{name: "a Seerr plexAuth by reference and host", kind: "Seerr", spec: `
   connection: {url: http://seerr:5055}
-  plexAuth: {appRef: {kind: Plex, name: plex}, hostname: plex}`,
-			rejected: "set appRef, or hostname and tokenSecretRef, not both"},
+  plexAuth: {appRef: {kind: Plex, name: plex}, host: plex}`,
+			rejected: "set appRef, or host and tokenSecretRef, not both"},
 		{name: "Bazarr connections by reference", kind: "Bazarr", spec: conn + `
-  sonarrConnection: {appRef: {kind: Sonarr, name: sonarr}}
-  radarrConnection: {appRef: {kind: Radarr, name: radarr}, syncInterval: 60}`},
-		{name: "a Bazarr sonarrConnection referring to Radarr", kind: "Bazarr", spec: conn + `
-  sonarrConnection: {appRef: {kind: Radarr, name: radarr}}`,
-			rejected: "sonarrConnection refers to a Sonarr"},
+  sonarr: {appRef: {kind: Sonarr, name: sonarr}}
+  radarr: {appRef: {kind: Radarr, name: radarr}, syncInterval: 60}`},
+		{name: "a Bazarr sonarr connection referring to Radarr", kind: "Bazarr", spec: conn + `
+  sonarr: {appRef: {kind: Radarr, name: radarr}}`,
+			rejected: "sonarr refers to a Sonarr"},
 		{name: "Bazarr Jellyfin by reference", kind: "Bazarr", spec: conn + `
   jellyfin:
     appRef: {kind: Jellyfin, name: jellyfin}
-    movieLibraries: [Movies]
-    seriesLibraries: [TV Shows]
+    movieLibraryNames: [Movies]
+    seriesLibraryNames: [TV Shows]
     refreshMethod: async`},
 		{name: "Bazarr Jellyfin by URL", kind: "Bazarr", spec: conn + `
   jellyfin: {url: "http://jellyfin:8096", apiKeySecretRef: {name: jellyfin, key: api-key}}`},

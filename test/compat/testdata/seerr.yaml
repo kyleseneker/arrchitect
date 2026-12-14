@@ -6,7 +6,7 @@ spec:
   connection:
     url: ${URL}
   jellyfinAuth:
-    hostname: ${HOST}
+    host: ${HOST}
     port: ${JELLYFIN_PORT}
     useSsl: false
     usernameSecretRef:
@@ -15,7 +15,7 @@ spec:
     passwordSecretRef:
       name: compat-credentials
       key: jellyfin-password
-  libraries:
+  libraryNames:
     - Movies
   network:
     trustProxy: true
@@ -70,7 +70,7 @@ spec:
       animeSeriesType: anime
       monitorNewItems: all
     - name: Sonarr 4K
-      hostname: ${HOST}
+      host: ${HOST}
       port: ${SONARR_PORT}
       apiKeySecretRef:
         name: compat-credentials
@@ -81,7 +81,7 @@ spec:
       isDefault: true
   radarr:
     - name: Radarr
-      hostname: ${HOST}
+      host: ${HOST}
       port: ${RADARR_PORT}
       apiKeySecretRef:
         name: compat-credentials

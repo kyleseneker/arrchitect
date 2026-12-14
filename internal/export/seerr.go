@@ -50,7 +50,7 @@ func exportSeerr(r *reader) (map[string]any, error) {
 			return nil, err
 		}
 		auth := pick(jf, "port", "useSsl", "urlBase")
-		auth["hostname"] = jf["ip"]
+		auth["host"] = jf["ip"]
 		auth["usernameSecretRef"] = r.creds.ref("", "jellyfin", "username")
 		auth["passwordSecretRef"] = r.creds.ref("", "jellyfin", "password")
 		spec["jellyfinAuth"] = auth
@@ -63,7 +63,7 @@ func exportSeerr(r *reader) (map[string]any, error) {
 			return nil, err
 		}
 		auth := pick(plex, "port", "useSsl")
-		auth["hostname"] = plex["ip"]
+		auth["host"] = plex["ip"]
 		auth["tokenSecretRef"] = r.creds.ref("", "plex", "token")
 		spec["plexAuth"] = auth
 		if err := seerrLibraries(r, sc, spec, "plex"); err != nil {
@@ -129,13 +129,16 @@ func seerrLibraries(r *reader, sc *seerrclient.Client, spec map[string]any, serv
 		}
 	}
 	if len(enabled) > 0 {
-		spec["libraries"] = enabled
+		spec["libraryNames"] = enabled
 	}
 	return nil
 }
 
 func (r *reader) seerrService(service string, s map[string]any) map[string]any {
 	out := seerrFields(s, reflect.TypeFor[requestsv1alpha1.SeerrServiceConnection]())
+	if host, ok := s["hostname"]; ok && host != nil {
+		out["host"] = host
+	}
 	key, _ := s["apiKey"].(string)
 	name, _ := s["name"].(string)
 	out["apiKeySecretRef"] = r.creds.ref(key, service, name, "api-key")
