@@ -183,21 +183,19 @@ func TestPVRDownloadClientMovesCredentialsToTheSecret(t *testing.T) {
 	assert.Equal(t, []string{"anime"}, dc.TagLabels)
 	assert.Equal(t, "download-client-qbit-username", dc.UsernameSecretRef.Key)
 	assert.Equal(t, "download-client-qbit-password", dc.PasswordSecretRef.Key)
-	require.Len(t, dc.Fields, 1, "fields left at the schema default are omitted")
+	require.Len(t, dc.Fields, 2, "fields left at the schema default are omitted")
 	assert.Equal(t, "sequentialOrder", dc.Fields[0].Name)
+	assert.Equal(t, "rpcToken", dc.Fields[1].Name)
+	assert.Equal(t, "download-client-qbit-rpctoken", dc.Fields[1].ValueFrom.SecretKeyRef.Key, "a field the app hides is read from the Secret")
 
 	assert.Equal(t, "admin", res.Secret.StringData["download-client-qbit-username"], "a visible username is filled in")
 	assert.Equal(t, fakeSonarrKey, res.Secret.StringData["api-key"])
-	assert.Equal(t, []string{"import-list-trakt-accesstoken", "download-client-qbit-password", "indexer-torznab-apikey"}, res.Unfilled)
-}
-
-func TestPVRDownloadClientWarnsAboutAHiddenFieldItCannotReference(t *testing.T) {
-	_, res := exportSonarr(t, Options{})
-	for _, f := range objectsOf[*pvrv1alpha1.SonarrDownloadClient](res)[0].Spec.Fields {
-		assert.NotEqual(t, "rpcToken", f.Name)
+	assert.Equal(t, []string{
+		"import-list-trakt-accesstoken", "download-client-qbit-password", "download-client-qbit-rpctoken", "indexer-torznab-apikey",
+	}, res.Unfilled)
+	for _, w := range res.Warnings {
+		assert.NotContains(t, w, "rpcToken", "a hidden download client field is referenced, not left out")
 	}
-	assert.Contains(t, res.Warnings,
-		`download-client "qBit": the app hides rpcToken and the config can't read it from a Secret; set it in the app`)
 }
 
 func TestPVRIndexerNormalizesProtocolAndReferencesMaskedFields(t *testing.T) {

@@ -41,7 +41,7 @@ func TestRunExcludeDropsTheSectionAndItsCredentials(t *testing.T) {
 	assert.Empty(t, objectsOf[*pvrv1alpha1.SonarrIndexer](res))
 	assert.Empty(t, cfg.Spec.ImportLists)
 	assert.NotContains(t, res.Secret.StringData, "indexer-torznab-apikey")
-	assert.Equal(t, []string{"download-client-qbit-password"}, res.Unfilled)
+	assert.Equal(t, []string{"download-client-qbit-password", "download-client-qbit-rpctoken"}, res.Unfilled)
 }
 
 // An empty value would reach the app on the first write and wipe the

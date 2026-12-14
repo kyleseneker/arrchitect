@@ -241,7 +241,7 @@ func (e *pvrExport) downloadClient(item map[string]any, defaults map[string]map[
 	contract(dc, item)
 	protocol(dc)
 	skip := e.downloadClientConnection(dc, item, e.app.CategoryField)
-	dc["fields"] = e.fields(item, defaults, skip, "download-client", false)
+	dc["fields"] = e.fields(item, defaults, skip, "download-client", true)
 	dc["tagLabels"] = e.tagLabels(item)
 	return dc
 }
