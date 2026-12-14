@@ -256,13 +256,19 @@ func WithTLSConfig(tlsCfg *tls.Config) HTTPClientOption {
 }
 
 // sameHostRedirects follows a redirect only within the app's host, since Go
-// forwards headers such as X-Api-Key to any host a redirect names.
+// forwards headers such as X-Api-Key to any host a redirect names. It also
+// refuses one that would change the method: Go follows a 301, 302 or 303 on a
+// write as a GET, which would read as the write succeeding.
 func sameHostRedirects(req *http.Request, via []*http.Request) error {
 	if len(via) >= 10 {
 		return errors.New("stopped after 10 redirects")
 	}
 	if req.URL.Hostname() != via[0].URL.Hostname() {
-		return fmt.Errorf("refusing a redirect to another host, %s", req.URL.Host)
+		return failure.InvalidConfig.Errorf("refusing a redirect to another host, %s", req.URL.Host)
+	}
+	if req.Method != via[0].Method {
+		return failure.InvalidConfig.Errorf("refusing a redirect that turns %s %s into a %s; use the URL the app answers on",
+			via[0].Method, via[0].URL.Path, req.Method)
 	}
 	return nil
 }

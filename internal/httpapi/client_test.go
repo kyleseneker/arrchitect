@@ -619,7 +619,37 @@ func TestRedirectsStayOnTheAppsHost(t *testing.T) {
 
 	_, err = hc.Do(context.Background(), http.MethodGet, "/elsewhere", nil)
 	require.ErrorContains(t, err, "refusing a redirect to another host")
+	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
 	assert.Empty(t, leaked, "the API key must not reach another host")
+}
+
+func TestRedirectsNeverTurnAWriteIntoARead(t *testing.T) {
+	var got []string
+	hc := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/moved":
+			http.Redirect(w, r, "/api", http.StatusMovedPermanently)
+		case "/kept":
+			http.Redirect(w, r, "/api", http.StatusPermanentRedirect)
+		case "/api":
+			body, _ := io.ReadAll(r.Body)
+			got = append(got, r.Method+" "+string(body))
+		}
+	})
+
+	_, err := hc.Do(context.Background(), http.MethodDelete, "/moved", nil)
+	require.ErrorContains(t, err, "refusing a redirect that turns DELETE /moved into a GET")
+	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
+	_, err = hc.Do(context.Background(), http.MethodPost, "/moved", map[string]string{"name": "x"})
+	require.ErrorContains(t, err, "turns POST /moved into a GET")
+	assert.Empty(t, got, "a write the app never saw must not read as done")
+
+	_, err = hc.Do(context.Background(), http.MethodPost, "/kept", map[string]string{"name": "x"})
+	require.NoError(t, err, "a redirect that keeps the method and body is followed")
+	assert.Equal(t, []string{`POST {"name":"x"}`}, got)
+
+	_, err = hc.Do(context.Background(), http.MethodGet, "/moved", nil)
+	require.NoError(t, err, "a read may still be redirected")
 }
 
 func TestOversizedResponseIsRefused(t *testing.T) {
