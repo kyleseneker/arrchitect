@@ -376,6 +376,25 @@ func TestSabnzbdPrunesOnlyServersItCreated(t *testing.T) {
 	assert.Equal(t, []string{"kept"}, managed["servers"])
 }
 
+func TestSabnzbdAServerWithoutItsSecretHoldsBackOnlyServerPrune(t *testing.T) {
+	app := &fakeSabnzbd{config: map[string]any{
+		"servers": sabnzbdEntries("old"), "categories": sabnzbdEntries("*", "stale"),
+	}}
+	cfg := sabnzbdConfig(app.serve(t))
+	cfg.Spec.Servers = []downloadsv1alpha1.SabnzbdServer{{
+		Name: "new", Host: "news", Port: 563, PasswordSecretRef: &commonv1alpha1.SecretKeyRef{Name: "missing", Key: "password"},
+	}}
+	cfg.Spec.Categories = []downloadsv1alpha1.SabnzbdCategory{{Name: "tv"}}
+	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true)}
+	cfg.Status.SetManagedResources(map[string][]string{"servers": {"old"}, "categories": {"stale"}})
+
+	managed := runSabnzbdConfig(t, cfg)
+
+	assert.False(t, app.deleted("old"), "pruned servers while a declared one couldn't be written")
+	assert.True(t, app.deleted("stale"), "a server's missing Secret held back category prune")
+	assert.Equal(t, []string{"old"}, managed["servers"])
+}
+
 func TestSabnzbdRecordsTheServersItCreates(t *testing.T) {
 	app := &fakeSabnzbd{}
 	cfg := sabnzbdConfig(app.serve(t))

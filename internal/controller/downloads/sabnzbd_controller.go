@@ -93,6 +93,7 @@ func (r *SabnzbdReconciler) sync(ctx context.Context, sc *sabnzbdclient.Client, 
 		return []error{fmt.Errorf("reading config: %w", err)}
 	}
 	servers, problems := r.resolveSabnzbdServers(ctx, config)
+	failed := map[string]bool{"servers": len(problems) > 0}
 	apprise, err := r.sabnzbdAppriseValues(ctx, config)
 	if err != nil {
 		problems = append(problems, fmt.Errorf("apprise: %w", err))
@@ -107,7 +108,7 @@ func (r *SabnzbdReconciler) sync(ctx context.Context, sc *sabnzbdclient.Client, 
 		return append(writes, planLogin(current, login, pass.Owner, pass.Observe)...)
 	}
 	writes := plan(current)
-	problems = append(problems, applySabnzbd(ctx, sc, pass, writes)...)
+	problems = append(problems, applySabnzbd(ctx, sc, pass, writes, failed)...)
 	// A fresh SABnzbd creates its default categories on the first category
 	// write and discards that write, so check once more after writing.
 	if len(writes) > 0 && len(problems) == 0 && !pass.Observe {
@@ -116,10 +117,10 @@ func (r *SabnzbdReconciler) sync(ctx context.Context, sc *sabnzbdclient.Client, 
 		} else {
 			again, refused := sabnzbdRefused(writes, plan(current))
 			problems = append(problems, refused...)
-			problems = append(problems, applySabnzbd(ctx, sc, pass, again)...)
+			problems = append(problems, applySabnzbd(ctx, sc, pass, again, failed)...)
 		}
 	}
-	if !pass.PruneEnabled || len(problems) > 0 {
+	if !pass.PruneEnabled {
 		return problems
 	}
 	if !pass.Observe {
@@ -127,7 +128,7 @@ func (r *SabnzbdReconciler) sync(ctx context.Context, sc *sabnzbdclient.Client, 
 			return append(problems, fmt.Errorf("reading config to prune: %w", err))
 		}
 	}
-	return append(problems, pruneSabnzbd(ctx, sc, current, config.Spec, pass)...)
+	return append(problems, pruneSabnzbd(ctx, sc, current, config.Spec, pass, failed)...)
 }
 
 func buildSabnzbdFolderValues(f *downloadsv1alpha1.SabnzbdFolders) map[string]string {
@@ -274,8 +275,9 @@ func sabnzbdRefused(first, again []sabWrite) ([]sabWrite, []error) {
 	return retry, refused
 }
 
-// applySabnzbd performs the planned writes and returns the failures.
-func applySabnzbd(ctx context.Context, sc *sabnzbdclient.Client, pass *engine.Pass, writes []sabWrite) []error {
+// applySabnzbd performs the planned writes and returns the failures, marking
+// the section of each in failed.
+func applySabnzbd(ctx context.Context, sc *sabnzbdclient.Client, pass *engine.Pass, writes []sabWrite, failed map[string]bool) []error {
 	var problems []error
 	for _, w := range writes {
 		err := pass.Apply(w.resourceType, w.name, func() error {
@@ -297,14 +299,18 @@ func applySabnzbd(ctx context.Context, sc *sabnzbdclient.Client, pass *engine.Pa
 		if err != nil {
 			log.FromContext(ctx).Error(err, "failed to write SABnzbd config", "section", w.section, "name", w.name)
 			problems = append(problems, fmt.Errorf("%s(%s): %w", w.resourceType, w.name, err))
+			failed[w.section] = true
 		}
 	}
 	return problems
 }
 
 // pruneSabnzbd deletes the servers and categories the operator created that the
-// spec no longer declares.
-func pruneSabnzbd(ctx context.Context, sc *sabnzbdclient.Client, current map[string]any, spec downloadsv1alpha1.SabnzbdSpec, pass *engine.Pass) []error {
+// spec no longer declares. A section with a failure this pass is left alone.
+func pruneSabnzbd(
+	ctx context.Context, sc *sabnzbdclient.Client, current map[string]any, spec downloadsv1alpha1.SabnzbdSpec, pass *engine.Pass,
+	failed map[string]bool,
+) []error {
 	declared := map[string][]string{}
 	for _, s := range spec.Servers {
 		declared["servers"] = append(declared["servers"], s.Name)
@@ -314,6 +320,9 @@ func pruneSabnzbd(ctx context.Context, sc *sabnzbdclient.Client, current map[str
 	}
 	var problems []error
 	for _, section := range []string{"servers", "categories"} {
+		if failed[section] {
+			continue
+		}
 		err := pass.Prune(pass.Owned, section, declared[section], sabnzbdNames(current, section), func(name string) error {
 			return sc.DeleteNamed(ctx, section, name)
 		})
