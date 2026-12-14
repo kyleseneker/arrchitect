@@ -10,6 +10,12 @@ kubectl -n media describe sonarrdownloadclient/sonarr-qbittorrent
 kubectl -n arrchitect logs deployment/arrchitect --since=10m
 ```
 
+After a successful app mutation, the operator logs the operation, resource,
+generation and any safe changed paths. It also records an
+`AppConfigurationChanged` Kubernetes Event. Neither includes before/after
+values or sensitive paths. `detailsOmitted` means some details were withheld
+or the integration did not supply them. Observe mode never emits mutation events.
+
 ## Troubleshooting
 
 ### Operator Pod Isn't Ready
