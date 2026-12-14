@@ -4,6 +4,7 @@ package automation
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -365,7 +366,7 @@ func (s *autobrrSync) indexer(ctx context.Context, idx automationv1alpha1.Autobr
 	if found {
 		id, ok := e["id"].(float64)
 		if !ok {
-			return fmt.Errorf("indexer %q has no valid id", idx.Name)
+			return errors.New("Autobrr returned it without a valid id")
 		}
 		current, err := s.ac.GetIndexer(ctx, int(id))
 		if err != nil {
@@ -435,7 +436,7 @@ func (s *autobrrSync) definition(ctx context.Context, identifier string) (map[st
 }
 
 func (s *autobrrSync) indexerSettings(ctx context.Context, idx automationv1alpha1.AutobrrIndexer) (map[string]any, error) {
-	fields, err := secretref.ResolveConfigFields(ctx, s.c, s.namespace, "indexer "+idx.Name, idx.Settings)
+	fields, err := secretref.ResolveConfigFields(ctx, s.c, s.namespace, "settings", idx.Settings)
 	if err != nil {
 		return nil, err
 	}
@@ -821,7 +822,7 @@ func (s *autobrrSync) titleList(ctx context.Context, l automationv1alpha1.Autobr
 }
 
 func (s *autobrrSync) notification(ctx context.Context, n automationv1alpha1.AutobrrNotification) error {
-	options, err := secretref.FieldValues(ctx, s.c, s.namespace, "notification "+n.Name, n.Options)
+	options, err := secretref.FieldValues(ctx, s.c, s.namespace, "options", n.Options)
 	if err != nil {
 		return err
 	}
@@ -975,12 +976,12 @@ func (s *autobrrSync) actions(
 			id, found, err := clientIDs.Find(a.DownloadClientName)
 			switch {
 			case err != nil:
-				return fmt.Errorf("action %q download client: %w", a.Name, err)
+				return fmt.Errorf("%s(%s): downloadClientName: %w", actionsKind, a.Name, err)
 			case !found && s.planned("downloadClients", a.DownloadClientName):
 				s.RecordDrift(actionsKind, a.Name)
 				continue
 			case !found:
-				return failure.ReferenceNotFound.Errorf("action %q references download client %q, which does not exist", a.Name, a.DownloadClientName)
+				return failure.ReferenceNotFound.Errorf("%s(%s): Autobrr has no download client named %q", actionsKind, a.Name, a.DownloadClientName)
 			}
 			aObj["client_id"] = id
 		}

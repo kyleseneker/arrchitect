@@ -41,7 +41,7 @@ func (s *maintainerrSync) notifications(ctx context.Context, declared []curation
 }
 
 func (s *maintainerrSync) notification(ctx context.Context, n *curationv1alpha1.MaintainerrNotification, stored []map[string]any) error {
-	values, err := secretref.FieldValues(ctx, s.c, s.namespace, "notification "+n.Name, n.Options)
+	values, err := secretref.FieldValues(ctx, s.c, s.namespace, "options", n.Options)
 	if err != nil {
 		return err
 	}

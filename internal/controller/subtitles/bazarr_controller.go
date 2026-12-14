@@ -194,7 +194,7 @@ func (r *BazarrReconciler) bazarrDesired(ctx context.Context, config *subtitlesv
 	if len(spec.Providers) > 0 {
 		providers, err := r.bazarrProviderForm(ctx, config.Namespace, spec.Providers)
 		if err != nil {
-			problems = append(problems, fmt.Errorf("providers: %w", err))
+			problems = append(problems, err)
 		} else {
 			merge(providers)
 		}
@@ -453,9 +453,9 @@ func (r *BazarrReconciler) bazarrProviderForm(ctx context.Context, namespace str
 		if p.Enabled == nil || *p.Enabled {
 			form.Add("settings-general-enabled_providers", p.Name)
 		}
-		values, err := secretref.FieldValues(ctx, r.Client, namespace, "provider "+p.Name, p.Settings)
+		values, err := secretref.FieldValues(ctx, r.Client, namespace, "settings", p.Settings)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("providers(%s): %w", p.Name, err)
 		}
 		for k, v := range values {
 			text, ok := v.(string)

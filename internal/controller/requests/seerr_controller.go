@@ -160,7 +160,7 @@ func (r *SeerrReconciler) sync(ctx context.Context, conn *seerrConn, config *req
 	}
 	problems = append(problems, reconcileSeerrJobSchedules(ctx, sc, &pass.Writes, config.Spec.JobSchedules)...)
 	for _, agent := range config.Spec.Notifications {
-		options, err := secretref.FieldValues(ctx, r.Client, config.Namespace, "notification "+agent.Agent, agent.Options)
+		options, err := secretref.FieldValues(ctx, r.Client, config.Namespace, "options", agent.Options)
 		if err == nil {
 			err = reconcileSeerrNotificationAgent(ctx, sc, &pass.Writes, agent, options)
 		}

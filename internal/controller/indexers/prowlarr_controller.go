@@ -76,28 +76,28 @@ func (r *ProwlarrReconciler) sync(ctx context.Context, hc *httpapi.HTTPClient, c
 	// the pass, neither written nor pruned, and reported; the rest still syncs.
 	var unresolved []error
 	var err error
-	if opts.Indexers, err = secretref.ResolveItemFields(ctx, r.Client, namespace, "indexer", config.Spec.Indexers,
+	if opts.Indexers, err = secretref.ResolveItemFields(ctx, r.Client, namespace, "indexers", config.Spec.Indexers,
 		func(i *indexersv1alpha1.ProwlarrIndexer) (string, *[]commonv1alpha1.ConfigField) {
 			return i.Name, &i.Fields
 		},
 	); err != nil {
-		unresolved = append(unresolved, fmt.Errorf("indexers: %w", err))
+		unresolved = append(unresolved, err)
 	}
 	if opts.DownloadClients, err = r.resolveDownloadClients(ctx, config); err != nil {
-		unresolved = append(unresolved, fmt.Errorf("downloadClients: %w", err))
+		unresolved = append(unresolved, err)
 	}
-	if opts.Notifications, err = secretref.ResolveItemFields(ctx, r.Client, namespace, "notification", config.Spec.Notifications,
+	if opts.Notifications, err = secretref.ResolveItemFields(ctx, r.Client, namespace, "notifications", config.Spec.Notifications,
 		func(n *commonv1alpha1.Notification) (string, *[]commonv1alpha1.ConfigField) {
 			return n.Name, &n.Fields
 		},
 	); err != nil {
-		unresolved = append(unresolved, fmt.Errorf("notifications: %w", err))
+		unresolved = append(unresolved, err)
 	}
 	if opts.Applications, err = r.resolveApplications(ctx, hc, config); err != nil {
-		unresolved = append(unresolved, fmt.Errorf("applications: %w", err))
+		unresolved = append(unresolved, err)
 	}
 	if opts.Proxies, err = r.resolveProxies(ctx, config); err != nil {
-		unresolved = append(unresolved, fmt.Errorf("proxies: %w", err))
+		unresolved = append(unresolved, err)
 	}
 	return append(unresolved, reconcileProwlarr(ctx, hc, opts, pass)...)
 }
@@ -112,7 +112,7 @@ func (r *ProwlarrReconciler) resolveApplications(
 		if app.AppRef != nil {
 			ref, err := appref.Resolve(ctx, r.Client, r.Apps, config.Namespace, *app.AppRef)
 			if err != nil {
-				return nil, fmt.Errorf("application %q appRef: %w", app.Name, err)
+				return nil, fmt.Errorf("applications(%s): appRef: %w", app.Name, err)
 			}
 			app.Implementation, app.BaseURL, app.APIKeySecretRef = ref.Kind, ref.URL, ref.APIKeySecretRef
 			if app.ProwlarrURL == "" {
@@ -120,7 +120,7 @@ func (r *ProwlarrReconciler) resolveApplications(
 			}
 		}
 		if app.APIKeySecretRef == nil {
-			return nil, failure.InvalidConfig.Errorf("application %q has no API key Secret", app.Name)
+			return nil, failure.InvalidConfig.Errorf("applications(%s): no API key Secret", app.Name)
 		}
 		resolved := map[string]string{}
 		for _, ref := range []struct {
@@ -136,12 +136,12 @@ func (r *ProwlarrReconciler) resolveApplications(
 			}
 			if ref.field != "apiKey" {
 				if err := requireApplicationField(ctx, hc, &schema, app, ref.field); err != nil {
-					return nil, fmt.Errorf("application %q %s: %w", app.Name, ref.name, err)
+					return nil, fmt.Errorf("applications(%s): %s: %w", app.Name, ref.name, err)
 				}
 			}
 			value, err := secrets.ResolveSecretKeyRef(ctx, r.Client, config.Namespace, *ref.ref)
 			if err != nil {
-				return nil, fmt.Errorf("application %q %s: %w", app.Name, ref.name, err)
+				return nil, fmt.Errorf("applications(%s): %s: %w", app.Name, ref.name, err)
 			}
 			resolved[ref.field] = value
 		}
@@ -174,23 +174,23 @@ func requireApplicationField(
 func (r *ProwlarrReconciler) resolveDownloadClients(ctx context.Context, config *indexersv1alpha1.Prowlarr) ([]prowlarrDownloadClient, error) {
 	out := make([]prowlarrDownloadClient, 0, len(config.Spec.DownloadClients))
 	for _, dc := range config.Spec.DownloadClients {
-		fields, err := secretref.ResolveConfigFields(ctx, r.Client, config.Namespace, "download client "+dc.Name,
+		fields, err := secretref.ResolveConfigFields(ctx, r.Client, config.Namespace, "fields",
 			provider.ExtraFields(dc.Fields, "category"))
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("downloadClients(%s): %w", dc.Name, err)
 		}
 		dc.Fields = fields
 		if dc.AppRef != nil {
 			target, err := appref.ResolveDownloadClient(ctx, r.Client, r.Apps, config.Namespace, *dc.AppRef)
 			if err != nil {
-				return nil, fmt.Errorf("download client %q appRef: %w", dc.Name, err)
+				return nil, fmt.Errorf("downloadClients(%s): appRef: %w", dc.Name, err)
 			}
 			dc.Implementation, dc.Protocol = target.Implementation, target.Protocol
 			dc.Host, dc.Port, dc.UseSSL, dc.URLBase = target.Host, target.Port, &target.TLS, target.Base
 			dc.UsernameSecretRef, dc.PasswordSecretRef, dc.APIKeySecretRef = &target.UsernameSecretRef, &target.PasswordSecretRef, &target.APIKeySecretRef
 		}
 		if dc.Host == "" {
-			return nil, failure.InvalidConfig.Errorf("download client %q: set appRef or host", dc.Name)
+			return nil, failure.InvalidConfig.Errorf("downloadClients(%s): set appRef or host", dc.Name)
 		}
 		conn := provider.DownloadClientConnection{
 			Host: dc.Host, Port: dc.Port, UseSSL: dc.UseSSL, URLBase: dc.URLBase, ClearURLBase: dc.AppRef != nil,
@@ -209,7 +209,7 @@ func (r *ProwlarrReconciler) resolveDownloadClients(ctx context.Context, config 
 				continue
 			}
 			if *cred.value, err = secrets.ResolveSecretKeyRef(ctx, r.Client, config.Namespace, *cred.ref); err != nil {
-				return nil, fmt.Errorf("download client %q %s: %w", dc.Name, cred.name, err)
+				return nil, fmt.Errorf("downloadClients(%s): %s: %w", dc.Name, cred.name, err)
 			}
 		}
 		out = append(out, prowlarrDownloadClient{ProwlarrDownloadClient: dc, Connection: conn})
@@ -228,7 +228,7 @@ func (r *ProwlarrReconciler) resolveProxies(ctx context.Context, config *indexer
 			}
 			value, err := secrets.ResolveSecretKeyRef(ctx, r.Client, config.Namespace, *ref)
 			if err != nil {
-				return nil, fmt.Errorf("proxy %q %s: %w", p.Name, name, err)
+				return nil, fmt.Errorf("proxies(%s): %sSecretRef: %w", p.Name, name, err)
 			}
 			credentials[name] = value
 		}

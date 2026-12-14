@@ -227,7 +227,7 @@ func indexerKind[T, L any, O interface {
 		newObj:  func() O { return O(new(T)) },
 		newList: func() client.ObjectList { return PL(new(L)) },
 		options: func(ctx context.Context, c client.Client, _ appref.Apps, obj O) (Options, error) {
-			indexers, err := secretref.ResolveItemFields(ctx, c, obj.GetNamespace(), "indexer", []commonv1alpha1.Indexer{obj.Item()},
+			indexers, err := secretref.ResolveItemFields(ctx, c, obj.GetNamespace(), "indexers", []commonv1alpha1.Indexer{obj.Item()},
 				func(i *commonv1alpha1.Indexer) (string, *[]commonv1alpha1.ConfigField) { return i.Name, &i.Fields })
 			return Options{Indexers: indexers}, err
 		},
@@ -251,10 +251,10 @@ func downloadClientKind[T, L any, O interface {
 			if err != nil {
 				return Options{}, err
 			}
-			dc.Fields, err = secretref.ResolveConfigFields(ctx, c, obj.GetNamespace(), "download client "+dc.Name,
+			dc.Fields, err = secretref.ResolveConfigFields(ctx, c, obj.GetNamespace(), "fields",
 				provider.ExtraFields(dc.Fields, app.CategoryField))
 			if err != nil {
-				return Options{}, err
+				return Options{}, fmt.Errorf("downloadClients(%s): %w", dc.Name, err)
 			}
 			dcs := []commonv1alpha1.DownloadClient{dc}
 			secrets, err := resolveDownloadClientSecrets(ctx, c, obj.GetNamespace(), dcs)
@@ -406,7 +406,7 @@ func resolveDownloadClient(
 	}
 	target, err := appref.ResolveDownloadClient(ctx, c, apps, namespace, dc.AppRef)
 	if err != nil {
-		return dc, fmt.Errorf("download client %q appRef: %w", dc.Name, err)
+		return dc, fmt.Errorf("downloadClients(%s): appRef: %w", dc.Name, err)
 	}
 	dc.Implementation, dc.Protocol = target.Implementation, target.Protocol
 	dc.Host, dc.Port, dc.UseSSL, dc.URLBase = target.Host, target.Port, &target.TLS, target.Base
@@ -423,21 +423,21 @@ func resolveDownloadClientSecrets(ctx context.Context, c client.Reader, namespac
 		if dc.UsernameSecretRef != (commonv1alpha1.SecretKeyRef{}) {
 			val, err := secrets.ResolveSecretKeyRef(ctx, c, namespace, dc.UsernameSecretRef)
 			if err != nil {
-				return nil, fmt.Errorf("download client %q username: %w", dc.Name, err)
+				return nil, fmt.Errorf("downloadClients(%s): usernameSecretRef: %w", dc.Name, err)
 			}
 			s.Username = val
 		}
 		if dc.PasswordSecretRef != (commonv1alpha1.SecretKeyRef{}) {
 			val, err := secrets.ResolveSecretKeyRef(ctx, c, namespace, dc.PasswordSecretRef)
 			if err != nil {
-				return nil, fmt.Errorf("download client %q password: %w", dc.Name, err)
+				return nil, fmt.Errorf("downloadClients(%s): passwordSecretRef: %w", dc.Name, err)
 			}
 			s.Password = val
 		}
 		if dc.APIKeySecretRef != (commonv1alpha1.SecretKeyRef{}) {
 			val, err := secrets.ResolveSecretKeyRef(ctx, c, namespace, dc.APIKeySecretRef)
 			if err != nil {
-				return nil, fmt.Errorf("download client %q apiKey: %w", dc.Name, err)
+				return nil, fmt.Errorf("downloadClients(%s): apiKeySecretRef: %w", dc.Name, err)
 			}
 			s.APIKey = val
 		}

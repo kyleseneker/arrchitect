@@ -558,7 +558,7 @@ func TestObjectDownloadClientWithAMissingAppRefWritesNothing(t *testing.T) {
 	assert.False(t, fa.sawPrefix("POST", "/api/"))
 	cond := statusCondition(t, got.Status.Conditions, reconciler.ConditionReady)
 	assert.Equal(t, reconciler.ReasonReferenceNotFound, cond.Reason)
-	assert.Equal(t, `download client "qBittorrent" appRef: QBittorrent "qbittorrent" not found`, cond.Message)
+	assert.Equal(t, `downloadClients(qBittorrent): appRef: QBittorrent "qbittorrent" not found`, cond.Message)
 }
 
 func TestObjectDownloadClientNamingAnAppTheOperatorDoesntRunWaitsForASpecChange(t *testing.T) {
@@ -580,7 +580,7 @@ func TestObjectDownloadClientNamingAnAppTheOperatorDoesntRunWaitsForASpecChange(
 	require.NoError(t, c.Get(context.Background(), key, &got))
 	cond := statusCondition(t, got.Status.Conditions, reconciler.ConditionReady)
 	assert.Equal(t, reconciler.ReasonInvalidConfig, cond.Reason)
-	assert.Equal(t, `download client "qBittorrent" appRef: QBittorrent "qbittorrent": the operator doesn't run the qbittorrent controller`, cond.Message)
+	assert.Equal(t, `downloadClients(qBittorrent): appRef: QBittorrent "qbittorrent": the operator doesn't run the qbittorrent controller`, cond.Message)
 }
 
 func TestResolveDownloadClientSecrets(t *testing.T) {
