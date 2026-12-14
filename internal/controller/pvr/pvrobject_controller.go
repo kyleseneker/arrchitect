@@ -398,21 +398,13 @@ func resolveDownloadClient(
 	if dc.AppRef == (commonv1alpha1.AppRef{}) {
 		return dc, nil
 	}
-	app, addr, err := appref.ResolveAddress(ctx, c, apps, namespace, dc.AppRef)
+	target, err := appref.ResolveDownloadClient(ctx, c, apps, namespace, dc.AppRef)
 	if err != nil {
 		return dc, fmt.Errorf("download client %q appRef: %w", dc.Name, err)
 	}
-	dc.Implementation, dc.Host, dc.Port, dc.UseSSL, dc.URLBase = app.Kind, addr.Host, addr.Port, &addr.TLS, addr.Base
-	switch app.Kind {
-	case "QBittorrent":
-		dc.Protocol = "torrent"
-		dc.UsernameSecretRef, dc.PasswordSecretRef = *app.UsernameSecretRef, *app.PasswordSecretRef
-	case "Sabnzbd":
-		dc.Protocol = "usenet"
-		dc.APIKeySecretRef = *app.APIKeySecretRef
-	default:
-		return dc, failure.InvalidConfig.Errorf("download client %q appRef: %s isn't a download client", dc.Name, app.Kind)
-	}
+	dc.Implementation, dc.Protocol = target.Implementation, target.Protocol
+	dc.Host, dc.Port, dc.UseSSL, dc.URLBase = target.Host, target.Port, &target.TLS, target.Base
+	dc.UsernameSecretRef, dc.PasswordSecretRef, dc.APIKeySecretRef = target.UsernameSecretRef, target.PasswordSecretRef, target.APIKeySecretRef
 	return dc, nil
 }
 

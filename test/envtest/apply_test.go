@@ -433,6 +433,20 @@ func TestAdmissionRules(t *testing.T) {
     host: plex
     tokenSecretRef: {name: app, key: token}`,
 			rejected: "jellyfinAuth and plexAuth are mutually exclusive"},
+		{name: "a Prowlarr download client by reference", kind: "Prowlarr", spec: conn + `
+  downloadClients: [{name: qBittorrent, appRef: {kind: QBittorrent, name: qbittorrent}, category: prowlarr}]`},
+		{name: "a Prowlarr download client by reference and host", kind: "Prowlarr", spec: conn + `
+  downloadClients: [{name: qBittorrent, appRef: {kind: QBittorrent, name: qbittorrent}, host: qbittorrent}]`,
+			rejected: "set appRef, or implementation, protocol, host and port, not both"},
+		{name: "a Prowlarr download client with its host in fields", kind: "Prowlarr", spec: conn + `
+  downloadClients:
+    - {name: qBittorrent, implementation: QBittorrent, protocol: torrent, fields: [{name: host, value: qbittorrent}]}`,
+			rejected: "set appRef, or implementation, protocol, host and port, not both"},
+		{name: "a Prowlarr download client referring to Sonarr", kind: "Prowlarr", spec: conn + `
+  downloadClients: [{name: Sonarr, appRef: {kind: Sonarr, name: sonarr}}]`,
+			rejected: "a download client refers to a QBittorrent or Sabnzbd"},
+		{name: "a Prowlarr proxy without its contract", kind: "Prowlarr", spec: conn + `
+  proxies: [{name: FlareSolverr, implementation: FlareSolverr, host: "http://flaresolverr:8191/"}]`},
 		{name: "a Prowlarr application by reference", kind: "Prowlarr", spec: conn + `
   applications: [{name: Sonarr, appRef: {kind: Sonarr, name: sonarr}}]`},
 		{name: "a Prowlarr application by reference and address", kind: "Prowlarr", spec: conn + `

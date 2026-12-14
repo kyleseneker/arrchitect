@@ -82,7 +82,7 @@ func (e *prowlarrExport) indexer(item map[string]any, _ map[string]map[string]an
 	if id, ok := item["appProfileId"].(float64); ok {
 		idx["appProfileName"] = e.appProfiles[id]
 	}
-	idx["fields"] = e.providerFields(item, nil, "indexer")
+	idx["fields"] = e.providerFields(item, nil, nil, "indexer")
 	idx["tagLabels"] = e.tagLabels(item)
 	return idx
 }
@@ -118,9 +118,11 @@ func (e *prowlarrExport) proxy(item map[string]any, _ map[string]map[string]any)
 }
 
 func (e *prowlarrExport) downloadClient(item map[string]any, defaults map[string]map[string]any) map[string]any {
-	dc := pick(item, "name", "enable", "protocol", "implementation", "configContract", "priority", "categories")
+	dc := pick(item, "name", "enable", "protocol", "implementation", "priority", "categories")
+	contract(dc, item)
 	protocol(dc)
-	dc["fields"] = e.providerFields(item, defaults, "download-client")
+	skip := e.downloadClientConnection(dc, item, "category")
+	dc["fields"] = e.providerFields(item, defaults, skip, "download-client")
 	dc["tagLabels"] = e.tagLabels(item)
 	return dc
 }
@@ -128,8 +130,8 @@ func (e *prowlarrExport) downloadClient(item map[string]any, defaults map[string
 // providerFields keeps fields that differ from the implementation's defaults.
 // Indexers pass no defaults, since Prowlarr's indexer schema lists every
 // tracker, so empty values are left out too.
-func (e *prowlarrExport) providerFields(item map[string]any, defaults map[string]map[string]any, kind string) []any {
-	fields := e.fields(item, defaults, nil, kind, true)
+func (e *prowlarrExport) providerFields(item map[string]any, defaults map[string]map[string]any, skip map[string]bool, kind string) []any {
+	fields := e.fields(item, defaults, skip, kind, true)
 	out := make([]any, 0, len(fields))
 	for _, f := range fields {
 		switch v := f.(map[string]any)["value"].(type) {

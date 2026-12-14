@@ -87,6 +87,53 @@ func FieldsPayload(dcFields []commonv1alpha1.ConfigField) []map[string]any {
 	return fields
 }
 
+// DownloadClientConnection is how a download client reaches its app.
+type DownloadClientConnection struct {
+	Host    string
+	Port    int32
+	UseSSL  *bool
+	URLBase string
+	// ClearURLBase sends urlBase even when it's empty, for an appRef, whose
+	// app may now be at the root.
+	ClearURLBase bool
+	// CategoryField is the field the app keeps the category in.
+	CategoryField, Category    string
+	Username, Password, APIKey string
+}
+
+// Fields renders the connection as provider fields, followed by each of extra
+// the connection doesn't already set.
+func (c DownloadClientConnection) Fields(extra []commonv1alpha1.ConfigField) []map[string]any {
+	fields := []map[string]any{
+		{"name": "host", "value": c.Host},
+		{"name": "port", "value": c.Port},
+	}
+	if c.UseSSL != nil {
+		fields = append(fields, map[string]any{"name": "useSsl", "value": *c.UseSSL})
+	}
+	if c.Category != "" {
+		fields = append(fields, map[string]any{"name": c.CategoryField, "value": c.Category})
+	}
+	if c.URLBase != "" || c.ClearURLBase {
+		fields = append(fields, map[string]any{"name": "urlBase", "value": c.URLBase})
+	}
+	for _, f := range []struct{ name, value string }{{"username", c.Username}, {"password", c.Password}, {"apiKey", c.APIKey}} {
+		if f.value != "" {
+			fields = append(fields, map[string]any{"name": f.name, "value": f.value})
+		}
+	}
+	known := map[string]bool{
+		"host": true, "port": true, "useSsl": true, "urlBase": true,
+		"username": true, "password": true, "apiKey": true, c.CategoryField: true,
+	}
+	for _, f := range FieldsPayload(extra) {
+		if name, _ := f["name"].(string); !known[name] {
+			fields = append(fields, f)
+		}
+	}
+	return fields
+}
+
 // TagsPayload converts an int slice to an interface slice for JSON.
 func TagsPayload(tagIDs []int) []any {
 	tags := make([]any, len(tagIDs))

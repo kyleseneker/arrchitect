@@ -16,6 +16,7 @@ import (
 	indexersv1alpha1 "github.com/kyleseneker/arrchitect/api/indexers/v1alpha1"
 	"github.com/kyleseneker/arrchitect/internal/engine"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
+	"github.com/kyleseneker/arrchitect/internal/provider"
 )
 
 func TestProwlarrDefinition(t *testing.T) {
@@ -44,7 +45,7 @@ func TestReconcileWritesEachDeclaredKind(t *testing.T) {
 			Name: "idx", Implementation: "Torznab", TagLabels: []string{"public"}, AppProfileName: "Standard",
 		}},
 		Proxies:         []prowlarrProxy{{Name: "proxy", Implementation: "Http"}},
-		DownloadClients: []indexersv1alpha1.ProwlarrDownloadClient{{Name: "dc", Protocol: "torrent", Implementation: "QBittorrent"}},
+		DownloadClients: []prowlarrDownloadClient{{Name: "dc", Protocol: "torrent", Implementation: "QBittorrent", Connection: provider.DownloadClientConnection{Host: "qbittorrent", Port: 8080}}},
 		Notifications:   []commonv1alpha1.Notification{{Name: "notif", Implementation: "Discord"}},
 	}
 
@@ -63,7 +64,7 @@ func TestABadTagLeavesOutOnlyItsKind(t *testing.T) {
 	hc := app.client(t)
 	opts := prowlarrOptions{
 		Indexers:        []indexersv1alpha1.ProwlarrIndexer{{Name: "idx", Implementation: "Torznab", TagLabels: []string{"known", "unknown"}}},
-		DownloadClients: []indexersv1alpha1.ProwlarrDownloadClient{{Name: "dc", Protocol: "torrent", Implementation: "QBittorrent", TagLabels: []string{"known"}}},
+		DownloadClients: []prowlarrDownloadClient{{Name: "dc", Protocol: "torrent", Implementation: "QBittorrent", TagLabels: []string{"known"}, Connection: provider.DownloadClientConnection{Host: "qbittorrent", Port: 8080}}},
 	}
 
 	problems := reconcileProwlarr(context.Background(), hc, opts, engine.NewPass("prowlarr", "", engine.SyncPolicy{}, nil))
@@ -243,6 +244,13 @@ func TestBuildProwlarrProxyPayload(t *testing.T) {
 			},
 		},
 		{
+			name:  "contract from the implementation",
+			proxy: indexersv1alpha1.ProwlarrProxy{Name: "Proxy", Implementation: "FlareSolverr", Host: "http://flaresolverr:8191/"},
+			check: func(t *testing.T, p map[string]any) {
+				assert.Equal(t, "FlareSolverrSettings", p["configContract"])
+			},
+		},
+		{
 			name: "with timeout",
 			proxy: indexersv1alpha1.ProwlarrProxy{
 				Name: "Proxy", Implementation: "Socks5", ConfigContract: "Socks5Settings",
@@ -273,38 +281,45 @@ func TestBuildProwlarrProxyPayload(t *testing.T) {
 }
 
 func TestBuildProwlarrDownloadClientPayload(t *testing.T) {
+	conn := provider.DownloadClientConnection{Host: "qbit.local", Port: 8080, CategoryField: "category"}
 	tests := []struct {
 		name  string
-		dc    indexersv1alpha1.ProwlarrDownloadClient
+		dc    prowlarrDownloadClient
 		check func(t *testing.T, p map[string]any)
 	}{
 		{
 			name: "leaves out what the resource leaves out",
-			dc: indexersv1alpha1.ProwlarrDownloadClient{
+			dc: prowlarrDownloadClient{ProwlarrDownloadClient: indexersv1alpha1.ProwlarrDownloadClient{
 				Name: "qBit", Protocol: "torrent", Implementation: "QBittorrent",
-			},
+			}, Connection: conn},
 			check: func(t *testing.T, p map[string]any) {
 				assert.Equal(t, "QBittorrentSettings", p["configContract"])
-				for _, key := range []string{"enable", "priority", "fields", "categories", "tags"} {
+				assert.Equal(t, []map[string]any{{"name": "host", "value": "qbit.local"}, {"name": "port", "value": int32(8080)}}, p["fields"])
+				for _, key := range []string{"enable", "priority", "categories", "tags"} {
 					assert.NotContains(t, p, key)
 				}
 			},
 		},
 		{
 			name: "with categories and custom contract",
-			dc: indexersv1alpha1.ProwlarrDownloadClient{
+			dc: prowlarrDownloadClient{ProwlarrDownloadClient: indexersv1alpha1.ProwlarrDownloadClient{
 				Name: "qBit", Protocol: "torrent", Implementation: "QBittorrent",
-				ConfigContract: "CustomContract", Priority: new(int32(5)),
+				ConfigContract: "CustomContract", Priority: 5,
 				Categories: []indexersv1alpha1.ProwlarrDownloadClientCategory{
 					{ClientCategory: "tv", Categories: []int32{5030, 5040}},
 				},
 				Fields: []commonv1alpha1.ConfigField{
-					{Name: "host", Value: &commonv1alpha1.FieldValue{Raw: []byte(`"qbit.local"`)}},
+					{Name: "host", Value: &commonv1alpha1.FieldValue{Raw: []byte(`"elsewhere"`)}},
+					{Name: "initialState", Value: &commonv1alpha1.FieldValue{Raw: []byte(`1`)}},
 				},
-			},
+			}, Connection: conn},
 			check: func(t *testing.T, p map[string]any) {
 				assert.Equal(t, "CustomContract", p["configContract"])
 				assert.Equal(t, int32(5), p["priority"])
+				assert.Equal(t, []map[string]any{
+					{"name": "host", "value": "qbit.local"}, {"name": "port", "value": int32(8080)},
+					{"name": "initialState", "value": float64(1)},
+				}, p["fields"], "the connection's host wins over one in fields")
 
 				cats := p["categories"].([]map[string]any)
 				require.Len(t, cats, 1)

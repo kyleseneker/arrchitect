@@ -36,7 +36,6 @@ spec:
   proxies:
     - name: Compat HTTP
       implementation: Http
-      configContract: HttpSettings
       host: proxy.example.invalid
       port: 3128
       usernameSecretRef:
@@ -68,21 +67,15 @@ spec:
       protocol: torrent
       implementation: QBittorrent
       priority: 1
-      fields:
-        - name: host
-          value: ${HOST}
-        - name: port
-          value: ${QBITTORRENT_PORT}
-        - name: username
-          valueFrom:
-            secretKeyRef:
-              name: compat-credentials
-              key: qbittorrent-username
-        - name: password
-          valueFrom:
-            secretKeyRef:
-              name: compat-credentials
-              key: qbittorrent-password
+      host: ${HOST}
+      port: ${QBITTORRENT_PORT}
+      category: prowlarr
+      usernameSecretRef:
+        name: compat-credentials
+        key: qbittorrent-username
+      passwordSecretRef:
+        name: compat-credentials
+        key: qbittorrent-password
       categories:
         - clientCategory: tv
           categories: [5000, 5040]

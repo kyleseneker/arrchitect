@@ -137,6 +137,34 @@ func ResolveAddress(ctx context.Context, c client.Reader, apps Apps, namespace s
 	return app, addr, nil
 }
 
+// DownloadClient is what a download client's appRef stands for.
+type DownloadClient struct {
+	Implementation, Protocol string
+	Address
+	UsernameSecretRef, PasswordSecretRef, APIKeySecretRef commonv1alpha1.SecretKeyRef
+}
+
+// ResolveDownloadClient is ResolveAddress for a download client, which names
+// a QBittorrent or Sabnzbd.
+func ResolveDownloadClient(ctx context.Context, c client.Reader, apps Apps, namespace string, ref commonv1alpha1.AppRef) (DownloadClient, error) {
+	app, addr, err := ResolveAddress(ctx, c, apps, namespace, ref)
+	if err != nil {
+		return DownloadClient{}, err
+	}
+	dc := DownloadClient{Implementation: app.Kind, Address: addr}
+	switch app.Kind {
+	case "QBittorrent":
+		dc.Protocol = "torrent"
+		dc.UsernameSecretRef, dc.PasswordSecretRef = *app.UsernameSecretRef, *app.PasswordSecretRef
+	case "Sabnzbd":
+		dc.Protocol = "usenet"
+		dc.APIKeySecretRef = *app.APIKeySecretRef
+	default:
+		return DownloadClient{}, failure.InvalidConfig.Errorf("%s isn't a download client", app.Kind)
+	}
+	return dc, nil
+}
+
 // Address is a URL in the parts some apps take it as.
 type Address struct {
 	Host string

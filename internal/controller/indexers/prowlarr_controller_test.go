@@ -24,6 +24,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
+	downloadsv1alpha1 "github.com/kyleseneker/arrchitect/api/downloads/v1alpha1"
 	indexersv1alpha1 "github.com/kyleseneker/arrchitect/api/indexers/v1alpha1"
 	pvrv1alpha1 "github.com/kyleseneker/arrchitect/api/pvr/v1alpha1"
 	"github.com/kyleseneker/arrchitect/internal/controller/reconciler"
@@ -129,6 +130,7 @@ func runProwlarr(t *testing.T, cfg *indexersv1alpha1.Prowlarr, objs ...client.Ob
 	require.NoError(t, clientgoscheme.AddToScheme(scheme), "adding client-go scheme")
 	require.NoError(t, indexersv1alpha1.AddToScheme(scheme), "adding indexers scheme")
 	require.NoError(t, pvrv1alpha1.AddToScheme(scheme), "adding pvr scheme")
+	require.NoError(t, downloadsv1alpha1.AddToScheme(scheme), "adding downloads scheme")
 	b := fake.NewClientBuilder().WithScheme(scheme).
 		WithStatusSubresource(&indexersv1alpha1.Prowlarr{}).WithObjects(cfg)
 	for _, o := range objs {
@@ -297,8 +299,8 @@ func TestProwlarrResolvesDownloadClientAndNotificationSecrets(t *testing.T) {
 	ref := &commonv1alpha1.ValueSource{SecretKeyRef: commonv1alpha1.SecretKeyRef{Name: "prowlarr-credentials", Key: "qbit-password"}}
 	cfg := prowlarrConfig(url)
 	cfg.Spec.DownloadClients = []indexersv1alpha1.ProwlarrDownloadClient{{
-		Name: "qBittorrent", Implementation: "QBittorrent", Protocol: "torrent",
-		Fields: []commonv1alpha1.ConfigField{{Name: "password", ValueFrom: *ref}},
+		Name: "qBittorrent", Implementation: "QBittorrent", Protocol: "torrent", Host: "qbittorrent", Port: 8080,
+		PasswordSecretRef: &ref.SecretKeyRef,
 	}}
 	cfg.Spec.Notifications = []commonv1alpha1.Notification{{
 		Name: "hook", Implementation: "Webhook",
@@ -326,8 +328,8 @@ func TestProwlarrMissingItemSecretSkipsOnlyItsKind(t *testing.T) {
 		Name: "nzbgeek", Implementation: "Newznab", ConfigContract: "NewznabSettings",
 	}}
 	cfg.Spec.DownloadClients = []indexersv1alpha1.ProwlarrDownloadClient{{
-		Name: "qBittorrent", Implementation: "QBittorrent", Protocol: "torrent",
-		Fields: []commonv1alpha1.ConfigField{{Name: "password", ValueFrom: commonv1alpha1.ValueSource{SecretKeyRef: commonv1alpha1.SecretKeyRef{Name: "missing", Key: "password"}}}},
+		Name: "qBittorrent", Implementation: "QBittorrent", Protocol: "torrent", Host: "qbittorrent", Port: 8080,
+		Fields: []commonv1alpha1.ConfigField{{Name: "initialState", ValueFrom: commonv1alpha1.ValueSource{SecretKeyRef: commonv1alpha1.SecretKeyRef{Name: "missing", Key: "state"}}}},
 	}}
 	c := runProwlarr(t, cfg, prowlarrSecret())
 
@@ -339,7 +341,66 @@ func TestProwlarrMissingItemSecretSkipsOnlyItsKind(t *testing.T) {
 	require.NotNil(t, ready)
 	assert.Equal(t, metav1.ConditionFalse, ready.Status)
 	assert.Equal(t, "SecretNotFound", ready.Reason, "the one failure was a missing Secret")
-	assert.Contains(t, ready.Message, `downloadClients: download client qBittorrent field "password": secret "missing" not found`)
+	assert.Contains(t, ready.Message, `downloadClients: download client qBittorrent field "initialState": secret "missing" not found`)
+}
+
+func TestProwlarrDownloadClientAppRefUsesTheReferencedConnection(t *testing.T) {
+	app := &fakeProwlarr{}
+	url := app.serve(t)
+
+	cfg := prowlarrConfig(url)
+	cfg.Spec.DownloadClients = []indexersv1alpha1.ProwlarrDownloadClient{{
+		Name: "qBittorrent", AppRef: &commonv1alpha1.AppRef{Kind: "QBittorrent", Name: "qbittorrent"}, Category: "prowlarr",
+	}}
+	qbit := &downloadsv1alpha1.QBittorrent{Name: "qbittorrent", Namespace: "media", Spec: downloadsv1alpha1.QBittorrentSpec{
+		Connection: downloadsv1alpha1.QBittorrentConnection{
+			URL:               "http://qbittorrent.media.svc:8080",
+			UsernameSecretRef: commonv1alpha1.SecretKeyRef{Name: "prowlarr-credentials", Key: "qbit-username"},
+			PasswordSecretRef: commonv1alpha1.SecretKeyRef{Name: "prowlarr-credentials", Key: "qbit-password"},
+		},
+	}}
+	secret := prowlarrSecret()
+	secret.Data["qbit-username"] = []byte("admin")
+	secret.Data["qbit-password"] = []byte("s3cret")
+	runProwlarr(t, cfg, secret, qbit)
+
+	posts := app.postsTo("/api/v1/downloadclient")
+	require.Len(t, posts, 1)
+	assert.Equal(t, "QBittorrent", posts[0]["implementation"])
+	assert.Equal(t, "torrent", posts[0]["protocol"])
+	fields := map[string]any{}
+	for _, f := range posts[0]["fields"].([]any) {
+		m := f.(map[string]any)
+		fields[m["name"].(string)] = m["value"]
+	}
+	assert.Equal(t, map[string]any{
+		"host": "qbittorrent.media.svc", "port": float64(8080), "useSsl": false, "urlBase": "",
+		"category": "prowlarr", "username": "admin", "password": "s3cret",
+	}, fields)
+}
+
+// Admission requires a host without appRef, but a resource stored when the host
+// went in fields comes back without one.
+func TestProwlarrLeavesADownloadClientWithoutAHostAlone(t *testing.T) {
+	app := &fakeProwlarr{}
+	url := app.serve(t)
+
+	cfg := prowlarrConfig(url)
+	cfg.Spec.Indexers = []indexersv1alpha1.ProwlarrIndexer{{Name: "nzbgeek", Implementation: "Newznab"}}
+	cfg.Spec.DownloadClients = []indexersv1alpha1.ProwlarrDownloadClient{{
+		Name: "qBittorrent", Implementation: "QBittorrent", Protocol: "torrent",
+		Fields: []commonv1alpha1.ConfigField{{Name: "host", Value: &commonv1alpha1.FieldValue{Raw: []byte(`"qbittorrent"`)}}},
+	}}
+	c := runProwlarr(t, cfg, prowlarrSecret())
+
+	assert.NotEmpty(t, app.postsTo("/api/v1/indexer"))
+	assert.Empty(t, app.postsTo("/api/v1/downloadclient"))
+	var got indexersv1alpha1.Prowlarr
+	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "prowlarr", Namespace: "media"}, &got))
+	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Equal(t, "InvalidConfig", ready.Reason)
+	assert.Contains(t, ready.Message, `download client "qBittorrent": set appRef or host`)
 }
 
 func TestProwlarrApplicationAppRefUsesTheReferencedConnection(t *testing.T) {

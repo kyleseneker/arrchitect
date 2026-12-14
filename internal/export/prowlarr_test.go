@@ -118,14 +118,13 @@ func TestProwlarrProxyExportsPortAndCredentials(t *testing.T) {
 	}
 }
 
-func TestProwlarrDownloadClientOmitsDefaultFields(t *testing.T) {
+func TestProwlarrDownloadClientExportsItsConnectionAndOmitsDefaultFields(t *testing.T) {
 	cfg, _ := exportProwlarrFrom(t)
 	require.Len(t, cfg.Spec.DownloadClients, 1)
 	dc := cfg.Spec.DownloadClients[0]
 	assert.Equal(t, []indexersv1alpha1.ProwlarrDownloadClientCategory{{ClientCategory: "tv", Categories: []int32{5000}}}, dc.Categories)
-	names := make([]string, 0, len(dc.Fields))
-	for _, f := range dc.Fields {
-		names = append(names, f.Name)
-	}
-	assert.Equal(t, []string{"host", "port"}, names)
+	assert.Equal(t, "qbit", dc.Host)
+	assert.Equal(t, int32(8080), dc.Port)
+	assert.Empty(t, dc.ConfigContract, "the implementation's own contract is left out")
+	assert.Empty(t, dc.Fields)
 }
