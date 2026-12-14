@@ -337,41 +337,25 @@ type KeptResource struct {
 }
 
 // DeleteManagedResources deletes the items owned records, for deletionPolicy
-// delete. Reverse declaration order removes dependents (for example profiles)
-// before resources they reference (custom formats). Settings, root folders and
-// tags are kept. An item the app refuses to delete, such as a quality profile a
-// root folder still uses, is kept and comes back in a *KeptError; any other
-// failure stops the cleanup so it can be retried.
+// Delete, by the rules of CleanupKinds. Reverse declaration order removes
+// dependents (for example profiles) before resources they reference (custom
+// formats). Settings, root folders and tags are kept.
 func DeleteManagedResources(ctx context.Context, client *httpapi.HTTPClient, def AppDefinition, owned *Ownership) error {
-	var kept []error
+	var kinds []Kind
 	for _, endpoint := range slices.Backward(def.Resources) {
-		if !endpoint.Prunable || !owned.Owns(endpoint.Name) {
+		if !endpoint.Prunable {
 			continue
 		}
-		existing, err := client.GetJSONList(ctx, endpoint.Path)
-		if err != nil {
-			return failure.Join(append(kept, fmt.Errorf("cleaning up %s: listing: %w", endpoint.Name, err))...)
-		}
-		items := listItems(client.AppLabel(), endpoint.Name, existing, endpoint.resourceKey)
-		err = owned.Cleanup(endpoint.Name, items.Names, func(name string) error {
-			id, err := items.ID(name)
-			if err != nil {
-				return err
-			}
-			if err := client.Delete(ctx, fmt.Sprintf("%s/%d", endpoint.Path, id)); err != nil && !isNotFound(err) {
-				return err
-			}
-			return nil
+		kinds = append(kinds, Kind{
+			Name: endpoint.Name,
+			List: func(ctx context.Context) ([]map[string]any, error) { return client.GetJSONList(ctx, endpoint.Path) },
+			Remove: func(ctx context.Context, id int) error {
+				return client.Delete(ctx, fmt.Sprintf("%s/%d", endpoint.Path, id))
+			},
+			key: endpoint.resourceKey,
 		})
-		refusals, rest := SplitKept(err)
-		for _, refusal := range refusals {
-			kept = append(kept, refusal)
-		}
-		if rest != nil {
-			return failure.Join(append(kept, fmt.Errorf("cleaning up %s: %w", endpoint.Name, rest))...)
-		}
 	}
-	return failure.Join(kept...)
+	return owned.CleanupKinds(ctx, kinds)
 }
 
 // Refusal reports whether err is the app declining a request it understood,

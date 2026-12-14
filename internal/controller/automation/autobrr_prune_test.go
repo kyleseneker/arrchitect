@@ -16,9 +16,11 @@ import (
 
 	automationv1alpha1 "github.com/kyleseneker/arrchitect/api/automation/v1alpha1"
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
+	autobrrclient "github.com/kyleseneker/arrchitect/internal/client/autobrr"
 	"github.com/kyleseneker/arrchitect/internal/controller/reconciler"
 	"github.com/kyleseneker/arrchitect/internal/engine"
 	"github.com/kyleseneker/arrchitect/internal/metrics"
+	"github.com/kyleseneker/arrchitect/internal/testnet"
 )
 
 func autobrrManaged(t *testing.T, cfg *automationv1alpha1.Autobrr, withSecret bool) map[string][]string {
@@ -165,6 +167,32 @@ func TestAutobrrCleanupListsOnlyKindsItOwns(t *testing.T) {
 	for _, kind := range append([]string{"filters"}, unscopedKinds...) {
 		assert.False(t, app.saw(http.MethodGet, "/api/"+kind), "listed %s, which the operator owns nothing of", kind)
 	}
+}
+
+func TestAutobrrCleanupStopsWhenAnActionDeleteFails(t *testing.T) {
+	var deleted []string
+	hc := testnet.ServeApp(t, func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodDelete && r.URL.Path == "/api/actions/8":
+			w.WriteHeader(http.StatusBadGateway)
+		case r.Method == http.MethodDelete:
+			deleted = append(deleted, r.URL.Path)
+		case r.URL.Path == "/api/filters":
+			_, _ = w.Write([]byte(`[{"id":3,"name":"TV"}]`))
+		case r.URL.Path == "/api/actions":
+			_, _ = w.Write([]byte(`[{"id":8,"name":"send"}]`))
+		default:
+			_, _ = w.Write([]byte(`[{"id":4,"name":"qBit"}]`))
+		}
+	})
+	owned := engine.NewOwnership("autobrr", map[string][]string{"filters": {"TV"}, "actions": {"TV/send"}, "downloadClients": {"qBit"}})
+	s := &autobrrSync{Pass: &engine.Pass{Owned: owned}, ac: autobrrclient.NewClient(hc)}
+
+	refused, err := engine.SplitKept(s.cleanup(context.Background()))
+
+	require.Error(t, err)
+	assert.Empty(t, refused)
+	assert.Empty(t, deleted, "the filter and the download client its action uses wait for the retry")
 }
 
 func TestActionsUnderAnAmbiguousFilterAreKept(t *testing.T) {

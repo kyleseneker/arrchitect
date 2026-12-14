@@ -3,10 +3,13 @@ package engine
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kyleseneker/arrchitect/internal/httpapi"
 )
 
 // fakeKind lists items and records what is listed and deleted.
@@ -75,6 +78,32 @@ func TestCleanupKindsDeletesOwnedItemsInOrder(t *testing.T) {
 
 	assert.Equal(t, []string{"lists/5", "filters/8"}, log, "each kind goes before the kinds after it, which it may refer to")
 	assert.Zero(t, clients.listed)
+}
+
+func TestCleanupKindsStopsAtAFailureARetryMayFix(t *testing.T) {
+	filters := &fakeKind{items: []map[string]any{{"id": float64(8), "name": "tv"}}}
+	clients := &fakeKind{items: []map[string]any{{"id": float64(7), "name": "qbit"}}}
+	filterKind := filters.kind("filters")
+	filterKind.Remove = func(context.Context, int) error { return &httpapi.APIError{StatusCode: http.StatusBadGateway} }
+	owned := NewOwnership("kinds", map[string][]string{"filters": {"tv"}, "downloadClients": {"qbit"}})
+
+	refused, err := SplitKept(owned.CleanupKinds(context.Background(), []Kind{filterKind, clients.kind("downloadClients")}))
+
+	require.Error(t, err)
+	assert.Empty(t, refused)
+	assert.Zero(t, clients.listed, "a filter left behind may still use the download client")
+	assert.Equal(t, map[string][]string{"filters": {"tv"}, "downloadClients": {"qbit"}}, owned.Managed())
+}
+
+func TestCleanupKindsCountsAnItemAlreadyGoneAsDeleted(t *testing.T) {
+	feeds := &fakeKind{items: []map[string]any{{"id": float64(5), "name": "old"}}}
+	feedKind := feeds.kind("feeds")
+	feedKind.Remove = func(context.Context, int) error { return &httpapi.APIError{StatusCode: http.StatusNotFound} }
+	owned := NewOwnership("kinds", map[string][]string{"feeds": {"old"}})
+
+	require.NoError(t, owned.CleanupKinds(context.Background(), []Kind{feedKind}))
+	assert.Empty(t, owned.Managed())
+	assert.Equal(t, []PrunedResource{{Type: "feeds", Name: "old"}}, owned.Pruned())
 }
 
 func TestPruneItemsSetsAnAmbiguousNameAsideInBothModes(t *testing.T) {

@@ -316,9 +316,10 @@ waits for the operator. See [Uninstalling](#uninstalling) before you remove it.
 it on Jellyfin and Plex, and alongside `driftPolicy: Observe`. An item the app
 won't delete because something still uses it is kept and named in a
 `ResourceKept` warning event. A Lidarr or Readarr quality profile that a root
-folder defaults to is one example. Cleanup that fails for another reason
-records a `CleanupFailed` warning event and is retried, backing off from 30
-seconds. A retry more than 10 minutes after the deletion that still fails
+folder defaults to is one example. Cleanup deletes an item before anything it
+uses. A delete that fails for another reason stops the cleanup there and
+records a `CleanupFailed` warning event, and the cleanup is retried, backing off
+from 30 seconds. A retry more than 10 minutes after the deletion that still fails
 gives up: it records a `FinalizerReleased` warning event and removes the
 finalizer.
 
