@@ -339,7 +339,8 @@ _Appears in:_
 | `downloadClientName` _string_ | downloadClientName names the download client to use, one declared under<br />downloadClients. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `category` _string_ | category overrides the download client's default category. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `savePath` _string_ | savePath overrides the download client's default save path. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `webhookUrl` _string_ | webhookUrl is the webhook URL (for Webhook action type). |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
+| `webhookUrl` _string_ | webhookUrl is the URL a Webhook action calls. Use webhookUrlSecretRef<br />instead when the URL holds a credential. |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
+| `webhookUrlSecretRef` _[SecretKeyRef](#secretkeyref)_ | webhookUrlSecretRef references a Secret containing the URL a Webhook<br />action calls. |  | Optional: \{\} <br /> |
 | `execCommand` _string_ | execCommand is the command to execute (for Exec action type). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `execArgs` _string_ | execArgs is the arguments for the exec command. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `watchFolder` _string_ | watchFolder is the folder path (for WatchFolder action type). |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -363,7 +364,7 @@ _Appears in:_
 | `webhookType` _string_ | webhookType is the content type the webhook sends, such as JSON. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `webhookMethod` _string_ | webhookMethod is the HTTP method the webhook uses. |  | Enum: [GET POST PUT PATCH DELETE] <br />Optional: \{\} <br /> |
 | `webhookData` _string_ | webhookData is the body the webhook sends; Autobrr fills in its macros. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `webhookHeaders` _string array_ | webhookHeaders are headers the webhook sends, as Name=Value. |  | Optional: \{\} <br /> |
+| `webhookHeaders` _[AutobrrWebhookHeaders](#autobrrwebhookheaders)_ | webhookHeaders are the headers a Webhook action sends. Take secrets,<br />such as an Authorization header, from a Secret with valueFrom. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 | `externalDownloadClient` _string_ | externalDownloadClient is the download client, by name in Sonarr, Radarr, Lidarr or Readarr,<br />that the app sends the release to. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 
 
@@ -538,6 +539,27 @@ _Appears in:_
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+
+
+#### AutobrrWebhookHeaders
+
+_Underlying type:_ _[ConfigField](#configfield)_
+
+AutobrrWebhookHeaders are the headers a webhook sends. It also reads the
+Name=Value strings the field used to hold, so a resource stored that way
+still reconciles.
+
+_Validation:_
+- MaxProperties: 2
+
+_Appears in:_
+- [AutobrrFilterAction](#autobrrfilteraction)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `name` _string_ | name is the field name. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `value` _[FieldValue](#fieldvalue)_ | value is the field value: a string, number, boolean or list. |  | Type:  <br />Optional: \{\} <br /> |
+| `valueFrom` _[ValueSource](#valuesource)_ | valueFrom reads the field value from a source. |  | Optional: \{\} <br /> |
 
 
 #### Bazarr
@@ -859,6 +881,7 @@ _Appears in:_
 - [AutoTagSpecification](#autotagspecification)
 - [AutobrrIndexer](#autobrrindexer)
 - [AutobrrNotification](#autobrrnotification)
+- [AutobrrWebhookHeaders](#autobrrwebhookheaders)
 - [BazarrProvider](#bazarrprovider)
 - [CustomFormatSpecification](#customformatspecification)
 - [DownloadClient](#downloadclient)
@@ -876,6 +899,7 @@ _Appears in:_
 - [SeerrNotificationAgent](#seerrnotificationagent)
 - [SonarrDownloadClientSpec](#sonarrdownloadclientspec)
 - [SonarrIndexerSpec](#sonarrindexerspec)
+- [TdarrVariables](#tdarrvariables)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
@@ -4388,6 +4412,7 @@ _Appears in:_
 - [AppConnection](#appconnection)
 - [AutobrrDownloadClient](#autobrrdownloadclient)
 - [AutobrrFeed](#autobrrfeed)
+- [AutobrrFilterAction](#autobrrfilteraction)
 - [AutobrrHTTPAuth](#autobrrhttpauth)
 - [AutobrrIRCChannel](#autobrrircchannel)
 - [AutobrrIRCNetwork](#autobrrircnetwork)
@@ -5225,7 +5250,7 @@ _Appears in:_
 | `priority` _integer_ | priority is the processing priority for this library. Lower values are higher priority. |  | Optional: \{\} <br /> |
 | `flowId` _string_ | flowId is the Tdarr flow this library processes files with. Flows are the<br />current mechanism; classic plugin stacks are the older alternative. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `pluginStack` _string array_ | pluginStack lists the community plugin IDs to run, in order, for libraries<br />not using a flow. |  | Optional: \{\} <br /> |
-| `variables` _object (keys:string, values:string)_ | variables are user-defined library variables. Flows read them as<br />\{\{\{args.variables.user.<name>\}\}\}, which is how community flows are<br />configured without editing the flow itself. A variable removed from this<br />map is deleted from Tdarr only with spec.reconcile.prune, and only if the<br />operator created it. |  | Optional: \{\} <br /> |
+| `variables` _[TdarrVariables](#tdarrvariables)_ | variables are user-defined library variables. Flows read them as<br />\{\{\{args.variables.user.<name>\}\}\}, which is how community flows are<br />configured without editing the flow itself. Take secrets from a Secret<br />with valueFrom. A variable removed from this list is deleted from Tdarr<br />only with spec.reconcile.prune, and only if the operator created it. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### TdarrSettings
@@ -5311,6 +5336,26 @@ _Appears in:_
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+
+
+#### TdarrVariables
+
+_Underlying type:_ _[ConfigField](#configfield)_
+
+TdarrVariables are a library's variables. It also reads the map of names to
+values the field used to be, so a resource stored that way still reconciles.
+
+_Validation:_
+- MaxProperties: 2
+
+_Appears in:_
+- [TdarrLibrary](#tdarrlibrary)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `name` _string_ | name is the field name. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `value` _[FieldValue](#fieldvalue)_ | value is the field value: a string, number, boolean or list. |  | Type:  <br />Optional: \{\} <br /> |
+| `valueFrom` _[ValueSource](#valuesource)_ | valueFrom reads the field value from a source. |  | Optional: \{\} <br /> |
 
 
 #### TdarrWorkers

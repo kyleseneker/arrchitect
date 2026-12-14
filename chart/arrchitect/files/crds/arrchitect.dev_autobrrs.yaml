@@ -664,12 +664,53 @@ spec:
                             minLength: 1
                             type: string
                           webhookHeaders:
-                            description: webhookHeaders are headers the webhook sends,
-                              as Name=Value.
+                            description: |-
+                              webhookHeaders are the headers a Webhook action sends. Take secrets,
+                              such as an Authorization header, from a Secret with valueFrom.
                             items:
-                              type: string
+                              description: |-
+                                ConfigField is a named field of a provider's configuration. It sets value
+                                or valueFrom, not both.
+                              maxProperties: 2
+                              properties:
+                                name:
+                                  description: name is the field name.
+                                  minLength: 1
+                                  type: string
+                                value:
+                                  description: 'value is the field value: a string,
+                                    number, boolean or list.'
+                                  x-kubernetes-preserve-unknown-fields: true
+                                valueFrom:
+                                  description: valueFrom reads the field value from
+                                    a source.
+                                  properties:
+                                    secretKeyRef:
+                                      description: secretKeyRef reads the value from
+                                        a key of a Secret in the resource's namespace.
+                                      properties:
+                                        key:
+                                          description: key is the key within the Secret.
+                                          minLength: 1
+                                          type: string
+                                        name:
+                                          description: name is the name of the Secret.
+                                          minLength: 1
+                                          type: string
+                                      required:
+                                      - key
+                                      - name
+                                      type: object
+                                  required:
+                                  - secretKeyRef
+                                  type: object
+                              required:
+                              - name
+                              type: object
                             type: array
-                            x-kubernetes-list-type: set
+                            x-kubernetes-list-map-keys:
+                            - name
+                            x-kubernetes-list-type: map
                           webhookMethod:
                             description: webhookMethod is the HTTP method the webhook
                               uses.
@@ -686,15 +727,36 @@ spec:
                             minLength: 1
                             type: string
                           webhookUrl:
-                            description: webhookUrl is the webhook URL (for Webhook
-                              action type).
+                            description: |-
+                              webhookUrl is the URL a Webhook action calls. Use webhookUrlSecretRef
+                              instead when the URL holds a credential.
                             minLength: 1
                             pattern: ^https?://
                             type: string
+                          webhookUrlSecretRef:
+                            description: |-
+                              webhookUrlSecretRef references a Secret containing the URL a Webhook
+                              action calls.
+                            properties:
+                              key:
+                                description: key is the key within the Secret.
+                                minLength: 1
+                                type: string
+                              name:
+                                description: name is the name of the Secret.
+                                minLength: 1
+                                type: string
+                            required:
+                            - key
+                            - name
+                            type: object
                         required:
                         - name
                         - type
                         type: object
+                        x-kubernetes-validations:
+                        - message: set webhookUrl or webhookUrlSecretRef, not both
+                          rule: '!(has(self.webhookUrl) && has(self.webhookUrlSecretRef))'
                       type: array
                       x-kubernetes-list-map-keys:
                       - name

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -42,6 +43,38 @@ func ResolveConfigFields(ctx context.Context, c client.Reader, namespace, owner 
 		out[i].ValueFrom = commonv1alpha1.ValueSource{}
 	}
 	return out, nil
+}
+
+// ResolveTextFields is ResolveConfigFields for fields whose values are text,
+// such as headers or variables. A list or an object is refused.
+func ResolveTextFields(ctx context.Context, c client.Reader, namespace, owner string, fields []commonv1alpha1.ConfigField) ([]commonv1alpha1.ConfigField, error) {
+	resolved, err := ResolveConfigFields(ctx, c, namespace, owner, fields)
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range resolved {
+		if f.Value == nil {
+			continue
+		}
+		if _, ok := Text(f.Value.ToInterface()); !ok {
+			return nil, failure.InvalidConfig.Errorf("%s field %q: give text, a number or a boolean, not a list", owner, f.Name)
+		}
+	}
+	return resolved, nil
+}
+
+// Text is a field value as text: a string as it is, and a number or boolean
+// as JSON writes it.
+func Text(v any) (string, bool) {
+	switch v := v.(type) {
+	case string:
+		return v, true
+	case float64:
+		return strconv.FormatFloat(v, 'f', -1, 64), true
+	case bool:
+		return strconv.FormatBool(v), true
+	}
+	return "", false
 }
 
 // FieldValues resolves fields into values by name, reading the ones that come

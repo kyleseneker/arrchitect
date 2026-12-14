@@ -951,7 +951,16 @@ func (s *autobrrSync) actions(
 	if err != nil {
 		return fmt.Errorf("listing actions of filter %q: %w", filter.Name, err)
 	}
-	for _, a := range filter.Actions {
+	// Read every webhook first, so a missing Secret holds back all of the
+	// filter's actions.
+	webhooks := make([]map[string]any, len(filter.Actions))
+	for i, a := range filter.Actions {
+		webhooks[i] = map[string]any{}
+		if err := s.actionWebhook(ctx, a, webhooks[i]); err != nil {
+			return fmt.Errorf("action %q: %w", a.Name, err)
+		}
+	}
+	for i, a := range filter.Actions {
 		aObj, err := autobrrFields(a, autobrrclient.ActionFields)
 		if err != nil {
 			return fmt.Errorf("action %q: %w", a.Name, err)
@@ -959,6 +968,7 @@ func (s *autobrrSync) actions(
 		aObj["name"] = a.Name
 		aObj["type"] = autobrrType(a.Type)
 		setEnabled(aObj, a.Enabled)
+		maps.Copy(aObj, webhooks[i])
 		if a.DownloadClientName != "" {
 			// Autobrr links an action to a downloader by its numeric ID.
 			id, found, err := clientIDs.Find(a.DownloadClientName)
@@ -993,6 +1003,34 @@ func (s *autobrrSync) actions(
 			return fmt.Errorf("action %q: %w", a.Name, err)
 		}
 	}
+	return nil
+}
+
+// actionWebhook adds the action's webhook URL and headers, reading the ones
+// that come from Secrets.
+func (s *autobrrSync) actionWebhook(ctx context.Context, a automationv1alpha1.AutobrrFilterAction, obj map[string]any) error {
+	if a.WebhookURLSecretRef != nil {
+		url, err := secrets.ResolveSecretKeyRef(ctx, s.c, s.namespace, *a.WebhookURLSecretRef)
+		if err != nil {
+			return fmt.Errorf("webhookUrlSecretRef: %w", err)
+		}
+		obj["webhook_host"] = url
+	}
+	if a.WebhookHeaders == nil {
+		return nil
+	}
+	headers, err := secretref.ResolveTextFields(ctx, s.c, s.namespace, "webhookHeaders", a.WebhookHeaders)
+	if err != nil {
+		return err
+	}
+	list := make([]any, 0, len(headers))
+	for _, h := range headers {
+		if h.Value != nil {
+			value, _ := secretref.Text(h.Value.ToInterface())
+			list = append(list, h.Name+"="+value)
+		}
+	}
+	obj["webhook_headers"] = list
 	return nil
 }
 

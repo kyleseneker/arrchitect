@@ -1,6 +1,10 @@
 package v1alpha1
 
 import (
+	"encoding/json"
+	"maps"
+	"slices"
+
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -300,11 +304,39 @@ type TdarrLibrary struct {
 
 	// variables are user-defined library variables. Flows read them as
 	// {{{args.variables.user.<name>}}}, which is how community flows are
-	// configured without editing the flow itself. A variable removed from this
-	// map is deleted from Tdarr only with spec.reconcile.prune, and only if the
-	// operator created it.
+	// configured without editing the flow itself. Take secrets from a Secret
+	// with valueFrom. A variable removed from this list is deleted from Tdarr
+	// only with spec.reconcile.prune, and only if the operator created it.
 	// +optional
-	Variables map[string]string `json:"variables,omitempty"`
+	// +listType=map
+	// +listMapKey=name
+	Variables TdarrVariables `json:"variables,omitempty"`
+}
+
+// TdarrVariables are a library's variables. It also reads the map of names to
+// values the field used to be, so a resource stored that way still reconciles.
+type TdarrVariables []commonv1alpha1.ConfigField
+
+// UnmarshalJSON reads a list of fields, or a map of names to values.
+func (v *TdarrVariables) UnmarshalJSON(data []byte) error {
+	var values map[string]string
+	if json.Unmarshal(data, &values) == nil {
+		*v = nil
+		for _, name := range slices.Sorted(maps.Keys(values)) {
+			raw, err := json.Marshal(values[name])
+			if err != nil {
+				return err
+			}
+			*v = append(*v, commonv1alpha1.ConfigField{Name: name, Value: &commonv1alpha1.FieldValue{Raw: raw}})
+		}
+		return nil
+	}
+	var fields []commonv1alpha1.ConfigField
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	*v = fields
+	return nil
 }
 
 // TdarrFlow defines a transcoding flow with plugins and edges.

@@ -679,7 +679,7 @@ func (r *reader) fields(item map[string]any, defaults map[string]map[string]any,
 
 var (
 	credentialNames    = []string{"username", "authusername", "login", "email", "pin"}
-	credentialSuffixes = []string{"user", "password", "passwd", "pass", "key", "token", "secret", "cookie", "cookies", "webhookurl", "botapi", "authheader"}
+	credentialSuffixes = []string{"user", "password", "passwd", "pass", "key", "token", "secret", "cookie", "cookies", "webhookurl", "botapi", "authheader", "authorization"}
 )
 
 // isCredential reports whether a setting's name marks it as a credential, for

@@ -51,7 +51,9 @@ var fakeAutobrrAPI = map[string]string{
 		"match_hdr":["DV"],"max_downloads":5,"max_downloads_unit":"DAY","freeleech":false,"min_seeders":0,
 		"indexers":[{"id":1,"name":"Tracker","identifier":"ipt"}]}`,
 	"/api/actions": `[{"id":2,"name":"Send","type":"QBITTORRENT","enabled":true,"client_id":3,"category":"tv","save_path":"",
-		"limit_ratio":1.5,"content_layout":"SUBFOLDER_CREATE","paused":false,"webhook_headers":[]}]`,
+		"limit_ratio":1.5,"content_layout":"SUBFOLDER_CREATE","paused":false,"webhook_headers":[]},
+		{"id":4,"name":"Push","type":"WEBHOOK","enabled":true,"webhook_host":"http://sonarr:8989/api/v3/release/push",
+			"webhook_headers":["X-Api-Key=abc123","X-Source=autobrr","X-Auth-Token=s3cret","X-Auth-Token="]}]`,
 }
 
 // exportAutobrrForTest exports the fake Autobrr, refusing the forbidden paths
@@ -121,7 +123,7 @@ func TestAutobrrExportsEachResourceWithSecretsInTheSecret(t *testing.T) {
 	assert.Equal(t, []string{"1080p"}, filter.Resolutions)
 	assert.Equal(t, []string{"Tracker"}, filter.IndexerNames)
 	assert.Equal(t, []string{"tv", "hd"}, filter.Tags)
-	require.Len(t, filter.Actions, 1)
+	require.Len(t, filter.Actions, 2)
 	assert.Equal(t, "qBit", filter.Actions[0].DownloadClientName, "an action names its download client")
 	assert.Equal(t, "qBittorrent", filter.Actions[0].Type)
 	assert.Equal(t, "tv", filter.Actions[0].Category)
@@ -138,6 +140,19 @@ func TestAutobrrExportsEachResourceWithSecretsInTheSecret(t *testing.T) {
 	assert.Equal(t, "SUBFOLDER_CREATE", action.ContentLayout)
 	assert.Nil(t, action.Paused)
 	assert.Empty(t, action.WebhookHeaders)
+
+	push := filter.Actions[1]
+	assert.Empty(t, push.WebhookURL, "a webhook URL can carry a token, so it goes to the Secret")
+	require.NotNil(t, push.WebhookURLSecretRef)
+	assert.Equal(t, "http://sonarr:8989/api/v3/release/push", res.Secret.StringData[push.WebhookURLSecretRef.Key])
+	require.Len(t, push.WebhookHeaders, 3)
+	assert.Equal(t, "X-Api-Key", push.WebhookHeaders[0].Name)
+	assert.Equal(t, "abc123", res.Secret.StringData[push.WebhookHeaders[0].ValueFrom.SecretKeyRef.Key])
+	assert.Equal(t, "X-Auth-Token", push.WebhookHeaders[1].Name)
+	require.NotNil(t, push.WebhookHeaders[1].Value, "a header Autobrr holds twice is written once, as its last value, and an empty value is no hidden credential")
+	assert.Empty(t, push.WebhookHeaders[1].Value.ToInterface())
+	assert.Equal(t, "X-Source", push.WebhookHeaders[2].Name)
+	assert.Equal(t, "autobrr", push.WebhookHeaders[2].Value.ToInterface())
 }
 
 func TestAutobrrExportLeavesOutWhatTheKeyCantRead(t *testing.T) {
