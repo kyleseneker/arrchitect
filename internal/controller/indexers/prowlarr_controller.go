@@ -14,6 +14,7 @@ import (
 	"github.com/kyleseneker/arrchitect/internal/controller/reconciler"
 	"github.com/kyleseneker/arrchitect/internal/controller/secretref"
 	"github.com/kyleseneker/arrchitect/internal/engine"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
 	"github.com/kyleseneker/arrchitect/internal/provider"
 	"github.com/kyleseneker/arrchitect/internal/secrets"
@@ -123,7 +124,7 @@ func (r *ProwlarrReconciler) resolveApplications(
 			}
 		}
 		if app.APIKeySecretRef == nil {
-			return nil, fmt.Errorf("application %q has no API key Secret", app.Name)
+			return nil, failure.InvalidConfig.Errorf("application %q has no API key Secret", app.Name)
 		}
 		resolved := map[string]string{}
 		for _, ref := range []struct {
@@ -167,7 +168,7 @@ func requireApplicationField(
 		*schema = list
 	}
 	if names, ok := provider.SchemaFieldNames(*schema, app.Implementation); ok && !names[field] {
-		return fmt.Errorf("%s applications have no %s in this Prowlarr; it needs Prowlarr 2.4.0 or later", app.Implementation, field)
+		return failure.InvalidConfig.Errorf("%s applications have no %s in this Prowlarr; it needs Prowlarr 2.4.0 or later", app.Implementation, field)
 	}
 	return nil
 }

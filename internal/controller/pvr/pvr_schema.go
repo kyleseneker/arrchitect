@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
 	"github.com/kyleseneker/arrchitect/internal/provider"
 )
@@ -99,7 +100,7 @@ func validateFieldNames(schema []map[string]any, implementation string, fieldNam
 	sort.Strings(accepted)
 	sort.Strings(unknown)
 
-	return fmt.Errorf("%s does not accept field(s) %s; it accepts: %s",
+	return failure.InvalidConfig.Errorf("%s does not accept field(s) %s; it accepts: %s",
 		implementation, strings.Join(unknown, ", "), strings.Join(accepted, ", "))
 }
 
@@ -149,7 +150,7 @@ func validateOptionFields(ctx context.Context, client *httpapi.HTTPClient, apiVe
 		for _, n := range opts.Notifications {
 			check("notification", n.Name, n.Implementation, n.Fields, schema)
 			if events := unsupportedEvents(schema, n.Implementation, provider.NotificationPayload(n, nil)); len(events) > 0 {
-				problems = append(problems, fmt.Errorf("notification(%s): %s has no %s event; it was not sent",
+				problems = append(problems, failure.InvalidConfig.Errorf("notification(%s): %s has no %s event; it was not sent",
 					n.Name, n.Implementation, strings.Join(events, ", ")))
 			}
 		}

@@ -20,6 +20,7 @@ import (
 	jellyfinclient "github.com/kyleseneker/arrchitect/internal/client/jellyfin"
 	"github.com/kyleseneker/arrchitect/internal/controller/reconciler"
 	"github.com/kyleseneker/arrchitect/internal/engine"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
 	"github.com/kyleseneker/arrchitect/internal/jsondiff"
 	"github.com/kyleseneker/arrchitect/internal/secrets"
@@ -241,7 +242,7 @@ func reconcileJellyfinSection(ctx context.Context, jf *jellyfinclient.Client, w 
 		}
 	}
 	if len(missing) > 0 {
-		return errors.New(strings.Join(missing, "; "))
+		return failure.InvalidConfig.Wrap(errors.New(strings.Join(missing, "; ")))
 	}
 	return nil
 }
@@ -313,7 +314,7 @@ func reconcileJellyfinLibrary(ctx context.Context, jf *jellyfinclient.Client, w 
 		return w.Apply("libraries", lib.Name, func() error { return jf.CreateLibrary(ctx, lib.Name, lib.CollectionType, options) })
 	}
 	if have := jellyfinCollectionType(current); have != lib.CollectionType {
-		return fmt.Errorf("the library holds %s in Jellyfin; changing its type means recreating it", have)
+		return failure.InvalidConfig.Errorf("the library holds %s in Jellyfin; changing its type means recreating it", have)
 	}
 
 	have := jellyfinLocations(current)
@@ -375,7 +376,7 @@ func singleLibrary(libraries []map[string]any, app, field, name string) (map[str
 			continue
 		}
 		if found != nil {
-			return nil, fmt.Errorf("%s has more than one library named %q", app, name)
+			return nil, failure.InvalidConfig.Errorf("%s has more than one library named %q", app, name)
 		}
 		found = l
 	}

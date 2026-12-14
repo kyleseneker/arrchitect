@@ -21,6 +21,7 @@ import (
 	"github.com/kyleseneker/arrchitect/internal/controller/reconciler"
 	"github.com/kyleseneker/arrchitect/internal/controller/secretref"
 	"github.com/kyleseneker/arrchitect/internal/engine"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
 	"github.com/kyleseneker/arrchitect/internal/jsondiff"
 	"github.com/kyleseneker/arrchitect/internal/secrets"
@@ -433,7 +434,7 @@ func (s *autobrrSync) definition(ctx context.Context, identifier string) (map[st
 			return d, nil
 		}
 	}
-	return nil, fmt.Errorf("Autobrr has no indexer definition %q", identifier)
+	return nil, failure.InvalidConfig.Errorf("Autobrr has no indexer definition %q", identifier)
 }
 
 func (s *autobrrSync) indexerSettings(ctx context.Context, idx automationv1alpha1.AutobrrIndexer) (map[string]any, error) {
@@ -612,7 +613,7 @@ func (s *autobrrSync) feed(ctx context.Context, feed automationv1alpha1.AutobrrF
 		s.RecordDrift("feed", feed.Name)
 		return nil
 	case !found:
-		return fmt.Errorf("references indexer %q, which does not exist", feed.IndexerName)
+		return failure.ReferenceNotFound.Errorf("references indexer %q, which does not exist", feed.IndexerName)
 	}
 
 	obj := map[string]any{
@@ -696,7 +697,7 @@ func (s *autobrrSync) useProxy(ctx context.Context, obj map[string]any, name str
 	case !found && s.planned("proxies", name):
 		return false, nil
 	case !found:
-		return false, fmt.Errorf("references proxy %q, which does not exist", name)
+		return false, failure.ReferenceNotFound.Errorf("references proxy %q, which does not exist", name)
 	}
 	obj["use_proxy"] = true
 	obj["proxy_id"] = id
@@ -775,7 +776,7 @@ func (s *autobrrSync) titleList(ctx context.Context, l automationv1alpha1.Autobr
 			s.RecordDrift("list", l.Name)
 			return nil
 		case !found:
-			return fmt.Errorf("references download client %q, which does not exist", l.DownloadClientName)
+			return failure.ReferenceNotFound.Errorf("references download client %q, which does not exist", l.DownloadClientName)
 		}
 		obj["client_id"] = id
 	}
@@ -797,7 +798,7 @@ func (s *autobrrSync) titleList(ctx context.Context, l automationv1alpha1.Autobr
 				s.RecordDrift("list", l.Name)
 				return nil
 			case !found:
-				return fmt.Errorf("references filter %q, which does not exist", name)
+				return failure.ReferenceNotFound.Errorf("references filter %q, which does not exist", name)
 			}
 			refs = append(refs, map[string]any{"id": id, "name": name})
 		}
@@ -838,7 +839,7 @@ func (s *autobrrSync) notification(ctx context.Context, n automationv1alpha1.Aut
 	}
 	for key, value := range options {
 		if !slices.Contains(autobrrclient.NotificationOptions, key) {
-			return fmt.Errorf("option %q isn't an Autobrr notification setting", key)
+			return failure.InvalidConfig.Errorf("option %q isn't an Autobrr notification setting", key)
 		}
 		obj[key] = value
 	}
@@ -897,7 +898,7 @@ func (s *autobrrSync) filter(ctx context.Context, filter automationv1alpha1.Auto
 			s.RecordDrift("filter", filter.Name)
 			return nil
 		case missing != "":
-			return fmt.Errorf("references indexer %q, which does not exist", missing)
+			return failure.ReferenceNotFound.Errorf("references indexer %q, which does not exist", missing)
 		}
 		obj["indexers"] = indexers
 	}
@@ -968,7 +969,7 @@ func (s *autobrrSync) actions(
 				s.RecordDrift("action", a.Name)
 				continue
 			case !found:
-				return fmt.Errorf("action %q references download client %q, which does not exist", a.Name, a.DownloadClientName)
+				return failure.ReferenceNotFound.Errorf("action %q references download client %q, which does not exist", a.Name, a.DownloadClientName)
 			}
 			aObj["client_id"] = id
 		}

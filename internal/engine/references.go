@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
 )
 
@@ -49,7 +50,7 @@ func (ids NamedIDs) Find(name string) (id int, found bool, err error) {
 	case 1:
 		return values[0], true, nil
 	default:
-		return 0, true, fmt.Errorf("the app has more than one item named %q", name)
+		return 0, true, failure.InvalidConfig.Errorf("the app has more than one item named %q", name)
 	}
 }
 
@@ -76,7 +77,7 @@ func (ids NamedIDs) Resolve(name string) (int, error) {
 	case err != nil:
 		return 0, err
 	case !found:
-		return 0, fmt.Errorf("the app has no item named %q", name)
+		return 0, failure.ReferenceNotFound.Errorf("the app has no item named %q", name)
 	case id <= 0 && id != PlannedID:
 		return 0, fmt.Errorf("reference %q has an invalid ID", name)
 	}

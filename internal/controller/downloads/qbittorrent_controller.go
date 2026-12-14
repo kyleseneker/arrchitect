@@ -21,6 +21,7 @@ import (
 	qbclient "github.com/kyleseneker/arrchitect/internal/client/qbittorrent"
 	"github.com/kyleseneker/arrchitect/internal/controller/reconciler"
 	"github.com/kyleseneker/arrchitect/internal/engine"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
 	"github.com/kyleseneker/arrchitect/internal/secrets"
 )
@@ -140,7 +141,7 @@ func qbPreferencePayload(prefs *downloadsv1alpha1.QBittorrentPreferences, secret
 			continue
 		}
 		if secret == nil {
-			return nil, fmt.Errorf("%s refers to a Secret, which can't be read here", key)
+			return nil, failure.InvalidConfig.Errorf("%s refers to a Secret, which can't be read here", key)
 		}
 		value, err := secret(*ref)
 		if err != nil {
@@ -151,7 +152,7 @@ func qbPreferencePayload(prefs *downloadsv1alpha1.QBittorrentPreferences, secret
 	if prefs.SchedulerDays != "" {
 		days, ok := qbclient.SchedulerDays[prefs.SchedulerDays]
 		if !ok {
-			return nil, fmt.Errorf("unknown schedulerDays %q", prefs.SchedulerDays)
+			return nil, failure.InvalidConfig.Errorf("unknown schedulerDays %q", prefs.SchedulerDays)
 		}
 		out["scheduler_days"] = days
 	}
@@ -165,14 +166,14 @@ func qbPreferencePayload(prefs *downloadsv1alpha1.QBittorrentPreferences, secret
 	if prefs.Encryption != "" {
 		mode, ok := qbclient.Encryptions[prefs.Encryption]
 		if !ok {
-			return nil, fmt.Errorf("unknown encryption %q", prefs.Encryption)
+			return nil, failure.InvalidConfig.Errorf("unknown encryption %q", prefs.Encryption)
 		}
 		out["encryption"] = mode
 	}
 	if prefs.MaxRatioAction != "" {
 		act, ok := qbclient.MaxRatioActions[prefs.MaxRatioAction]
 		if !ok {
-			return nil, fmt.Errorf("unknown maxRatioAction %q", prefs.MaxRatioAction)
+			return nil, failure.InvalidConfig.Errorf("unknown maxRatioAction %q", prefs.MaxRatioAction)
 		}
 		out["max_ratio_act"] = act
 	}
@@ -194,7 +195,7 @@ func qbBannedIPs(ips []string) (string, error) {
 	for _, ip := range ips {
 		addr, err := netip.ParseAddr(ip)
 		if err != nil {
-			return "", fmt.Errorf("bannedIps: %q isn't an IP address", ip)
+			return "", failure.InvalidConfig.Errorf("bannedIps: %q isn't an IP address", ip)
 		}
 		out = append(out, addr.String())
 	}
@@ -221,7 +222,7 @@ func completeLimitPairs(payload, current map[string]any) error {
 		case declaredOn && on && !declaredLimit:
 			stored, ok := current[pair.limit].(float64)
 			if !ok || stored < 0 {
-				return fmt.Errorf("%s is true, but the limit isn't set here or in qBittorrent", pair.field)
+				return failure.InvalidConfig.Errorf("%s is true, but the limit isn't set here or in qBittorrent", pair.field)
 			}
 			payload[pair.limit] = stored
 		case declaredLimit && !declaredOn:

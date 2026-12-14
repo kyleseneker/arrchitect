@@ -200,7 +200,7 @@ func Sections(spec any, choices map[string]map[string]map[string]int) (map[strin
 			}
 			number, ok := numbers[name]
 			if !ok {
-				return nil, fmt.Errorf("%s.%s: unknown value %q", section, field, name)
+				return nil, failure.InvalidConfig.Errorf("%s.%s: unknown value %q", section, field, name)
 			}
 			values[field] = number
 		}
@@ -779,7 +779,7 @@ func autoTagSpecificationPayload(
 			continue
 		}
 		if slices.ContainsFunc(fields, func(f map[string]any) bool { return f["name"] == "value" }) {
-			return nil, fmt.Errorf("%s fills in value, so leave that field out", ref.field)
+			return nil, failure.InvalidConfig.Errorf("%s fills in value, so leave that field out", ref.field)
 		}
 		id, err := ref.ids.Resolve(ref.name)
 		if err != nil {
@@ -811,7 +811,7 @@ func metadataConsumerResources(
 	for _, mc := range declared {
 		consumer, ok := byImplementation[mc.Implementation]
 		if !ok {
-			return nil, fmt.Errorf("metadataConsumers(%s): the app has no such consumer; it has %s",
+			return nil, failure.InvalidConfig.Errorf("metadataConsumers(%s): the app has no such consumer; it has %s",
 				mc.Implementation, strings.Join(slices.Sorted(maps.Keys(byImplementation)), ", "))
 		}
 		payload := map[string]any{"implementation": mc.Implementation}
@@ -866,7 +866,7 @@ func rootFolderResources(
 		item := map[string]any{"path": rf.Path}
 		if opts.App.MetadataProfiles {
 			if rf.DefaultQualityProfileName == "" || rf.DefaultMetadataProfileName == "" {
-				return nil, fmt.Errorf("rootFolders(%s): defaultQualityProfileName and defaultMetadataProfileName are required", rf.Path)
+				return nil, failure.InvalidConfig.Errorf("rootFolders(%s): defaultQualityProfileName and defaultMetadataProfileName are required", rf.Path)
 			}
 			qualityID, err := qualities.Resolve(rf.DefaultQualityProfileName)
 			if err != nil {
@@ -918,10 +918,10 @@ func remotePathMappingResources(mappings []commonv1alpha1.RemotePathMapping) ([]
 		}
 		key := remotePathMappingKey(item)
 		if key == "" || mapping.LocalPath == "" {
-			return nil, fmt.Errorf("remotePathMappings requires host, remotePath and localPath")
+			return nil, failure.InvalidConfig.Errorf("remotePathMappings requires host, remotePath and localPath")
 		}
 		if seen[key] {
-			return nil, fmt.Errorf("remotePathMappings has duplicate identity %s", key)
+			return nil, failure.InvalidConfig.Errorf("remotePathMappings has duplicate identity %s", key)
 		}
 		seen[key] = true
 		resources = append(resources, item)

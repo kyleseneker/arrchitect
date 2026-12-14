@@ -194,7 +194,7 @@ func (s *maintainerrSync) mediaServer(ctx context.Context, ms *curationv1alpha1.
 	}
 	current, _ := settings["media_server_type"].(string)
 	if current != "" && current != want {
-		return fmt.Errorf("Maintainerr uses %s; switching it to %s deletes every collection, "+
+		return failure.InvalidConfig.Errorf("Maintainerr uses %s; switching it to %s deletes every collection, "+
 			"so the operator leaves that to Maintainerr's settings page", httpapi.AppName(current), httpapi.AppName(want))
 	}
 	if ms.Jellyfin != (curationv1alpha1.MaintainerrJellyfin{}) {
@@ -225,7 +225,7 @@ func (s *maintainerrSync) jellyfin(ctx context.Context, jf *curationv1alpha1.Mai
 		jf = &resolved
 	}
 	if jf.APIKeySecretRef == nil {
-		return fmt.Errorf("no Jellyfin API key Secret")
+		return failure.InvalidConfig.Errorf("no Jellyfin API key Secret")
 	}
 	key, err := secrets.ResolveSecretKeyRef(ctx, s.c, s.namespace, *jf.APIKeySecretRef)
 	if err != nil {
@@ -249,7 +249,7 @@ func (s *maintainerrSync) jellyfin(ctx context.Context, jf *curationv1alpha1.Mai
 
 func (s *maintainerrSync) plex(ctx context.Context, plex *curationv1alpha1.MaintainerrPlex, settings map[string]any, fresh bool) error {
 	if plex.TokenSecretRef == nil {
-		return fmt.Errorf("no Plex token Secret")
+		return failure.InvalidConfig.Errorf("no Plex token Secret")
 	}
 	token, err := secrets.ResolveSecretKeyRef(ctx, s.c, s.namespace, *plex.TokenSecretRef)
 	if err != nil {
@@ -348,7 +348,7 @@ func (s *maintainerrSync) arrServer(
 		server.URL, server.APIKeySecretRef = app.URL, app.APIKeySecretRef
 	}
 	if server.APIKeySecretRef == nil {
-		return false, fmt.Errorf("no API key Secret")
+		return false, failure.InvalidConfig.Errorf("no API key Secret")
 	}
 	key, err := secrets.ResolveSecretKeyRef(ctx, s.c, s.namespace, *server.APIKeySecretRef)
 	if err != nil {
@@ -372,7 +372,7 @@ func (s *maintainerrSync) arrServer(
 			continue
 		}
 		if match != nil {
-			return false, fmt.Errorf("Maintainerr has more than one %s server named %q", httpapi.AppName(string(kind)), server.Name)
+			return false, failure.InvalidConfig.Errorf("Maintainerr has more than one %s server named %q", httpapi.AppName(string(kind)), server.Name)
 		}
 		match = e
 	}
@@ -423,7 +423,7 @@ func (s *maintainerrSync) seerrConnection(
 		conn.URL, conn.APIKeySecretRef = app.URL, app.APIKeySecretRef
 	}
 	if conn.APIKeySecretRef == nil {
-		return curationv1alpha1.MaintainerrServiceConnection{}, fmt.Errorf("no API key Secret")
+		return curationv1alpha1.MaintainerrServiceConnection{}, failure.InvalidConfig.Errorf("no API key Secret")
 	}
 	return curationv1alpha1.MaintainerrServiceConnection{URL: conn.URL, APIKeySecretRef: *conn.APIKeySecretRef}, nil
 }

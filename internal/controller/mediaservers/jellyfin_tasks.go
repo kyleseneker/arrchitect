@@ -12,6 +12,7 @@ import (
 	mediaserversv1alpha1 "github.com/kyleseneker/arrchitect/api/mediaservers/v1alpha1"
 	jellyfinclient "github.com/kyleseneker/arrchitect/internal/client/jellyfin"
 	"github.com/kyleseneker/arrchitect/internal/engine"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 )
 
 // ticksPerMinute converts minutes to the 100-nanosecond ticks Jellyfin keeps
@@ -47,7 +48,7 @@ func jellyfinTaskChanges(
 	for _, task := range tasks {
 		existing, ok := byKey[task.Key]
 		if !ok {
-			problems = append(problems, fmt.Errorf("scheduledTask(%s): Jellyfin has no such task; it has %s",
+			problems = append(problems, failure.ReferenceNotFound.Errorf("scheduledTask(%s): Jellyfin has no such task; it has %s",
 				task.Key, strings.Join(slices.Sorted(maps.Keys(byKey)), ", ")))
 			continue
 		}

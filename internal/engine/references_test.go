@@ -5,6 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/kyleseneker/arrchitect/internal/failure"
 )
 
 func TestResolveTags(t *testing.T) {
@@ -29,4 +31,16 @@ func TestResolveTags(t *testing.T) {
 
 	_, err := ids.ResolveTags([]string{"missing"})
 	assert.ErrorContains(t, err, "missing")
+}
+
+// A name the app lacks may yet be added there, so it waits as a missing
+// reference. A name the app holds twice needs someone to change the app.
+func TestResolveMarksWhatAReferenceLacks(t *testing.T) {
+	ids := NamedIDs{"HD": {1}, "Twice": {2, 3}}
+	_, err := ids.Resolve("Missing")
+	assert.EqualError(t, err, `the app has no item named "Missing"`)
+	assert.Equal(t, failure.ReferenceNotFound, failure.KindOf(err))
+	_, err = ids.Resolve("Twice")
+	assert.EqualError(t, err, `the app has more than one item named "Twice"`)
+	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
 }

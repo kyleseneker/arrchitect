@@ -229,7 +229,7 @@ func TestAutobrrObserveReportsMissingResourcesWithoutWriting(t *testing.T) {
 }
 
 func TestAutobrrObserveTellsADeclaredIndexerFromATypo(t *testing.T) {
-	for ref, want := range map[string]string{"torznab-a": "DriftDetected", "typo": "SyncFailed"} {
+	for ref, want := range map[string]string{"torznab-a": "DriftDetected", "typo": "ReferenceNotFound"} {
 		app := &fakeAutobrr{existing: map[string][]map[string]any{"indexer/schema": autobrrDefinitions}}
 		cfg := observedAutobrr(app.serve(t))
 		cfg.Spec.Feeds = []automationv1alpha1.AutobrrFeed{{Name: "Feed", Type: "Torznab", URL: "http://feed", IndexerName: ref}}
@@ -877,7 +877,7 @@ func TestAutobrrIRCNetworkTakesItsBouncerAndServerPassword(t *testing.T) {
 }
 
 func TestAutobrrObserveTellsADeclaredProxyFromATypo(t *testing.T) {
-	for ref, want := range map[string]string{"VPN": "DriftDetected", "typo": "SyncFailed"} {
+	for ref, want := range map[string]string{"VPN": "DriftDetected", "typo": "ReferenceNotFound"} {
 		app := &fakeAutobrr{existing: map[string][]map[string]any{"indexer/schema": autobrrDefinitions}}
 		cfg := observedAutobrr(app.serve(t))
 		cfg.Spec.Proxies = []automationv1alpha1.AutobrrProxy{{Name: "VPN", Type: "HTTP", Addr: "http://vpn:8080"}}

@@ -198,7 +198,7 @@ func sabnzbdHostAllowed(connection string, whitelist []string) error {
 		slices.Contains(whitelist, host) {
 		return nil
 	}
-	return fmt.Errorf("general.hostWhitelist must include %s, the host in connection.url; SABnzbd refuses host names it doesn't list", host)
+	return failure.InvalidConfig.Errorf("general.hostWhitelist must include %s, the host in connection.url; SABnzbd refuses host names it doesn't list", host)
 }
 
 func sabnzbdServerValues(srv downloadsv1alpha1.SabnzbdServer) map[string]string {

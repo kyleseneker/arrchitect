@@ -12,6 +12,7 @@ import (
 	requestsv1alpha1 "github.com/kyleseneker/arrchitect/api/requests/v1alpha1"
 	"github.com/kyleseneker/arrchitect/internal/controller/reconciler"
 	"github.com/kyleseneker/arrchitect/internal/engine"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
 )
 
@@ -27,7 +28,7 @@ func (r *SeerrReconciler) resolvedServicePayload(
 		return payload, nil
 	}
 	if svc.Port == nil || *svc.Port < 1 || *svc.Port > 65535 {
-		return nil, fmt.Errorf("a valid service port is required for profile name resolution")
+		return nil, failure.InvalidConfig.Errorf("a valid service port is required for profile name resolution")
 	}
 	scheme := "http"
 	if svc.UseSSL != nil && *svc.UseSSL {

@@ -191,7 +191,7 @@ func TestQBObserveReadsWithoutChangingPreferencesOrCategories(t *testing.T) {
 		{"matching", "/existing", "", "Observed", metav1.ConditionFalse},
 		{"empty spec", "", "", "Observed", metav1.ConditionFalse},
 		{"empty preferences", "", "", "Observed", metav1.ConditionFalse},
-		{"invalid ratio action", "", "", "SyncFailed", ""},
+		{"invalid ratio action", "", "", "InvalidConfig", ""},
 		{"drift", "/new", "", "Observed", metav1.ConditionTrue},
 		{"preferences unavailable", "/existing", "/api/v2/app/preferences", "SyncFailed", ""},
 		{"categories unavailable", "/existing", "/api/v2/torrents/categories", "SyncFailed", ""},

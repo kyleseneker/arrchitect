@@ -399,13 +399,13 @@ func reconcileSeerrLibraries(ctx context.Context, sc *seerrclient.Client, w *eng
 		}
 	}
 	if missing := missingLibraries(libraries, declared); len(missing) > 0 {
-		return fmt.Errorf("the media server has no library named %s", strings.Join(missing, ", "))
+		return failure.ReferenceNotFound.Errorf("the media server has no library named %s", strings.Join(missing, ", "))
 	}
 	seen := map[string]bool{}
 	for _, lib := range libraries {
 		name, _ := lib["name"].(string)
 		if seen[name] {
-			return fmt.Errorf("the media server has more than one library named %q", name)
+			return failure.InvalidConfig.Errorf("the media server has more than one library named %q", name)
 		}
 		seen[name] = true
 	}
@@ -453,7 +453,7 @@ func (r *SeerrReconciler) resolveService(
 		tlsSpec = app.TLS
 	}
 	if svc.APIKeySecretRef == nil {
-		return svc, nil, fmt.Errorf("no API key Secret")
+		return svc, nil, failure.InvalidConfig.Errorf("no API key Secret")
 	}
 	return svc, tlsSpec, nil
 }
@@ -707,7 +707,7 @@ func reconcileSeerrJobSchedules(
 		schedule, ok := current[js.ID]
 		switch {
 		case !ok:
-			errs = append(errs, fmt.Errorf("jobSchedule(%s): Seerr runs no such job; it runs %s",
+			errs = append(errs, failure.InvalidConfig.Errorf("jobSchedule(%s): Seerr runs no such job; it runs %s",
 				js.ID, strings.Join(slices.Sorted(maps.Keys(current)), ", ")))
 		case schedule != js.Schedule:
 			err := w.Apply("jobs", js.ID, func() error {
@@ -733,7 +733,7 @@ func reconcileSeerrNotificationAgent(
 		for _, name := range agent.Types {
 			bit, ok := seerrclient.NotificationTypes[name]
 			if !ok {
-				return fmt.Errorf("unknown notification type %q", name)
+				return failure.InvalidConfig.Errorf("unknown notification type %q", name)
 			}
 			types |= bit
 		}
@@ -902,7 +902,7 @@ func (r *SeerrReconciler) establishSession(ctx context.Context, sc *seerrclient.
 func (r *SeerrReconciler) authenticate(ctx context.Context, sc *seerrclient.Client, namespace string, media seerrMediaServer) error {
 	if plex := media.plex; plex != nil {
 		if plex.TokenSecretRef == nil {
-			return fmt.Errorf("plexAuth has no token Secret")
+			return failure.InvalidConfig.Errorf("plexAuth has no token Secret")
 		}
 		plexToken, err := secrets.ResolveSecretKeyRef(ctx, r.Client, namespace, *plex.TokenSecretRef)
 		if err != nil {
@@ -912,7 +912,7 @@ func (r *SeerrReconciler) authenticate(ctx context.Context, sc *seerrclient.Clie
 	}
 	if jf := media.jellyfin; jf != nil {
 		if jf.UsernameSecretRef == nil || jf.PasswordSecretRef == nil {
-			return fmt.Errorf("jellyfinAuth has no username or password Secret")
+			return failure.InvalidConfig.Errorf("jellyfinAuth has no username or password Secret")
 		}
 		jfUsername, err := secrets.ResolveSecretKeyRef(ctx, r.Client, namespace, *jf.UsernameSecretRef)
 		if err != nil {
@@ -933,5 +933,5 @@ func (r *SeerrReconciler) authenticate(ctx context.Context, sc *seerrclient.Clie
 		}
 		return sc.AuthenticateJellyfin(ctx, jfUsername, jfPassword, jf.Hostname, jfPort, jf.URLBase, useSsl, configured)
 	}
-	return fmt.Errorf("either jellyfinAuth or plexAuth must be configured")
+	return failure.InvalidConfig.Errorf("either jellyfinAuth or plexAuth must be configured")
 }

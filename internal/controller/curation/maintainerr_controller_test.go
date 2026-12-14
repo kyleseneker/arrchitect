@@ -557,7 +557,7 @@ func TestMaintainerrObserveReportsUnresolvableGroupsOnceTheRestMatches(t *testin
 	run := newMaintainerrRun(t, spec)
 	run.reconcile(t)
 	ready := run.condition(t, "Ready")
-	assert.Equal(t, reconciler.ReasonSyncFailed, ready.Reason)
+	assert.Equal(t, reconciler.ReasonInvalidConfig, ready.Reason)
 	assert.Contains(t, ready.Message, `Maintainerr has no Jellyfin property named "nope"`)
 }
 
@@ -574,7 +574,7 @@ func TestMaintainerrObserveDoesNotExcuseABrokenGroupForAnUnrelatedDifference(t *
 	run := newMaintainerrRun(t, spec)
 	run.reconcile(t)
 	ready := run.condition(t, "Ready")
-	assert.Equal(t, reconciler.ReasonSyncFailed, ready.Reason, ready.Message)
+	assert.Equal(t, reconciler.ReasonInvalidConfig, ready.Reason, ready.Message)
 	assert.Contains(t, ready.Message, `Maintainerr has no Jellyfin property named "nope"`)
 }
 

@@ -171,6 +171,31 @@ func TestQBUpdatesAnRSSFeedURLAndRefusesOneAnotherFeedHas(t *testing.T) {
 	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
 	require.NotNil(t, ready)
 	assert.Contains(t, ready.Message, `rssFeed(Movies): qBittorrent already reads https://taken.example/rss as "Other"; rename or remove that feed`)
+	assert.Equal(t, "InvalidConfig", ready.Reason, "only a change to qBittorrent or the resource frees the URL")
+}
+
+// A URL held by a feed the resource moves later in the pass is free on the
+// next pass, so the first one reports it without stalling.
+func TestQBMovesAnRSSFeedOntoAURLADeclaredFeedLeaves(t *testing.T) {
+	app := &fakeQBRSS{feeds: map[string]string{"A": "https://x.example/rss", "B": "https://y.example/rss"}}
+	cfg := qbConfig(app.serve(t))
+	cfg.Spec.RSSFeeds = []downloadsv1alpha1.QBittorrentRSSFeed{
+		{Name: "A", URL: "https://y.example/rss"},
+		{Name: "B", URL: "https://z.example/rss"},
+	}
+
+	got := runQB(t, cfg)
+	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Equal(t, "SyncFailed", ready.Reason, ready.Message)
+	assert.Nil(t, meta.FindStatusCondition(got.Status.Conditions, "Stalled"))
+	assert.Equal(t, "https://z.example/rss", app.feeds["B"])
+
+	got = runQB(t, cfg)
+	ready = meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Equal(t, metav1.ConditionTrue, ready.Status, ready.Message)
+	assert.Equal(t, "https://y.example/rss", app.feeds["A"])
 }
 
 func TestQBPrunesARenamedRSSFeedBeforeAddingItsNewName(t *testing.T) {

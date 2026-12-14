@@ -10,6 +10,7 @@ import (
 	maintainerrclient "github.com/kyleseneker/arrchitect/internal/client/maintainerr"
 	"github.com/kyleseneker/arrchitect/internal/controller/secretref"
 	"github.com/kyleseneker/arrchitect/internal/engine"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/jsondiff"
 )
 
@@ -51,7 +52,7 @@ func (s *maintainerrSync) notification(ctx context.Context, n *curationv1alpha1.
 			continue
 		}
 		if current != nil {
-			return fmt.Errorf("Maintainerr has more than one notification named %q", n.Name)
+			return failure.InvalidConfig.Errorf("Maintainerr has more than one notification named %q", n.Name)
 		}
 		current = e
 	}
@@ -98,7 +99,7 @@ func notificationBody(n *curationv1alpha1.MaintainerrNotification, values map[st
 		for _, name := range n.Types {
 			t, ok := maintainerrclient.NotificationTypes[name]
 			if !ok {
-				return nil, fmt.Errorf("unknown notification type %q", name)
+				return nil, failure.InvalidConfig.Errorf("unknown notification type %q", name)
 			}
 			types = append(types, t)
 		}
