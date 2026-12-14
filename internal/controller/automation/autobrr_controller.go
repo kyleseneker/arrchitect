@@ -563,7 +563,7 @@ func (s *autobrrSync) ircNetwork(ctx context.Context, irc automationv1alpha1.Aut
 			// would connect without it.
 			enabled := body["enabled"]
 			body["enabled"] = false
-			return createThenUpdate(ctx, "ircNetworks", body, s.ac.CreateIRCNetwork, s.ac.ListIRCNetworks,
+			return s.createThenUpdate(ctx, "ircNetworks", body, s.ac.CreateIRCNetwork, s.ac.ListIRCNetworks,
 				func(id int, current map[string]any) error {
 					current["enabled"] = enabled
 					return update(id, current)
@@ -573,8 +573,9 @@ func (s *autobrrSync) ircNetwork(ctx context.Context, irc automationv1alpha1.Aut
 }
 
 // createThenUpdate creates an item, then updates it with what Autobrr leaves
-// out of a create.
-func createThenUpdate(
+// out of a create. The item is owned once it's created, even if the update
+// fails.
+func (s *autobrrSync) createThenUpdate(
 	ctx context.Context, kind string, body map[string]any,
 	create func(context.Context, map[string]any) error,
 	list func(context.Context) ([]map[string]any, error),
@@ -583,11 +584,12 @@ func createThenUpdate(
 	if err := create(ctx, body); err != nil {
 		return err
 	}
+	name, _ := body["name"].(string)
+	s.Owned.Created(kind, name)
 	items, err := list(ctx)
 	if err != nil {
 		return fmt.Errorf("listing %s: %w", kind, err)
 	}
-	name, _ := body["name"].(string)
 	item, found, err := engine.One(items, engine.Field("name"), name, "autobrr", kind)
 	switch {
 	case err != nil:
@@ -678,7 +680,7 @@ func (s *autobrrSync) feed(ctx context.Context, feed automationv1alpha1.AutobrrF
 			if !maxAge && !cookie {
 				return s.ac.CreateFeed(ctx, body)
 			}
-			return createThenUpdate(ctx, "feeds", body, s.ac.CreateFeed, s.ac.ListFeeds, update)
+			return s.createThenUpdate(ctx, "feeds", body, s.ac.CreateFeed, s.ac.ListFeeds, update)
 		},
 		update, s.ac.ListFeeds)
 }

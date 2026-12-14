@@ -357,6 +357,19 @@ func TestUpsertAutobrrRefusesANameAutobrrHoldsTwice(t *testing.T) {
 	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
 }
 
+func TestCreateThenUpdateOwnsWhatItCreatedWhenTheUpdateCantFollow(t *testing.T) {
+	s := &autobrrSync{Pass: &engine.Pass{Owned: engine.NewOwnership("autobrr", nil)}}
+	twice := []map[string]any{{"id": float64(1), "name": "Feed"}, {"id": float64(2), "name": "Feed"}}
+
+	err := s.createThenUpdate(context.Background(), "feeds", map[string]any{"name": "Feed"},
+		func(context.Context, map[string]any) error { return nil },
+		func(context.Context) ([]map[string]any, error) { return twice, nil },
+		func(int, map[string]any) error { require.Fail(t, "must not update either one"); return nil })
+
+	require.Error(t, err)
+	assert.Equal(t, []string{"Feed"}, s.Owned.Managed()["feeds"], "prune and cleanup must still know the operator made it")
+}
+
 func TestAddRequiredFilterListsKeepsDeclaredValues(t *testing.T) {
 	filter := map[string]any{"codecs": []string{"x265"}}
 	addRequiredFilterLists(filter)
