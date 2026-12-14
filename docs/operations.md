@@ -71,6 +71,25 @@ spec:
 
 `kubectl wait --for=condition=Ready sonarr/sonarr` waits until the app matches
 the resource, or in observe mode until the operator has compared them.
+In observe mode, `kubectl get sonarr sonarr -o yaml` also shows `status.differences`.
+Entries identify the section, item and planned operation. Changes can also
+include before and after values for known-safe fields, such as a switch,
+category, or list of category IDs. Values are encoded as JSON text. The plan
+omits known credential fields, fields backed by Secret references, and
+fields the app marks private. It also omits values that appear to contain
+credentials, such as a URL with a query. Opaque payloads and large values
+are not displayed. If a write has no reportable details, the plan still
+identifies the item. A new credential field with no recognizable name or
+privacy metadata can be missed; don't put credentials in ordinary values. An app that masks credentials cannot prove drift for a value
+the operator has not previously written. A failed pass can report a partial
+plan. `differencesTruncated` marks a plan capped at 100 entries.
+
+After a successful app mutation, the operator logs the operation, resource,
+generation and any safe changed paths. It also records an
+`AppConfigurationChanged` Kubernetes Event. Neither includes before/after
+values or sensitive paths. `detailsOmitted` means some details were withheld
+or the integration did not supply them. Observe mode never emits mutation events.
+
 `kubectl wait --for=condition=Drifted=false sonarr/sonarr` waits for observe mode
 to find no differences. `Drifted` describes the last pass that compared them,
 and a pass that fails leaves it as it was, so check `Ready` as well.

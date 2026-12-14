@@ -237,7 +237,7 @@ func reconcileJellyfinSection(ctx context.Context, jf *jellyfinclient.Client, w 
 		return fmt.Errorf("merging config: %w", err)
 	}
 	if changed {
-		if err := w.Apply("settings", section.name, func() error { return jf.PostConfig(ctx, section.path, merged) }); err != nil {
+		if err := w.ApplyPatch("settings", section.name, current, merged, func() error { return jf.PostConfig(ctx, section.path, merged) }); err != nil {
 			return err
 		}
 	}
@@ -311,7 +311,9 @@ func reconcileJellyfinLibrary(ctx context.Context, jf *jellyfinclient.Client, w 
 			return err
 		}
 		options["PathInfos"] = buildPathInfos(lib.Paths)
-		return w.Apply("libraries", lib.Name, func() error { return jf.CreateLibrary(ctx, lib.Name, lib.CollectionType, options) })
+		return w.ApplyChange(engine.Describe("libraries", lib.Name, engine.Create, nil, options, false), func() error {
+			return jf.CreateLibrary(ctx, lib.Name, lib.CollectionType, options)
+		})
 	}
 	if have := jellyfinCollectionType(current); have != lib.CollectionType {
 		return failure.InvalidConfig.Errorf("the library holds %s in Jellyfin; changing its type means recreating it", have)
@@ -355,7 +357,7 @@ func reconcileJellyfinLibrary(ctx context.Context, jf *jellyfinclient.Client, w 
 		return err
 	}
 	id, _ := current["ItemId"].(string)
-	return w.Apply("libraries", lib.Name, func() error { return jf.UpdateLibraryOptions(ctx, id, merged) })
+	return w.ApplyPatch("libraries", lib.Name, options, merged, func() error { return jf.UpdateLibraryOptions(ctx, id, merged) })
 }
 
 func findJellyfinLibrary(ctx context.Context, jf *jellyfinclient.Client, name string) (map[string]any, error) {

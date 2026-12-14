@@ -333,7 +333,7 @@ func (s *delayProfileStage) apply(ctx context.Context, p *delayPlan, template ma
 		if err != nil {
 			return err
 		}
-		return s.Apply(delayProfilesKind, p.name, func() error {
+		return s.ApplyChange(engine.Describe(delayProfilesKind, p.name, engine.Create, nil, desired, false), func() error {
 			created, err := s.client.Do(ctx, http.MethodPost, s.path, desired)
 			if err != nil {
 				return err
@@ -357,7 +357,7 @@ func (s *delayProfileStage) apply(ctx context.Context, p *delayPlan, template ma
 		s.Synced(delayProfilesKind + "(" + p.name + ")")
 		return nil
 	}
-	return s.Apply(delayProfilesKind, p.name, func() error {
+	return s.ApplyPatch(delayProfilesKind, p.name, p.current, desired, func() error {
 		if err := s.client.PutJSON(ctx, s.path+"/"+delayProfileID(p.current), desired); err != nil {
 			return err
 		}

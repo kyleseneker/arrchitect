@@ -280,7 +280,11 @@ func sabnzbdRefused(first, again []sabWrite) ([]sabWrite, []error) {
 func applySabnzbd(ctx context.Context, sc *sabnzbdclient.Client, pass *engine.Pass, writes []sabWrite, failed map[string]bool) []error {
 	var problems []error
 	for _, w := range writes {
-		err := pass.Apply(w.resourceType, w.name, func() error {
+		change := w.report
+		if change.Kind == "" {
+			change = engine.Change{Kind: w.resourceType, Name: w.name}
+		}
+		err := pass.ApplyChange(change, func() error {
 			var err error
 			if w.section == "misc" || w.section == "apprise" {
 				err = sc.SetConfig(ctx, w.section, w.name, w.values["value"])
@@ -370,6 +374,7 @@ type sabWrite struct {
 	resourceType string
 	secretKey    string
 	secretDigest string
+	report       engine.Change
 }
 
 // resolveSabnzbdServers reads each server's credentials. A server whose Secret
@@ -424,7 +429,10 @@ func planKeywords(current map[string]any, section string, values map[string]stri
 		if err == nil && !out.Changed {
 			continue
 		}
-		writes = append(writes, sabWrite{section: section, name: key, values: map[string]string{"value": values[key]}, resourceType: "settings"})
+		report := engine.DescribeSetting("settings", key, stored[key], engine.ReportFormValue(key, values[key]))
+		writes = append(writes, sabWrite{
+			section: section, name: key, values: map[string]string{"value": values[key]}, resourceType: "settings", report: report,
+		})
 	}
 	return writes
 }
@@ -569,9 +577,16 @@ func planNamed(current map[string]any, section, name string, vals map[string]str
 			return w, true
 		}
 		w.secretDigest = out.SecretDigest
-		return w, out.Changed || secrets.SecretsDiffer(owner, secretKey, out.SecretDigest, observe)
+		secretChanged := secrets.SecretsDiffer(owner, secretKey, out.SecretDigest, observe)
+		w.report = engine.Describe(section, name, engine.Update, entry, out.Merged, secretChanged)
+		return w, out.Changed || secretChanged
 	}
 	w.create = true
+	desired := make(map[string]any, len(vals))
+	for field, value := range vals {
+		desired[field] = value
+	}
+	w.report = engine.Describe(section, name, engine.Create, nil, desired, false)
 	// A new entry reads back with its password masked; remember what is
 	// written now, or the next pass rewrites it once.
 	if password, ok := vals["password"]; ok {

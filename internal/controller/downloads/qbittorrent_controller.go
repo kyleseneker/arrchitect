@@ -342,7 +342,7 @@ func reconcileQBCategory(
 ) error {
 	current, exists := existing[cat.Name].(map[string]any)
 	if !exists {
-		return pass.Apply("categories", cat.Name, func() error {
+		return pass.ApplyChange(engine.Change{Kind: "categories", Name: cat.Name, Operation: engine.Create}, func() error {
 			if err := qb.CreateCategory(ctx, cat.Name, qbPath(cat.SavePath)); err != nil {
 				return err
 			}

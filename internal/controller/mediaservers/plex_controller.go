@@ -92,7 +92,7 @@ func reconcilePlexLibraries(
 		case err != nil:
 		case current == nil:
 			agent, scanner, lang := plexLibraryDefaults(lib)
-			err = w.Apply("libraries", lib.Name, func() error {
+			err = w.ApplyChange(engine.Change{Kind: "libraries", Name: lib.Name, Operation: engine.Create}, func() error {
 				return pc.CreateLibrary(ctx, lib.Name, lib.Type, agent, scanner, lang, lib.Paths)
 			})
 		default:
@@ -249,7 +249,12 @@ func reconcilePlexPreferences(
 			// One key per request: Plex rejects a whole update over one setting it
 			// does not have, which would block every other setting.
 			for _, key := range slices.Sorted(maps.Keys(changes)) {
-				err := pass.Apply("settings", key, func() error {
+				var live any
+				if value, ok := current[key]; ok {
+					live = engine.ReportFormValue(key, value)
+				}
+				change := engine.DescribeSetting("settings", key, live, engine.ReportFormValue(key, changes[key]))
+				err := pass.ApplyChange(change, func() error {
 					if err := pc.SetPreferences(ctx, map[string]string{key: changes[key]}); err != nil {
 						return err
 					}

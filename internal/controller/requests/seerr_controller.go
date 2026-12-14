@@ -331,7 +331,7 @@ func (r *SeerrReconciler) reconcileServiceConnection(
 		}
 		// Seerr's API refuses a body that carries the read-only id.
 		delete(body, "id")
-		return w.Apply(kind, svc.Name, func() error {
+		return w.ApplyPatch(kind, svc.Name, e, payload, func() error {
 			return sc.UpdateService(ctx, kind, int(id), body)
 		})
 	}
@@ -340,7 +340,7 @@ func (r *SeerrReconciler) reconcileServiceConnection(
 	if err != nil {
 		return err
 	}
-	return w.Apply(kind, svc.Name, func() error {
+	return w.ApplyChange(engine.Describe(kind, svc.Name, engine.Create, nil, body, false), func() error {
 		if err := sc.CreateService(ctx, kind, body); err != nil {
 			return err
 		}
@@ -582,7 +582,7 @@ func reconcileSeerrMainSettings(ctx context.Context, sc *seerrclient.Client, w *
 	if !seerrDiffers(current, payload) {
 		return nil
 	}
-	return w.Apply("settings", "main", func() error {
+	return w.ApplyPatch("settings", "main", current, payload, func() error {
 		return sc.SaveSettings(ctx, "main", payload)
 	})
 }
@@ -660,7 +660,7 @@ func reconcileSeerrNetwork(ctx context.Context, sc *seerrclient.Client, w *engin
 	if !seerrDiffers(current, payload) {
 		return nil
 	}
-	return w.Apply("settings", "network", func() error {
+	return w.ApplyPatch("settings", "network", current, payload, func() error {
 		return sc.SaveSettings(ctx, "network", payload)
 	})
 }
@@ -690,7 +690,7 @@ func reconcileSeerrMetadataProviders(
 	if err != nil {
 		return err
 	}
-	return w.Apply("settings", "metadataProviders", func() error {
+	return w.ApplyPatch("settings", "metadataProviders", current, payload, func() error {
 		if err := sc.SaveMetadataSettings(ctx, body); err != nil {
 			return fmt.Errorf("the providers chosen weren't reachable from Seerr, which kept its own: %w", err)
 		}
@@ -769,7 +769,7 @@ func reconcileSeerrNotificationAgent(
 	if err != nil {
 		return err
 	}
-	return w.Apply("notifications", agent.Agent, func() error {
+	return w.ApplyPatch("notifications", agent.Agent, current, payload, func() error {
 		return sc.SaveNotificationSettings(ctx, agent.Agent, body)
 	})
 }
@@ -816,7 +816,7 @@ func reconcileSeerrJellyfin(ctx context.Context, sc *seerrclient.Client, w *engi
 	if !seerrDiffers(current, payload) {
 		return nil
 	}
-	return w.Apply("settings", "jellyfin", func() error {
+	return w.ApplyPatch("settings", "jellyfin", current, payload, func() error {
 		return sc.SaveSettings(ctx, "jellyfin", payload)
 	})
 }
@@ -861,7 +861,7 @@ func reconcileSeerrPlex(ctx context.Context, sc *seerrclient.Client, w *engine.W
 	if !seerrDiffers(current, payload) {
 		return nil
 	}
-	return w.Apply("settings", "plex", func() error {
+	return w.ApplyPatch("settings", "plex", current, payload, func() error {
 		return sc.SaveSettings(ctx, "plex", payload)
 	})
 }
