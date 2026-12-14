@@ -81,7 +81,7 @@ func (s *autobrrSync) pruneActions(ctx context.Context, filter automationv1alpha
 	if err != nil {
 		return err
 	}
-	existing, err := s.filterActions(ctx, filter.Name, filterID)
+	existing, err := s.actionKind(filter.Name, filterID).Listed(ctx, "autobrr")
 	if err != nil {
 		return err
 	}
@@ -92,50 +92,47 @@ func (s *autobrrSync) pruneActions(ctx context.Context, filter automationv1alpha
 	return s.PruneItems(actionsKind, declared, existing, func(id int) error { return s.ac.DeleteAction(ctx, id) })
 }
 
-// cleanup deletes everything the operator created, for deletionPolicy Delete.
+// cleanup deletes everything the operator created, for deletionPolicy Delete:
+// the actions in each filter first, then each kind in order.
 func (s *autobrrSync) cleanup(ctx context.Context) error {
-	var errs []error
+	var kept []error
 	if s.Owned.Owns(actionsKind) {
 		filters, err := engine.Kind{Name: "filters", List: s.ac.ListFilters}.Listed(ctx, "autobrr")
 		if err != nil {
-			return err
+			return fmt.Errorf("cleaning up %s: listing filters: %w", actionsKind, err)
 		}
 		for _, name := range filters.Names {
 			filterID, err := filters.ID(name)
 			if err != nil {
-				errs = append(errs, s.keptUnder(name, err))
+				kept = append(kept, s.keptUnder(name, err))
 				continue
 			}
-			existing, err := s.filterActions(ctx, name, filterID)
-			if err == nil {
-				err = s.Owned.Cleanup(actionsKind, existing.Names, s.deleteAction(ctx, existing))
+			refusals, rest := engine.SplitKept(s.Owned.CleanupKinds(ctx, []engine.Kind{s.actionKind(name, filterID)}))
+			for _, refusal := range refusals {
+				kept = append(kept, refusal)
 			}
-			errs = append(errs, err)
+			if rest != nil {
+				return failure.Join(append(kept, rest)...)
+			}
 		}
 	}
-	return failure.Join(append(errs, s.Owned.CleanupKinds(ctx, s.kinds()))...)
+	return failure.Join(append(kept, s.Owned.CleanupKinds(ctx, s.kinds()))...)
 }
 
-// filterActions lists a filter's actions as <filter>/<action>.
-func (s *autobrrSync) filterActions(ctx context.Context, filter string, filterID int) (engine.Items, error) {
-	return engine.Kind{Name: actionsKind, List: func(ctx context.Context) ([]map[string]any, error) {
-		actions, err := s.ac.ListActions(ctx, filterID)
-		for _, a := range actions {
-			if name, ok := a["name"].(string); ok {
-				a["name"] = filter + "/" + name
+// actionKind is a filter's actions, named <filter>/<action>.
+func (s *autobrrSync) actionKind(filter string, filterID int) engine.Kind {
+	return engine.Kind{
+		Name: actionsKind,
+		List: func(ctx context.Context) ([]map[string]any, error) {
+			actions, err := s.ac.ListActions(ctx, filterID)
+			for _, a := range actions {
+				if name, ok := a["name"].(string); ok {
+					a["name"] = filter + "/" + name
+				}
 			}
-		}
-		return actions, err
-	}}.Listed(ctx, "autobrr")
-}
-
-func (s *autobrrSync) deleteAction(ctx context.Context, actions engine.Items) func(string) error {
-	return func(name string) error {
-		id, err := actions.ID(name)
-		if err != nil {
-			return err
-		}
-		return s.ac.DeleteAction(ctx, id)
+			return actions, err
+		},
+		Remove: s.ac.DeleteAction,
 	}
 }
 

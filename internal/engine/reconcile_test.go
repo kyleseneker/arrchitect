@@ -1140,7 +1140,7 @@ func TestCleanupKeepsANameTheAppHasTwiceAndCarriesOn(t *testing.T) {
 	require.NoError(t, err, "no retry fixes a duplicate, so it must not block the rest")
 	assert.Equal(t, []string{"/profiles/3", "/formats/3"}, deleted)
 	require.Len(t, refused, 1)
-	assert.Equal(t, `test-app has 2 profiles named "dup"`, refused[0].Kept[0].Reason)
+	assert.Equal(t, `Sonarr has 2 profiles named "dup"`, refused[0].Kept[0].Reason)
 }
 
 func TestACreateChecksTheItemIsStillMissing(t *testing.T) {

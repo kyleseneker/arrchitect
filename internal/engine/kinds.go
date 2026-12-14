@@ -17,6 +17,7 @@ type Kind struct {
 	NameField string
 	List      func(ctx context.Context) ([]map[string]any, error)
 	Remove    func(ctx context.Context, id int) error
+	key       func(map[string]any) string
 }
 
 // Listed returns what the app holds of the kind.
@@ -25,11 +26,15 @@ func (k Kind) Listed(ctx context.Context, app string) (Items, error) {
 	if err != nil {
 		return Items{}, err
 	}
-	field := k.NameField
-	if field == "" {
-		field = "name"
+	key := k.key
+	if key == nil {
+		field := k.NameField
+		if field == "" {
+			field = "name"
+		}
+		key = Field(field)
 	}
-	return listItems(app, k.Name, items, Field(field)), nil
+	return listItems(app, k.Name, items, key), nil
 }
 
 // Items is what an app holds of one kind: each name once, with the ids of the
@@ -89,20 +94,30 @@ func (p *Pass) PruneKinds(ctx context.Context, kinds []Kind, declared map[string
 }
 
 // CleanupKinds deletes the owned items of each kind in order, for
-// deletionPolicy Delete. Like prune, it never lists a kind it owns nothing of.
+// deletionPolicy Delete. An item already gone counts as deleted. One the app
+// refuses to delete, or whose name it holds more than once, is kept and comes
+// back in a *KeptError; any other failure stops the cleanup there, so the kinds
+// after it, which it may refer to, wait for the retry. Like prune, it never
+// lists a kind it owns nothing of.
 func (o *Ownership) CleanupKinds(ctx context.Context, kinds []Kind) error {
-	var errs []error
+	var kept []error
 	for _, k := range kinds {
 		if !o.Owns(k.Name) {
 			continue
 		}
 		items, err := k.Listed(ctx, o.app)
-		if err == nil {
-			err = o.Cleanup(k.Name, items.Names, removeByID(ctx, k, items))
+		if err != nil {
+			return failure.Join(append(kept, fmt.Errorf("cleaning up %s: listing: %w", k.Name, err))...)
 		}
-		errs = append(errs, err)
+		refusals, rest := SplitKept(o.Cleanup(k.Name, items.Names, removeByID(ctx, k, items)))
+		for _, refusal := range refusals {
+			kept = append(kept, refusal)
+		}
+		if rest != nil {
+			return failure.Join(append(kept, fmt.Errorf("cleaning up %s: %w", k.Name, rest))...)
+		}
 	}
-	return failure.Join(errs...)
+	return failure.Join(kept...)
 }
 
 func removeByID(ctx context.Context, k Kind, items Items) func(string) error {
@@ -111,7 +126,10 @@ func removeByID(ctx context.Context, k Kind, items Items) func(string) error {
 		if err != nil {
 			return err
 		}
-		return k.Remove(ctx, id)
+		if err := k.Remove(ctx, id); err != nil && !isNotFound(err) {
+			return err
+		}
+		return nil
 	}
 }
 
