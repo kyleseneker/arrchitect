@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 	indexersv1alpha1 "github.com/kyleseneker/arrchitect/api/indexers/v1alpha1"
 	"github.com/kyleseneker/arrchitect/internal/engine"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
 	"github.com/kyleseneker/arrchitect/internal/provider"
 )
@@ -73,6 +75,8 @@ type prowlarrOptions struct {
 	Proxies         []prowlarrProxy
 	DownloadClients []prowlarrDownloadClient
 	Notifications   []commonv1alpha1.Notification
+	// schemas are Prowlarr's schema listings by provider kind.
+	schemas map[string][]map[string]any
 }
 
 // prowlarrStages are the kinds in the order they're written: every kind but app
@@ -85,16 +89,54 @@ var prowlarrStages = [][]string{
 // reconcileProwlarr writes the options to Prowlarr. A kind that names a tag or app
 // profile Prowlarr lacks is left out and reported; the rest still syncs.
 func reconcileProwlarr(ctx context.Context, client *httpapi.HTTPClient, opts prowlarrOptions, pass *engine.Pass) []error {
+	opts = opts.withSchemas(ctx, client)
+	problems := opts.checkProviders()
 	var plannedTags []string
 	if pass.Observe {
 		for _, t := range opts.Tags {
 			plannedTags = append(plannedTags, t.Label)
 		}
 	}
-	return engine.Stages{
+	return append(problems, engine.Stages{
 		Order: prowlarrStages, Builders: opts.builders(ctx, client, pass.Observe),
 		TagPath: "/api/v1/tag", PlannedTags: plannedTags,
-	}.Reconcile(ctx, client, ProwlarrDefinition(), pass)
+	}.Reconcile(ctx, client, ProwlarrDefinition(), pass)...)
+}
+
+// withSchemas reads Prowlarr's schema for download clients and notifications
+// once, when the resource declares any.
+func (o prowlarrOptions) withSchemas(ctx context.Context, client *httpapi.HTTPClient) prowlarrOptions {
+	o.schemas = map[string][]map[string]any{}
+	if len(o.DownloadClients) > 0 {
+		o.schemas["downloadclient"] = provider.FetchSchema(ctx, client, "/api/v1/downloadclient/schema")
+	}
+	if len(o.Notifications) > 0 {
+		o.schemas["notification"] = provider.FetchSchema(ctx, client, "/api/v1/notification/schema")
+	}
+	return o
+}
+
+// checkProviders reports a field an implementation doesn't take, and a
+// notification event it doesn't have, as the PVR apps do. The item is still
+// written, without those events.
+func (o prowlarrOptions) checkProviders() []error {
+	var problems []error
+	for _, dc := range o.DownloadClients {
+		if err := provider.ValidateFieldNames(o.schemas["downloadclient"], dc.Implementation, provider.FieldNames(dc.Fields)); err != nil {
+			problems = append(problems, fmt.Errorf("downloadClients(%s): %w", dc.Name, err))
+		}
+	}
+	schema := o.schemas["notification"]
+	for _, n := range o.Notifications {
+		if err := provider.ValidateFieldNames(schema, n.Implementation, provider.FieldNames(n.Fields)); err != nil {
+			problems = append(problems, fmt.Errorf("notifications(%s): %w", n.Name, err))
+		}
+		if events := provider.UnsupportedEvents(schema, n.Implementation, provider.NotificationPayload(n, nil)); len(events) > 0 {
+			problems = append(problems, failure.InvalidConfig.Errorf("notifications(%s): %s has no %s event; it was not sent",
+				n.Name, n.Implementation, strings.Join(events, ", ")))
+		}
+	}
+	return problems
 }
 
 func (o prowlarrOptions) builders(ctx context.Context, client *httpapi.HTTPClient, observe bool) map[string]engine.Builder {
@@ -129,12 +171,19 @@ func (o prowlarrOptions) builders(ctx context.Context, client *httpapi.HTTPClien
 		"downloadClients": taggedKind("downloadClients", o.DownloadClients,
 			func(dc prowlarrDownloadClient) (string, []string) { return dc.Name, dc.TagLabels },
 			func(dc prowlarrDownloadClient, tags []int) (map[string]any, error) {
+				dc.ConfigContract = provider.SchemaConfigContract(o.schemas["downloadclient"], dc.Implementation, dc.ConfigContract)
 				return buildDownloadClientPayload(dc, tags), nil
 			}),
 		"notifications": taggedKind("notifications", o.Notifications,
 			func(n commonv1alpha1.Notification) (string, []string) { return n.Name, n.TagLabels },
 			func(n commonv1alpha1.Notification, tags []int) (map[string]any, error) {
-				return provider.NotificationPayload(n, tags), nil
+				schema := o.schemas["notification"]
+				n.ConfigContract = provider.SchemaConfigContract(schema, n.Implementation, n.ConfigContract)
+				payload := provider.NotificationPayload(n, tags)
+				for _, event := range provider.UnsupportedEvents(schema, n.Implementation, payload) {
+					delete(payload, event)
+				}
+				return payload, nil
 			}),
 	}
 }
