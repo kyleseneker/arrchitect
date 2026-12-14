@@ -28,6 +28,7 @@ import (
 	pvrv1alpha1 "github.com/kyleseneker/arrchitect/api/pvr/v1alpha1"
 	subtitlesv1alpha1 "github.com/kyleseneker/arrchitect/api/subtitles/v1alpha1"
 	bazarrclient "github.com/kyleseneker/arrchitect/internal/client/bazarr"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
 	"github.com/kyleseneker/arrchitect/internal/testnet"
 )
@@ -344,7 +345,7 @@ func TestBazarrDefaultProfilesResolveByName(t *testing.T) {
 	spec.General.MovieDefaultProfileName = "Spanish"
 	form = bazarrclient.StructToFormData("general", spec.General)
 	err = resolveBazarrDefaultProfiles(context.Background(), bc, spec, form)
-	require.ErrorContains(t, err, `movieDefaultProfileName: Bazarr has more than one language profile named "Spanish"`)
+	require.ErrorContains(t, err, `movieDefaultProfileName: Bazarr has 2 languageProfiles named "Spanish"`)
 	assert.False(t, form.Has("settings-general-movie_default_profile"), "an ambiguous name never picks one of the profiles")
 }
 
@@ -573,4 +574,19 @@ func TestBazarrReportsANotificationProviderItLacks(t *testing.T) {
 	assert.Equal(t, string(metav1.ConditionFalse), bazarrCondition(t, c, "Ready"))
 	_, sent := app.formValue("notifications-providers")
 	assert.False(t, sent)
+}
+
+func TestJellyfinLibraryIDsRefusesANameJellyfinHoldsTwice(t *testing.T) {
+	libraries := []bazarrclient.JellyfinLibrary{
+		{ID: "t1", Name: "Anime", Type: "tvshows"}, {ID: "t2", Name: "Anime", Type: "tvshows"},
+		{ID: "m1", Name: "Anime", Type: "movies"},
+	}
+
+	ids, err := jellyfinLibraryIDs(libraries, []string{"Anime"}, "movies", "movie")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"m1"}, ids, "a library of another type may share the name")
+
+	_, err = jellyfinLibraryIDs(libraries, []string{"Anime"}, "tvshows", "TV")
+	require.EqualError(t, err, `Jellyfin has 2 TV libraries named "Anime"`)
+	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
 }

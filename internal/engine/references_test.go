@@ -41,6 +41,26 @@ func TestResolveMarksWhatAReferenceLacks(t *testing.T) {
 	assert.EqualError(t, err, `the app has no item named "Missing"`)
 	assert.Equal(t, failure.ReferenceNotFound, failure.KindOf(err))
 	_, err = ids.Resolve("Twice")
-	assert.EqualError(t, err, `the app has more than one item named "Twice"`)
+	assert.EqualError(t, err, `the app has 2 items named "Twice"`)
 	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
+}
+
+func TestOneRefusesANameTheItemsHoldTwice(t *testing.T) {
+	items := []map[string]any{{"id": 1, "name": "HD"}, {"id": 2, "name": "Twice"}, {"id": 3, "name": "Twice"}}
+
+	item, found, err := One(items, Field("name"), "HD", "sonarr", "qualityProfiles")
+	require.NoError(t, err)
+	assert.True(t, found)
+	assert.Equal(t, 1, item["id"])
+
+	_, found, err = One(items, Field("name"), "Missing", "sonarr", "qualityProfiles")
+	require.NoError(t, err)
+	assert.False(t, found)
+
+	_, _, err = One(items, Field("name"), "Twice", "sonarr", "qualityProfiles")
+	assert.EqualError(t, err, `Sonarr has 2 qualityProfiles named "Twice"`)
+	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
+
+	_, _, err = One(items, Field("name"), "Twice", "", "items")
+	assert.EqualError(t, err, `the app has 2 items named "Twice"`, "an app the caller can't name")
 }

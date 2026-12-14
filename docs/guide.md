@@ -28,6 +28,8 @@ changes, and when a Secret the resource refers to changes.
 `spec.reconcile.intervalSeconds` changes the period, down to a minimum of 30.
 
 Download clients, indexers, notifications and other lists are matched by name.
+When the app has two items with a name the resource declares, the operator
+reports `InvalidConfig` and changes neither. Rename or delete one in the app.
 Root folders are matched by path and created if missing. Lidarr and Readarr
 root folders also have a name, default profiles and other settings, and the
 operator keeps those as declared. Sonarr and Radarr root folders have only a

@@ -1,6 +1,9 @@
 package curation
 
 import (
+	"context"
+	"encoding/json"
+	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -12,6 +15,7 @@ import (
 	"github.com/kyleseneker/arrchitect/internal/engine"
 	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/jsondiff"
+	"github.com/kyleseneker/arrchitect/internal/testnet"
 )
 
 func testRuleEnv(mediaServer string) ruleEnv {
@@ -225,17 +229,42 @@ func TestBuildRuleGroupSendsTheQualityProfileToTheActingServer(t *testing.T) {
 	assert.Nil(t, send["sonarrQualityProfileId"])
 }
 
+func TestQualityProfileRefusesANameTheServerHoldsTwice(t *testing.T) {
+	var asked string
+	hc := testnet.ServeApp(t, func(w http.ResponseWriter, r *http.Request) {
+		asked = r.URL.Path
+		_ = json.NewEncoder(w).Encode([]map[string]any{
+			{"id": float64(1), "name": "SD"}, {"id": float64(2), "name": "SD"}, {"id": float64(3), "name": "HD"},
+		})
+	})
+	s := &maintainerrSync{mc: maintainerrclient.NewClient(hc)}
+	g := &curationv1alpha1.MaintainerrRuleGroup{
+		Name: "g", LibraryName: "Movies", ArrAction: "changeQualityProfile", QualityProfileName: "HD", RadarrServerName: "Radarr",
+		Sections: []curationv1alpha1.MaintainerrRuleSection{{Rules: []curationv1alpha1.MaintainerrRule{rule("", "Plex.viewCount", "EQUALS")}}},
+	}
+
+	id, err := s.qualityProfile(context.Background(), g, testRuleEnv("plex"))
+	require.NoError(t, err)
+	assert.Equal(t, 3, *id)
+	assert.Equal(t, "/api/servarr/radarr/3/profiles", asked)
+
+	g.QualityProfileName = "SD"
+	_, err = s.qualityProfile(context.Background(), g, testRuleEnv("plex"))
+	require.EqualError(t, err, `Radarr has 2 qualityProfiles named "SD"`)
+	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
+}
+
 func TestBuildRuleGroupRefusesAServerNameSeveralServersShare(t *testing.T) {
 	g := &curationv1alpha1.MaintainerrRuleGroup{
 		Name: "g", LibraryName: "Movies", ArrAction: "delete", RadarrServerName: "Twice",
 		Sections: []curationv1alpha1.MaintainerrRuleSection{{Rules: []curationv1alpha1.MaintainerrRule{rule("", "Plex.viewCount", "EQUALS")}}},
 	}
 	_, _, err := buildRuleGroup(g, testRuleEnv("plex"), nil)
-	assert.EqualError(t, err, `Maintainerr has more than one Radarr server named "Twice"`)
+	assert.EqualError(t, err, `Maintainerr has 2 Radarr servers named "Twice"`)
 
 	g.RadarrServerName = "Missing"
 	_, _, err = buildRuleGroup(g, testRuleEnv("plex"), nil)
-	assert.EqualError(t, err, `Maintainerr has no Radarr server named "Missing"`)
+	assert.EqualError(t, err, `Maintainerr has no Radarr servers named "Missing"`)
 }
 
 func TestBuildRuleGroupNeedsAValueUnlessTheActionTestsExistence(t *testing.T) {

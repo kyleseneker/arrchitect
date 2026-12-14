@@ -160,7 +160,11 @@ func reconcileItem(ctx context.Context, client *httpapi.HTTPClient, pass *Pass, 
 		return fmt.Errorf("resource has no identity")
 	}
 	key := secretKey(client, endpoint.Name, desiredMatch)
-	current, fresh := find(*existing, endpoint, desiredMatch), false
+	current, err := find(client, *existing, endpoint, desiredMatch)
+	if err != nil {
+		return err
+	}
+	fresh := false
 	if current == nil && !pass.Observe && endpoint.Policy != UpdateOnly {
 		// Another writer may have created the item since the pass listed the
 		// endpoint, and some apps accept a second item with the same name.
@@ -169,7 +173,9 @@ func reconcileItem(ctx context.Context, client *httpapi.HTTPClient, pass *Pass, 
 			return fmt.Errorf("re-reading: %w", err)
 		}
 		*existing, fresh = latest, true
-		current = find(latest, endpoint, desiredMatch)
+		if current, err = find(client, latest, endpoint, desiredMatch); err != nil {
+			return err
+		}
 	}
 	if current != nil {
 		if endpoint.Policy == CreateOnly {
@@ -187,7 +193,10 @@ func reconcileItem(ctx context.Context, client *httpapi.HTTPClient, pass *Pass, 
 				return fmt.Errorf("re-reading: %w", err)
 			}
 			*existing = latest
-			if current = find(latest, endpoint, desiredMatch); current == nil {
+			if current, err = find(client, latest, endpoint, desiredMatch); err != nil {
+				return err
+			}
+			if current == nil {
 				return fmt.Errorf("the app no longer has %s %q", endpoint.Name, desiredMatch)
 			}
 			if update, err = planUpdate(current, desired, endpoint, key, pass); err != nil || update == nil {
@@ -261,13 +270,9 @@ func planUpdate(current, desired map[string]any, endpoint ResourceEndpoint, key 
 }
 
 // find returns the item of endpoint whose key is key, or nil.
-func find(items []map[string]any, endpoint ResourceEndpoint, key string) map[string]any {
-	for _, item := range items {
-		if endpoint.resourceKey(item) == key {
-			return item
-		}
-	}
-	return nil
+func find(client *httpapi.HTTPClient, items []map[string]any, endpoint ResourceEndpoint, key string) (map[string]any, error) {
+	item, _, err := One(items, endpoint.resourceKey, key, client.AppLabel(), endpoint.Name)
+	return item, err
 }
 
 // withoutUndeclared drops the entries of each exact list in current whose name

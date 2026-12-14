@@ -344,21 +344,25 @@ func jellyfinLibraryIDs(libraries []bazarrclient.JellyfinLibrary, names []string
 	if len(libraries) == 0 {
 		return nil, errors.New("no Jellyfin libraries came back from Bazarr; check that it reaches Jellyfin with this URL and API key")
 	}
+	var ofType []bazarrclient.JellyfinLibrary
+	var have []string
+	for _, l := range libraries {
+		if l.Type == collection {
+			ofType = append(ofType, l)
+			have = append(have, strconv.Quote(l.Name))
+		}
+	}
 	ids := make([]string, 0, len(names))
 	for _, name := range names {
-		i := slices.IndexFunc(libraries, func(l bazarrclient.JellyfinLibrary) bool {
-			return l.Name == name && l.Type == collection
-		})
-		if i < 0 {
-			var have []string
-			for _, l := range libraries {
-				if l.Type == collection {
-					have = append(have, strconv.Quote(l.Name))
-				}
-			}
+		library, found, err := engine.One(ofType, func(l bazarrclient.JellyfinLibrary) string { return l.Name }, name,
+			"jellyfin", label+" libraries")
+		switch {
+		case err != nil:
+			return nil, err
+		case !found:
 			return nil, failure.ReferenceNotFound.Errorf("no Jellyfin %s library named %q; Bazarr finds [%s]", label, name, strings.Join(have, ", "))
 		}
-		ids = append(ids, libraries[i].ID)
+		ids = append(ids, library.ID)
 	}
 	return ids, nil
 }
@@ -429,7 +433,8 @@ func resolveBazarrDefaultProfiles(ctx context.Context, bc *bazarrclient.Client, 
 		switch {
 		case err != nil:
 			form.Del(key)
-			errs = append(errs, failure.InvalidConfig.Errorf("%s: Bazarr has more than one language profile named %q", d.field, d.name))
+			errs = append(errs, fmt.Errorf("%s: %w", d.field, engine.Duplicated("bazarr", "languageProfiles", d.name,
+				max(len(declared[d.name]), len(stored[d.name])))))
 			continue
 		case !found:
 			form.Del(key)

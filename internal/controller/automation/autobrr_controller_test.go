@@ -29,6 +29,7 @@ import (
 	pvrv1alpha1 "github.com/kyleseneker/arrchitect/api/pvr/v1alpha1"
 	autobrrclient "github.com/kyleseneker/arrchitect/internal/client/autobrr"
 	"github.com/kyleseneker/arrchitect/internal/engine"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/secrets"
 	"github.com/kyleseneker/arrchitect/internal/testnet"
 )
@@ -292,7 +293,7 @@ func TestUpsertAutobrrComparesRedactedSecretsByWhatWasWritten(t *testing.T) {
 	ab := &autobrrSync{Pass: &engine.Pass{Owner: forgottenOwner(t, "")}}
 	upsert := func() {
 		t.Helper()
-		require.NoError(t, ab.upsert(context.Background(), "download client", "qBittorrent", existing, obj,
+		require.NoError(t, ab.upsert(context.Background(), "download client", "downloadClients", "qBittorrent", existing, obj,
 			func() error { require.Fail(t, "must not create"); return nil },
 			func(int, map[string]any) error { writes++; return nil }, nil))
 	}
@@ -309,7 +310,7 @@ func TestUpsertAutobrrComparesRedactedSecretsByWhatWasWritten(t *testing.T) {
 	assert.Equal(t, 3, writes, "a real change must be written")
 
 	observer := &autobrrSync{Pass: &engine.Pass{Observe: true, Owner: forgottenOwner(t, "-observe")}}
-	require.NoError(t, observer.upsert(context.Background(), "download client", "qBittorrent", existing,
+	require.NoError(t, observer.upsert(context.Background(), "download client", "downloadClients", "qBittorrent", existing,
 		map[string]any{"name": "qBittorrent", "type": "QBITTORRENT", "password": "s3cret"}, nil, nil, nil))
 	assert.Empty(t, observer.Drift(), "observe mode can't know a secret it never wrote")
 }
@@ -326,19 +327,34 @@ func forgottenOwner(t *testing.T, suffix string) string {
 func TestUpsertAutobrrRemembersTheSecretsItCreatedWith(t *testing.T) {
 	stored := []map[string]any{}
 	obj := map[string]any{"name": "qBittorrent", "type": "QBITTORRENT", "password": "s3cret"}
-	ab := &autobrrSync{Pass: &engine.Pass{Owner: forgottenOwner(t, "")}}
+	ab := &autobrrSync{Pass: &engine.Pass{Owner: forgottenOwner(t, ""), Owned: engine.NewOwnership("autobrr", nil)}}
 	list := func(context.Context) ([]map[string]any, error) { return stored, nil }
-	require.NoError(t, ab.upsert(context.Background(), "download client", "qBittorrent", stored, obj,
+	require.NoError(t, ab.upsert(context.Background(), "download client", "downloadClients", "qBittorrent", stored, obj,
 		func() error {
 			stored = append(stored, map[string]any{"id": float64(1), "name": "qBittorrent", "type": "QBITTORRENT", "password": "<redacted>"})
 			return nil
 		}, nil, list))
 
-	require.NoError(t, ab.upsert(context.Background(), "download client", "qBittorrent", stored, obj, nil,
+	require.NoError(t, ab.upsert(context.Background(), "download client", "downloadClients", "qBittorrent", stored, obj, nil,
 		func(int, map[string]any) error {
 			require.Fail(t, "a new client was rewritten on the next pass")
 			return nil
 		}, list))
+	assert.Equal(t, map[string][]string{"downloadClients": {"qBittorrent"}}, ab.Owned.Managed())
+}
+
+func TestUpsertAutobrrRefusesANameAutobrrHoldsTwice(t *testing.T) {
+	existing := []map[string]any{
+		{"id": float64(1), "name": "qBittorrent", "type": "QBITTORRENT"},
+		{"id": float64(2), "name": "qBittorrent", "type": "QBITTORRENT"},
+	}
+	ab := &autobrrSync{Pass: &engine.Pass{Owner: forgottenOwner(t, "")}}
+	err := ab.upsert(context.Background(), "download client", "downloadClients", "qBittorrent", existing,
+		map[string]any{"name": "qBittorrent", "type": "DELUGE_V2"},
+		func() error { require.Fail(t, "must not create"); return nil },
+		func(int, map[string]any) error { require.Fail(t, "must not update either one"); return nil }, nil)
+	require.EqualError(t, err, `Autobrr has 2 downloadClients named "qBittorrent"`)
+	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
 }
 
 func TestAddRequiredFilterListsKeepsDeclaredValues(t *testing.T) {
@@ -457,7 +473,7 @@ func TestAutobrrRefusesAnIndexerNameTwoIndexersShare(t *testing.T) {
 	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "autobrr", Namespace: "media"}, &got))
 	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
 	require.NotNil(t, ready)
-	assert.Contains(t, ready.Message, `indexer: the app has more than one item named "Generic"`)
+	assert.Contains(t, ready.Message, `indexer: the app has 2 items named "Generic"`)
 }
 
 func TestAutobrrFilterSendsTagsAsTextAndIndexersByID(t *testing.T) {

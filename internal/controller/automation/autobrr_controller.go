@@ -256,10 +256,10 @@ func (s *autobrrSync) downloadClient(ctx context.Context, dc automationv1alpha1.
 		obj["settings"] = settings
 	}
 
-	return s.upsert(ctx, "download client", dc.Name, existing, obj,
-		s.created("downloadClients", dc.Name, func() error {
+	return s.upsert(ctx, "download client", "downloadClients", dc.Name, existing, obj,
+		func() error {
 			return s.ac.CreateDownloadClient(ctx, createBody(obj, map[string]any{"enabled": true}))
-		}),
+		},
 		func(id int, current map[string]any) error {
 			body, err := mergedOver(current, obj)
 			if err != nil {
@@ -362,10 +362,11 @@ func (s *autobrrSync) indexer(ctx context.Context, idx automationv1alpha1.Autobr
 		return nil
 	}
 
-	for _, e := range existing {
-		if e["name"] != idx.Name {
-			continue
-		}
+	e, found, err := engine.One(existing, engine.Field("name"), idx.Name, "autobrr", "indexers")
+	if err != nil {
+		return err
+	}
+	if found {
 		id, ok := e["id"].(float64)
 		if !ok {
 			return fmt.Errorf("indexer %q has no valid id", idx.Name)
@@ -547,8 +548,8 @@ func (s *autobrrSync) ircNetwork(ctx context.Context, irc automationv1alpha1.Aut
 		}
 		return s.ac.UpdateIRCNetwork(ctx, id, body)
 	}
-	return s.upsert(ctx, "IRC network", irc.Name, existing, obj,
-		s.created("ircNetworks", irc.Name, func() error {
+	return s.upsert(ctx, "IRC network", "ircNetworks", irc.Name, existing, obj,
+		func() error {
 			body := createBody(obj, map[string]any{"enabled": true})
 			auth, _ := body["auth"].(map[string]any)
 			if _, ok := auth["mechanism"]; !ok {
@@ -562,12 +563,12 @@ func (s *autobrrSync) ircNetwork(ctx context.Context, irc automationv1alpha1.Aut
 			// would connect without it.
 			enabled := body["enabled"]
 			body["enabled"] = false
-			return createThenUpdate(ctx, "IRC network", body, s.ac.CreateIRCNetwork, s.ac.ListIRCNetworks,
+			return createThenUpdate(ctx, "ircNetworks", body, s.ac.CreateIRCNetwork, s.ac.ListIRCNetworks,
 				func(id int, current map[string]any) error {
 					current["enabled"] = enabled
 					return update(id, current)
 				})
-		}),
+		},
 		update, s.ac.ListIRCNetworks)
 }
 
@@ -584,16 +585,18 @@ func createThenUpdate(
 	}
 	items, err := list(ctx)
 	if err != nil {
-		return fmt.Errorf("listing %ss: %w", kind, err)
+		return fmt.Errorf("listing %s: %w", kind, err)
 	}
-	for _, item := range items {
-		if item["name"] != body["name"] {
-			continue
-		}
-		id, _ := item["id"].(float64)
-		return update(int(id), item)
+	name, _ := body["name"].(string)
+	item, found, err := engine.One(items, engine.Field("name"), name, "autobrr", kind)
+	switch {
+	case err != nil:
+		return err
+	case !found:
+		return fmt.Errorf("%s %q was not created", kind, name)
 	}
-	return fmt.Errorf("%s %q was not created", kind, body["name"])
+	id, _ := item["id"].(float64)
+	return update(int(id), item)
 }
 
 func (s *autobrrSync) feed(ctx context.Context, feed automationv1alpha1.AutobrrFeed) error {
@@ -664,8 +667,8 @@ func (s *autobrrSync) feed(ctx context.Context, feed automationv1alpha1.AutobrrF
 		}
 		return s.ac.UpdateFeed(ctx, id, withIndexer(body))
 	}
-	return s.upsert(ctx, "feed", feed.Name, existing, obj,
-		s.created("feeds", feed.Name, func() error {
+	return s.upsert(ctx, "feed", "feeds", feed.Name, existing, obj,
+		func() error {
 			body := withIndexer(createBody(obj, map[string]any{
 				"enabled": true, "interval": defaultFeedInterval, "timeout": defaultFeedTimeout,
 			}))
@@ -675,8 +678,8 @@ func (s *autobrrSync) feed(ctx context.Context, feed automationv1alpha1.AutobrrF
 			if !maxAge && !cookie {
 				return s.ac.CreateFeed(ctx, body)
 			}
-			return createThenUpdate(ctx, "feed", body, s.ac.CreateFeed, s.ac.ListFeeds, update)
-		}),
+			return createThenUpdate(ctx, "feeds", body, s.ac.CreateFeed, s.ac.ListFeeds, update)
+		},
 		update, s.ac.ListFeeds)
 }
 
@@ -724,10 +727,10 @@ func (s *autobrrSync) proxy(ctx context.Context, p automationv1alpha1.AutobrrPro
 		}
 		obj[key] = val
 	}
-	return s.upsert(ctx, "proxy", p.Name, existing, obj,
-		s.created("proxies", p.Name, func() error {
+	return s.upsert(ctx, "proxy", "proxies", p.Name, existing, obj,
+		func() error {
 			return s.ac.CreateProxy(ctx, createBody(obj, map[string]any{"enabled": true}))
-		}),
+		},
 		func(id int, current map[string]any) error {
 			body, err := mergedOver(current, obj)
 			if err != nil {
@@ -804,12 +807,12 @@ func (s *autobrrSync) titleList(ctx context.Context, l automationv1alpha1.Autobr
 		}
 		obj["filters"] = refs
 	}
-	return s.upsert(ctx, "list", l.Name, existing, obj,
-		s.created("lists", l.Name, func() error {
+	return s.upsert(ctx, "list", "lists", l.Name, existing, obj,
+		func() error {
 			return s.ac.CreateList(ctx, createBody(obj, map[string]any{
 				"enabled": true, "tags_included": []any{}, "tags_excluded": []any{}, "headers": []any{},
 			}))
-		}),
+		},
 		func(id int, current map[string]any) error {
 			body, err := mergedOver(current, obj)
 			if err != nil {
@@ -843,10 +846,10 @@ func (s *autobrrSync) notification(ctx context.Context, n automationv1alpha1.Aut
 		}
 		obj[key] = value
 	}
-	return s.upsert(ctx, "notification", n.Name, existing, obj,
-		s.created("notifications", n.Name, func() error {
+	return s.upsert(ctx, "notification", "notifications", n.Name, existing, obj,
+		func() error {
 			return s.ac.CreateNotification(ctx, createBody(obj, map[string]any{"enabled": true, "events": []any{}}))
-		}),
+		},
 		func(id int, current map[string]any) error {
 			body, err := mergedOver(current, obj)
 			if err != nil {
@@ -988,10 +991,10 @@ func (s *autobrrSync) actions(
 			body["filter_id"] = filterID
 			return body
 		}
-		if err := s.upsert(ctx, "action", filter.Name+"/"+a.Name, existing, aObj,
-			s.created(actionsKind, filter.Name+"/"+a.Name, func() error {
+		if err := s.upsert(ctx, "action", actionsKind, filter.Name+"/"+a.Name, existing, aObj,
+			func() error {
 				return s.ac.CreateAction(ctx, withFilter(createBody(aObj, map[string]any{"enabled": true})))
-			}),
+			},
 			func(id int, current map[string]any) error {
 				body, err := mergedOver(current, aObj)
 				if err != nil {
@@ -1071,21 +1074,22 @@ func autobrrType(name string) string {
 	return name
 }
 
-// upsert updates an existing resource only when Autobrr does not already hold
-// every declared value; writing on every pass rewrote each one each time.
-// upsert updates the existing item with obj's name or creates it. Autobrr reads
-// secrets back redacted, so a rotated one is noticed through the digest of what
-// was last written; list rereads the items once one is created to record it.
-func (s *autobrrSync) upsert(ctx context.Context, kind, key string, existing []map[string]any, obj map[string]any,
+// upsert updates the existing item with obj's name, or creates it and records
+// it as owned. It writes only when Autobrr doesn't already hold every declared
+// value. Autobrr reads secrets back redacted, so a rotated one is noticed
+// through the digest of what was last written; list rereads the items once one
+// is created to record it.
+func (s *autobrrSync) upsert(ctx context.Context, kind, owned, key string, existing []map[string]any, obj map[string]any,
 	create func() error, update func(id int, current map[string]any) error,
 	list func(context.Context) ([]map[string]any, error),
 ) error {
 	name, _ := obj["name"].(string)
 	secretKey := s.secretKey(kind, key)
-	for _, e := range existing {
-		if n, _ := e["name"].(string); n != name {
-			continue
-		}
+	e, found, err := engine.One(existing, engine.Field("name"), name, "autobrr", owned)
+	if err != nil {
+		return err
+	}
+	if found {
 		id, ok := e["id"].(float64)
 		if !ok {
 			return fmt.Errorf("%s %q has no valid id", kind, name)
@@ -1110,13 +1114,13 @@ func (s *autobrrSync) upsert(ctx context.Context, kind, key string, existing []m
 			return nil
 		})
 	}
-	return s.Apply(kind, name, func() error {
+	return s.Apply(kind, name, s.created(owned, key, func() error {
 		if err := create(); err != nil {
 			return err
 		}
 		s.rememberCreated(ctx, secretKey, name, obj, list)
 		return nil
-	})
+	}))
 }
 
 // rememberCreated records the secrets a new item was created with, which it
@@ -1128,14 +1132,12 @@ func (s *autobrrSync) rememberCreated(
 	if err != nil {
 		return
 	}
-	for _, e := range items {
-		if e["name"] != name {
-			continue
-		}
-		if out, err := jsondiff.MergeDesired(e, obj); err == nil {
-			s.RecordSecrets(secretKey, out.SecretDigest)
-		}
+	e, found, err := engine.One(items, engine.Field("name"), name, "", "")
+	if err != nil || !found {
 		return
+	}
+	if out, err := jsondiff.MergeDesired(e, obj); err == nil {
+		s.RecordSecrets(secretKey, out.SecretDigest)
 	}
 }
 
@@ -1233,10 +1235,11 @@ func isZero(value any) bool {
 func (s *autobrrSync) upsertFilter(
 	ctx context.Context, name string, existing []map[string]any, obj, create map[string]any,
 ) (int, error) {
-	for _, e := range existing {
-		if n, _ := e["name"].(string); n != name {
-			continue
-		}
+	e, found, err := engine.One(existing, engine.Field("name"), name, "autobrr", "filters")
+	if err != nil {
+		return 0, err
+	}
+	if found {
 		raw, ok := e["id"].(float64)
 		if !ok {
 			return 0, fmt.Errorf("filter %q has no valid id", name)
@@ -1263,7 +1266,7 @@ func (s *autobrrSync) upsertFilter(
 		return id, s.Apply("filter", name, func() error { return s.ac.UpdateFilter(ctx, id, merged) })
 	}
 	var id int
-	err := s.Apply("filter", name, func() error {
+	err = s.Apply("filter", name, func() error {
 		created, err := s.ac.CreateFilter(ctx, create)
 		if err != nil {
 			return err

@@ -885,6 +885,27 @@ func TestSeerrPrunesTheConnectionItCreatedUnderAnOldName(t *testing.T) {
 	assert.ElementsMatch(t, []string{"Hand-made", "New"}, seerrServiceNames(app, "sonarr"))
 }
 
+func TestSeerrRefusesAServerNameSeerrHoldsTwice(t *testing.T) {
+	app := &fakeSeerr{initialized: true, services: map[string][]map[string]any{
+		"sonarr": {{"id": float64(0), "name": "Sonarr", "hostname": "a"}, {"id": float64(1), "name": "Sonarr", "hostname": "b"}},
+	}}
+	cfg := seerrWithAPIKey(app.serve(t))
+	cfg.Spec.Sonarr = []requestsv1alpha1.SeerrServiceConnection{{
+		Name: "Sonarr", Host: "sonarr", Port: 8989,
+		APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "api-key"},
+	}}
+
+	got := runSeerr(t, cfg)
+
+	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Equal(t, "InvalidConfig", ready.Reason)
+	assert.Contains(t, ready.Message, `sonarr(Sonarr): Seerr has 2 Sonarr servers named "Sonarr"`)
+	assert.False(t, app.saw("PUT", "/api/v1/settings/sonarr/0"), "picked one of the two servers")
+	assert.False(t, app.saw("PUT", "/api/v1/settings/sonarr/1"), "picked one of the two servers")
+	assert.Equal(t, 2, app.serviceCount("sonarr"), "created a third server")
+}
+
 func TestSeerrDeletionPolicyRemovesTheConnectionsItCreated(t *testing.T) {
 	app := &fakeSeerr{initialized: true, services: map[string][]map[string]any{
 		"sonarr": {{"id": float64(0), "name": "Sonarr"}, {"id": float64(1), "name": "Hand-made"}},
@@ -1199,6 +1220,32 @@ func TestSeerrEnablesOnlyTheDeclaredLibraries(t *testing.T) {
 	assert.False(t, app.libraryEnabled("home"), "a library left out was left enabled")
 	assert.False(t, app.saw("PUT", "/api/v1/settings/jellyfin/library/shows"), "rewrote a library that already matched")
 	assert.False(t, app.saw("POST", "/api/v1/settings/jellyfin/library/sync"), "synced although Seerr listed every declared library")
+}
+
+func TestSeerrRefusesOnlyADeclaredLibraryNameTheServerHoldsTwice(t *testing.T) {
+	app := seerrLibrariesApp(true)
+	app.libraries = append(app.libraries, map[string]any{"id": "home2", "name": "Home Videos", "enabled": true})
+	cfg := jellyfinServerConfig(app.serve(t))
+	cfg.Spec.LibraryNames = []string{"Movies"}
+
+	runSeerr(t, cfg)
+
+	assert.True(t, app.libraryEnabled("movies"))
+	assert.False(t, app.libraryEnabled("home"), "two libraries the resource leaves out are both disabled")
+	assert.False(t, app.libraryEnabled("home2"), "two libraries the resource leaves out are both disabled")
+
+	app = seerrLibrariesApp(true)
+	app.libraries = append(app.libraries, map[string]any{"id": "movies2", "name": "Movies", "enabled": false})
+	cfg = jellyfinServerConfig(app.serve(t))
+	cfg.Spec.LibraryNames = []string{"Movies"}
+
+	got := runSeerr(t, cfg)
+
+	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+	require.NotNil(t, ready)
+	assert.Equal(t, "InvalidConfig", ready.Reason)
+	assert.Contains(t, ready.Message, `Jellyfin has 2 libraries named "Movies"`)
+	assert.True(t, app.libraryEnabled("home"), "changed libraries while a declared name was ambiguous")
 }
 
 func TestSeerrSyncsLibrariesItDoesNotListYet(t *testing.T) {

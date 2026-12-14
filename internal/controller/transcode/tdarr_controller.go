@@ -598,7 +598,7 @@ func workerNode(nodes map[string]any, name string) (string, error) {
 	case 0:
 		return "", failure.ReferenceNotFound.Errorf("Tdarr has no node named %q (nodes: %s)", name, strings.Join(names, ", "))
 	default:
-		return "", failure.InvalidConfig.Errorf("Tdarr has more than one node named %q", name)
+		return "", engine.Duplicated("tdarr", "nodes", name, len(matches))
 	}
 }
 

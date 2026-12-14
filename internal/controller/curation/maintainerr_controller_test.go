@@ -522,7 +522,7 @@ func TestMaintainerrReportsAnUnknownServerWithoutBlockingTheRest(t *testing.T) {
 	run.reconcile(t)
 	ready := run.condition(t, "Ready")
 	assert.Equal(t, metav1.ConditionFalse, ready.Status)
-	assert.Contains(t, ready.Message, `Maintainerr has no Radarr server named "Missing"`)
+	assert.Contains(t, ready.Message, `Maintainerr has no Radarr servers named "Missing"`)
 	assert.Len(t, app.servers["radarr"], 1, "the server section still applied")
 	assert.Empty(t, app.groups)
 }
