@@ -375,7 +375,7 @@ func downloadClientResources(
 		if err != nil {
 			return nil, fmt.Errorf("downloadClients(%s): %w", dc.Name, err)
 		}
-		dc.ConfigContract = schemaConfigContract(schema, dc.Implementation, dc.ConfigContract)
+		dc.ConfigContract = provider.SchemaConfigContract(schema, dc.Implementation, dc.ConfigContract)
 		dc.Protocol = schemaProtocol(schema, dc.Implementation, dc.Protocol)
 		dcs = append(dcs, BuildDownloadClientPayload(dc, opts.DCSecrets[dc.Name], opts.App.CategoryField, tags))
 	}
@@ -393,7 +393,7 @@ func indexerResources(
 		if err != nil {
 			return nil, fmt.Errorf("indexers(%s): %w", idx.Name, err)
 		}
-		idx.ConfigContract = schemaConfigContract(schema, idx.Implementation, idx.ConfigContract)
+		idx.ConfigContract = provider.SchemaConfigContract(schema, idx.Implementation, idx.ConfigContract)
 		idx.Protocol = schemaProtocol(schema, idx.Implementation, idx.Protocol)
 		payload := BuildIndexerPayload(idx, tags)
 		if idx.DownloadClientName != "" {
@@ -527,10 +527,10 @@ func notificationResources(
 		if err != nil {
 			return nil, fmt.Errorf("notifications(%s): %w", n.Name, err)
 		}
-		n.ConfigContract = schemaConfigContract(schema, n.Implementation, n.ConfigContract)
+		n.ConfigContract = provider.SchemaConfigContract(schema, n.Implementation, n.ConfigContract)
 		payload := provider.NotificationPayload(n, tags)
 		// Validation reports these; sending them would rewrite the notification forever.
-		for _, event := range unsupportedEvents(schema, n.Implementation, payload) {
+		for _, event := range provider.UnsupportedEvents(schema, n.Implementation, payload) {
 			delete(payload, event)
 		}
 		notifs = append(notifs, payload)
@@ -564,7 +564,7 @@ func importListResources(
 		if err != nil {
 			return nil, fmt.Errorf("importLists(%s): %w", il.Name, err)
 		}
-		il.ConfigContract = schemaConfigContract(schema, il.Implementation, il.ConfigContract)
+		il.ConfigContract = provider.SchemaConfigContract(schema, il.Implementation, il.ConfigContract)
 		qpIDs := map[string]int{}
 		if il.QualityProfileName != "" {
 			id, err := profiles.Resolve(il.QualityProfileName)
@@ -823,7 +823,7 @@ func metadataConsumerResources(
 				names = append(names, f.Name)
 				fields = append(fields, map[string]any{"name": f.Name, "value": f.Value.ToInterface()})
 			}
-			if err := validateFieldNames([]map[string]any{consumer}, mc.Implementation, names); err != nil {
+			if err := provider.ValidateFieldNames([]map[string]any{consumer}, mc.Implementation, names); err != nil {
 				return nil, fmt.Errorf("metadataConsumers(%s): %w", mc.Implementation, err)
 			}
 			payload["fields"] = fields

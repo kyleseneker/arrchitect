@@ -5,9 +5,13 @@
 package provider
 
 import (
+	"context"
+	"sort"
 	"strings"
 
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
+	"github.com/kyleseneker/arrchitect/internal/failure"
+	"github.com/kyleseneker/arrchitect/internal/httpapi"
 )
 
 // NotificationPayload builds the API payload for a notification.
@@ -184,4 +188,93 @@ func SchemaFieldNames(schema []map[string]any, implementation string) (map[strin
 		return names, len(names) > 0
 	}
 	return nil, false
+}
+
+// FetchSchema reads the schema listing at path. A schema that cannot be read
+// yields no definitions, so validation is skipped rather than blocking a write.
+func FetchSchema(ctx context.Context, client *httpapi.HTTPClient, path string) []map[string]any {
+	schema, err := client.GetJSONList(ctx, path)
+	if err != nil {
+		return nil
+	}
+	return schema
+}
+
+// SchemaDefinition returns the schema's entry for an implementation, or nil.
+func SchemaDefinition(schema []map[string]any, implementation string) map[string]any {
+	for _, def := range schema {
+		if impl, _ := def["implementation"].(string); strings.EqualFold(impl, implementation) {
+			return def
+		}
+	}
+	return nil
+}
+
+// SchemaConfigContract keeps a declared contract, otherwise takes the one the
+// app's schema lists for the implementation. Contracts follow no single naming
+// rule (Sonarr's CustomImport takes CustomSettings), so a guessed name fails the
+// write. An empty result leaves the payload builders' guess in place.
+func SchemaConfigContract(schema []map[string]any, implementation, declared string) string {
+	if declared != "" {
+		return declared
+	}
+	contract, _ := SchemaDefinition(schema, implementation)["configContract"].(string)
+	return contract
+}
+
+// UnsupportedEvents lists the event switches in a notification payload that the
+// implementation's schema lacks. The app drops them, so they would read back
+// missing and be rewritten on every pass.
+func UnsupportedEvents(schema []map[string]any, implementation string, payload map[string]any) []string {
+	def := SchemaDefinition(schema, implementation)
+	if def == nil {
+		return nil
+	}
+	var unsupported []string
+	for key := range payload {
+		if !strings.HasPrefix(key, "on") && !strings.HasPrefix(key, "include") {
+			continue
+		}
+		if _, ok := def[key]; !ok {
+			unsupported = append(unsupported, key)
+		}
+	}
+	sort.Strings(unsupported)
+	return unsupported
+}
+
+// FieldNames returns the names of fields, in order.
+func FieldNames(fields []commonv1alpha1.ConfigField) []string {
+	names := make([]string, 0, len(fields))
+	for _, f := range fields {
+		names = append(names, f.Name)
+	}
+	return names
+}
+
+// ValidateFieldNames reports field names the implementation does not accept.
+// These apps store an unknown field and answer 2xx, so an unvalidated typo is
+// inert rather than an error.
+func ValidateFieldNames(schema []map[string]any, implementation string, fieldNames []string) error {
+	valid, ok := SchemaFieldNames(schema, implementation)
+	if !ok {
+		return nil
+	}
+	var unknown []string
+	for _, n := range fieldNames {
+		if !valid[n] {
+			unknown = append(unknown, n)
+		}
+	}
+	if len(unknown) == 0 {
+		return nil
+	}
+	accepted := make([]string, 0, len(valid))
+	for n := range valid {
+		accepted = append(accepted, n)
+	}
+	sort.Strings(accepted)
+	sort.Strings(unknown)
+	return failure.InvalidConfig.Errorf("%s does not accept field(s) %s; it accepts: %s",
+		implementation, strings.Join(unknown, ", "), strings.Join(accepted, ", "))
 }

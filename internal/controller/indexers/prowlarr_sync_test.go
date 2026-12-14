@@ -15,6 +15,7 @@ import (
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 	indexersv1alpha1 "github.com/kyleseneker/arrchitect/api/indexers/v1alpha1"
 	"github.com/kyleseneker/arrchitect/internal/engine"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
 	"github.com/kyleseneker/arrchitect/internal/provider"
 )
@@ -405,4 +406,37 @@ func (a *prowlarrAPI) client(t *testing.T) *httpapi.HTTPClient {
 		httpapi.WithAPIKey("k"), httpapi.WithAPIKeyHeader("X-Api-Key"), httpapi.WithTransport(&http.Transport{}))
 	require.NoError(t, err)
 	return hc
+}
+
+func prowlarrProviderOptions() prowlarrOptions {
+	return prowlarrOptions{
+		DownloadClients: []prowlarrDownloadClient{{
+			Name: "qBit", Implementation: "QBittorrent", Fields: []commonv1alpha1.ConfigField{{Name: "initalState"}},
+		}},
+		Notifications: []commonv1alpha1.Notification{{Name: "Hook", Implementation: "Webhook", OnGrab: new(true), OnDownload: new(true)}},
+		schemas: map[string][]map[string]any{
+			"downloadclient": {{"implementation": "QBittorrent", "configContract": "QBittorrentSettings",
+				"fields": []any{map[string]any{"name": "initialState"}}}},
+			"notification": {{"implementation": "Webhook", "configContract": "WebhookSettings", "onGrab": false, "fields": []any{}}},
+		},
+	}
+}
+
+func TestProwlarrChecksProvidersAgainstItsSchema(t *testing.T) {
+	problems := prowlarrProviderOptions().checkProviders()
+
+	require.Len(t, problems, 2)
+	assert.EqualError(t, problems[0], "downloadClients(qBit): QBittorrent does not accept field(s) initalState; it accepts: initialState")
+	assert.EqualError(t, problems[1], "notifications(Hook): Webhook has no onDownload event; it was not sent")
+	assert.Equal(t, failure.InvalidConfig, failure.KindOf(problems[1]))
+}
+
+func TestProwlarrLeavesOutANotificationEventItsSchemaLacks(t *testing.T) {
+	opts := prowlarrProviderOptions()
+	payloads, err := opts.builders(context.Background(), nil, false)["notifications"].Build(engine.NamedIDs{})
+
+	require.NoError(t, err)
+	require.Len(t, payloads, 1)
+	assert.Equal(t, true, payloads[0]["onGrab"])
+	assert.NotContains(t, payloads[0], "onDownload", "Prowlarr drops it, so it would be rewritten on every pass")
 }
