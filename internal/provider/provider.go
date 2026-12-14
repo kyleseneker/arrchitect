@@ -122,16 +122,24 @@ func (c DownloadClientConnection) Fields(extra []commonv1alpha1.ConfigField) []m
 			fields = append(fields, map[string]any{"name": f.name, "value": f.value})
 		}
 	}
+	return append(fields, FieldsPayload(ExtraFields(extra, c.CategoryField))...)
+}
+
+// ExtraFields is a download client's fields without the ones its connection
+// sets, which it ignores. categoryField is the field the app keeps the
+// category in.
+func ExtraFields(fields []commonv1alpha1.ConfigField, categoryField string) []commonv1alpha1.ConfigField {
 	known := map[string]bool{
 		"host": true, "port": true, "useSsl": true, "urlBase": true,
-		"username": true, "password": true, "apiKey": true, c.CategoryField: true,
+		"username": true, "password": true, "apiKey": true, categoryField: true,
 	}
-	for _, f := range FieldsPayload(extra) {
-		if name, _ := f["name"].(string); !known[name] {
-			fields = append(fields, f)
+	var out []commonv1alpha1.ConfigField
+	for _, f := range fields {
+		if !known[f.Name] {
+			out = append(out, f)
 		}
 	}
-	return fields
+	return out
 }
 
 // TagsPayload converts an int slice to an interface slice for JSON.

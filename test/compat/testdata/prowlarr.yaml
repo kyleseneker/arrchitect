@@ -69,7 +69,7 @@ spec:
       priority: 1
       host: ${HOST}
       port: ${QBITTORRENT_PORT}
-      category: prowlarr
+      category: tv
       usernameSecretRef:
         name: compat-credentials
         key: qbittorrent-username

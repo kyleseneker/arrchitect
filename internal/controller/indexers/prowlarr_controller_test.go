@@ -318,6 +318,25 @@ func TestProwlarrResolvesDownloadClientAndNotificationSecrets(t *testing.T) {
 	}
 }
 
+// A connection setting left in fields is ignored, so a Secret it names that's
+// gone doesn't hold back the download clients.
+func TestProwlarrIgnoresAConnectionSettingLeftInFields(t *testing.T) {
+	app := &fakeProwlarr{}
+	cfg := prowlarrConfig(app.serve(t))
+	cfg.Spec.DownloadClients = []indexersv1alpha1.ProwlarrDownloadClient{{
+		Name: "qBittorrent", Implementation: "QBittorrent", Protocol: "torrent", Host: "qbittorrent", Port: 8080,
+		Fields: []commonv1alpha1.ConfigField{{Name: "host", ValueFrom: commonv1alpha1.ValueSource{
+			SecretKeyRef: commonv1alpha1.SecretKeyRef{Name: "missing", Key: "host"},
+		}}},
+	}}
+	runProwlarr(t, cfg, prowlarrSecret())
+
+	posts := app.postsTo("/api/v1/downloadclient")
+	require.Len(t, posts, 1)
+	raw, _ := json.Marshal(posts[0]["fields"])
+	assert.Contains(t, string(raw), `{"name":"host","value":"qbittorrent"}`)
+}
+
 // A Secret only one kind uses holds back that kind, not the rest of Prowlarr.
 func TestProwlarrMissingItemSecretSkipsOnlyItsKind(t *testing.T) {
 	app := &fakeProwlarr{}

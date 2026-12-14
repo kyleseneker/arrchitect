@@ -172,16 +172,14 @@ func requireApplicationField(
 // resolveDownloadClients follows each download client's appRef and reads the
 // Secrets its connection and fields name.
 func (r *ProwlarrReconciler) resolveDownloadClients(ctx context.Context, config *indexersv1alpha1.Prowlarr) ([]prowlarrDownloadClient, error) {
-	items, err := secretref.ResolveItemFields(ctx, r.Client, config.Namespace, "download client", config.Spec.DownloadClients,
-		func(dc *indexersv1alpha1.ProwlarrDownloadClient) (string, *[]commonv1alpha1.ConfigField) {
-			return dc.Name, &dc.Fields
-		},
-	)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]prowlarrDownloadClient, 0, len(items))
-	for _, dc := range items {
+	out := make([]prowlarrDownloadClient, 0, len(config.Spec.DownloadClients))
+	for _, dc := range config.Spec.DownloadClients {
+		fields, err := secretref.ResolveConfigFields(ctx, r.Client, config.Namespace, "download client "+dc.Name,
+			provider.ExtraFields(dc.Fields, "category"))
+		if err != nil {
+			return nil, err
+		}
+		dc.Fields = fields
 		if dc.AppRef != nil {
 			target, err := appref.ResolveDownloadClient(ctx, r.Client, r.Apps, config.Namespace, *dc.AppRef)
 			if err != nil {

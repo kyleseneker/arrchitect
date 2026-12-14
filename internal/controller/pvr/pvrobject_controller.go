@@ -28,6 +28,7 @@ import (
 	"github.com/kyleseneker/arrchitect/internal/engine"
 	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
+	"github.com/kyleseneker/arrchitect/internal/provider"
 	"github.com/kyleseneker/arrchitect/internal/secrets"
 )
 
@@ -247,6 +248,11 @@ func downloadClientKind[T, L any, O interface {
 		appRefKinds: []string{"QBittorrent", "Sabnzbd"},
 		options: func(ctx context.Context, c client.Client, apps appref.Apps, obj O) (Options, error) {
 			dc, err := resolveDownloadClient(ctx, c, apps, obj.GetNamespace(), obj.Item())
+			if err != nil {
+				return Options{}, err
+			}
+			dc.Fields, err = secretref.ResolveConfigFields(ctx, c, obj.GetNamespace(), "download client "+dc.Name,
+				provider.ExtraFields(dc.Fields, app.CategoryField))
 			if err != nil {
 				return Options{}, err
 			}
