@@ -14,51 +14,17 @@ func BuildDownloadClientPayload(
 		configContract = dc.ConfigContract
 	}
 
-	fields := []map[string]any{
-		{"name": "host", "value": dc.Host},
-		{"name": "port", "value": dc.Port},
+	conn := provider.DownloadClientConnection{
+		Host: dc.Host, Port: dc.Port, UseSSL: dc.UseSSL, URLBase: dc.URLBase, ClearURLBase: dc.AppRef != (commonv1alpha1.AppRef{}),
+		CategoryField: categoryField, Category: dc.Category,
+		Username: secrets.Username, Password: secrets.Password, APIKey: secrets.APIKey,
 	}
-	if dc.UseSSL != nil {
-		fields = append(fields, map[string]any{"name": "useSsl", "value": *dc.UseSSL})
-	}
-	if dc.Category != "" {
-		fields = append(fields, map[string]any{"name": categoryField, "value": dc.Category})
-	}
-	if dc.URLBase != "" || dc.AppRef != (commonv1alpha1.AppRef{}) {
-		fields = append(fields, map[string]any{"name": "urlBase", "value": dc.URLBase})
-	}
-	if secrets.Username != "" {
-		fields = append(fields, map[string]any{"name": "username", "value": secrets.Username})
-	}
-	if secrets.Password != "" {
-		fields = append(fields, map[string]any{"name": "password", "value": secrets.Password})
-	}
-	if secrets.APIKey != "" {
-		fields = append(fields, map[string]any{"name": "apiKey", "value": secrets.APIKey})
-	}
-
-	knownFields := map[string]bool{
-		"host": true, "port": true, "useSsl": true, "urlBase": true,
-		"username": true, "password": true, "apiKey": true,
-		categoryField: true,
-	}
-	for _, f := range dc.Fields {
-		if knownFields[f.Name] {
-			continue
-		}
-		var val any
-		if f.Value != nil {
-			val = f.Value.ToInterface()
-		}
-		fields = append(fields, map[string]any{"name": f.Name, "value": val})
-	}
-
 	payload := map[string]any{
 		"name":           dc.Name,
 		"protocol":       dc.Protocol,
 		"implementation": dc.Implementation,
 		"configContract": configContract,
-		"fields":         fields,
+		"fields":         conn.Fields(dc.Fields),
 	}
 	provider.SetOptionalBool(payload, "enable", dc.Enable)
 	provider.SetOptionalBool(payload, "removeCompletedDownloads", dc.RemoveCompletedDownloads)

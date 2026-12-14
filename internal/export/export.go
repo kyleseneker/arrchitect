@@ -611,6 +611,43 @@ func (r *reader) resources(spec map[string]any, resources []resource) error {
 	return nil
 }
 
+// downloadClientConnection moves a download client's connection out of its
+// fields into dc: host, port, useSsl, urlBase and category as they are, and
+// the credentials as Secret references, holding the value when the app shows
+// it. It returns the fields it moved.
+func (r *reader) downloadClientConnection(dc, item map[string]any, categoryField string) map[string]bool {
+	name, _ := item["name"].(string)
+	values := fieldValues(item)
+	credential := func(field, ref, key string) {
+		value, _ := values[field].(string)
+		if value == "" {
+			return
+		}
+		if secrets.IsMasked(value) {
+			value = ""
+		}
+		dc[ref] = r.creds.ref(value, "download-client", name, key)
+	}
+	for _, key := range []string{"host", "port", "useSsl"} {
+		if v, ok := values[key]; ok {
+			dc[key] = v
+		}
+	}
+	if v, _ := values["urlBase"].(string); v != "" {
+		dc["urlBase"] = v
+	}
+	if v, _ := values[categoryField].(string); v != "" {
+		dc["category"] = v
+	}
+	credential("username", "usernameSecretRef", "username")
+	credential("password", "passwordSecretRef", "password")
+	credential("apiKey", "apiKeySecretRef", "api-key")
+	return map[string]bool{
+		"host": true, "port": true, "useSsl": true, "urlBase": true,
+		"username": true, "password": true, "apiKey": true, categoryField: true,
+	}
+}
+
 // fields keeps provider fields that differ from the implementation's defaults.
 // Masked values and readable credentials become Secret references where the
 // resource can read one (readsSecrets), and warnings where it cannot.

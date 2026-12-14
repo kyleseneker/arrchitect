@@ -234,7 +234,8 @@ type ProwlarrProxy struct {
 	Implementation string `json:"implementation,omitempty"`
 
 	// configContract is the configuration contract name for the implementation.
-	// +required
+	// Defaults to "<implementation>Settings" if not set.
+	// +optional
 	// +kubebuilder:validation:MinLength=1
 	ConfigContract string `json:"configContract,omitempty"`
 
@@ -272,11 +273,19 @@ type ProwlarrProxy struct {
 }
 
 // ProwlarrDownloadClient defines a download client for Prowlarr manual grabs.
+// +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.implementation) && !has(self.protocol) && !has(self.host) && !has(self.port) && !has(self.useSsl) && !has(self.urlBase) && !has(self.usernameSecretRef) && !has(self.passwordSecretRef) && !has(self.apiKeySecretRef) : has(self.implementation) && has(self.protocol) && has(self.host) && has(self.port)",message="set appRef, or implementation, protocol, host and port, not both"
 type ProwlarrDownloadClient struct {
 	// name is the display name of the download client.
 	// +required
 	// +kubebuilder:validation:MinLength=1
 	Name string `json:"name,omitempty"`
+
+	// appRef names the download client's resource, a QBittorrent or Sabnzbd,
+	// whose kind and connection are used in place of implementation, protocol,
+	// host, port, useSsl, urlBase and the credentials.
+	// +optional
+	// +kubebuilder:validation:XValidation:rule="self.kind in ['QBittorrent', 'Sabnzbd']",message="a download client refers to a QBittorrent or Sabnzbd"
+	AppRef *commonv1alpha1.AppRef `json:"appRef,omitempty"`
 
 	// enable controls whether this download client is active. A new download
 	// client is enabled unless this is false.
@@ -284,12 +293,12 @@ type ProwlarrDownloadClient struct {
 	Enable *bool `json:"enable,omitempty"`
 
 	// protocol is the download protocol.
-	// +required
+	// +optional
 	// +kubebuilder:validation:Enum=torrent;usenet
 	Protocol string `json:"protocol,omitempty"`
 
 	// implementation is the download client type (e.g., QBittorrent, Sabnzbd).
-	// +required
+	// +optional
 	// +kubebuilder:validation:MinLength=1
 	Implementation string `json:"implementation,omitempty"`
 
@@ -299,9 +308,48 @@ type ProwlarrDownloadClient struct {
 	// +kubebuilder:validation:MinLength=1
 	ConfigContract string `json:"configContract,omitempty"`
 
+	// host is the hostname or IP of the download client.
+	// +optional
+	// +kubebuilder:validation:MinLength=1
+	Host string `json:"host,omitempty"`
+
+	// port is the port of the download client.
+	// +optional
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=65535
+	Port int32 `json:"port,omitempty"`
+
+	// useSsl enables SSL/TLS for the download client connection.
+	// +optional
+	UseSSL *bool `json:"useSsl,omitempty"`
+
+	// urlBase is the base URL path for the download client (e.g., "/qbittorrent").
+	// +optional
+	// +kubebuilder:validation:MinLength=1
+	URLBase string `json:"urlBase,omitempty"`
+
+	// category is the download category for grabs that categories doesn't map.
+	// +optional
+	// +kubebuilder:validation:MinLength=1
+	Category string `json:"category,omitempty"`
+
 	// priority is the download client priority. Lower values are higher priority.
 	// +optional
-	Priority *int32 `json:"priority,omitempty"`
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=50
+	Priority int32 `json:"priority,omitempty"`
+
+	// usernameSecretRef references a Secret containing the username for authentication.
+	// +optional
+	UsernameSecretRef *commonv1alpha1.SecretKeyRef `json:"usernameSecretRef,omitempty"`
+
+	// passwordSecretRef references a Secret containing the password for authentication.
+	// +optional
+	PasswordSecretRef *commonv1alpha1.SecretKeyRef `json:"passwordSecretRef,omitempty"`
+
+	// apiKeySecretRef references a Secret containing the API key (for Usenet clients like SABnzbd).
+	// +optional
+	APIKeySecretRef *commonv1alpha1.SecretKeyRef `json:"apiKeySecretRef,omitempty"`
 
 	// categories defines the category mappings for this download client.
 	// +optional
@@ -316,7 +364,8 @@ type ProwlarrDownloadClient struct {
 	// +listType=set
 	TagLabels []string `json:"tagLabels,omitempty"`
 
-	// fields defines the download client's configuration fields (e.g., host, port, apiKey).
+	// fields defines additional implementation-specific configuration fields.
+	// Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder).
 	// +optional
 	// +listType=map
 	// +listMapKey=name

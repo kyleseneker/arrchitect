@@ -160,3 +160,11 @@ func TestSchemaFieldNames(t *testing.T) {
 	_, ok = SchemaFieldNames(schema, "Missing")
 	assert.False(t, ok)
 }
+
+func TestExtraFieldsLeavesOutWhatTheConnectionSets(t *testing.T) {
+	fields := []commonv1alpha1.ConfigField{
+		{Name: "host"}, {Name: "tvCategory"}, {Name: "apiKey"}, {Name: "initialState"}, {Name: "category"},
+	}
+	assert.Equal(t, []commonv1alpha1.ConfigField{{Name: "initialState"}, {Name: "category"}},
+		ExtraFields(fields, "tvCategory"))
+}

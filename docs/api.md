@@ -85,6 +85,7 @@ _Appears in:_
 - [MaintainerrSeerrConnection](#maintainerrseerrconnection)
 - [Notification](#notification)
 - [ProwlarrApplication](#prowlarrapplication)
+- [ProwlarrDownloadClient](#prowlarrdownloadclient)
 - [RadarrDownloadClientSpec](#radarrdownloadclientspec)
 - [ReadarrDownloadClientSpec](#readarrdownloadclientspec)
 - [SeerrJellyfinAuth](#seerrjellyfinauth)
@@ -2722,14 +2723,23 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `name` _string_ | name is the display name of the download client. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `appRef` _[AppRef](#appref)_ | appRef names the download client's resource, a QBittorrent or Sabnzbd,<br />whose kind and connection are used in place of implementation, protocol,<br />host, port, useSsl, urlBase and the credentials. |  | Optional: \{\} <br /> |
 | `enable` _boolean_ | enable controls whether this download client is active. A new download<br />client is enabled unless this is false. |  | Optional: \{\} <br /> |
-| `protocol` _string_ | protocol is the download protocol. |  | Enum: [torrent usenet] <br />Required: \{\} <br /> |
-| `implementation` _string_ | implementation is the download client type (e.g., QBittorrent, Sabnzbd). |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `protocol` _string_ | protocol is the download protocol. |  | Enum: [torrent usenet] <br />Optional: \{\} <br /> |
+| `implementation` _string_ | implementation is the download client type (e.g., QBittorrent, Sabnzbd). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `configContract` _string_ | configContract is the configuration contract name.<br />Defaults to "<implementation>Settings" if not set. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `priority` _integer_ | priority is the download client priority. Lower values are higher priority. |  | Optional: \{\} <br /> |
+| `host` _string_ | host is the hostname or IP of the download client. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `port` _integer_ | port is the port of the download client. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
+| `useSsl` _boolean_ | useSsl enables SSL/TLS for the download client connection. |  | Optional: \{\} <br /> |
+| `urlBase` _string_ | urlBase is the base URL path for the download client (e.g., "/qbittorrent"). |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `category` _string_ | category is the download category for grabs that categories doesn't map. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `priority` _integer_ | priority is the download client priority. Lower values are higher priority. |  | Maximum: 50 <br />Minimum: 1 <br />Optional: \{\} <br /> |
+| `usernameSecretRef` _[SecretKeyRef](#secretkeyref)_ | usernameSecretRef references a Secret containing the username for authentication. |  | Optional: \{\} <br /> |
+| `passwordSecretRef` _[SecretKeyRef](#secretkeyref)_ | passwordSecretRef references a Secret containing the password for authentication. |  | Optional: \{\} <br /> |
+| `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the API key (for Usenet clients like SABnzbd). |  | Optional: \{\} <br /> |
 | `categories` _[ProwlarrDownloadClientCategory](#prowlarrdownloadclientcategory) array_ | categories defines the category mappings for this download client. |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against Prowlarr on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines the download client's configuration fields (e.g., host, port, apiKey). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines additional implementation-specific configuration fields.<br />Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### ProwlarrDownloadClientCategory
@@ -2787,7 +2797,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `name` _string_ | name is the display name of the proxy. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `implementation` _string_ | implementation is the proxy type (e.g., Http, Socks4, Socks5). |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `configContract` _string_ | configContract is the configuration contract name for the implementation. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to "<implementation>Settings" if not set. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `host` _string_ | host is the hostname or IP of the proxy, or FlareSolverr's URL. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `port` _integer_ | port is the port of an Http, Socks4 or Socks5 proxy. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `usernameSecretRef` _[SecretKeyRef](#secretkeyref)_ | usernameSecretRef references a Secret containing an Http, Socks4 or<br />Socks5 proxy's username. |  | Optional: \{\} <br /> |
@@ -4398,6 +4408,7 @@ _Appears in:_
 - [MaintainerrServiceConnection](#maintainerrserviceconnection)
 - [PlexConnection](#plexconnection)
 - [ProwlarrApplication](#prowlarrapplication)
+- [ProwlarrDownloadClient](#prowlarrdownloadclient)
 - [ProwlarrProxy](#prowlarrproxy)
 - [QBittorrentConnection](#qbittorrentconnection)
 - [QBittorrentPreferences](#qbittorrentpreferences)

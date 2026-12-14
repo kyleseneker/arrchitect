@@ -11,7 +11,6 @@ import (
 
 	"github.com/kyleseneker/arrchitect/internal/controller/pvr"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
-	"github.com/kyleseneker/arrchitect/internal/secrets"
 )
 
 func pvrApp(a pvr.App, newObj func() client.Object) app {
@@ -241,33 +240,8 @@ func (e *pvrExport) downloadClient(item map[string]any, defaults map[string]map[
 	dc := pick(item, "name", "enable", "protocol", "priority", "removeCompletedDownloads", "removeFailedDownloads", "implementation")
 	contract(dc, item)
 	protocol(dc)
-	name, _ := item["name"].(string)
-	values := fieldValues(item)
-	for _, key := range []string{"host", "port", "useSsl"} {
-		if v, ok := values[key]; ok {
-			dc[key] = v
-		}
-	}
-	if v, _ := values["urlBase"].(string); v != "" {
-		dc["urlBase"] = v
-	}
-	if v, ok := values[e.app.CategoryField]; ok {
-		dc["category"] = v
-	}
-	if v, _ := values["username"].(string); v != "" {
-		dc["usernameSecretRef"] = e.creds.ref(v, "download-client", name, "username")
-	}
-	if secrets.IsMasked(values["password"]) {
-		dc["passwordSecretRef"] = e.creds.ref("", "download-client", name, "password")
-	}
-	if secrets.IsMasked(values["apiKey"]) {
-		dc["apiKeySecretRef"] = e.creds.ref("", "download-client", name, "api-key")
-	}
-	skip := map[string]bool{
-		"host": true, "port": true, "useSsl": true, "urlBase": true,
-		"username": true, "password": true, "apiKey": true, e.app.CategoryField: true,
-	}
-	dc["fields"] = e.fields(item, defaults, skip, "download-client", false)
+	skip := e.downloadClientConnection(dc, item, e.app.CategoryField)
+	dc["fields"] = e.fields(item, defaults, skip, "download-client", true)
 	dc["tagLabels"] = e.tagLabels(item)
 	return dc
 }

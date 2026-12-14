@@ -41,7 +41,7 @@ func TestRunExcludeDropsTheSectionAndItsCredentials(t *testing.T) {
 	assert.Empty(t, objectsOf[*pvrv1alpha1.SonarrIndexer](res))
 	assert.Empty(t, cfg.Spec.ImportLists)
 	assert.NotContains(t, res.Secret.StringData, "indexer-torznab-apikey")
-	assert.Equal(t, []string{"download-client-qbit-password"}, res.Unfilled)
+	assert.Equal(t, []string{"download-client-qbit-password", "download-client-qbit-rpctoken"}, res.Unfilled)
 }
 
 // An empty value would reach the app on the first write and wipe the
@@ -161,4 +161,18 @@ func TestIsCredential(t *testing.T) {
 	} {
 		assert.False(t, isCredential(name), name)
 	}
+}
+
+func TestDownloadClientConnectionKeepsReadableCredentialsInTheSecret(t *testing.T) {
+	r := &reader{creds: &credentials{secret: "prowlarr-credentials", values: map[string]string{}}}
+	dc := map[string]any{}
+	r.downloadClientConnection(dc, map[string]any{"name": "SAB", "fields": []any{
+		map[string]any{"name": "apiKey", "value": "abc123"},
+		map[string]any{"name": "password", "value": "********"},
+	}}, "category")
+
+	assert.Equal(t, map[string]any{"name": "prowlarr-credentials", "key": "download-client-sab-api-key"}, dc["apiKeySecretRef"])
+	assert.Equal(t, map[string]any{"name": "prowlarr-credentials", "key": "download-client-sab-password"}, dc["passwordSecretRef"])
+	assert.NotContains(t, dc, "usernameSecretRef")
+	assert.Equal(t, map[string]string{"download-client-sab-api-key": "abc123", "download-client-sab-password": ""}, r.creds.values)
 }

@@ -446,6 +446,37 @@ func TestEveryPVRAppsObjectsReachItsApp(t *testing.T) {
 	}
 }
 
+// Fields read their values from Secrets, and a connection setting left in
+// fields is ignored without reading its Secret.
+func TestObjectDownloadClientReadsItsFieldsFromSecrets(t *testing.T) {
+	fa, url := newFakeArr(t, "v3", nil)
+	secret := apiKeySecret()
+	secret.Data["state"] = []byte("1")
+	dc := sonarrDownloadClient()
+	dc.Spec.Fields = []commonv1alpha1.ConfigField{
+		{Name: "initialState", ValueFrom: commonv1alpha1.ValueSource{
+			SecretKeyRef: commonv1alpha1.SecretKeyRef{Name: "app-credentials", Key: "state"},
+		}},
+		{Name: "host", ValueFrom: commonv1alpha1.ValueSource{
+			SecretKeyRef: commonv1alpha1.SecretKeyRef{Name: "missing", Key: "host"},
+		}},
+	}
+
+	got := reconcileDownloadClient(t, secret, sonarrInstanceAt(url, nil), dc)
+
+	ready := statusCondition(t, got.Status.Conditions, reconciler.ConditionReady)
+	require.Equal(t, metav1.ConditionTrue, ready.Status, ready.Message)
+	sent := fa.sent(fa.path("downloadclient"))
+	require.Len(t, sent, 1)
+	fields := map[string]any{}
+	for _, f := range sent[0]["fields"].([]any) {
+		m := f.(map[string]any)
+		fields[m["name"].(string)] = m["value"]
+	}
+	assert.Equal(t, "1", fields["initialState"])
+	assert.Equal(t, "qbittorrent", fields["host"])
+}
+
 func TestObjectDownloadClientAppRefUsesTheReferencedClient(t *testing.T) {
 	creds := func(key string) commonv1alpha1.SecretKeyRef {
 		return commonv1alpha1.SecretKeyRef{Name: "app-credentials", Key: key}

@@ -31,7 +31,7 @@ type ProwlarrReconciler struct {
 // +kubebuilder:rbac:groups=arrchitect.dev,resources=prowlarrs/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=arrchitect.dev,resources=prowlarrs/finalizers,verbs=update
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get;list;watch
-// +kubebuilder:rbac:groups=arrchitect.dev,resources=sonarrs;radarrs;lidarrs;readarrs,verbs=get;list;watch
+// +kubebuilder:rbac:groups=arrchitect.dev,resources=sonarrs;radarrs;lidarrs;readarrs;qbittorrents;sabnzbds,verbs=get;list;watch
 
 func (r *ProwlarrReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	return r.integration().Reconcile(ctx, r.Client, r.APIReader, r.Recorder, req)
@@ -48,7 +48,7 @@ func (r *ProwlarrReconciler) integration() reconciler.Integration[*indexersv1alp
 		New:      func() *indexersv1alpha1.Prowlarr { return &indexersv1alpha1.Prowlarr{} },
 		NewList:  func() client.ObjectList { return &indexersv1alpha1.ProwlarrList{} },
 		AppRefs:  prowlarrAppRefs,
-		RefKinds: []string{"Sonarr", "Radarr", "Lidarr", "Readarr"},
+		RefKinds: []string{"Sonarr", "Radarr", "Lidarr", "Readarr", "QBittorrent", "Sabnzbd"},
 		Connect:  r.connect,
 		Check: func(ctx context.Context, hc *httpapi.HTTPClient, _ *indexersv1alpha1.Prowlarr) error {
 			return hc.Ping(ctx, ProwlarrDefinition().HealthPath)
@@ -83,11 +83,7 @@ func (r *ProwlarrReconciler) sync(ctx context.Context, hc *httpapi.HTTPClient, c
 	); err != nil {
 		unresolved = append(unresolved, fmt.Errorf("indexers: %w", err))
 	}
-	if opts.DownloadClients, err = secretref.ResolveItemFields(ctx, r.Client, namespace, "download client", config.Spec.DownloadClients,
-		func(dc *indexersv1alpha1.ProwlarrDownloadClient) (string, *[]commonv1alpha1.ConfigField) {
-			return dc.Name, &dc.Fields
-		},
-	); err != nil {
+	if opts.DownloadClients, err = r.resolveDownloadClients(ctx, config); err != nil {
 		unresolved = append(unresolved, fmt.Errorf("downloadClients: %w", err))
 	}
 	if opts.Notifications, err = secretref.ResolveItemFields(ctx, r.Client, namespace, "notification", config.Spec.Notifications,
@@ -173,6 +169,54 @@ func requireApplicationField(
 	return nil
 }
 
+// resolveDownloadClients follows each download client's appRef and reads the
+// Secrets its connection and fields name.
+func (r *ProwlarrReconciler) resolveDownloadClients(ctx context.Context, config *indexersv1alpha1.Prowlarr) ([]prowlarrDownloadClient, error) {
+	out := make([]prowlarrDownloadClient, 0, len(config.Spec.DownloadClients))
+	for _, dc := range config.Spec.DownloadClients {
+		fields, err := secretref.ResolveConfigFields(ctx, r.Client, config.Namespace, "download client "+dc.Name,
+			provider.ExtraFields(dc.Fields, "category"))
+		if err != nil {
+			return nil, err
+		}
+		dc.Fields = fields
+		if dc.AppRef != nil {
+			target, err := appref.ResolveDownloadClient(ctx, r.Client, r.Apps, config.Namespace, *dc.AppRef)
+			if err != nil {
+				return nil, fmt.Errorf("download client %q appRef: %w", dc.Name, err)
+			}
+			dc.Implementation, dc.Protocol = target.Implementation, target.Protocol
+			dc.Host, dc.Port, dc.UseSSL, dc.URLBase = target.Host, target.Port, &target.TLS, target.Base
+			dc.UsernameSecretRef, dc.PasswordSecretRef, dc.APIKeySecretRef = &target.UsernameSecretRef, &target.PasswordSecretRef, &target.APIKeySecretRef
+		}
+		if dc.Host == "" {
+			return nil, failure.InvalidConfig.Errorf("download client %q: set appRef or host", dc.Name)
+		}
+		conn := provider.DownloadClientConnection{
+			Host: dc.Host, Port: dc.Port, UseSSL: dc.UseSSL, URLBase: dc.URLBase, ClearURLBase: dc.AppRef != nil,
+			CategoryField: "category", Category: dc.Category,
+		}
+		for _, cred := range []struct {
+			name  string
+			ref   *commonv1alpha1.SecretKeyRef
+			value *string
+		}{
+			{"usernameSecretRef", dc.UsernameSecretRef, &conn.Username},
+			{"passwordSecretRef", dc.PasswordSecretRef, &conn.Password},
+			{"apiKeySecretRef", dc.APIKeySecretRef, &conn.APIKey},
+		} {
+			if cred.ref == nil || *cred.ref == (commonv1alpha1.SecretKeyRef{}) {
+				continue
+			}
+			if *cred.value, err = secrets.ResolveSecretKeyRef(ctx, r.Client, config.Namespace, *cred.ref); err != nil {
+				return nil, fmt.Errorf("download client %q %s: %w", dc.Name, cred.name, err)
+			}
+		}
+		out = append(out, prowlarrDownloadClient{ProwlarrDownloadClient: dc, Connection: conn})
+	}
+	return out, nil
+}
+
 // resolveProxies resolves each proxy's credential Secrets.
 func (r *ProwlarrReconciler) resolveProxies(ctx context.Context, config *indexersv1alpha1.Prowlarr) ([]prowlarrProxy, error) {
 	proxies := make([]prowlarrProxy, 0, len(config.Spec.Proxies))
@@ -194,10 +238,16 @@ func (r *ProwlarrReconciler) resolveProxies(ctx context.Context, config *indexer
 }
 
 func prowlarrAppRefs(o client.Object) []commonv1alpha1.AppRef {
+	spec := o.(*indexersv1alpha1.Prowlarr).Spec
 	var refs []commonv1alpha1.AppRef
-	for _, app := range o.(*indexersv1alpha1.Prowlarr).Spec.Applications {
+	for _, app := range spec.Applications {
 		if app.AppRef != nil {
 			refs = append(refs, *app.AppRef)
+		}
+	}
+	for _, dc := range spec.DownloadClients {
+		if dc.AppRef != nil {
+			refs = append(refs, *dc.AppRef)
 		}
 	}
 	return refs

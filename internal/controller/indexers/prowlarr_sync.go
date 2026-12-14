@@ -57,6 +57,13 @@ type prowlarrProxy struct {
 	Credentials map[string]string
 }
 
+// prowlarrDownloadClient is a download client with its appRef followed and
+// its connection's credentials read.
+type prowlarrDownloadClient struct {
+	indexersv1alpha1.ProwlarrDownloadClient
+	Connection provider.DownloadClientConnection
+}
+
 // prowlarrOptions holds all the inputs needed to reconcile Prowlarr.
 type prowlarrOptions struct {
 	Tags            []commonv1alpha1.Tag
@@ -64,7 +71,7 @@ type prowlarrOptions struct {
 	Applications    []prowlarrApplication
 	Indexers        []indexersv1alpha1.ProwlarrIndexer
 	Proxies         []prowlarrProxy
-	DownloadClients []indexersv1alpha1.ProwlarrDownloadClient
+	DownloadClients []prowlarrDownloadClient
 	Notifications   []commonv1alpha1.Notification
 }
 
@@ -120,8 +127,8 @@ func (o prowlarrOptions) builders(ctx context.Context, client *httpapi.HTTPClien
 				return buildProxyPayload(p.ProwlarrProxy, p.Credentials, tags), nil
 			}),
 		"downloadClients": taggedKind("downloadClients", o.DownloadClients,
-			func(dc indexersv1alpha1.ProwlarrDownloadClient) (string, []string) { return dc.Name, dc.TagLabels },
-			func(dc indexersv1alpha1.ProwlarrDownloadClient, tags []int) (map[string]any, error) {
+			func(dc prowlarrDownloadClient) (string, []string) { return dc.Name, dc.TagLabels },
+			func(dc prowlarrDownloadClient, tags []int) (map[string]any, error) {
 				return buildDownloadClientPayload(dc, tags), nil
 			}),
 		"notifications": taggedKind("notifications", o.Notifications,
@@ -292,16 +299,20 @@ func buildProxyPayload(proxy indexersv1alpha1.ProwlarrProxy, credentials map[str
 	if proxy.RequestTimeout != nil {
 		fields = append(fields, map[string]any{"name": "requestTimeout", "value": *proxy.RequestTimeout})
 	}
+	configContract := proxy.ConfigContract
+	if configContract == "" {
+		configContract = proxy.Implementation + "Settings"
+	}
 	payload := map[string]any{
 		"name": proxy.Name, "implementation": proxy.Implementation,
-		"configContract": proxy.ConfigContract, "fields": fields,
+		"configContract": configContract, "fields": fields,
 	}
 	setTags(payload, tags)
 	return payload
 }
 
 // buildDownloadClientPayload builds the API payload for a Prowlarr download client.
-func buildDownloadClientPayload(dc indexersv1alpha1.ProwlarrDownloadClient, tags []int) map[string]any {
+func buildDownloadClientPayload(dc prowlarrDownloadClient, tags []int) map[string]any {
 	configContract := dc.Implementation + "Settings"
 	if dc.ConfigContract != "" {
 		configContract = dc.ConfigContract
@@ -314,9 +325,7 @@ func buildDownloadClientPayload(dc indexersv1alpha1.ProwlarrDownloadClient, tags
 		"configContract": configContract,
 	}
 	provider.SetOptionalBool(desired, "enable", dc.Enable)
-	if dc.Fields != nil {
-		desired["fields"] = provider.FieldsPayload(dc.Fields)
-	}
+	desired["fields"] = dc.Connection.Fields(dc.Fields)
 	if dc.Categories != nil {
 		categories := make([]map[string]any, 0, len(dc.Categories))
 		for _, cat := range dc.Categories {
@@ -329,8 +338,8 @@ func buildDownloadClientPayload(dc indexersv1alpha1.ProwlarrDownloadClient, tags
 	}
 	setTags(desired, tags)
 
-	if dc.Priority != nil {
-		desired["priority"] = *dc.Priority
+	if dc.Priority != 0 {
+		desired["priority"] = dc.Priority
 	}
 
 	return desired

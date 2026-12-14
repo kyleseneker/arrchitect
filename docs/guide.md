@@ -126,6 +126,7 @@ spec:
 | Connection | `appRef` kinds | In place of |
 | --- | --- | --- |
 | Prowlarr `applications` | `Sonarr`, `Radarr`, `Lidarr`, `Readarr` | `implementation`, `baseUrl`, `apiKeySecretRef`; `prowlarrUrl` defaults to the Prowlarr resource's URL |
+| Prowlarr `downloadClients` | `QBittorrent`, `Sabnzbd` | `implementation`, `protocol`, `host`, `port`, `useSsl`, `urlBase` and the credentials |
 | Seerr `sonarr`, `radarr` | `Sonarr` in `sonarr`, `Radarr` in `radarr` | `host`, `port`, `useSsl`, `baseUrl`, `apiKeySecretRef` |
 | Seerr `jellyfinAuth` | `Jellyfin` | the address and the admin user |
 | Seerr `plexAuth` | `Plex` | the address and the token |
