@@ -172,7 +172,7 @@ func TestPlexRefusesALibraryNameTwoLibrariesShare(t *testing.T) {
 	app := &fakePlex{existingLibs: []any{plexMovies("/media/movies"), plexMovies("/media/other")}}
 	cfg := plexConfig(app.serve(t), mediaserversv1alpha1.PlexLibrary{Name: "Movies", Type: "movie", Paths: []string{"/media/movies"}})
 	ready := observePlex(t, cfg, "Ready")
-	assert.Contains(t, ready.Message, `Plex has more than one library named "Movies"`)
+	assert.Contains(t, ready.Message, `Plex has 2 libraries named "Movies"`)
 	assert.Empty(t, app.writes())
 }
 

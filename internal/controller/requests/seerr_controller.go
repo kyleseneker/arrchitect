@@ -317,25 +317,23 @@ func (r *SeerrReconciler) reconcileServiceConnection(
 		payload["baseUrl"] = svc.BaseURL
 	}
 
-	for _, e := range existing {
-		if name, ok := e["name"].(string); ok && name == svc.Name {
-			id, ok := e["id"].(float64)
-			if !ok {
-				continue
-			}
-			if !seerrDiffers(e, payload) {
-				return nil
-			}
-			body, _, err := jsondiff.MergeDesiredOverCurrent(e, payload)
-			if err != nil {
-				return err
-			}
-			// Seerr's API refuses a body that carries the read-only id.
-			delete(body, "id")
-			return w.Apply(kind, name, func() error {
-				return sc.UpdateService(ctx, kind, int(id), body)
-			})
+	e, found, err := engine.One(existing, engine.Field("name"), svc.Name, "seerr", httpapi.AppName(kind)+" servers")
+	if err != nil {
+		return err
+	}
+	if id, ok := e["id"].(float64); found && ok {
+		if !seerrDiffers(e, payload) {
+			return nil
 		}
+		body, _, err := jsondiff.MergeDesiredOverCurrent(e, payload)
+		if err != nil {
+			return err
+		}
+		// Seerr's API refuses a body that carries the read-only id.
+		delete(body, "id")
+		return w.Apply(kind, svc.Name, func() error {
+			return sc.UpdateService(ctx, kind, int(id), body)
+		})
 	}
 
 	body, _, err := jsondiff.MergeDesiredOverCurrent(seerrServiceCreateDefaults[kind], payload)
@@ -405,13 +403,10 @@ func reconcileSeerrLibraries(ctx context.Context, sc *seerrclient.Client, w *eng
 	if missing := missingLibraries(libraries, declared); len(missing) > 0 {
 		return failure.ReferenceNotFound.Errorf("the media server has no library named %s", strings.Join(missing, ", "))
 	}
-	seen := map[string]bool{}
-	for _, lib := range libraries {
-		name, _ := lib["name"].(string)
-		if seen[name] {
-			return failure.InvalidConfig.Errorf("the media server has more than one library named %q", name)
+	for _, name := range declared {
+		if _, _, err := engine.One(libraries, engine.Field("name"), name, server, "libraries"); err != nil {
+			return err
 		}
-		seen[name] = true
 	}
 	for _, lib := range libraries {
 		name, _ := lib["name"].(string)

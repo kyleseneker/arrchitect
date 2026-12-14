@@ -46,15 +46,9 @@ func (s *maintainerrSync) notification(ctx context.Context, n *curationv1alpha1.
 		return err
 	}
 
-	var current map[string]any
-	for _, e := range stored {
-		if e["name"] != n.Name {
-			continue
-		}
-		if current != nil {
-			return failure.InvalidConfig.Errorf("Maintainerr has more than one notification named %q", n.Name)
-		}
-		current = e
+	current, _, err := engine.One(stored, engine.Field("name"), n.Name, "maintainerr", notificationsKind)
+	if err != nil {
+		return err
 	}
 	body, err := notificationBody(n, values, current)
 	if err != nil {
@@ -115,7 +109,7 @@ func notificationBody(n *curationv1alpha1.MaintainerrNotification, values map[st
 func notificationIDs(names []string, ids engine.NamedIDs) ([]any, error) {
 	resolved := make([]int, 0, len(names))
 	for _, name := range names {
-		id, err := oneNamed(ids, "notification", name)
+		id, err := oneNamed(ids, notificationsKind, name)
 		if err != nil {
 			return nil, err
 		}

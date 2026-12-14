@@ -156,15 +156,9 @@ func (s *maintainerrSync) ruleGroup(
 		return err
 	}
 
-	var match map[string]any
-	for _, e := range stored {
-		if e["name"] != g.Name {
-			continue
-		}
-		if match != nil {
-			return failure.InvalidConfig.Errorf("Maintainerr has more than one rule group named %q", g.Name)
-		}
-		match = e
+	match, _, err := engine.One(stored, engine.Field("name"), g.Name, "maintainerr", ruleGroupsKind)
+	if err != nil {
+		return err
 	}
 	if match == nil {
 		create := s.created(ruleGroupsKind, g.Name, func() error { return s.mc.CreateRuleGroup(ctx, newRuleGroupBody(send)) })
@@ -202,7 +196,7 @@ func (s *maintainerrSync) qualityProfile(
 		return nil, err
 	}
 	kind, name := actingServer(g, dataType)
-	id, err := oneNamed(env.servers[kind], httpapi.AppName(string(kind))+" server", name)
+	id, err := oneNamed(env.servers[kind], httpapi.AppName(string(kind))+" servers", name)
 	if err != nil {
 		return nil, err
 	}
@@ -210,13 +204,13 @@ func (s *maintainerrSync) qualityProfile(
 	if err != nil {
 		return nil, fmt.Errorf("listing %s quality profiles: %w", httpapi.AppName(string(kind)), err)
 	}
-	for _, p := range profiles {
-		if p["name"] == g.QualityProfileName {
-			if pid, ok := p["id"].(float64); ok {
-				n := int(pid)
-				return &n, nil
-			}
-		}
+	profile, found, err := engine.One(profiles, engine.Field("name"), g.QualityProfileName, string(kind), "qualityProfiles")
+	if err != nil {
+		return nil, err
+	}
+	if pid, ok := profile["id"].(float64); found && ok {
+		n := int(pid)
+		return &n, nil
 	}
 	return nil, failure.ReferenceNotFound.Errorf("%s server %q has no quality profile named %q", httpapi.AppName(string(kind)), name, g.QualityProfileName)
 }
@@ -490,20 +484,16 @@ func ruleApps(constants map[string]any) map[string]ruleApp {
 }
 
 func findLibrary(libraries []map[string]any, title string) (map[string]any, error) {
-	var match map[string]any
-	var titles []string
-	for _, lib := range libraries {
-		t, _ := lib["title"].(string)
-		titles = append(titles, t)
-		if t != title {
-			continue
-		}
-		if match != nil {
-			return nil, failure.InvalidConfig.Errorf("the media server has more than one library named %q", title)
-		}
-		match = lib
+	match, found, err := engine.One(libraries, engine.Field("title"), title, "the media server", "libraries")
+	if err != nil {
+		return nil, err
 	}
-	if match == nil {
+	if !found {
+		titles := make([]string, 0, len(libraries))
+		for _, lib := range libraries {
+			t, _ := lib["title"].(string)
+			titles = append(titles, t)
+		}
 		return nil, failure.ReferenceNotFound.Errorf("the media server has no library named %q (it has %s)", title, strings.Join(titles, ", "))
 	}
 	return match, nil
@@ -594,7 +584,7 @@ func serverID(env ruleEnv, kind maintainerrclient.Arr, name string) (any, error)
 	if name == "" {
 		return nil, nil
 	}
-	return oneNamed(env.servers[kind], httpapi.AppName(string(kind))+" server", name)
+	return oneNamed(env.servers[kind], httpapi.AppName(string(kind))+" servers", name)
 }
 
 // oneNamed returns the ID of the single item named name, refusing a name that
@@ -603,7 +593,7 @@ func oneNamed(ids engine.NamedIDs, what, name string) (int, error) {
 	id, found, err := ids.Find(name)
 	switch {
 	case err != nil:
-		return 0, failure.InvalidConfig.Errorf("Maintainerr has more than one %s named %q", what, name)
+		return 0, engine.Duplicated("maintainerr", what, name, len(ids[name]))
 	case !found:
 		return 0, failure.ReferenceNotFound.Errorf("Maintainerr has no %s named %q", what, name)
 	}

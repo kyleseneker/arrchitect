@@ -369,15 +369,10 @@ func (s *maintainerrSync) arrServer(
 		desired["untagOnUnexclude"] = *server.UntagOnUnexclude
 	}
 
-	var match map[string]any
-	for _, e := range stored {
-		if e["serverName"] != server.Name {
-			continue
-		}
-		if match != nil {
-			return false, failure.InvalidConfig.Errorf("Maintainerr has more than one %s server named %q", httpapi.AppName(string(kind)), server.Name)
-		}
-		match = e
+	match, _, err := engine.One(stored, engine.Field("serverName"), server.Name, "maintainerr",
+		httpapi.AppName(string(kind))+" servers")
+	if err != nil {
+		return false, err
 	}
 	if match == nil {
 		add := s.created(string(kind), server.Name, func() error { return s.mc.AddArr(ctx, kind, desired) })

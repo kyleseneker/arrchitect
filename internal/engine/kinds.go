@@ -6,7 +6,6 @@ import (
 	"slices"
 
 	"github.com/kyleseneker/arrchitect/internal/failure"
-	"github.com/kyleseneker/arrchitect/internal/httpapi"
 )
 
 // Kind is one kind of item an app lists and deletes by id, for prune and
@@ -30,10 +29,7 @@ func (k Kind) Listed(ctx context.Context, app string) (Items, error) {
 	if field == "" {
 		field = "name"
 	}
-	return listItems(app, k.Name, items, func(item map[string]any) string {
-		name, _ := item[field].(string)
-		return name
-	}), nil
+	return listItems(app, k.Name, items, Field(field)), nil
 }
 
 // Items is what an app holds of one kind: each name once, with the ids of the
@@ -64,7 +60,7 @@ func listItems(app, kind string, items []map[string]any, key func(map[string]any
 // told apart, so neither is deleted.
 func (i Items) ID(name string) (int, error) {
 	if n := len(i.ids[name]); n != 1 {
-		return 0, &ambiguousError{msg: fmt.Sprintf("%s has %d %s named %q", httpapi.AppName(i.app), n, i.kind, name)}
+		return 0, &ambiguousError{msg: duplicatedMessage(i.app, i.kind, name, n)}
 	}
 	return i.ids[name][0], nil
 }

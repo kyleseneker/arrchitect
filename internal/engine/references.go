@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -50,8 +51,52 @@ func (ids NamedIDs) Find(name string) (id int, found bool, err error) {
 	case 1:
 		return values[0], true, nil
 	default:
-		return 0, true, failure.InvalidConfig.Errorf("the app has more than one item named %q", name)
+		return 0, true, Duplicated("", "items", name, len(values))
 	}
+}
+
+// One returns the item of items whose name is name; found is false when none
+// has it. More than one is InvalidConfig, so the operator never picks one of
+// several items a resource could mean. app is the app's label and kind the
+// kind of item, for that error.
+func One[T any](items []T, nameOf func(T) string, name, app, kind string) (item T, found bool, err error) {
+	n := 0
+	for _, it := range items {
+		if nameOf(it) != name {
+			continue
+		}
+		if n == 0 {
+			item = it
+		}
+		n++
+	}
+	if n > 1 {
+		var zero T
+		return zero, true, Duplicated(app, kind, name, n)
+	}
+	return item, n == 1, nil
+}
+
+// Field reads an item's string field, such as its name, for One.
+func Field(key string) func(map[string]any) string {
+	return func(item map[string]any) string {
+		v, _ := item[key].(string)
+		return v
+	}
+}
+
+// Duplicated is the error for an app holding n items of kind named name, one
+// of which a resource refers to. app is the app's label.
+func Duplicated(app, kind, name string, n int) error {
+	return failure.InvalidConfig.Wrap(errors.New(duplicatedMessage(app, kind, name, n)))
+}
+
+func duplicatedMessage(app, kind, name string, n int) string {
+	who := "the app"
+	if app != "" && app != "unknown" {
+		who = httpapi.AppName(app)
+	}
+	return fmt.Sprintf("%s has %d %s named %q", who, n, kind, name)
 }
 
 // PlannedID stands for an item observe mode found the resource declares and

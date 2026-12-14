@@ -363,24 +363,15 @@ func findJellyfinLibrary(ctx context.Context, jf *jellyfinclient.Client, name st
 	if err != nil {
 		return nil, fmt.Errorf("listing libraries: %w", err)
 	}
-	return singleLibrary(libraries, "Jellyfin", "Name", name)
+	return singleLibrary(libraries, "jellyfin", "Name", name)
 }
 
 // singleLibrary returns the library of app whose field holds name, or nil when
 // none does. Libraries are kept as declared, folders included, so two with one
 // name is an error rather than a guess that could empty the wrong one.
 func singleLibrary(libraries []map[string]any, app, field, name string) (map[string]any, error) {
-	var found map[string]any
-	for _, l := range libraries {
-		if l[field] != name {
-			continue
-		}
-		if found != nil {
-			return nil, failure.InvalidConfig.Errorf("%s has more than one library named %q", app, name)
-		}
-		found = l
-	}
-	return found, nil
+	library, _, err := engine.One(libraries, engine.Field(field), name, app, "libraries")
+	return library, err
 }
 
 // jellyfinLibraryOptions is a library's declared options under Jellyfin's

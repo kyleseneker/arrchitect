@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
 	"github.com/kyleseneker/arrchitect/internal/metrics"
 	"github.com/kyleseneker/arrchitect/internal/secrets"
@@ -367,6 +368,30 @@ func TestReconcileResource_UpdateExisting(t *testing.T) {
 	}, false)
 	require.NoError(t, err)
 	assert.True(t, putCalled)
+}
+
+func TestReconcileRefusesANameTheAppHasTwice(t *testing.T) {
+	var writes []string
+	hc := testnet.ServeApp(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			writes = append(writes, r.Method+" "+r.URL.Path)
+			return
+		}
+		_ = json.NewEncoder(w).Encode([]map[string]any{
+			{"id": float64(1), "name": "qBit", "host": "a"}, {"id": float64(2), "name": "qBit", "host": "b"},
+			{"id": float64(3), "name": "spare", "host": "c"}, {"id": float64(4), "name": "spare", "host": "c"},
+			{"id": float64(5), "name": "SAB", "host": "old"},
+		})
+	})
+	endpoint := ResourceEndpoint{Name: "downloadClients", Path: "/api/v3/downloadclient", MatchField: "name", Policy: CreateOrUpdate}
+
+	err := reconcileResource(context.Background(), hc, endpoint, map[string]any{"name": "qBit", "host": "new"}, false)
+	require.EqualError(t, err, testnet.AppLabel+` has 2 downloadClients named "qBit"`)
+	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
+	assert.Empty(t, writes, "neither item may be picked")
+
+	require.NoError(t, reconcileResource(context.Background(), hc, endpoint, map[string]any{"name": "SAB", "host": "new"}, false))
+	assert.Equal(t, []string{"PUT /api/v3/downloadclient/5"}, writes, "a name the resource doesn't declare may repeat")
 }
 
 func TestCreateDefaultsGoToNewItemsOnly(t *testing.T) {
