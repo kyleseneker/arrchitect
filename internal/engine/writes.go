@@ -1,6 +1,7 @@
 package engine
 
 import (
+	common "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 	"github.com/kyleseneker/arrchitect/internal/jsondiff"
 	"github.com/kyleseneker/arrchitect/internal/metrics"
 )
@@ -15,28 +16,40 @@ type Writes struct {
 	// Observe records differences instead of writing them.
 	Observe bool
 
-	drift []string
+	// OnMutation runs only after a successful app write.
+	OnMutation func(Mutation)
+
+	secretFields map[string]bool
+	drift        []string
+	differences  []common.Difference
+	truncated    bool
 }
 
 // Apply sends write, or in observe mode records the difference it would have
 // corrected.
 func (w *Writes) Apply(kind, name string, write func() error) error {
-	if w.Observe {
-		w.RecordDrift(kind, name)
-		return nil
-	}
-	metrics.DriftCorrectedTotal.WithLabelValues(w.App, kind, name).Inc()
-	return write()
+	return w.ApplyChange(Change{Kind: kind, Name: name}, write)
+}
+
+// ApplyChange gates a described write through the same path as a batch.
+func (w *Writes) ApplyChange(change Change, write func() error) error {
+	return w.ApplyBatch([]Change{change}, write)
 }
 
 // Prune deletes what owned.Prune would, or in observe mode records each item it
 // would delete as a difference.
 func (w *Writes) Prune(owned *Ownership, kind string, declared, existing []string, remove func(name string) error) error {
 	if !w.Observe {
-		return owned.Prune(kind, declared, existing, remove)
+		return owned.Prune(kind, declared, existing, func(name string) error {
+			if err := remove(name); err != nil {
+				return err
+			}
+			w.emit(Change{Kind: kind, Name: name, Operation: Delete})
+			return nil
+		})
 	}
 	for _, name := range owned.Candidates(kind, declared, existing) {
-		w.RecordDrift(kind, name)
+		w.recordChange(Change{Kind: kind, Name: name, Operation: Delete})
 	}
 	return nil
 }
@@ -45,17 +58,18 @@ func (w *Writes) Prune(owned *Ownership, kind string, declared, existing []strin
 // each item it would delete as a difference, under the name label gives it.
 func (w *Writes) PruneOwned(owned *Ownership, kind string, names []string, label func(string) string, remove func(name string) error) error {
 	if !w.Observe {
-		return owned.PruneOwned(kind, names, remove)
+		return owned.PruneOwned(kind, names, func(name string) error {
+			if err := remove(name); err != nil {
+				return err
+			}
+			w.emit(Change{Kind: kind, Name: label(name), Operation: Delete})
+			return nil
+		})
 	}
 	for _, name := range owned.owned(kind, nil, names) {
-		w.RecordDrift(kind, label(name))
+		w.recordChange(Change{Kind: kind, Name: label(name), Operation: Delete})
 	}
 	return nil
-}
-
-// Change is one item a batched write carries.
-type Change struct {
-	Kind, Name string
 }
 
 // ApplyBatch sends one write that carries several changes, such as a settings
@@ -66,21 +80,36 @@ func (w *Writes) ApplyBatch(changes []Change, write func() error) error {
 	}
 	if w.Observe {
 		for _, c := range changes {
-			w.RecordDrift(c.Kind, c.Name)
+			w.recordChange(c)
 		}
 		return nil
 	}
+	if err := write(); err != nil {
+		return err
+	}
 	for _, c := range changes {
 		metrics.DriftCorrectedTotal.WithLabelValues(w.App, c.Kind, c.Name).Inc()
+		w.emit(c)
 	}
-	return write()
+	return nil
+}
+
+func (w *Writes) emit(c Change) {
+	if w.OnMutation != nil {
+		w.OnMutation(w.protect(c).mutation())
+	}
 }
 
 // RecordDrift records a difference observe mode found without a write to
 // withhold, such as one that depends on a resource observe did not create.
 func (w *Writes) RecordDrift(kind, name string) {
-	metrics.DriftObservedTotal.WithLabelValues(w.App, kind, name).Inc()
-	w.drift = append(w.drift, kind+"("+name+")")
+	w.recordChange(Change{Kind: kind, Name: name})
+}
+
+func (w *Writes) recordChange(change Change) {
+	metrics.DriftObservedTotal.WithLabelValues(w.App, change.Kind, change.Name).Inc()
+	w.drift = append(w.drift, summaryName(change.Kind)+"("+summaryName(change.Name)+")")
+	w.plan(w.protect(change))
 }
 
 // Sync sends write, with desired merged over current, when the two differ in
@@ -93,7 +122,11 @@ func (w *Writes) Sync(kind, name string, current map[string]any, desired any, wr
 	if current != nil && !out.Changed {
 		return nil
 	}
-	return w.Apply(kind, name, func() error { return write(out.Merged) })
+	op := Update
+	if current == nil {
+		op = Create
+	}
+	return w.ApplyChange(Change{Kind: kind, Name: name, Operation: op}, func() error { return write(out.Merged) })
 }
 
 // Drift lists the differences observe mode recorded, as kind(name).

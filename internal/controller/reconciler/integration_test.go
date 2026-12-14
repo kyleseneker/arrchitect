@@ -80,6 +80,48 @@ func assertInterval(t *testing.T, result ctrl.Result) {
 	assert.LessOrEqual(t, result.RequeueAfter, DefaultReconcileInterval+time.Duration(float64(DefaultReconcileInterval)*jitter))
 }
 
+func TestObservePlanAndEnforceMutationEvent(t *testing.T) {
+	obj := &pvrv1alpha1.Sonarr{Name: "sonarr", Namespace: "media", Generation: 2}
+	obj.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "observe"}
+	c := stored(t, obj)
+	in := sonarrs()
+	var writes int
+	in.Sync = func(_ context.Context, _ testConn, _ *pvrv1alpha1.Sonarr, pass *engine.Pass) []error {
+		change := engine.Describe("downloadClients", "Transmission", engine.Update,
+			map[string]any{"category": "music", "password": "prior-private"}, map[string]any{"category": "Music", "password": "next-private"}, false)
+		if err := pass.ApplyChange(change, func() error { writes++; return nil }); err != nil {
+			return []error{err}
+		}
+		return nil
+	}
+	recorder := events.NewFakeRecorder(20)
+	run := func() []string {
+		t.Helper()
+		_, err := in.Reconcile(t.Context(), c, nil, recorder, ctrl.Request{Namespace: "media", Name: "sonarr"})
+		require.NoError(t, err)
+		var recorded []string
+		for len(recorder.Events) > 0 {
+			recorded = append(recorded, <-recorder.Events)
+		}
+		return recorded
+	}
+	for _, recorded := range run() {
+		assert.NotContains(t, recorded, "AppConfigurationChanged")
+	}
+	assert.Zero(t, writes)
+	got := readSonarr(t, c)
+	require.Len(t, got.Status.Differences, 2)
+	assert.Equal(t, `"Music"`, got.Status.Differences[0].Desired)
+	assert.Equal(t, new(true), got.Status.Differences[1].Sensitive)
+	assert.Empty(t, got.Status.Differences[1].Desired)
+	got.Spec.Reconcile.DriftPolicy = "enforce"
+	require.NoError(t, c.Update(t.Context(), got))
+	assert.Contains(t, run(), `Normal AppConfigurationChanged {"operation":"update","changedPaths":["category"],`+
+		`"generation":2,"detailsOmitted":true}`)
+	assert.Equal(t, 1, writes)
+	assert.Empty(t, readSonarr(t, c).Status.Differences)
+}
+
 // A failure to connect sets the reason the table gives it. One that backs off
 // is returned to the rate limiter, and the rest wait for the interval or for
 // a watch event.

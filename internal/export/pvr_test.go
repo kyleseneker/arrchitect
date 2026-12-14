@@ -221,6 +221,7 @@ func TestLidarrIndexerExportDoesNotInlineReadableCredentials(t *testing.T) {
 			{"name":"baseUrl", "value":"https://indexer.example.com"},
 			{"name":"username", "value":"example-login"},
 			{"name":"password", "value":"dummy-lidarr-export-pass"},
+			{"name":"providerProof", "value":"dummy-opaque-proof", "privacy":"password"},
 			{"name":"apiKey", "value":"********"}]}]`,
 		"/indexer/schema": `[{"implementation":"Newznab","fields":[{"name":"baseUrl","value":""}]}]`,
 	})}
@@ -228,7 +229,7 @@ func TestLidarrIndexerExportDoesNotInlineReadableCredentials(t *testing.T) {
 	require.NoError(t, err)
 	objects := objectsOf[*pvrv1alpha1.LidarrIndexer](res)
 	require.Len(t, objects, 1)
-	for _, key := range []string{"username", "password", "apiKey"} {
+	for _, key := range []string{"username", "password", "apiKey", "providerProof"} {
 		field := fieldNamed(t, objects[0].Spec.Fields, key)
 		assert.Nil(t, field.Value)
 		assert.Equal(t, "indexer-example-"+strings.ToLower(key), field.ValueFrom.SecretKeyRef.Key)
@@ -240,6 +241,8 @@ func TestLidarrIndexerExportDoesNotInlineReadableCredentials(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotContains(t, string(manifest), "example-login")
 	assert.NotContains(t, string(manifest), "dummy-lidarr-export-pass")
+	assert.NotContains(t, string(manifest), "dummy-opaque-proof")
+	assert.Equal(t, "dummy-opaque-proof", res.Secret.StringData["indexer-example-providerproof"])
 }
 
 func TestLidarrNotificationExportDoesNotInlineReadableCredentials(t *testing.T) {
