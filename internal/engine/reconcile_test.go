@@ -464,6 +464,47 @@ func TestExactListsRemoveEntriesTheResourceLeavesOut(t *testing.T) {
 	assert.Len(t, puts, 1, "an undeclared list is left alone")
 }
 
+func TestAnItemMovedToAnotherImplementationKeepsNoneOfTheOldFields(t *testing.T) {
+	current := map[string]any{"id": float64(2), "name": "Downloads", "implementation": "QBittorrent",
+		"configContract": "QBittorrentSettings", "enable": true, "fields": []any{
+			map[string]any{"name": "host", "value": "qbittorrent"},
+			map[string]any{"name": "username", "value": "admin"},
+			map[string]any{"name": "password", "value": "********"},
+		}}
+	var puts []map[string]any
+	hc := testnet.ServeApp(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			_ = json.NewEncoder(w).Encode([]map[string]any{current})
+		case http.MethodPut:
+			var body map[string]any
+			require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+			puts = append(puts, body)
+			current = body
+		}
+	})
+	endpoint := ResourceEndpoint{Name: "downloadClients", Path: "/api/v3/downloadclient", MatchField: "name", Policy: CreateOrUpdate}
+	desired := map[string]any{"name": "Downloads", "implementation": "Sabnzbd", "configContract": "SabnzbdSettings",
+		"fields": []map[string]any{{"name": "host", "value": "sabnzbd"}, {"name": "apiKey", "value": "key"}}}
+
+	require.NoError(t, reconcileResource(context.Background(), hc, endpoint, desired, false))
+	require.Len(t, puts, 1)
+	assert.Equal(t, []any{
+		map[string]any{"name": "host", "value": "sabnzbd"},
+		map[string]any{"name": "apiKey", "value": "key"},
+	}, puts[0]["fields"], "qBittorrent's username and password must not reach SABnzbd")
+	assert.Equal(t, true, puts[0]["enable"], "what isn't a field stays as it is")
+
+	current["fields"] = append(current["fields"].([]any), map[string]any{"name": "category", "value": "tv"})
+	require.NoError(t, reconcileResource(context.Background(), hc, endpoint, desired, false))
+	assert.Len(t, puts, 1, "once moved, a field set in the app is left alone")
+
+	desired = map[string]any{"name": "Downloads", "implementation": "Nzbget", "configContract": "NzbgetSettings"}
+	require.NoError(t, reconcileResource(context.Background(), hc, endpoint, desired, false))
+	require.Len(t, puts, 2)
+	assert.Equal(t, []any{}, puts[1]["fields"], "a move without fields keeps none of the old ones")
+}
+
 func TestObserveReportsAnEntryAnExactListWouldRemove(t *testing.T) {
 	hc := testnet.ServeApp(t, func(w http.ResponseWriter, r *http.Request) {
 		require.Equal(t, http.MethodGet, r.Method)
