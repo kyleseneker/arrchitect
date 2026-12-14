@@ -37,7 +37,7 @@ func reconcileQBRSSFeeds(ctx context.Context, qb *qbclient.Client, pass *engine.
 	}
 	var errs []error
 	for _, feed := range feeds {
-		if err := reconcileQBRSSFeed(ctx, qb, pass, current, folders, feed); err != nil {
+		if err := reconcileQBRSSFeed(ctx, qb, pass, current, folders, names, feed); err != nil {
 			errs = append(errs, fmt.Errorf("rssFeed(%s): %w", feed.Name, err))
 		}
 	}
@@ -46,14 +46,14 @@ func reconcileQBRSSFeeds(ctx context.Context, qb *qbclient.Client, pass *engine.
 
 func reconcileQBRSSFeed(
 	ctx context.Context, qb *qbclient.Client, pass *engine.Pass, current map[string]string, folders map[string]bool,
-	feed downloadsv1alpha1.QBittorrentRSSFeed,
+	declared []string, feed downloadsv1alpha1.QBittorrentRSSFeed,
 ) error {
 	if url, exists := current[feed.Name]; exists {
 		if url == feed.URL {
 			return nil
 		}
 		if other := qbRSSFeedAt(current, feed.URL); other != "" {
-			return failure.InvalidConfig.Errorf("qBittorrent already reads %s as %q", feed.URL, other)
+			return qbRSSURLTaken(fmt.Errorf("qBittorrent already reads %s as %q", feed.URL, other), other, declared)
 		}
 		err := pass.Apply("rssFeeds", feed.Name, func() error { return qb.SetRSSFeedURL(ctx, feed.Name, feed.URL) })
 		if err == nil {
@@ -62,7 +62,7 @@ func reconcileQBRSSFeed(
 		return err
 	}
 	if other := qbRSSFeedAt(current, feed.URL); other != "" {
-		return failure.InvalidConfig.Errorf("qBittorrent already reads %s as %q; rename or remove that feed", feed.URL, other)
+		return qbRSSURLTaken(fmt.Errorf("qBittorrent already reads %s as %q; rename or remove that feed", feed.URL, other), other, declared)
 	}
 	err := pass.Apply("rssFeeds", feed.Name, func() error {
 		parts := strings.Split(feed.Name, `\`)
@@ -240,4 +240,14 @@ func cleanupQBRSS(ctx context.Context, qb *qbclient.Client, owned *engine.Owners
 	return owned.Cleanup("rssFeeds", slices.Collect(maps.Keys(feeds)), func(path string) error {
 		return qb.RemoveRSSItem(ctx, path)
 	})
+}
+
+// qbRSSURLTaken marks err InvalidConfig when the feed reading the URL is one
+// the resource doesn't declare. A declared one may move off it later in the
+// pass, and the next pass finishes the change.
+func qbRSSURLTaken(err error, other string, declared []string) error {
+	if slices.Contains(declared, other) {
+		return err
+	}
+	return failure.InvalidConfig.Wrap(err)
 }
