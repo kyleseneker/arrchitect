@@ -348,9 +348,10 @@ written nor pruned, and the rest still syncs; the reason is `SecretNotFound`
 too. An indexer or download client reports `SecretNotFound` and writes
 nothing.
 
-Provider `fields`, Autobrr indexer and Bazarr provider `settings`, and Seerr,
-Maintainerr and Autobrr notification `options` read a value from a Secret with
-`valueFrom` instead of `value`:
+Provider `fields`, Autobrr indexer and Bazarr provider `settings`, Seerr,
+Maintainerr and Autobrr notification `options`, Autobrr action `webhookHeaders`
+and Tdarr library `variables` read a value from a Secret with `valueFrom`
+instead of `value`:
 
 ```yaml
 fields:

@@ -1,6 +1,9 @@
 package v1alpha1
 
 import (
+	"encoding/json"
+	"strings"
+
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -860,6 +863,7 @@ type AutobrrFilter struct {
 }
 
 // AutobrrFilterAction defines an action to take when a filter matches.
+// +kubebuilder:validation:XValidation:rule="!(has(self.webhookUrl) && has(self.webhookUrlSecretRef))",message="set webhookUrl or webhookUrlSecretRef, not both"
 type AutobrrFilterAction struct {
 	// name is the display name of the action.
 	// +required
@@ -892,11 +896,17 @@ type AutobrrFilterAction struct {
 	// +kubebuilder:validation:MinLength=1
 	SavePath string `json:"savePath,omitempty"`
 
-	// webhookUrl is the webhook URL (for Webhook action type).
+	// webhookUrl is the URL a Webhook action calls. Use webhookUrlSecretRef
+	// instead when the URL holds a credential.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:Pattern=`^https?://`
 	WebhookURL string `json:"webhookUrl,omitempty"`
+
+	// webhookUrlSecretRef references a Secret containing the URL a Webhook
+	// action calls.
+	// +optional
+	WebhookURLSecretRef *commonv1alpha1.SecretKeyRef `json:"webhookUrlSecretRef,omitempty"`
 
 	// execCommand is the command to execute (for Exec action type).
 	// +optional
@@ -1006,10 +1016,12 @@ type AutobrrFilterAction struct {
 	// +kubebuilder:validation:MinLength=1
 	WebhookData string `json:"webhookData,omitempty"`
 
-	// webhookHeaders are headers the webhook sends, as Name=Value.
+	// webhookHeaders are the headers a Webhook action sends. Take secrets,
+	// such as an Authorization header, from a Secret with valueFrom.
 	// +optional
-	// +listType=set
-	WebhookHeaders []string `json:"webhookHeaders,omitempty"`
+	// +listType=map
+	// +listMapKey=name
+	WebhookHeaders AutobrrWebhookHeaders `json:"webhookHeaders,omitempty"`
 
 	// externalDownloadClient is the download client, by name in Sonarr, Radarr, Lidarr or Readarr,
 	// that the app sends the release to.
@@ -1060,3 +1072,36 @@ type AutobrrList struct {
 
 func (c *Autobrr) GetConfigStatus() *commonv1alpha1.ConfigStatus       { return &c.Status.ConfigStatus }
 func (c *Autobrr) GetReconcileConfig() *commonv1alpha1.ReconcileConfig { return c.Spec.Reconcile }
+
+// AutobrrWebhookHeaders are the headers a webhook sends. It also reads the
+// Name=Value strings the field used to hold, so a resource stored that way
+// still reconciles.
+type AutobrrWebhookHeaders []commonv1alpha1.ConfigField
+
+// UnmarshalJSON reads a list of fields, or of Name=Value strings.
+func (h *AutobrrWebhookHeaders) UnmarshalJSON(data []byte) error {
+	var lines []string
+	if json.Unmarshal(data, &lines) == nil {
+		if lines == nil {
+			*h = nil
+			return nil
+		}
+		out := make(AutobrrWebhookHeaders, 0, len(lines))
+		for _, line := range lines {
+			name, value, _ := strings.Cut(line, "=")
+			raw, err := json.Marshal(value)
+			if err != nil {
+				return err
+			}
+			out = append(out, commonv1alpha1.ConfigField{Name: name, Value: &commonv1alpha1.FieldValue{Raw: raw}})
+		}
+		*h = out
+		return nil
+	}
+	var fields []commonv1alpha1.ConfigField
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	*h = fields
+	return nil
+}

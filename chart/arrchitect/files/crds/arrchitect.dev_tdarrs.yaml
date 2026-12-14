@@ -305,15 +305,55 @@ spec:
                         events instead of polling.
                       type: boolean
                     variables:
-                      additionalProperties:
-                        type: string
                       description: |-
                         variables are user-defined library variables. Flows read them as
                         {{{args.variables.user.<name>}}}, which is how community flows are
-                        configured without editing the flow itself. A variable removed from this
-                        map is deleted from Tdarr only with spec.reconcile.prune, and only if the
-                        operator created it.
-                      type: object
+                        configured without editing the flow itself. Take secrets from a Secret
+                        with valueFrom. A variable removed from this list is deleted from Tdarr
+                        only with spec.reconcile.prune, and only if the operator created it.
+                      items:
+                        description: |-
+                          ConfigField is a named field of a provider's configuration. It sets value
+                          or valueFrom, not both.
+                        maxProperties: 2
+                        properties:
+                          name:
+                            description: name is the field name.
+                            minLength: 1
+                            type: string
+                          value:
+                            description: 'value is the field value: a string, number,
+                              boolean or list.'
+                            x-kubernetes-preserve-unknown-fields: true
+                          valueFrom:
+                            description: valueFrom reads the field value from a source.
+                            properties:
+                              secretKeyRef:
+                                description: secretKeyRef reads the value from a key
+                                  of a Secret in the resource's namespace.
+                                properties:
+                                  key:
+                                    description: key is the key within the Secret.
+                                    minLength: 1
+                                    type: string
+                                  name:
+                                    description: name is the name of the Secret.
+                                    minLength: 1
+                                    type: string
+                                required:
+                                - key
+                                - name
+                                type: object
+                            required:
+                            - secretKeyRef
+                            type: object
+                        required:
+                        - name
+                        type: object
+                      type: array
+                      x-kubernetes-list-map-keys:
+                      - name
+                      x-kubernetes-list-type: map
                   required:
                   - folder
                   - id

@@ -158,7 +158,7 @@ func TestEveryMappedFieldReachesAutobrr(t *testing.T) {
 		special []string
 	}{
 		{reflect.TypeFor[automationv1alpha1.AutobrrFilter](), FilterFields, []string{"name", "enabled", "tags", "exceptTags", "indexerNames", "actions"}},
-		{reflect.TypeFor[automationv1alpha1.AutobrrFilterAction](), ActionFields, []string{"name", "enabled", "type", "downloadClientName"}},
+		{reflect.TypeFor[automationv1alpha1.AutobrrFilterAction](), ActionFields, []string{"name", "enabled", "type", "downloadClientName", "webhookUrlSecretRef", "webhookHeaders"}},
 		{reflect.TypeFor[automationv1alpha1.AutobrrTitleList](), ListFields, []string{"name", "type", "enabled", "downloadClientName", "apiKeySecretRef", "filterNames"}},
 	} {
 		for field := range tc.typ.Fields() {

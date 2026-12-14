@@ -149,8 +149,16 @@ func (r *reader) tdarrLibrary(doc map[string]any, variables []map[string]any) ma
 			}
 		}
 	}
+	values, refs := map[string]any{}, map[string]any{}
+	for key, value := range vars {
+		if isCredential(key) {
+			refs[key] = r.creds.ref(value.(string), "library", id, key)
+		} else {
+			values[key] = value
+		}
+	}
 	if len(vars) > 0 {
-		lib["variables"] = vars
+		lib["variables"] = configFields(values, refs)
 	}
 	return lib
 }

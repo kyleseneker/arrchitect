@@ -784,6 +784,33 @@ func TestAdmissionRules(t *testing.T) {
   lists:
     - {name: Shows, type: Sonarr, downloadClientName: Sonarr, filterNames: [TV]}
     - {name: Picks, type: Trakt, url: "https://trakt.example/list", filterNames: [TV]}`},
+		{name: "an Autobrr webhook action with headers from a Secret", kind: "Autobrr", spec: conn + `
+  filters:
+    - name: TV
+      actions:
+        - name: Push
+          type: Webhook
+          webhookUrlSecretRef: {name: app, key: push-url}
+          webhookHeaders:
+            - {name: X-Api-Key, valueFrom: {secretKeyRef: {name: app, key: api-key}}}
+            - {name: X-Source, value: autobrr}`},
+		{name: "an Autobrr webhook URL given both ways", kind: "Autobrr", spec: conn + `
+  filters:
+    - name: TV
+      actions:
+        - name: Push
+          type: Webhook
+          webhookUrl: "http://sonarr:8989"
+          webhookUrlSecretRef: {name: app, key: push-url}`,
+			rejected: "set webhookUrl or webhookUrlSecretRef, not both"},
+		{name: "Tdarr library variables, one from a Secret", kind: "Tdarr", spec: conn + `
+  libraries:
+    - id: movies
+      name: Movies
+      folder: /media/movies
+      variables:
+        - {name: targetCodec, value: hevc}
+        - {name: notifyUrl, valueFrom: {secretKeyRef: {name: app, key: hook}}}`},
 		{name: "an Autobrr Sonarr list without a download client", kind: "Autobrr", spec: conn + `
   lists: [{name: Shows, type: Sonarr, filterNames: [TV]}]`,
 			rejected: "a Sonarr, Radarr, Lidarr, Readarr or Whisparr list needs downloadClientName"},

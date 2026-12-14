@@ -959,6 +959,9 @@ func (s *autobrrSync) actions(
 		aObj["name"] = a.Name
 		aObj["type"] = autobrrType(a.Type)
 		setEnabled(aObj, a.Enabled)
+		if err := s.actionWebhook(ctx, a, aObj); err != nil {
+			return fmt.Errorf("action %q: %w", a.Name, err)
+		}
 		if a.DownloadClientName != "" {
 			// Autobrr links an action to a downloader by its numeric ID.
 			id, found, err := clientIDs.Find(a.DownloadClientName)
@@ -993,6 +996,34 @@ func (s *autobrrSync) actions(
 			return fmt.Errorf("action %q: %w", a.Name, err)
 		}
 	}
+	return nil
+}
+
+// actionWebhook adds the action's webhook URL and headers, reading the ones
+// that come from Secrets.
+func (s *autobrrSync) actionWebhook(ctx context.Context, a automationv1alpha1.AutobrrFilterAction, obj map[string]any) error {
+	if a.WebhookURLSecretRef != nil {
+		url, err := secrets.ResolveSecretKeyRef(ctx, s.c, s.namespace, *a.WebhookURLSecretRef)
+		if err != nil {
+			return fmt.Errorf("webhookUrlSecretRef: %w", err)
+		}
+		obj["webhook_host"] = url
+	}
+	if a.WebhookHeaders == nil {
+		return nil
+	}
+	headers, err := secretref.ResolveTextFields(ctx, s.c, s.namespace, "webhookHeaders", a.WebhookHeaders)
+	if err != nil {
+		return err
+	}
+	list := make([]any, 0, len(headers))
+	for _, h := range headers {
+		if h.Value != nil {
+			value, _ := secretref.Text(h.Value.ToInterface())
+			list = append(list, h.Name+"="+value)
+		}
+	}
+	obj["webhook_headers"] = list
 	return nil
 }
 

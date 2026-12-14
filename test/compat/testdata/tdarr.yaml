@@ -109,4 +109,5 @@ spec:
       ffmpeg: true
       priority: 1
       variables:
-        targetCodec: hevc
+        - name: targetCodec
+          value: hevc

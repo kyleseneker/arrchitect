@@ -23,6 +23,7 @@ var fakeTdarrCollections = map[string]string{
 			{"_id":"plugin3","id":"Off","checked":false,"source":"Community","priority":2,"InputsDB":{}}],"variables":{"user":{"fromDoc":"a","shared":"doc"}}},
 		{"_id":"tv","name":"TV","folder":"/media/tv","foldersToIgnoreCaseInsensitive":"","decisionMaker":{"settingsFlows":false,"settingsPlugin":false,"settingsVideo":true}}]`,
 	"VariablesJSONDB": `[{"key":"shared","value":"db","type":"library:movies"},{"key":"other","value":"x","type":"library:tv"},
+		{"key":"notify_token","value":"t0ken","type":"library:movies"},
 		{"key":"global","value":"g","type":"global"}]`,
 	"FlowsJSONDB": `[{"_id":"flow1","name":"Remux","description":"","flowPlugins":[{"id":"n1"}],"flowEdges":[]}]`,
 	"SettingsGlobalJSONDB": `{"_id":"globalsettings","autoAcceptTranscodes":true,"stagedFileLimit":50,"pauseAllNodes":true,
@@ -59,7 +60,17 @@ func TestTdarrExportsLibrariesFlowsAndWorkers(t *testing.T) {
 	assert.Equal(t, "movies", movies.ID)
 	assert.Equal(t, "thorough", movies.HealthCheckMode)
 	assert.Equal(t, "flows", movies.DecisionMode)
-	assert.Equal(t, map[string]string{"fromDoc": "a", "shared": "db"}, movies.Variables, "variable documents win over the library copy")
+	require.Len(t, movies.Variables, 3)
+	values := map[string]any{}
+	for _, v := range movies.Variables {
+		if v.Value != nil {
+			values[v.Name] = v.Value.ToInterface()
+		}
+	}
+	assert.Equal(t, map[string]any{"fromDoc": "a", "shared": "db"}, values, "variable documents win over the library copy")
+	token := movies.Variables[1]
+	assert.Equal(t, "notify_token", token.Name)
+	assert.Equal(t, "t0ken", res.Secret.StringData[token.ValueFrom.SecretKeyRef.Key], "a variable named like a credential goes to the Secret")
 	assert.Equal(t, "hevc", movies.FilterCodecsSkip)
 	assert.True(t, *movies.FilterHardlinked)
 	assert.Equal(t, int32(30), movies.FolderWatchScanInterval)

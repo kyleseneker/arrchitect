@@ -144,6 +144,16 @@ func (f *fakeTdarr) serve(t *testing.T) string {
 	return srv.URL
 }
 
+// variables is a library's variables from name and value pairs.
+func variables(pairs ...string) []commonv1alpha1.ConfigField {
+	var out []commonv1alpha1.ConfigField
+	for i := 0; i+1 < len(pairs); i += 2 {
+		raw, _ := json.Marshal(pairs[i+1])
+		out = append(out, commonv1alpha1.ConfigField{Name: pairs[i], Value: &commonv1alpha1.FieldValue{Raw: raw}})
+	}
+	return out
+}
+
 func tdarrSecret() *corev1.Secret {
 	return &corev1.Secret{
 		Name: "tdarr-credentials", Namespace: "media",
@@ -293,7 +303,7 @@ func TestLibraryDocCarriesFlowAttachment(t *testing.T) {
 func TestLibraryVariablesNestUnderUser(t *testing.T) {
 	lib := transcodev1alpha1.TdarrLibrary{
 		ID: "movies", Name: "Movies",
-		Variables: map[string]string{"audio_language": "eng", "do_audio_clean": "true"},
+		Variables: variables("audio_language", "eng", "do_audio_clean", "true"),
 	}
 	got := buildTdarrLibraryDoc(lib)
 
@@ -371,7 +381,7 @@ func TestLibraryVariablesSyncToVariablesCollection(t *testing.T) {
 	cfg := tdarrConfig(url)
 	cfg.Spec.Libraries = []transcodev1alpha1.TdarrLibrary{{
 		ID: "movies", Name: "Movies", Folder: "/data/media/movies",
-		Variables: map[string]string{"bitrate_1080p": "2500"},
+		Variables: variables("bitrate_1080p", "2500"),
 	}}
 	runTdarr(t, cfg, true)
 
@@ -384,6 +394,44 @@ func TestLibraryVariablesSyncToVariablesCollection(t *testing.T) {
 	assert.Equal(t, "library:movies", w.obj["type"], "variable must be scoped to the library")
 }
 
+func TestLibraryVariableFromASecretIsWrittenAsItsValue(t *testing.T) {
+	app := &fakeTdarr{docFound: true}
+	cfg := tdarrConfig(app.serve(t))
+	cfg.Spec.Libraries = []transcodev1alpha1.TdarrLibrary{{
+		ID: "movies", Name: "Movies", Folder: "/data/media/movies",
+		Variables: []commonv1alpha1.ConfigField{{Name: "notify_url", ValueFrom: commonv1alpha1.ValueSource{
+			SecretKeyRef: commonv1alpha1.SecretKeyRef{Name: "tdarr-credentials", Key: "discord"},
+		}}},
+	}}
+	runTdarr(t, cfg, true)
+
+	writes := app.varWrites()
+	require.Len(t, writes, 1)
+	assert.Equal(t, "notify_url", writes[0].obj["key"])
+	assert.Equal(t, "https://discord.example/hook", writes[0].obj["value"])
+}
+
+// A variable whose Secret is missing holds back only that library's variables,
+// so none of them is written or pruned.
+func TestLibraryVariableWithoutItsSecretLeavesTheVariablesAlone(t *testing.T) {
+	app := &fakeTdarr{docFound: true}
+	cfg := tdarrConfig(app.serve(t))
+	cfg.Spec.Libraries = []transcodev1alpha1.TdarrLibrary{{
+		ID: "movies", Name: "Movies", Folder: "/data/media/movies",
+		Variables: append(variables("bitrate_1080p", "2500"), commonv1alpha1.ConfigField{
+			Name: "notify_url", ValueFrom: commonv1alpha1.ValueSource{
+				SecretKeyRef: commonv1alpha1.SecretKeyRef{Name: "tdarr-credentials", Key: "missing"},
+			},
+		}),
+	}}
+	c := runTdarr(t, cfg, true)
+
+	assert.Empty(t, app.varWrites())
+	ready := tdarrConditionOf(t, c, "Ready")
+	assert.Equal(t, metav1.ConditionFalse, ready.Status)
+	assert.Contains(t, ready.Message, `notify_url`)
+}
+
 func TestLibraryVariablesUpdateChangedValueOnly(t *testing.T) {
 	app := &fakeTdarr{docFound: true, vars: []map[string]any{
 		{"_id": "v1", "key": "bitrate_1080p", "value": "2500", "type": "library:movies"},
@@ -394,7 +442,7 @@ func TestLibraryVariablesUpdateChangedValueOnly(t *testing.T) {
 	cfg := tdarrConfig(url)
 	cfg.Spec.Libraries = []transcodev1alpha1.TdarrLibrary{{
 		ID: "movies", Name: "Movies", Folder: "/data/media/movies",
-		Variables: map[string]string{"bitrate_1080p": "2500", "v_cq": "22"},
+		Variables: variables("bitrate_1080p", "2500", "v_cq", "22"),
 	}}
 	runTdarr(t, cfg, true)
 
@@ -421,7 +469,7 @@ func TestLibraryVariablesPruneOnlyWhatTheOperatorCreated(t *testing.T) {
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true)}
 	cfg.Spec.Libraries = []transcodev1alpha1.TdarrLibrary{{
 		ID: "movies", Name: "Movies", Folder: "/data/media/movies",
-		Variables: map[string]string{"bitrate_1080p": "2500"},
+		Variables: variables("bitrate_1080p", "2500"),
 	}}
 	cfg.Status.SetManagedResources(map[string][]string{variablesResource: {"movies/bitrate_1080p", "movies/stale_key"}})
 	c := runTdarr(t, cfg, true)
@@ -445,7 +493,7 @@ func TestLibraryVariablesKeptWithoutPrune(t *testing.T) {
 	cfg := tdarrConfig(url)
 	cfg.Spec.Libraries = []transcodev1alpha1.TdarrLibrary{{
 		ID: "movies", Name: "Movies", Folder: "/data/media/movies",
-		Variables: map[string]string{"bitrate_1080p": "2500"},
+		Variables: variables("bitrate_1080p", "2500"),
 	}}
 	cfg.Status.SetManagedResources(map[string][]string{variablesResource: {"movies/stale_key"}})
 	runTdarr(t, cfg, true)
@@ -463,7 +511,7 @@ func TestLibraryVariablesRecordWhatTheyCreate(t *testing.T) {
 	cfg := tdarrConfig(url)
 	cfg.Spec.Libraries = []transcodev1alpha1.TdarrLibrary{{
 		ID: "movies", Name: "Movies", Folder: "/data/media/movies",
-		Variables: map[string]string{"adopted": "1", "created": "2"},
+		Variables: variables("adopted", "1", "created", "2"),
 	}}
 	c := runTdarr(t, cfg, true)
 
@@ -550,7 +598,7 @@ func tdarrConditionOf(t *testing.T, c client.Client, conditionType string) metav
 func TestTdarrObserveReportsMissingLibraryWithoutWriting(t *testing.T) {
 	app := &fakeTdarr{docFound: false}
 	lib := transcodev1alpha1.TdarrLibrary{
-		ID: "lib1", Name: "Movies", Folder: "/media/movies", Variables: map[string]string{"codec": "hevc"},
+		ID: "lib1", Name: "Movies", Folder: "/media/movies", Variables: variables("codec", "hevc"),
 	}
 	c := runTdarr(t, observedTdarr(app.serve(t), lib), true)
 
@@ -628,7 +676,7 @@ func fullyPopulatedLibrary() transcodev1alpha1.TdarrLibrary {
 		ScanOnStart: new(true), ScheduledScanFindNew: new(true), ScannerThreadCount: new(int32(1)),
 		FFmpeg: new(true), Priority: new(int32(1)), FlowID: "hevc-qsv",
 		PluginStack: []string{"Tdarr_Plugin_x"},
-		Variables:   map[string]string{"k": "v"},
+		Variables:   variables("k", "v"),
 
 		FoldersToIgnoreCaseInsensitive: new(true), FilterResolutionsSkip: "480p", FilterCodecsSkip: "hevc",
 		FilterContainersSkip: "mkv", FilterHardlinked: new(true), UseFsEvents: new(false), FolderWatchScanInterval: int32(30),
@@ -708,7 +756,7 @@ func TestLibraryVariablesObserveReportsWhatPruneWouldDelete(t *testing.T) {
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true), DriftPolicy: observe}
 	cfg.Spec.Libraries = []transcodev1alpha1.TdarrLibrary{{
 		ID: "movies", Name: "Movies", Folder: "/data/media/movies",
-		Variables: map[string]string{"bitrate_1080p": "2500"},
+		Variables: variables("bitrate_1080p", "2500"),
 	}}
 	cfg.Status.SetManagedResources(map[string][]string{variablesResource: {"movies/observe_stale"}})
 	observed := metrics.DriftObservedTotal.WithLabelValues("tdarr", variablesResource, "movies/observe_stale")

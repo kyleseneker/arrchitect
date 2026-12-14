@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -20,6 +19,7 @@ import (
 	transcodev1alpha1 "github.com/kyleseneker/arrchitect/api/transcode/v1alpha1"
 	tdarrclient "github.com/kyleseneker/arrchitect/internal/client/tdarr"
 	"github.com/kyleseneker/arrchitect/internal/controller/reconciler"
+	"github.com/kyleseneker/arrchitect/internal/controller/secretref"
 	"github.com/kyleseneker/arrchitect/internal/engine"
 	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
@@ -89,6 +89,18 @@ func (r *TdarrReconciler) sync(ctx context.Context, tc *tdarrclient.Client, conf
 			s.discordWebhook = &webhook
 		}
 	}
+	spec.Libraries = slices.Clone(spec.Libraries)
+	for i, lib := range spec.Libraries {
+		vars, err := secretref.ResolveTextFields(ctx, r.Client, config.Namespace, "variables", lib.Variables)
+		if err != nil {
+			// The library is written without its variables; the rest still syncs.
+			unresolved = append(unresolved, fmt.Errorf("library(%s): %w", lib.ID, err))
+			spec.Libraries[i].Variables = nil
+			s.skipVariables = append(s.skipVariables, lib.ID)
+			continue
+		}
+		spec.Libraries[i].Variables = vars
+	}
 	return append(unresolved, s.run(ctx, &spec)...)
 }
 
@@ -98,6 +110,8 @@ type tdarrSync struct {
 	*engine.Pass
 	tc             *tdarrclient.Client
 	discordWebhook *string
+	// skipVariables are the libraries whose variables couldn't be read.
+	skipVariables []string
 }
 
 // variablesResource is the status.managedResources key for library variables,
@@ -168,6 +182,9 @@ func (s *tdarrSync) library(ctx context.Context, lib transcodev1alpha1.TdarrLibr
 	if err := s.upsertDoc(ctx, "LibrarySettingsJSONDB", lib.ID, buildTdarrLibraryDoc(lib), onCreate); err != nil {
 		return err
 	}
+	if slices.Contains(s.skipVariables, lib.ID) {
+		return nil
+	}
 	return s.libraryVariables(ctx, lib)
 }
 
@@ -203,14 +220,9 @@ func (s *tdarrSync) libraryVariables(ctx context.Context, lib transcodev1alpha1.
 		}
 	}
 
-	keys := make([]string, 0, len(lib.Variables))
-	for k := range lib.Variables {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-
-	for _, key := range keys {
-		value := lib.Variables[key]
+	vars := tdarrVariables(lib)
+	for _, key := range slices.Sorted(maps.Keys(vars)) {
+		value := vars[key]
 		doc, found := existing[key]
 		if !found {
 			obj := map[string]any{
@@ -267,7 +279,7 @@ func (s *tdarrSync) pruneLibraryVariables(ctx context.Context, lib transcodev1al
 			present = append(present, lib.ID+"/"+key)
 		}
 	}
-	for key := range lib.Variables {
+	for key := range tdarrVariables(lib) {
 		declared = append(declared, lib.ID+"/"+key)
 	}
 	return s.Prune(s.Owned, variablesResource, declared, present, func(name string) error {
@@ -326,6 +338,21 @@ func tdarrPluginIDs(plugins []string) []any {
 }
 
 // buildTdarrLibraryDoc renders the library document Tdarr stores.
+// tdarrVariables is a library's variables as text. Their Secrets are read
+// before the pass.
+func tdarrVariables(lib transcodev1alpha1.TdarrLibrary) map[string]string {
+	vars := make(map[string]string, len(lib.Variables))
+	for _, v := range lib.Variables {
+		if v.Value == nil {
+			continue
+		}
+		if text, ok := secretref.Text(v.Value.ToInterface()); ok {
+			vars[v.Name] = text
+		}
+	}
+	return vars
+}
+
 func buildTdarrLibraryDoc(lib transcodev1alpha1.TdarrLibrary) map[string]any {
 	obj := map[string]any{
 		"_id":  lib.ID,
@@ -412,9 +439,9 @@ func buildTdarrLibraryDoc(lib transcodev1alpha1.TdarrLibrary) map[string]any {
 	if len(lib.PluginStack) > 0 {
 		obj["pluginIDs"] = tdarrPluginIDs(lib.PluginStack)
 	}
-	if len(lib.Variables) > 0 {
-		user := make(map[string]any, len(lib.Variables))
-		for k, v := range lib.Variables {
+	if vars := tdarrVariables(lib); len(vars) > 0 {
+		user := make(map[string]any, len(vars))
+		for k, v := range vars {
 			user[k] = v
 		}
 		obj["variables"] = map[string]any{"user": user}

@@ -114,7 +114,6 @@ var ActionFields = map[string]string{
 	"webhookType":            "webhook_type",
 	"webhookMethod":          "webhook_method",
 	"webhookData":            "webhook_data",
-	"webhookHeaders":         "webhook_headers",
 	"externalDownloadClient": "external_download_client",
 }
 
