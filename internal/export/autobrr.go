@@ -464,7 +464,7 @@ func (r *reader) autobrrActionWebhook(action, a map[string]any) {
 			r.warn("action %q: header %q isn't Name=Value, so it isn't exported", name, header)
 			continue
 		}
-		if isCredential(key) {
+		if isCredential(key) && value != "" {
 			refs[key] = r.creds.ref(value, "action", name, key)
 		} else {
 			values[key] = value

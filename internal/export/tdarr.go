@@ -151,8 +151,8 @@ func (r *reader) tdarrLibrary(doc map[string]any, variables []map[string]any) ma
 	}
 	values, refs := map[string]any{}, map[string]any{}
 	for key, value := range vars {
-		if isCredential(key) {
-			refs[key] = r.creds.ref(value.(string), "library", id, key)
+		if text, _ := value.(string); isCredential(key) && text != "" {
+			refs[key] = r.creds.ref(text, "library", id, key)
 		} else {
 			values[key] = value
 		}

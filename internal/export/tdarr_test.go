@@ -22,7 +22,7 @@ var fakeTdarrCollections = map[string]string{
 			{"_id":"plugin1","id":"First","checked":true,"source":"Community","priority":0,"InputsDB":{}},
 			{"_id":"plugin3","id":"Off","checked":false,"source":"Community","priority":2,"InputsDB":{}}],"variables":{"user":{"fromDoc":"a","shared":"doc"}}},
 		{"_id":"tv","name":"TV","folder":"/media/tv","foldersToIgnoreCaseInsensitive":"","decisionMaker":{"settingsFlows":false,"settingsPlugin":false,"settingsVideo":true}}]`,
-	"VariablesJSONDB": `[{"key":"shared","value":"db","type":"library:movies"},{"key":"other","value":"x","type":"library:tv"},
+	"VariablesJSONDB": `[{"key":"shared","value":"db","type":"library:movies"},{"key":"other","value":"x","type":"library:tv"},{"key":"api_key","value":"","type":"library:tv"},
 		{"key":"notify_token","value":"t0ken","type":"library:movies"},
 		{"key":"global","value":"g","type":"global"}]`,
 	"FlowsJSONDB": `[{"_id":"flow1","name":"Remux","description":"","flowPlugins":[{"id":"n1"}],"flowEdges":[]}]`,
@@ -76,6 +76,13 @@ func TestTdarrExportsLibrariesFlowsAndWorkers(t *testing.T) {
 	assert.Equal(t, int32(30), movies.FolderWatchScanInterval)
 	assert.True(t, *movies.FoldersToIgnoreCaseInsensitive)
 	assert.Nil(t, cfg.Spec.Libraries[1].FoldersToIgnoreCaseInsensitive, "a library made in Tdarr's UI holds an empty string")
+	for _, v := range cfg.Spec.Libraries[1].Variables {
+		if v.Name == "api_key" {
+			require.NotNil(t, v.Value, "an empty value Tdarr shows is no hidden credential")
+			assert.Empty(t, v.Value.ToInterface())
+		}
+	}
+	assert.NotContains(t, res.Unfilled, "library-tv-api-key")
 
 	settings := cfg.Spec.Settings
 	require.NotNil(t, settings)

@@ -53,7 +53,7 @@ var fakeAutobrrAPI = map[string]string{
 	"/api/actions": `[{"id":2,"name":"Send","type":"QBITTORRENT","enabled":true,"client_id":3,"category":"tv","save_path":"",
 		"limit_ratio":1.5,"content_layout":"SUBFOLDER_CREATE","paused":false,"webhook_headers":[]},
 		{"id":4,"name":"Push","type":"WEBHOOK","enabled":true,"webhook_host":"http://sonarr:8989/api/v3/release/push",
-			"webhook_headers":["X-Api-Key=abc123","X-Source=autobrr"]}]`,
+			"webhook_headers":["X-Api-Key=abc123","X-Source=autobrr","X-Auth-Token="]}]`,
 }
 
 // exportAutobrrForTest exports the fake Autobrr, refusing the forbidden paths
@@ -145,11 +145,14 @@ func TestAutobrrExportsEachResourceWithSecretsInTheSecret(t *testing.T) {
 	assert.Empty(t, push.WebhookURL, "a webhook URL can carry a token, so it goes to the Secret")
 	require.NotNil(t, push.WebhookURLSecretRef)
 	assert.Equal(t, "http://sonarr:8989/api/v3/release/push", res.Secret.StringData[push.WebhookURLSecretRef.Key])
-	require.Len(t, push.WebhookHeaders, 2)
+	require.Len(t, push.WebhookHeaders, 3)
 	assert.Equal(t, "X-Api-Key", push.WebhookHeaders[0].Name)
 	assert.Equal(t, "abc123", res.Secret.StringData[push.WebhookHeaders[0].ValueFrom.SecretKeyRef.Key])
-	assert.Equal(t, "X-Source", push.WebhookHeaders[1].Name)
-	assert.Equal(t, "autobrr", push.WebhookHeaders[1].Value.ToInterface())
+	assert.Equal(t, "X-Auth-Token", push.WebhookHeaders[1].Name)
+	require.NotNil(t, push.WebhookHeaders[1].Value, "an empty value Autobrr shows is no hidden credential")
+	assert.Empty(t, push.WebhookHeaders[1].Value.ToInterface())
+	assert.Equal(t, "X-Source", push.WebhookHeaders[2].Name)
+	assert.Equal(t, "autobrr", push.WebhookHeaders[2].Value.ToInterface())
 }
 
 func TestAutobrrExportLeavesOutWhatTheKeyCantRead(t *testing.T) {
