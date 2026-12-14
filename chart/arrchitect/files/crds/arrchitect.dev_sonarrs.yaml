@@ -167,6 +167,7 @@ spec:
                               tagLabel names the tag a TagSpecification matches, in place of its value
                               field.
                             minLength: 1
+                            pattern: ^[a-zA-Z0-9-]+$
                             type: string
                         required:
                         - implementation
@@ -192,6 +193,7 @@ spec:
                         the app on each reconciliation.
                       items:
                         minLength: 1
+                        pattern: ^[a-zA-Z0-9-]+$
                         type: string
                       minItems: 1
                       type: array
@@ -420,6 +422,7 @@ spec:
                         tagLabels limits the profile to items with one of these tags. The profile
                         without tags is the app's default, which covers everything the others don't.
                       items:
+                        pattern: ^[a-zA-Z0-9-]+$
                         type: string
                       type: array
                       x-kubernetes-list-type: set
@@ -488,6 +491,7 @@ spec:
                       listSyncTagLabel is the tag, by label, that keepAndTag puts on such a
                       series, resolved against Sonarr on each reconciliation.
                     minLength: 1
+                    pattern: ^[a-zA-Z0-9-]+$
                     type: string
                 required:
                 - listSyncLevel
@@ -644,6 +648,7 @@ spec:
                         reconciliation. A missing or ambiguous label blocks writes, and an empty
                         list clears the tags.
                       items:
+                        pattern: ^[a-zA-Z0-9-]+$
                         type: string
                       type: array
                       x-kubernetes-list-type: set
@@ -1152,6 +1157,7 @@ spec:
                         reconciliation. A missing or ambiguous label blocks writes, and an empty
                         list clears the tags.
                       items:
+                        pattern: ^[a-zA-Z0-9-]+$
                         type: string
                       type: array
                       x-kubernetes-list-type: set
@@ -1473,6 +1479,7 @@ spec:
                         A missing or ambiguous label blocks writes, and an empty list clears the
                         tags.
                       items:
+                        pattern: ^[a-zA-Z0-9-]+$
                         type: string
                       type: array
                       x-kubernetes-list-type: set
@@ -1567,6 +1574,7 @@ spec:
                         (Lidarr, Readarr). An empty list clears the tags.
                       items:
                         minLength: 1
+                        pattern: ^[a-zA-Z0-9-]+$
                         type: string
                       type: array
                       x-kubernetes-list-type: set
@@ -1596,8 +1604,11 @@ spec:
                     (download clients, indexers, notifications, etc.).
                   properties:
                     label:
-                      description: label is the tag name.
+                      description: |-
+                        label is the tag's name: letters, digits and hyphens. The app keeps it
+                        in lowercase.
                       minLength: 1
+                      pattern: ^[a-zA-Z0-9-]+$
                       type: string
                   required:
                   - label

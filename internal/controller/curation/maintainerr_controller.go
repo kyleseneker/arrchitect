@@ -363,7 +363,7 @@ func (s *maintainerrSync) arrServer(
 		desired["tagExclusions"] = *server.TagExclusions
 	}
 	if server.ExclusionTag != "" {
-		desired["exclusionTag"] = server.ExclusionTag
+		desired["exclusionTag"] = engine.TagLabel(server.ExclusionTag)
 	}
 	if server.UntagOnUnexclude != nil {
 		desired["untagOnUnexclude"] = *server.UntagOnUnexclude

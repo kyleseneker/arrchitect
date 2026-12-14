@@ -46,7 +46,7 @@ func TestQBPreferencePayloadUsesAPIKeyNames(t *testing.T) {
 		MaxSeedingTimeEnabled: new(true),
 		MaxSeedingTime:        new(int32(10080)),
 		PreallocateAll:        new(true),
-		WebUIPort:             new(int32(8080)),
+		WebUIPort:             8080,
 	}
 
 	got, err := qbPreferencePayload(prefs, nil)

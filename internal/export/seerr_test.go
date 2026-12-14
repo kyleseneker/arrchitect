@@ -60,12 +60,12 @@ func TestSeerrExportsSettingsServicesAndNotifications(t *testing.T) {
 
 	require.NotZero(t, cfg.Spec.JellyfinAuth)
 	assert.Equal(t, "jellyfin", cfg.Spec.JellyfinAuth.Host)
-	assert.Equal(t, int32(8096), *cfg.Spec.JellyfinAuth.Port)
+	assert.Equal(t, int32(8096), cfg.Spec.JellyfinAuth.Port)
 	assert.ElementsMatch(t, []string{"jellyfin-username", "jellyfin-password"}, res.Unfilled)
 	assert.Equal(t, []string{"Movies"}, cfg.Spec.LibraryNames, "only the enabled libraries are exported")
 	require.NotNil(t, cfg.Spec.Network.TrustProxy)
 	assert.True(t, *cfg.Spec.Network.TrustProxy)
-	assert.Equal(t, requestsv1alpha1.SeerrMetadataProviders{TV: "tmdb", Anime: "tvdb"}, cfg.Spec.MetadataProviders)
+	assert.Equal(t, &requestsv1alpha1.SeerrMetadataProviders{TV: "tmdb", Anime: "tvdb"}, cfg.Spec.MetadataProviders)
 	assert.Equal(t, []requestsv1alpha1.SeerrJobSchedule{
 		{ID: "jellyfin-full-scan", Schedule: "0 0 3 * * *"}, {ID: "sonarr-scan", Schedule: "0 0 */6 * * *"},
 	}, cfg.Spec.JobSchedules)

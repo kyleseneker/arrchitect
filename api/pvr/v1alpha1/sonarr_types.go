@@ -380,6 +380,7 @@ type SonarrImportListConfig struct {
 	// series, resolved against Sonarr on each reconciliation.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:Pattern=`^[a-zA-Z0-9-]+$`
 	ListSyncTagLabel string `json:"listSyncTagLabel,omitempty"`
 }
 

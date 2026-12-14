@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -73,5 +74,86 @@ func walkProperties(schema map[string]any, visit func(string)) {
 		if m, ok := schema[key].(map[string]any); ok {
 			walkProperties(m, visit)
 		}
+	}
+}
+
+const tagLabelPattern = `^[a-zA-Z0-9-]+$`
+
+var tagLabelFields = map[string]bool{
+	"tagLabel": true, "tagLabels": true, "defaultTagLabels": true, "listSyncTagLabel": true,
+	"exclusionTag": true, "removeProfileTags": true, "excludedTags": true,
+}
+
+// urlPaths are fields named like URLs that hold a path.
+var urlPaths = map[string]bool{
+	"seerrs .spec.sonarr[].baseUrl": true,
+	"seerrs .spec.radarr[].baseUrl": true,
+}
+
+func TestAPIValuesOfOneKindShareTheirValidation(t *testing.T) {
+	for crd, schema := range crdSpecs(t) {
+		walkSchema(schema, ".spec", func(path, name string, prop map[string]any) {
+			at := crd + " " + path
+			switch typ, _ := prop["type"].(string); {
+			case typ == "integer" && (name == "port" || strings.HasSuffix(name, "Port")):
+				assert.EqualValues(t, 1, prop["minimum"], "%s: a port is 1 to 65535", at)
+				assert.EqualValues(t, 65535, prop["maximum"], "%s: a port is 1 to 65535", at)
+			case typ == "string" && (name == "url" || strings.HasSuffix(name, "Url")) && !urlPaths[at]:
+				assert.Equal(t, "^https?://", prop["pattern"], "%s: a URL starts with http:// or https://, or add it to urlPaths if it holds a path", at)
+			case tagLabelFields[name] || strings.HasSuffix(path, ".tags[].label") || strings.HasSuffix(path, ".profiles[].tag"):
+				if items, ok := prop["items"].(map[string]any); ok {
+					prop = items
+				}
+				assert.Equal(t, tagLabelPattern, prop["pattern"], "%s: a tag label is letters, digits and hyphens", at)
+			}
+		})
+	}
+}
+
+// crdSpecs is each CRD's spec schema, keyed by its plural. Each CRD serves
+// one version.
+func crdSpecs(t *testing.T) map[string]map[string]any {
+	t.Helper()
+	files, err := filepath.Glob("../../config/crd/bases/*.yaml")
+	require.NoError(t, err)
+	require.NotEmpty(t, files)
+	out := map[string]map[string]any{}
+	for _, f := range files {
+		data, err := os.ReadFile(f)
+		require.NoError(t, err)
+		var crd struct {
+			Spec struct {
+				Versions []struct {
+					Schema struct {
+						OpenAPIV3Schema map[string]any `json:"openAPIV3Schema"`
+					} `json:"schema"`
+				} `json:"versions"`
+			} `json:"spec"`
+		}
+		require.NoError(t, yaml.Unmarshal(data, &crd))
+		require.Len(t, crd.Spec.Versions, 1, f)
+		props, _ := crd.Spec.Versions[0].Schema.OpenAPIV3Schema["properties"].(map[string]any)
+		spec, _ := props["spec"].(map[string]any)
+		out[strings.TrimSuffix(strings.TrimPrefix(filepath.Base(f), "arrchitect.dev_"), ".yaml")] = spec
+	}
+	return out
+}
+
+func walkSchema(schema map[string]any, path string, visit func(path, name string, prop map[string]any)) {
+	if props, ok := schema["properties"].(map[string]any); ok {
+		for name, sub := range props {
+			m, ok := sub.(map[string]any)
+			if !ok {
+				continue
+			}
+			visit(path+"."+name, name, m)
+			walkSchema(m, path+"."+name, visit)
+		}
+	}
+	if m, ok := schema["items"].(map[string]any); ok {
+		walkSchema(m, path+"[]", visit)
+	}
+	if m, ok := schema["additionalProperties"].(map[string]any); ok {
+		walkSchema(m, path+"{}", visit)
 	}
 }

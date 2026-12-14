@@ -148,11 +148,15 @@ func (r *SeerrReconciler) sync(ctx context.Context, conn *seerrConn, config *req
 			problems = append(problems, fmt.Errorf("main: %w", err))
 		}
 	}
-	if err := reconcileSeerrNetwork(ctx, sc, &pass.Writes, config.Spec.Network); err != nil {
-		problems = append(problems, fmt.Errorf("network: %w", err))
+	if config.Spec.Network != nil {
+		if err := reconcileSeerrNetwork(ctx, sc, &pass.Writes, config.Spec.Network); err != nil {
+			problems = append(problems, fmt.Errorf("network: %w", err))
+		}
 	}
-	if err := reconcileSeerrMetadataProviders(ctx, sc, &pass.Writes, config.Spec.MetadataProviders); err != nil {
-		problems = append(problems, fmt.Errorf("metadataProviders: %w", err))
+	if config.Spec.MetadataProviders != nil {
+		if err := reconcileSeerrMetadataProviders(ctx, sc, &pass.Writes, config.Spec.MetadataProviders); err != nil {
+			problems = append(problems, fmt.Errorf("metadataProviders: %w", err))
+		}
 	}
 	problems = append(problems, reconcileSeerrJobSchedules(ctx, sc, &pass.Writes, config.Spec.JobSchedules)...)
 	for _, agent := range config.Spec.Notifications {
@@ -449,7 +453,7 @@ func (r *SeerrReconciler) resolveService(
 		if err != nil {
 			return svc, nil, fmt.Errorf("appRef: %w", err)
 		}
-		svc.Host, svc.Port, svc.UseSSL, svc.BaseURL, svc.APIKeySecretRef = addr.Host, &addr.Port, &addr.TLS, addr.Base, app.APIKeySecretRef
+		svc.Host, svc.Port, svc.UseSSL, svc.BaseURL, svc.APIKeySecretRef = addr.Host, addr.Port, &addr.TLS, addr.Base, app.APIKeySecretRef
 		tlsSpec = app.TLS
 	}
 	if svc.Host == "" {
@@ -476,7 +480,7 @@ func (r *SeerrReconciler) mediaServer(ctx context.Context, config *requestsv1alp
 				return m, fmt.Errorf("jellyfinAuth appRef: %w", err)
 			}
 			auth = requestsv1alpha1.SeerrJellyfinAuth{
-				Host: addr.Host, Port: &addr.Port, UseSSL: &addr.TLS, URLBase: addr.Base,
+				Host: addr.Host, Port: addr.Port, UseSSL: &addr.TLS, URLBase: addr.Base,
 				UsernameSecretRef: app.UsernameSecretRef, PasswordSecretRef: app.PasswordSecretRef,
 			}
 		}
@@ -491,7 +495,7 @@ func (r *SeerrReconciler) mediaServer(ctx context.Context, config *requestsv1alp
 			if err != nil {
 				return m, fmt.Errorf("plexAuth appRef: %w", err)
 			}
-			auth = requestsv1alpha1.SeerrPlexAuth{Host: addr.Host, Port: &addr.Port, UseSSL: &addr.TLS, TokenSecretRef: app.TokenSecretRef}
+			auth = requestsv1alpha1.SeerrPlexAuth{Host: addr.Host, Port: addr.Port, UseSSL: &addr.TLS, TokenSecretRef: app.TokenSecretRef}
 		}
 		if auth.Host == "" {
 			return m, failure.InvalidConfig.Errorf("plexAuth: set appRef or host")
@@ -523,8 +527,8 @@ func buildServicePayload(svc *requestsv1alpha1.SeerrServiceConnection, apiKey st
 		"hostname": svc.Host,
 		"apiKey":   apiKey,
 	}
-	if svc.Port != nil {
-		payload["port"] = *svc.Port
+	if svc.Port != 0 {
+		payload["port"] = svc.Port
 	}
 	if svc.UseSSL != nil {
 		payload["useSsl"] = *svc.UseSSL
@@ -624,7 +628,14 @@ func seerrMainPayload(main *requestsv1alpha1.SeerrMain) map[string]any {
 		payload["blocklistedTagsLimit"] = main.BlocklistedTagsLimit
 	}
 	quotas := map[string]any{}
-	for kind, q := range map[string]requestsv1alpha1.SeerrQuota{"movie": main.DefaultQuotas.Movie, "tv": main.DefaultQuotas.TV} {
+	var defaults requestsv1alpha1.SeerrDefaultQuotas
+	if main.DefaultQuotas != nil {
+		defaults = *main.DefaultQuotas
+	}
+	for kind, q := range map[string]*requestsv1alpha1.SeerrQuota{"movie": defaults.Movie, "tv": defaults.TV} {
+		if q == nil {
+			continue
+		}
 		quota := map[string]any{}
 		if q.Limit != nil {
 			quota["quotaLimit"] = *q.Limit
@@ -642,7 +653,7 @@ func seerrMainPayload(main *requestsv1alpha1.SeerrMain) map[string]any {
 	return payload
 }
 
-func reconcileSeerrNetwork(ctx context.Context, sc *seerrclient.Client, w *engine.Writes, network requestsv1alpha1.SeerrNetwork) error {
+func reconcileSeerrNetwork(ctx context.Context, sc *seerrclient.Client, w *engine.Writes, network *requestsv1alpha1.SeerrNetwork) error {
 	if network.TrustProxy == nil {
 		return nil
 	}
@@ -662,7 +673,7 @@ func reconcileSeerrNetwork(ctx context.Context, sc *seerrclient.Client, w *engin
 // reconcileSeerrMetadataProviders sends both providers, as Seerr saves the pair
 // from what it is sent.
 func reconcileSeerrMetadataProviders(
-	ctx context.Context, sc *seerrclient.Client, w *engine.Writes, providers requestsv1alpha1.SeerrMetadataProviders,
+	ctx context.Context, sc *seerrclient.Client, w *engine.Writes, providers *requestsv1alpha1.SeerrMetadataProviders,
 ) error {
 	payload := map[string]any{}
 	for key, value := range map[string]string{"tv": providers.TV, "anime": providers.Anime} {
@@ -796,10 +807,7 @@ func syncJellyfinLibraries(
 // next start, Seerr's settings migration parses it as a URL and replaces the
 // port with 80 or 443.
 func reconcileSeerrJellyfin(ctx context.Context, sc *seerrclient.Client, w *engine.Writes, auth *requestsv1alpha1.SeerrJellyfinAuth) error {
-	port := 0
-	if auth.Port != nil {
-		port = int(*auth.Port)
-	}
+	port := int(auth.Port)
 	payload := map[string]any{
 		"ip":      auth.Host,
 		"port":    port,
@@ -843,8 +851,8 @@ func setUpLibraries(ctx context.Context, sc *seerrclient.Client, w *engine.Write
 // connects to it to check the address before saving.
 func reconcileSeerrPlex(ctx context.Context, sc *seerrclient.Client, w *engine.Writes, auth *requestsv1alpha1.SeerrPlexAuth) error {
 	port := 32400
-	if auth.Port != nil {
-		port = int(*auth.Port)
+	if auth.Port != 0 {
+		port = int(auth.Port)
 	}
 	payload := map[string]any{
 		"ip":     auth.Host,
@@ -932,10 +940,7 @@ func (r *SeerrReconciler) authenticate(ctx context.Context, sc *seerrclient.Clie
 		if err != nil {
 			return fmt.Errorf("resolving Jellyfin password: %w", err)
 		}
-		jfPort := 0
-		if jf.Port != nil {
-			jfPort = int(*jf.Port)
-		}
+		jfPort := int(jf.Port)
 		useSsl := jf.UseSSL != nil && *jf.UseSSL
 		configured, err := sc.MediaServerConfigured(ctx)
 		if err != nil {

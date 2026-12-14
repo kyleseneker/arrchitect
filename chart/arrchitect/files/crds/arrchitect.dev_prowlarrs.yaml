@@ -202,6 +202,7 @@ spec:
                     baseUrl:
                       description: baseUrl is the base URL of the application.
                       minLength: 1
+                      pattern: ^https?://
                       type: string
                     configContract:
                       description: |-
@@ -222,6 +223,7 @@ spec:
                       description: prowlarrUrl is the URL Prowlarr uses to reach itself
                         (for callbacks).
                       minLength: 1
+                      pattern: ^https?://
                       type: string
                     syncAnimeStandardFormatSearch:
                       description: |-
@@ -256,6 +258,7 @@ spec:
                         reconciliation. A missing or ambiguous label blocks writes, and an empty
                         list clears the tags.
                       items:
+                        pattern: ^[a-zA-Z0-9-]+$
                         type: string
                       type: array
                       x-kubernetes-list-type: set
@@ -542,6 +545,7 @@ spec:
                         reconciliation. A missing or ambiguous label blocks writes, and an empty
                         list clears the tags.
                       items:
+                        pattern: ^[a-zA-Z0-9-]+$
                         type: string
                       type: array
                       x-kubernetes-list-type: set
@@ -673,6 +677,7 @@ spec:
                         reconciliation. A missing or ambiguous label blocks writes, and an empty
                         list clears the tags.
                       items:
+                        pattern: ^[a-zA-Z0-9-]+$
                         type: string
                       type: array
                       x-kubernetes-list-type: set
@@ -915,6 +920,7 @@ spec:
                         reconciliation. A missing or ambiguous label blocks writes, and an empty
                         list clears the tags.
                       items:
+                        pattern: ^[a-zA-Z0-9-]+$
                         type: string
                       type: array
                       x-kubernetes-list-type: set
@@ -991,6 +997,7 @@ spec:
                         reconciliation. A missing or ambiguous label blocks writes, and an empty
                         list clears the tags.
                       items:
+                        pattern: ^[a-zA-Z0-9-]+$
                         type: string
                       type: array
                       x-kubernetes-list-type: set
@@ -1082,8 +1089,11 @@ spec:
                     (download clients, indexers, notifications, etc.).
                   properties:
                     label:
-                      description: label is the tag name.
+                      description: |-
+                        label is the tag's name: letters, digits and hyphens. The app keeps it
+                        in lowercase.
                       minLength: 1
+                      pattern: ^[a-zA-Z0-9-]+$
                       type: string
                   required:
                   - label

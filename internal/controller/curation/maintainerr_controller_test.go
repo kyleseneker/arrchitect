@@ -377,6 +377,17 @@ func (m *maintainerrRun) condition(t *testing.T, condType string) metav1.Conditi
 	return metav1.Condition{}
 }
 
+func TestMaintainerrWritesTheExclusionTagInLowercase(t *testing.T) {
+	app := newFakeMaintainerr()
+	spec := jellyfinSpec(app.serve(t))
+	spec.Radarr[0].ExclusionTag = "Keep-Forever"
+	run := newMaintainerrRun(t, spec)
+
+	run.reconcile(t)
+	require.Len(t, app.servers["radarr"], 1)
+	assert.Equal(t, "keep-forever", app.servers["radarr"][0]["exclusionTag"])
+}
+
 func TestMaintainerrConfiguresFreshInstallThenWritesNothing(t *testing.T) {
 	app := newFakeMaintainerr()
 	run := newMaintainerrRun(t, jellyfinSpec(app.serve(t)))

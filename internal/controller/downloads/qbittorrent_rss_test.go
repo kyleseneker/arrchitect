@@ -258,7 +258,7 @@ func TestQBRSSRuleUpdatesKeepItsMatchHistory(t *testing.T) {
 	cfg.Spec.RSSRules = []downloadsv1alpha1.QBittorrentRSSRule{
 		{
 			Name: "Show", MustContain: new("Show 2160p"),
-			TorrentParams: downloadsv1alpha1.QBittorrentRSSTorrentParams{Category: new("tv"), Tags: []string{"rss", "anime"}},
+			TorrentParams: &downloadsv1alpha1.QBittorrentRSSTorrentParams{Category: new("tv"), Tags: []string{"rss", "anime"}},
 		},
 		{Name: "New", Enabled: new(false), AffectedFeeds: []string{"https://feed.example/rss"}, MustContain: new("New")},
 	}

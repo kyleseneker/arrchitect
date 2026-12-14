@@ -425,6 +425,9 @@ func planKeywords(current map[string]any, section string, values map[string]stri
 func (r *SabnzbdReconciler) sabnzbdAppriseValues(ctx context.Context, config *downloadsv1alpha1.Sabnzbd) (map[string]string, error) {
 	a := config.Spec.Apprise
 	values := map[string]string{}
+	if a == nil {
+		return values, nil
+	}
 	if a.Enable != nil {
 		values["apprise_enable"] = boolTo01(*a.Enable)
 	}

@@ -49,7 +49,7 @@ func exportSeerr(r *reader) (map[string]any, error) {
 		if err != nil {
 			return nil, err
 		}
-		auth := pick(jf, "port", "useSsl", "urlBase")
+		auth := withoutZeroPort(pick(jf, "port", "useSsl", "urlBase"))
 		auth["host"] = jf["ip"]
 		auth["usernameSecretRef"] = r.creds.ref("", "jellyfin", "username")
 		auth["passwordSecretRef"] = r.creds.ref("", "jellyfin", "password")
@@ -62,7 +62,7 @@ func exportSeerr(r *reader) (map[string]any, error) {
 		if err != nil {
 			return nil, err
 		}
-		auth := pick(plex, "port", "useSsl")
+		auth := withoutZeroPort(pick(plex, "port", "useSsl"))
 		auth["host"] = plex["ip"]
 		auth["tokenSecretRef"] = r.creds.ref("", "plex", "token")
 		spec["plexAuth"] = auth
@@ -135,7 +135,7 @@ func seerrLibraries(r *reader, sc *seerrclient.Client, spec map[string]any, serv
 }
 
 func (r *reader) seerrService(service string, s map[string]any) map[string]any {
-	out := seerrFields(s, reflect.TypeFor[requestsv1alpha1.SeerrServiceConnection]())
+	out := withoutZeroPort(seerrFields(s, reflect.TypeFor[requestsv1alpha1.SeerrServiceConnection]()))
 	if host, ok := s["hostname"]; ok && host != nil {
 		out["host"] = host
 	}
@@ -217,6 +217,13 @@ func (r *reader) seerrMain(main map[string]any) map[string]any {
 		out["defaultQuotas"] = quotas
 	}
 	return out
+}
+
+func withoutZeroPort(m map[string]any) map[string]any {
+	if num(m["port"]) == 0 {
+		delete(m, "port")
+	}
+	return m
 }
 
 func seerrFields(values map[string]any, t reflect.Type) map[string]any {

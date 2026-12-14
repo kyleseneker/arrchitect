@@ -58,7 +58,6 @@ spec:
                 description: |-
                   apprise sends SABnzbd's notifications through Apprise, to services such
                   as Discord or Telegram.
-                minProperties: 1
                 properties:
                   categories:
                     description: |-

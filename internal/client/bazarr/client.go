@@ -94,7 +94,7 @@ func buildLanguageProfiles(profiles []subtitlesv1alpha1.BazarrLanguageProfile) (
 			profile["originalFormat"] = *p.OriginalFormat
 		}
 		if p.Tag != "" {
-			profile["tag"] = p.Tag
+			profile["tag"] = strings.ToLower(p.Tag)
 		}
 		out = append(out, profile)
 	}

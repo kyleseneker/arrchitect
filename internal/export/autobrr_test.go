@@ -85,7 +85,7 @@ func TestAutobrrExportsEachResourceWithSecretsInTheSecret(t *testing.T) {
 	require.Len(t, cfg.Spec.DownloadClients, 2)
 	dc := cfg.Spec.DownloadClients[0]
 	assert.Equal(t, "qBittorrent", dc.Type)
-	assert.Equal(t, int32(8080), *dc.Port)
+	assert.Equal(t, int32(8080), dc.Port)
 	assert.Equal(t, "admin", res.Secret.StringData[dc.UsernameSecretRef.Key])
 	assert.Contains(t, res.Unfilled, dc.PasswordSecretRef.Key)
 	assert.Nil(t, dc.APIKeySecretRef)

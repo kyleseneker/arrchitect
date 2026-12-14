@@ -177,8 +177,10 @@ func qbRSSRuleDef(rule downloadsv1alpha1.QBittorrentRSSRule) map[string]any {
 	if rule.AffectedFeeds != nil {
 		def["affectedFeeds"] = slices.Clone(rule.AffectedFeeds)
 	}
-	if params := qbRSSTorrentParams(rule.TorrentParams); len(params) > 0 {
-		def["torrentParams"] = params
+	if rule.TorrentParams != nil {
+		if params := qbRSSTorrentParams(*rule.TorrentParams); len(params) > 0 {
+			def["torrentParams"] = params
+		}
 	}
 	return def
 }

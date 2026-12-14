@@ -267,6 +267,8 @@ spec:
                     port:
                       description: port is the port of the download client.
                       format: int32
+                      maximum: 65535
+                      minimum: 1
                       type: integer
                     rules:
                       description: rules make Autobrr skip a release while the client
@@ -476,6 +478,7 @@ spec:
                     url:
                       description: url is the feed URL.
                       minLength: 1
+                      pattern: ^https?://
                       type: string
                   required:
                   - indexerName
@@ -686,6 +689,7 @@ spec:
                             description: webhookUrl is the webhook URL (for Webhook
                               action type).
                             minLength: 1
+                            pattern: ^https?://
                             type: string
                         required:
                         - name
@@ -1068,6 +1072,7 @@ spec:
                       description: baseUrl is the tracker's site URL. It defaults
                         to the definition's first URL.
                       minLength: 1
+                      pattern: ^https?://
                       type: string
                     enabled:
                       description: |-
@@ -1402,6 +1407,7 @@ spec:
                         url is the list's address. The MDBList, Metacritic, Plaintext, Trakt,
                         Steam and AniList types need it.
                       minLength: 1
+                      pattern: ^https?://
                       type: string
                   required:
                   - filterNames

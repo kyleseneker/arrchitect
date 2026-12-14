@@ -183,6 +183,8 @@ spec:
                   port:
                     description: port is the Jellyfin server port.
                     format: int32
+                    maximum: 65535
+                    minimum: 1
                     type: integer
                   urlBase:
                     description: urlBase is the subpath Jellyfin is served under,
@@ -278,6 +280,7 @@ spec:
                   applicationUrl:
                     description: applicationUrl is the external URL for the application.
                     minLength: 1
+                    pattern: ^https?://
                     type: string
                   blocklistLanguages:
                     description: |-
@@ -331,11 +334,9 @@ spec:
                     description: |-
                       defaultQuotas limits how much users without a quota of their own can
                       request.
-                    minProperties: 1
                     properties:
                       movie:
                         description: movie limits movie requests.
-                        minProperties: 1
                         properties:
                           days:
                             description: |-
@@ -354,7 +355,6 @@ spec:
                         type: object
                       tv:
                         description: tv limits series requests, counted in seasons.
-                        minProperties: 1
                         properties:
                           days:
                             description: |-
@@ -449,7 +449,6 @@ spec:
                 description: |-
                   metadataProviders chooses where Seerr gets series and anime metadata.
                   Seerr checks it can reach the providers chosen before it saves them.
-                minProperties: 1
                 properties:
                   anime:
                     description: 'anime is the provider for anime series: tmdb or
@@ -468,7 +467,6 @@ spec:
               network:
                 description: network configures how Seerr treats the network in front
                   of it.
-                minProperties: 1
                 properties:
                   trustProxy:
                     description: |-
@@ -619,6 +617,8 @@ spec:
                   port:
                     description: port is the Plex server port. Defaults to 32400.
                     format: int32
+                    maximum: 65535
+                    minimum: 1
                     type: integer
                   tokenSecretRef:
                     description: tokenSecretRef references a Secret containing a Plex
@@ -750,6 +750,7 @@ spec:
                       description: externalUrl is the address users open the server
                         at, for links in Seerr.
                       minLength: 1
+                      pattern: ^https?://
                       type: string
                     host:
                       description: host is the hostname or IP of the server.
@@ -786,6 +787,8 @@ spec:
                     port:
                       description: port is the service port.
                       format: int32
+                      maximum: 65535
+                      minimum: 1
                       type: integer
                     preventSearch:
                       description: preventSearch stops the server from searching as
@@ -982,6 +985,7 @@ spec:
                       description: externalUrl is the address users open the server
                         at, for links in Seerr.
                       minLength: 1
+                      pattern: ^https?://
                       type: string
                     host:
                       description: host is the hostname or IP of the server.
@@ -1018,6 +1022,8 @@ spec:
                     port:
                       description: port is the service port.
                       format: int32
+                      maximum: 65535
+                      minimum: 1
                       type: integer
                     preventSearch:
                       description: preventSearch stops the server from searching as

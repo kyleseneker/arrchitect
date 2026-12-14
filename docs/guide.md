@@ -405,6 +405,11 @@ more than one item reads `InvalidConfig`. Either way the message names the
 reference, and what uses the name isn't written. A reconcile isn't a
 transaction, so other changes in the same pass may still be made. See [Rebuilding apps](rebuilding.md) for more.
 
+Tag labels are letters, digits and hyphens. Sonarr, Radarr, Lidarr, Readarr
+and Prowlarr keep them in lowercase, so the operator writes every tag label in
+lowercase, Bazarr's and Maintainerr's included: `Anime` and `anime` are the
+same tag.
+
 ## Access
 
 The operator reads its resources and the Secrets they name, and writes only

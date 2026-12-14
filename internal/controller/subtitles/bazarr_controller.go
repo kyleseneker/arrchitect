@@ -151,7 +151,9 @@ func (r *BazarrReconciler) bazarrDesired(ctx context.Context, config *subtitlesv
 	merge := func(v url.Values) { maps.Copy(form, v) }
 
 	if spec.General != nil {
-		merge(bazarrclient.StructToFormData("general", spec.General))
+		general := *spec.General
+		general.RemoveProfileTags = engine.TagLabels(general.RemoveProfileTags)
+		merge(bazarrclient.StructToFormData("general", &general))
 		merge(bazarrPathMappings(spec.General))
 	}
 	if spec.SubSync != nil {
@@ -174,6 +176,7 @@ func (r *BazarrReconciler) bazarrDesired(ctx context.Context, config *subtitlesv
 			problems = append(problems, fmt.Errorf("%s: resolving apiKeySecretRef: %w", c.section, err))
 			continue
 		}
+		conn.ExcludedTags = engine.TagLabels(conn.ExcludedTags)
 		merge(bazarrclient.StructToFormData(c.section, conn))
 		if conn.AppRef != nil {
 			form.Set(fmt.Sprintf("settings-%s-%s", c.section, bazarrclient.SettingName(c.section, "basePath")), conn.BasePath)
@@ -219,7 +222,7 @@ func (r *BazarrReconciler) resolveConnection(
 		if err != nil {
 			return conn, fmt.Errorf("appRef: %w", err)
 		}
-		conn.Host, conn.Port, conn.SSL, conn.BasePath, conn.APIKeySecretRef = addr.Host, &addr.Port, &addr.TLS, addr.Base, app.APIKeySecretRef
+		conn.Host, conn.Port, conn.SSL, conn.BasePath, conn.APIKeySecretRef = addr.Host, addr.Port, &addr.TLS, addr.Base, app.APIKeySecretRef
 	}
 	if conn.APIKeySecretRef == nil {
 		return conn, failure.InvalidConfig.Errorf("no API key Secret")

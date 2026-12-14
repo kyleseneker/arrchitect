@@ -243,7 +243,7 @@ func TestBuildLanguageProfilesMatchesBazarrSchema(t *testing.T) {
 
 func TestBuildLanguageProfilesSendsTheDeclaredFilters(t *testing.T) {
 	profile := subtitlesv1alpha1.BazarrLanguageProfile{
-		Name: "English", MustContain: []string{"WEB"}, MustNotContain: []string{}, OriginalFormat: new(true), Tag: "english",
+		Name: "English", MustContain: []string{"WEB"}, MustNotContain: []string{}, OriginalFormat: new(true), Tag: "English",
 		Items: []subtitlesv1alpha1.BazarrLanguageItem{
 			{Language: "en"}, {Language: "en", HI: new(true)}, {Language: "en", Forced: new(true), AudioOnlyInclude: new(true)},
 		},

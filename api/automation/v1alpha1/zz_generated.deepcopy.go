@@ -49,11 +49,6 @@ func (in *AutobrrDownloadClient) DeepCopyInto(out *AutobrrDownloadClient) {
 		*out = new(bool)
 		**out = **in
 	}
-	if in.Port != nil {
-		in, out := &in.Port, &out.Port
-		*out = new(int32)
-		**out = **in
-	}
 	if in.TLS != nil {
 		in, out := &in.TLS, &out.TLS
 		*out = new(bool)

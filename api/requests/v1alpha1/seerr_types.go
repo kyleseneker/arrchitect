@@ -43,12 +43,12 @@ type SeerrSpec struct {
 
 	// network configures how Seerr treats the network in front of it.
 	// +optional
-	Network SeerrNetwork `json:"network,omitzero"`
+	Network *SeerrNetwork `json:"network,omitempty"`
 
 	// metadataProviders chooses where Seerr gets series and anime metadata.
 	// Seerr checks it can reach the providers chosen before it saves them.
 	// +optional
-	MetadataProviders SeerrMetadataProviders `json:"metadataProviders,omitzero"`
+	MetadataProviders *SeerrMetadataProviders `json:"metadataProviders,omitempty"`
 
 	// jobSchedules sets when Seerr runs its scheduled jobs. Jobs left out keep
 	// their schedules.
@@ -147,7 +147,9 @@ type SeerrPlexAuth struct {
 
 	// port is the Plex server port. Defaults to 32400.
 	// +optional
-	Port *int32 `json:"port,omitempty"`
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=65535
+	Port int32 `json:"port,omitempty"`
 
 	// useSsl enables SSL for the Plex connection.
 	// +optional
@@ -176,7 +178,9 @@ type SeerrJellyfinAuth struct {
 
 	// port is the Jellyfin server port.
 	// +optional
-	Port *int32 `json:"port,omitempty"`
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=65535
+	Port int32 `json:"port,omitempty"`
 
 	// useSsl enables SSL for the Jellyfin connection.
 	// +optional
@@ -199,7 +203,6 @@ type SeerrJellyfinAuth struct {
 // SeerrNetwork configures Seerr's network settings. CSRF protection is left
 // out: Seerr then blocks API writes from other applications, the operator's
 // included, and requires HTTPS.
-// +kubebuilder:validation:MinProperties=1
 type SeerrNetwork struct {
 	// trustProxy has Seerr take client addresses from the proxy in front of it,
 	// such as an ingress controller. Seerr applies it when it restarts.
@@ -208,7 +211,6 @@ type SeerrNetwork struct {
 }
 
 // SeerrMetadataProviders chooses Seerr's metadata providers.
-// +kubebuilder:validation:MinProperties=1
 type SeerrMetadataProviders struct {
 	// tv is the provider for series: tmdb or tvdb.
 	// +optional
@@ -246,6 +248,7 @@ type SeerrMain struct {
 	// applicationUrl is the external URL for the application.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:Pattern=`^https?://`
 	ApplicationURL string `json:"applicationUrl,omitempty"`
 
 	// hideAvailable hides already-available media from discovery.
@@ -281,7 +284,7 @@ type SeerrMain struct {
 	// defaultQuotas limits how much users without a quota of their own can
 	// request.
 	// +optional
-	DefaultQuotas SeerrDefaultQuotas `json:"defaultQuotas,omitzero"`
+	DefaultQuotas *SeerrDefaultQuotas `json:"defaultQuotas,omitempty"`
 
 	// hideRequested hides requested media from discovery.
 	// +optional
@@ -370,19 +373,17 @@ type SeerrMain struct {
 }
 
 // SeerrDefaultQuotas sets the request quotas users get unless they have their own.
-// +kubebuilder:validation:MinProperties=1
 type SeerrDefaultQuotas struct {
 	// movie limits movie requests.
 	// +optional
-	Movie SeerrQuota `json:"movie,omitzero"`
+	Movie *SeerrQuota `json:"movie,omitempty"`
 
 	// tv limits series requests, counted in seasons.
 	// +optional
-	TV SeerrQuota `json:"tv,omitzero"`
+	TV *SeerrQuota `json:"tv,omitempty"`
 }
 
 // SeerrQuota limits requests over a rolling window.
-// +kubebuilder:validation:MinProperties=1
 type SeerrQuota struct {
 	// limit is how many requests count before the user is stopped. 0 is
 	// unlimited.
@@ -418,7 +419,9 @@ type SeerrServiceConnection struct {
 
 	// port is the service port.
 	// +optional
-	Port *int32 `json:"port,omitempty"`
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=65535
+	Port int32 `json:"port,omitempty"`
 
 	// apiKeySecretRef references a Secret containing the service API key.
 	// +optional
@@ -472,6 +475,7 @@ type SeerrServiceConnection struct {
 	// externalUrl is the address users open the server at, for links in Seerr.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:Pattern=`^https?://`
 	ExternalURL string `json:"externalUrl,omitempty"`
 
 	// syncEnabled scans the server for media and request status.

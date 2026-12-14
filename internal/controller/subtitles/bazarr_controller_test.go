@@ -173,6 +173,27 @@ func bazarrCondition(t *testing.T, c client.Client, condType string) string {
 	return ""
 }
 
+// Bazarr compares these with the tags Sonarr and Radarr keep, which are lowercase.
+func TestBazarrWritesTagsInLowercase(t *testing.T) {
+	app := &fakeBazarr{}
+	cfg := bazarrConfig(app.serve(t))
+	cfg.Spec.General = &subtitlesv1alpha1.BazarrGeneral{RemoveProfileTags: []string{"Anime"}}
+	cfg.Spec.Sonarr = subtitlesv1alpha1.BazarrAppConnection{
+		Host: "sonarr", Port: 8989, ExcludedTags: []string{"No-Subs"},
+		APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "bazarr-secrets", Key: "sonarr-api-key"},
+	}
+	runBazarr(t, cfg, bazarrSecrets())
+
+	for key, want := range map[string]string{
+		"settings-general-" + bazarrclient.SettingName("general", "removeProfileTags"): "anime",
+		"settings-sonarr-" + bazarrclient.SettingName("sonarr", "excludedTags"):        "no-subs",
+	} {
+		got, ok := app.formValue(key)
+		require.True(t, ok, "%s was never sent", key)
+		assert.Equal(t, want, got, key)
+	}
+}
+
 // The CR names a Secret for the Sonarr API key. Bazarr must receive the
 // resolved value under its own "apikey" form field, and must never receive the
 // "apiKeySecretRef" field name, which would send Bazarr a Kubernetes reference
@@ -182,10 +203,9 @@ func TestBazarrSubstitutesResolvedAPIKeyIntoForm(t *testing.T) {
 	addr := app.serve(t)
 
 	cfg := bazarrConfig(addr)
-	port := int32(8989)
 	cfg.Spec.Sonarr = subtitlesv1alpha1.BazarrAppConnection{
 		Host:            "sonarr",
-		Port:            &port,
+		Port:            8989,
 		APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "bazarr-secrets", Key: "sonarr-api-key"},
 	}
 	runBazarr(t, cfg, bazarrSecrets())
