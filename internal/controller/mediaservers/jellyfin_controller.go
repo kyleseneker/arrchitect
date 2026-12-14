@@ -237,7 +237,7 @@ func reconcileJellyfinSection(ctx context.Context, jf *jellyfinclient.Client, w 
 		return fmt.Errorf("merging config: %w", err)
 	}
 	if changed {
-		if err := w.Apply("settings", section.path, func() error { return jf.PostConfig(ctx, section.path, merged) }); err != nil {
+		if err := w.Apply("settings", section.name, func() error { return jf.PostConfig(ctx, section.path, merged) }); err != nil {
 			return err
 		}
 	}

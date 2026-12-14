@@ -547,8 +547,8 @@ func bazarrChangeList(changes url.Values) []engine.Change {
 	out := make([]engine.Change, 0, len(changes))
 	for key := range changes {
 		section, name, _ := strings.Cut(strings.TrimPrefix(key, "settings-"), "-")
-		kind := bazarrSpecField(section)
-		if kind == "providers" {
+		kind := bazarrSpecField(section, name)
+		if kind == "providers" && section != "general" {
 			name = section + "." + name
 		}
 		out = append(out, engine.Change{Kind: kind, Name: name})
@@ -559,9 +559,16 @@ func bazarrChangeList(changes url.Values) []engine.Change {
 	return out
 }
 
-// bazarrSpecField is the spec field a Bazarr settings section comes from. Any
-// section Bazarr doesn't have for itself is a provider's.
-func bazarrSpecField(section string) string {
+// bazarrSpecField is the spec field a Bazarr setting comes from. Two general
+// settings come from other fields, and any section Bazarr doesn't have for
+// itself is a provider's.
+func bazarrSpecField(section, name string) string {
+	switch {
+	case section == "general" && name == "enabled_providers":
+		return "providers"
+	case section == "general" && name == "use_jellyfin":
+		return "jellyfin"
+	}
 	switch section {
 	case "subsync":
 		return "subSync"

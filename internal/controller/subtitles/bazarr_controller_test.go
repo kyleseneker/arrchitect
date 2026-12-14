@@ -596,10 +596,11 @@ func TestBazarrChangesAreNamedByTheSpecFieldTheyComeFrom(t *testing.T) {
 	changes := url.Values{
 		"settings-general-adaptive_searching": {"True"}, "settings-subsync-use_subsync": {"True"},
 		"settings-opensubtitlescom-username": {"me"}, "languages-profiles": {"[]"}, "settings-sonarr-ip": {"sonarr"},
+		"settings-general-enabled_providers": {"opensubtitlescom"}, "settings-general-use_jellyfin": {"true"},
 	}
 	assert.Equal(t, []engine.Change{
-		{Kind: "general", Name: "adaptive_searching"}, {Kind: "languages", Name: "profiles"},
-		{Kind: "providers", Name: "opensubtitlescom.username"}, {Kind: "sonarr", Name: "ip"},
+		{Kind: "general", Name: "adaptive_searching"}, {Kind: "jellyfin", Name: "use_jellyfin"}, {Kind: "languages", Name: "profiles"},
+		{Kind: "providers", Name: "enabled_providers"}, {Kind: "providers", Name: "opensubtitlescom.username"}, {Kind: "sonarr", Name: "ip"},
 		{Kind: "subSync", Name: "use_subsync"},
 	}, bazarrChangeList(changes))
 }
