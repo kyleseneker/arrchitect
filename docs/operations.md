@@ -16,10 +16,10 @@ reasons.
 
 Argo CD has no built-in health check for `arrchitect.dev`, so it shows every
 resource as Healthy. Add this to `argocd-cm`. It marks a resource Progressing
-while the operator hasn't caught up or its app is briefly out of reach, and
-Degraded when it's stalled or a sync failed. The wildcard works only in the
-`resource.customizations` key, not in the per-kind
-`resource.customizations.health.*` keys.
+while the operator hasn't caught up, its app is briefly out of reach, or
+something it refers to doesn't exist yet, and Degraded when it's stalled or a
+sync failed. The wildcard works only in the `resource.customizations` key, not
+in the per-kind `resource.customizations.health.*` keys.
 
 ```yaml
 data:
@@ -89,7 +89,7 @@ sentence, since events can reach people who can't read the resource. The
 | `Unauthorized` | The API key, token or password in the Secret matches the app's. For qBittorrent, also that the URL uses qBittorrent's own port. |
 | `SecretNotFound` | The Secret and key the message names exist in the resource's namespace. |
 | `ReferenceNotFound` | The app resource or `appRef` the message names exists in the same namespace, or the app has the item the message names. |
-| `InvalidConfig` | The message names the setting. The resource waits for you to change it. |
+| `InvalidConfig` | The setting the message names. If it names an item the app has more than once, rename one of them in the app. |
 | `NameConflict` | Another resource already configures the same item. The older one keeps it. |
 | `SyncFailed` | The message lists each setting the app refused and the reason it gave. |
 
@@ -110,7 +110,8 @@ How soon a resource that failed tries again depends on why:
 | --- | --- |
 | `AppUnreachable` | After 30 seconds, doubling with each failure in a row, up to 10 minutes |
 | `SyncFailed` from reading a Secret or an appRef's resource | The same |
-| `SecretNotFound`, `ReferenceNotFound` | When the Secret or resource appears, or after the interval |
+| `SecretNotFound`, or `ReferenceNotFound` for a resource | When the Secret or resource appears, or after the interval |
+| `ReferenceNotFound` for an item in the app | After the interval |
 | `Unauthorized`, `InvalidConfig` | When the resource or a Secret it uses changes, or after the interval |
 | `NameConflict`, any other `SyncFailed` | After the interval |
 

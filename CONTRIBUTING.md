@@ -30,7 +30,7 @@ of the same name.
 
 | Target | What it covers | Needs |
 | --- | --- | --- |
-| `make test` | Unit tests against fakes, with the race detector; envtest tests against a real kube-apiserver for every sample, admission rule and controller; and `test/consistency`, which checks that the chart, Renovate, CI, the README's supported apps table and `docs/api.md` agree with the code | Go, Helm |
+| `make test` | Unit tests against fakes, with the race detector; envtest tests against a real kube-apiserver for every sample, admission rule and controller; and `test/consistency`, which checks that the chart, Renovate, the README's supported apps table and `docs/api.md` agree with the code | Go, Helm |
 | `make test-chart` | The chart's templates, with the helm-unittest suites in `chart/arrchitect/tests`. CI also runs `ct lint` | Helm |
 | `make verify-crds` | That the chart carries the generated CRDs | |
 | `make verify-api-docs` | That `docs/api.md` matches the API types | |

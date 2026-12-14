@@ -3,7 +3,6 @@ package pvr
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -216,7 +215,7 @@ func checkQualities(items []commonv1alpha1.QualityProfileItem, qualities map[str
 			errs = append(errs, failure.InvalidConfig.Errorf("quality %s has id %d in the app, not %d", ref.Name, id, *ref.ID))
 		}
 	}
-	return errors.Join(errs...)
+	return failure.Join(errs...)
 }
 
 // profileLanguages maps the app's language names to their IDs, read only when
@@ -307,7 +306,7 @@ func qualityDefinitionPayload(qd commonv1alpha1.QualityDefinition, current map[s
 func setSize(payload, current map[string]any, key string, size commonv1alpha1.Decimal) error {
 	n, err := strconv.ParseFloat(string(size), 64)
 	if err != nil {
-		return fmt.Errorf("%s: %w", key, err)
+		return failure.InvalidConfig.Errorf("%s: %w", key, err)
 	}
 	if n != 0 {
 		payload[key] = json.Number(size)

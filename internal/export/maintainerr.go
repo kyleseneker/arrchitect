@@ -110,9 +110,11 @@ func exportMaintainerr(r *reader) (map[string]any, error) {
 	}
 	out := make([]any, 0, len(groups))
 	for _, g := range groups {
-		out = append(out, e.ruleGroup(g))
+		if group := e.ruleGroup(g); group != nil {
+			out = append(out, group)
+		}
 	}
-	spec["ruleGroups"] = out
+	setList(spec, "ruleGroups", out)
 	return spec, nil
 }
 
@@ -187,7 +189,11 @@ func (e *maintainerrExport) ruleGroup(g map[string]any) map[string]any {
 	if len(notifications) > 0 {
 		group["notificationNames"] = notifications
 	}
-	group["sections"] = e.ruleSections(g["rules"], name)
+	sections, ok := e.ruleSections(g["rules"], name)
+	if !ok {
+		return nil
+	}
+	group["sections"] = sections
 	return group
 }
 
@@ -264,7 +270,9 @@ func (e *maintainerrExport) qualityProfileName(kind maintainerrclient.Arr, serve
 	return nil
 }
 
-func (e *maintainerrExport) ruleSections(raw any, group string) []any {
+// ruleSections reports false when a rule can't be exported. The group is then
+// left out whole, since dropping one rule would change what the group matches.
+func (e *maintainerrExport) ruleSections(raw any, group string) ([]any, bool) {
 	type row struct {
 		id   float64
 		rule map[string]any
@@ -287,7 +295,10 @@ func (e *maintainerrExport) ruleSections(raw any, group string) []any {
 	current := -1
 	for _, r := range rows {
 		index := int(num(r.rule["section"]))
-		rule := e.rule(r.rule, group)
+		rule, ok := e.rule(r.rule, group)
+		if !ok {
+			return nil, false
+		}
 		if index != current {
 			s := &section{}
 			if current >= 0 {
@@ -308,10 +319,10 @@ func (e *maintainerrExport) ruleSections(raw any, group string) []any {
 		}
 		out = append(out, m)
 	}
-	return out
+	return out, true
 }
 
-func (e *maintainerrExport) rule(r map[string]any, group string) map[string]any {
+func (e *maintainerrExport) rule(r map[string]any, group string) (map[string]any, bool) {
 	rule := map[string]any{}
 	if op, ok := r["operator"].(float64); ok && int(op) < len(maintainerrclient.Operators) {
 		rule["operator"] = maintainerrclient.Operators[int(op)]
@@ -321,27 +332,35 @@ func (e *maintainerrExport) rule(r map[string]any, group string) map[string]any 
 		action = maintainerrclient.Comparisons[a]
 		rule["action"] = action
 	}
-	rule["firstValue"] = e.propName(r["firstVal"], group)
+	first, ok := e.propName(r["firstVal"], group)
+	if !ok {
+		return nil, false
+	}
+	rule["firstValue"] = first
 	if last, ok := r["lastVal"].([]any); ok && len(last) == 2 {
-		rule["lastValue"] = e.propName(last, group)
+		name, ok := e.propName(last, group)
+		if !ok {
+			return nil, false
+		}
+		rule["lastValue"] = name
 	}
 	if custom, ok := r["customVal"].(map[string]any); ok {
 		rule["customValue"] = maintainerrCustomValue(custom, action)
 	}
 	setText(rule, "arrDiskPath", r["arrDiskPath"])
 	setText(rule, "username", r["username"])
-	return rule
+	return rule, true
 }
 
-func (e *maintainerrExport) propName(v any, group string) any {
+func (e *maintainerrExport) propName(v any, group string) (string, bool) {
 	ids, _ := v.([]any)
 	if len(ids) == 2 {
 		if name, ok := e.props[[2]float64{num(ids[0]), num(ids[1])}]; ok {
-			return name
+			return name, true
 		}
 	}
-	e.warn("rule group %q refers to property %v, which Maintainerr no longer lists", group, v)
-	return v
+	e.warn("rule group %q: Maintainerr no longer lists property %v, so the group isn't exported", group, v)
+	return "", false
 }
 
 func maintainerrCustomValue(custom map[string]any, action string) map[string]any {

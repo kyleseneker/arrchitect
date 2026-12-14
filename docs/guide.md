@@ -142,7 +142,7 @@ spec:
 
 - A connection sets `appRef` or the fields it stands for, not both, and the API
   server rejects a mix. A notification's `fields` beside its `appRef` are the
-  exception. The operator reports those as a sync error instead. To have an
+  exception. The operator reports those as `InvalidConfig` instead. To have an
   app reach another at a different address from the operator's, set the
   fields.
 - The resource must be in the same namespace. The operator only reads it, and
@@ -279,7 +279,7 @@ prune, removing an item from the resource only stops managing it.
 | SABnzbd | servers, categories |
 | qBittorrent | categories, RSS feeds and rules |
 | Bazarr | language profiles, matched by `profileId` |
-| Maintainerr | rule groups, Sonarr and Radarr servers |
+| Maintainerr | rule groups, notifications, Sonarr and Radarr servers |
 
 The API server rejects `prune: true` on Jellyfin and Plex.
 
@@ -347,8 +347,8 @@ written nor pruned, and the rest still syncs; the reason is `SecretNotFound`
 too. An indexer or download client reports `SecretNotFound` and writes
 nothing.
 
-Provider `fields`, Autobrr indexer and Bazarr provider `settings`, and Seerr
-and Maintainerr notification `options` read a value from a Secret with
+Provider `fields`, Autobrr indexer and Bazarr provider `settings`, and Seerr,
+Maintainerr and Autobrr notification `options` read a value from a Secret with
 `valueFrom` instead of `value`:
 
 ```yaml
@@ -369,10 +369,13 @@ The apps link resources by ID, and IDs change when an app is rebuilt. These
 references can use names instead:
 
 - `tagLabels` on Sonarr, Radarr, Lidarr and Readarr download clients, indexers,
-  notifications, import lists and delay profiles, and on Prowlarr applications,
-  indexers, proxies, download clients and notifications. Tags in `spec.tags`
-  are created first.
+  notifications, import lists, delay profiles and release profiles, and on
+  Prowlarr applications, indexers, proxies, download clients and
+  notifications. Tags in `spec.tags` are created first.
 - Custom formats in quality profiles, and quality profiles in import lists.
+- In Lidarr and Readarr: `metadataProfileName` on import lists, and
+  `defaultQualityProfileName`, `defaultMetadataProfileName` and
+  `defaultTagLabels` on root folders.
 - `appProfileName` on Prowlarr indexers.
 - `downloadClientName` on Sonarr, Radarr, Lidarr and Readarr indexers, which
   sends the indexer's releases to that download client.
@@ -381,21 +384,25 @@ references can use names instead:
 - In Sonarr, Radarr and Lidarr auto tags: `tagLabels`, and
   `qualityProfileName`, `metadataProfileName` (Lidarr) and `tagLabel` on
   conditions, in place of the condition's `value` ID.
-- `activeProfileName` on Seerr's Sonarr and Radarr connections, looked up from
-  that Sonarr or Radarr. A connection with `appRef` uses the resource's
-  `connection.tls` for the lookup.
+- `activeProfileName` on Seerr's Sonarr and Radarr connections, and
+  `activeAnimeProfileName` on its Sonarr ones, looked up from that Sonarr or
+  Radarr. A connection with `appRef` uses the resource's `connection.tls` for
+  the lookup.
+- `libraries` in Seerr.
 - In Autobrr: `indexerNames` on filters, `downloadClientName` on actions,
   `indexerName` on feeds, `downloadClientName` and `filterNames` on lists, and
   `proxyName` on indexers and IRC networks.
 - In Maintainerr rule groups: `libraryName`, `radarrServerName`,
   `sonarrServerName`, `qualityProfileName` and `notificationNames`.
-- In Bazarr: `general.seriesDefaultProfileName` and `movieDefaultProfileName`.
+- In Bazarr: `general.seriesDefaultProfileName` and `movieDefaultProfileName`,
+  and `jellyfin.movieLibraries` and `seriesLibraries`.
+- `nodeName` on Tdarr workers.
 
 A name that matches nothing sets `Ready` to `False` with reason
 `ReferenceNotFound`, and the next pass looks for it again. A name that matches
 more than one item reads `InvalidConfig`. Either way the message names the
-reference, and what uses the name isn't written. A reconcile isn't a transaction, so other changes in the
-same pass may still be made. See [Rebuilding apps](rebuilding.md) for more.
+reference, and what uses the name isn't written. A reconcile isn't a
+transaction, so other changes in the same pass may still be made. See [Rebuilding apps](rebuilding.md) for more.
 
 ## Access
 

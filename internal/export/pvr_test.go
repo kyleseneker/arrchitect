@@ -157,6 +157,7 @@ func TestPVRMetadataConsumersExportOnlyTheOnesTurnedOn(t *testing.T) {
 	cfg, _ := exportSonarr(t, Options{})
 	assert.Equal(t, []commonv1alpha1.MetadataConsumer{{
 		Implementation: "XbmcMetadata",
+		Enable:         new(true),
 		Fields:         []commonv1alpha1.MetadataConsumerField{{Name: "episodeImages", Value: &commonv1alpha1.FieldValue{Raw: []byte("false")}}},
 	}}, cfg.Spec.MetadataConsumers)
 }

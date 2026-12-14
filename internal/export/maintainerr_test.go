@@ -2,6 +2,7 @@ package export
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -36,9 +37,10 @@ var fakeMaintainerrAPI = map[string]string{
 			{"id":13,"ruleJson":"{\"operator\":1,\"action\":2,\"firstVal\":[1,5],\"customVal\":{\"ruleTypeId\":3,\"value\":\"0\"},\"section\":1}"}]}]`,
 }
 
-func TestMaintainerrExportsConnectionsAndRuleGroups(t *testing.T) {
+func runMaintainerrExport(t *testing.T, api map[string]string) (*curationv1alpha1.Maintainerr, Result) {
+	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, ok := fakeMaintainerrAPI[r.URL.Path]
+		body, ok := api[r.URL.Path]
 		if !ok {
 			w.WriteHeader(http.StatusNotFound)
 			return
@@ -51,6 +53,11 @@ func TestMaintainerrExportsConnectionsAndRuleGroups(t *testing.T) {
 	require.NoError(t, err)
 	cfg, ok := res.Config.(*curationv1alpha1.Maintainerr)
 	require.True(t, ok)
+	return cfg, res
+}
+
+func TestMaintainerrExportsConnectionsAndRuleGroups(t *testing.T) {
+	cfg, res := runMaintainerrExport(t, fakeMaintainerrAPI)
 
 	require.NotZero(t, cfg.Spec.MediaServer.Jellyfin)
 	assert.Equal(t, "jf-key", res.Secret.StringData[cfg.Spec.MediaServer.Jellyfin.APIKeySecretRef.Key])
@@ -95,4 +102,19 @@ func TestMaintainerrExportsConnectionsAndRuleGroups(t *testing.T) {
 	webhook := fieldNamed(t, n.Options, "webhookUrl")
 	require.NotZero(t, webhook.ValueFrom)
 	assert.Equal(t, "https://discord.example/hook", res.Secret.StringData[webhook.ValueFrom.SecretKeyRef.Key])
+}
+
+func TestMaintainerrLeavesOutARuleGroupWithAPropertyTheAppNoLongerLists(t *testing.T) {
+	api := maps.Clone(fakeMaintainerrAPI)
+	api["/api/rules"] = `[{"id":3,"name":"Gone","libraryId":"lib1","dataType":"movie","isActive":true,"collection":{},
+		"rules":[
+			{"id":11,"ruleJson":"{\"operator\":null,\"action\":5,\"firstVal\":[0,1],\"customVal\":{\"ruleTypeId\":0,\"value\":\"86400\"},\"section\":0}"},
+			{"id":12,"ruleJson":"{\"operator\":0,\"action\":2,\"firstVal\":[0,9],\"customVal\":{\"ruleTypeId\":0,\"value\":\"0\"},\"section\":0}"}]},
+		{"id":4,"name":"Kept","libraryId":"lib1","dataType":"movie","isActive":true,"collection":{},
+		"rules":[{"id":21,"ruleJson":"{\"operator\":null,\"action\":5,\"firstVal\":[0,1],\"customVal\":{\"ruleTypeId\":0,\"value\":\"86400\"},\"section\":0}"}]}]`
+
+	cfg, res := runMaintainerrExport(t, api)
+	require.Len(t, cfg.Spec.RuleGroups, 1)
+	assert.Equal(t, "Kept", cfg.Spec.RuleGroups[0].Name)
+	assert.Contains(t, res.Warnings, `rule group "Gone": Maintainerr no longer lists property [0 9], so the group isn't exported`)
 }
