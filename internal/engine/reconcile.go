@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"reflect"
 	"slices"
+	"strings"
 
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
@@ -255,7 +256,17 @@ func planUpdate(current, desired map[string]any, endpoint ResourceEndpoint, key 
 	if !ok {
 		return nil, fmt.Errorf("resource %q has no id", endpoint.resourceKey(current))
 	}
-	trimmedCurrent, trimmed, err := withoutUndeclared(current, desired, endpoint.ExactLists)
+	exact := endpoint.ExactLists
+	if movedImplementation(current, desired) {
+		// The old implementation's fields mean nothing to the new one, so the
+		// item keeps only those the resource declares, as a new item would.
+		exact = append(slices.Clone(exact), "fields")
+		if _, ok := desired["fields"]; !ok {
+			current = maps.Clone(current)
+			current["fields"] = []any{}
+		}
+	}
+	trimmedCurrent, trimmed, err := withoutUndeclared(current, desired, exact)
 	if err != nil {
 		return nil, err
 	}
@@ -267,6 +278,15 @@ func planUpdate(current, desired map[string]any, endpoint ResourceEndpoint, key 
 		return nil, nil
 	}
 	return &itemUpdate{MergeOutcome: out, id: int(id)}, nil
+}
+
+// movedImplementation reports whether desired gives an item another
+// implementation than the app has, such as a download client moved from
+// qBittorrent to SABnzbd.
+func movedImplementation(current, desired map[string]any) bool {
+	was, _ := current["implementation"].(string)
+	now, _ := desired["implementation"].(string)
+	return was != "" && now != "" && !strings.EqualFold(was, now)
 }
 
 // find returns the item of endpoint whose key is key, or nil.

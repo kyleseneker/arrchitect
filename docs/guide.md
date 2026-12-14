@@ -164,6 +164,11 @@ spec:
   can't work until a spec changes.
 - A change to the resource, or to a Secret it names, reconciles the resources
   that refer to it straight away.
+- A reference moved to another kind, such as a download client from a
+  QBittorrent resource to a Sabnzbd one, changes the item's `implementation`.
+  An item whose `implementation` changes keeps only the fields the resource
+  gives it, as a new item would, so the old app's credentials don't stay
+  behind.
 - Once Jellyfin is set up, a Jellyfin resource with
   `connection.apiKeySecretRef` uses that key instead of signing in as
   `adminUser`. Signing in adds a Jellyfin session on every reconcile.
