@@ -951,7 +951,16 @@ func (s *autobrrSync) actions(
 	if err != nil {
 		return fmt.Errorf("listing actions of filter %q: %w", filter.Name, err)
 	}
-	for _, a := range filter.Actions {
+	// Read every webhook first, so a missing Secret holds back all of the
+	// filter's actions.
+	webhooks := make([]map[string]any, len(filter.Actions))
+	for i, a := range filter.Actions {
+		webhooks[i] = map[string]any{}
+		if err := s.actionWebhook(ctx, a, webhooks[i]); err != nil {
+			return fmt.Errorf("action %q: %w", a.Name, err)
+		}
+	}
+	for i, a := range filter.Actions {
 		aObj, err := autobrrFields(a, autobrrclient.ActionFields)
 		if err != nil {
 			return fmt.Errorf("action %q: %w", a.Name, err)
@@ -959,9 +968,7 @@ func (s *autobrrSync) actions(
 		aObj["name"] = a.Name
 		aObj["type"] = autobrrType(a.Type)
 		setEnabled(aObj, a.Enabled)
-		if err := s.actionWebhook(ctx, a, aObj); err != nil {
-			return fmt.Errorf("action %q: %w", a.Name, err)
-		}
+		maps.Copy(aObj, webhooks[i])
 		if a.DownloadClientName != "" {
 			// Autobrr links an action to a downloader by its numeric ID.
 			id, found, err := clientIDs.Find(a.DownloadClientName)

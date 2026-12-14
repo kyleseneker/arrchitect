@@ -593,6 +593,23 @@ func TestAutobrrActionReadsItsWebhookURLAndHeadersFromSecrets(t *testing.T) {
 	assert.Equal(t, []any{"Authorization=Bearer abc", "X-Retries=3"}, action["webhook_headers"])
 }
 
+func TestAutobrrMissingWebhookSecretHoldsBackEveryActionOfTheFilter(t *testing.T) {
+	app := &fakeAutobrr{}
+	cfg := autobrrConfig(app.serve(t))
+	cfg.Spec.Filters = []automationv1alpha1.AutobrrFilter{{
+		Name: "UHD",
+		Actions: []automationv1alpha1.AutobrrFilterAction{
+			{Name: "First", Type: "Webhook", WebhookURL: "http://hook/first"},
+			{Name: "Second", Type: "Webhook", WebhookURLSecretRef: &commonv1alpha1.SecretKeyRef{Name: "autobrr-credentials", Key: "absent"}},
+		},
+	}}
+
+	c := runAutobrr(t, cfg, true)
+
+	assert.Nil(t, app.posted("/api/actions"), "an action before the one missing its Secret was written")
+	assert.NotEqual(t, conditionTrue, autobrrReady(t, c))
+}
+
 // Autobrr leaves false, 0 and empty values out of what it returns, so a
 // declared zero value must not read back as a difference.
 func TestAutobrrCoversAZeroValueAutobrrLeftOut(t *testing.T) {

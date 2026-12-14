@@ -481,6 +481,25 @@ func TestLibraryVariablesPruneOnlyWhatTheOperatorCreated(t *testing.T) {
 	assert.Equal(t, []string{"movies/bitrate_1080p"}, tdarrManaged(t, c)[variablesResource], "a pruned variable is still recorded as owned")
 }
 
+func TestLibraryVariablesNeverPruneAListedVariableWithoutAValue(t *testing.T) {
+	app := &fakeTdarr{docFound: true, vars: []map[string]any{
+		{"_id": "v1", "key": "bitrate_1080p", "value": "2500", "type": "library:movies"},
+	}}
+	cfg := tdarrConfig(app.serve(t))
+	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true)}
+	cfg.Spec.Libraries = []transcodev1alpha1.TdarrLibrary{{
+		ID: "movies", Name: "Movies", Folder: "/data/media/movies",
+		Variables: append(variables("crf", "20"), commonv1alpha1.ConfigField{Name: "bitrate_1080p"}),
+	}}
+	cfg.Status.SetManagedResources(map[string][]string{variablesResource: {"movies/bitrate_1080p"}})
+
+	runTdarr(t, cfg, true)
+
+	for _, w := range app.varWrites() {
+		assert.NotEqual(t, "removeOne", w.mode, "a variable the library still lists was deleted")
+	}
+}
+
 // Without prune nothing is deleted, as for every other resource: prune
 // defaults to false.
 func TestLibraryVariablesKeptWithoutPrune(t *testing.T) {

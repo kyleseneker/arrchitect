@@ -279,8 +279,8 @@ func (s *tdarrSync) pruneLibraryVariables(ctx context.Context, lib transcodev1al
 			present = append(present, lib.ID+"/"+key)
 		}
 	}
-	for key := range tdarrVariables(lib) {
-		declared = append(declared, lib.ID+"/"+key)
+	for _, v := range lib.Variables {
+		declared = append(declared, lib.ID+"/"+v.Name)
 	}
 	return s.Prune(s.Owned, variablesResource, declared, present, func(name string) error {
 		return s.tc.Remove(ctx, variablesCollection, ids[name])
