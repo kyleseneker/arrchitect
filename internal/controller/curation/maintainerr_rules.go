@@ -95,12 +95,12 @@ func (s *maintainerrSync) ruleGroups(
 	// it refers to exists yet. Any other difference doesn't excuse it.
 	unresolvable := s.Observe && slices.ContainsFunc(s.Drift(), func(d string) bool {
 		kind, _, _ := strings.Cut(d, "(")
-		return slices.Contains([]string{"mediaServer", string(maintainerrclient.Sonarr), string(maintainerrclient.Radarr), "notification"}, kind)
+		return slices.Contains([]string{"mediaServer", string(maintainerrclient.Sonarr), string(maintainerrclient.Radarr), notificationsKind}, kind)
 	})
 	fail := func(err error) []error {
 		if unresolvable {
 			for i := range groups {
-				s.RecordDrift("ruleGroup", groups[i].Name)
+				s.RecordDrift(ruleGroupsKind, groups[i].Name)
 			}
 			return nil
 		}
@@ -136,9 +136,9 @@ func (s *maintainerrSync) ruleGroups(
 		switch {
 		case err == nil:
 		case unresolvable:
-			s.RecordDrift("ruleGroup", groups[i].Name)
+			s.RecordDrift(ruleGroupsKind, groups[i].Name)
 		default:
-			errs = append(errs, fmt.Errorf("ruleGroup(%s): %w", groups[i].Name, err))
+			errs = append(errs, fmt.Errorf("%s(%s): %w", ruleGroupsKind, groups[i].Name, err))
 		}
 	}
 	return errs
@@ -162,7 +162,7 @@ func (s *maintainerrSync) ruleGroup(
 	}
 	if match == nil {
 		create := s.created(ruleGroupsKind, g.Name, func() error { return s.mc.CreateRuleGroup(ctx, newRuleGroupBody(send)) })
-		return s.Apply("ruleGroup", g.Name, create)
+		return s.Apply(ruleGroupsKind, g.Name, create)
 	}
 
 	current := storedRuleGroup(match)
@@ -171,7 +171,7 @@ func (s *maintainerrSync) ruleGroup(
 	}
 	// An update deletes and recreates every rule and writes a collection log
 	// entry, so it is sent only when something differs.
-	return s.Apply("ruleGroup", g.Name, func() error { return s.mc.UpdateRuleGroup(ctx, overlayRuleGroup(current, send)) })
+	return s.Apply(ruleGroupsKind, g.Name, func() error { return s.mc.UpdateRuleGroup(ctx, overlayRuleGroup(current, send)) })
 }
 
 // qualityProfile resolves the profile changeQualityProfile switches to, in the

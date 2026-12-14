@@ -99,7 +99,7 @@ func reconcilePlexLibraries(
 			err = updatePlexLibrary(ctx, pc, w, lib, current)
 		}
 		if err != nil {
-			syncErrors = append(syncErrors, fmt.Errorf("library(%s): %w", lib.Name, err))
+			syncErrors = append(syncErrors, fmt.Errorf("libraries(%s): %w", lib.Name, err))
 		}
 	}
 	return syncErrors

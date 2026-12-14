@@ -299,7 +299,7 @@ func reconcileQBCategories(ctx context.Context, qb *qbclient.Client, pass *engin
 	for _, cat := range categories {
 		if err := reconcileQBCategory(ctx, qb, pass, existing, cat); err != nil {
 			log.FromContext(ctx).Error(err, "failed to reconcile category", "name", cat.Name)
-			errs = append(errs, fmt.Errorf("category(%s): %w", cat.Name, err))
+			errs = append(errs, fmt.Errorf("categories(%s): %w", cat.Name, err))
 		}
 	}
 	if !pass.PruneEnabled || len(errs) > 0 {

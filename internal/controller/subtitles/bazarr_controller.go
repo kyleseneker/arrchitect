@@ -541,15 +541,17 @@ func bazarrChanges(desired url.Values, settings map[string]any, profiles []map[s
 	return changes
 }
 
-// bazarrChangeList names each change by section and setting.
+// bazarrChangeList names each change by the spec field it comes from and the
+// setting Bazarr keeps it in.
 func bazarrChangeList(changes url.Values) []engine.Change {
 	out := make([]engine.Change, 0, len(changes))
 	for key := range changes {
-		_, name, _ := strings.Cut(strings.TrimPrefix(key, "settings-"), "-")
-		if key == profilesField {
-			name = "profiles"
+		section, name, _ := strings.Cut(strings.TrimPrefix(key, "settings-"), "-")
+		kind := bazarrSpecField(section)
+		if kind == "providers" {
+			name = section + "." + name
 		}
-		out = append(out, engine.Change{Kind: bazarrSettingSection(key), Name: name})
+		out = append(out, engine.Change{Kind: kind, Name: name})
 	}
 	slices.SortFunc(out, func(a, b engine.Change) int {
 		return strings.Compare(a.Kind+"("+a.Name+")", b.Kind+"("+b.Name+")")
@@ -557,15 +559,16 @@ func bazarrChangeList(changes url.Values) []engine.Change {
 	return out
 }
 
-func bazarrSettingSection(key string) string {
-	switch key {
-	case profilesField:
-		return "languages"
-	case notificationsField:
-		return "notifications"
+// bazarrSpecField is the spec field a Bazarr settings section comes from. Any
+// section Bazarr doesn't have for itself is a provider's.
+func bazarrSpecField(section string) string {
+	switch section {
+	case "subsync":
+		return "subSync"
+	case "general", "sonarr", "radarr", "jellyfin", "languages", "notifications":
+		return section
 	}
-	section, _, _ := strings.Cut(strings.TrimPrefix(key, "settings-"), "-")
-	return section
+	return "providers"
 }
 
 // bazarrSettingMatches compares a stored setting with its form value(s). Lists

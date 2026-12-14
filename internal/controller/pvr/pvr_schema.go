@@ -150,7 +150,7 @@ func validateOptionFields(ctx context.Context, client *httpapi.HTTPClient, apiVe
 		for _, n := range opts.Notifications {
 			check("notification", n.Name, n.Implementation, n.Fields, schema)
 			if events := unsupportedEvents(schema, n.Implementation, provider.NotificationPayload(n, nil)); len(events) > 0 {
-				problems = append(problems, failure.InvalidConfig.Errorf("notification(%s): %s has no %s event; it was not sent",
+				problems = append(problems, failure.InvalidConfig.Errorf("notifications(%s): %s has no %s event; it was not sent",
 					n.Name, n.Implementation, strings.Join(events, ", ")))
 			}
 		}

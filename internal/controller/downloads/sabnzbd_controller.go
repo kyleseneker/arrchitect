@@ -379,7 +379,7 @@ func (r *SabnzbdReconciler) resolveSabnzbdServers(
 			}
 			value, err := secrets.ResolveSecretKeyRef(ctx, r.Client, config.Namespace, *ref)
 			if err != nil {
-				problems = append(problems, fmt.Errorf("server(%s).%s: %w", srv.Name, field, err))
+				problems = append(problems, fmt.Errorf("servers(%s).%s: %w", srv.Name, field, err))
 				ok = false
 				continue
 			}

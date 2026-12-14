@@ -38,7 +38,7 @@ func reconcileQBRSSFeeds(ctx context.Context, qb *qbclient.Client, pass *engine.
 	var errs []error
 	for _, feed := range feeds {
 		if err := reconcileQBRSSFeed(ctx, qb, pass, current, folders, names, feed); err != nil {
-			errs = append(errs, fmt.Errorf("rssFeed(%s): %w", feed.Name, err))
+			errs = append(errs, fmt.Errorf("rssFeeds(%s): %w", feed.Name, err))
 		}
 	}
 	return errs
@@ -139,7 +139,7 @@ func reconcileQBRSSRules(ctx context.Context, qb *qbclient.Client, pass *engine.
 			return nil
 		})
 		if err != nil {
-			errs = append(errs, fmt.Errorf("rssRule(%s): %w", rule.Name, err))
+			errs = append(errs, fmt.Errorf("rssRules(%s): %w", rule.Name, err))
 		}
 	}
 	if !pass.PruneEnabled || len(errs) > 0 {

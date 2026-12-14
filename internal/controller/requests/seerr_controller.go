@@ -166,7 +166,7 @@ func (r *SeerrReconciler) sync(ctx context.Context, conn *seerrConn, config *req
 		}
 		if err != nil {
 			logger.Error(err, "failed to reconcile notification agent", "agent", agent.Agent)
-			problems = append(problems, fmt.Errorf("notification(%s): %w", agent.Agent, err))
+			problems = append(problems, fmt.Errorf("notifications(%s): %w", agent.Agent, err))
 		}
 	}
 	return problems
@@ -389,7 +389,7 @@ func reconcileSeerrLibraries(ctx context.Context, sc *seerrclient.Client, w *eng
 	}
 	if len(missingLibraries(libraries, declared)) > 0 {
 		// Seerr's list is a cache, so a missing library may only need a sync.
-		err := w.Apply("libraries", server+" sync", func() error {
+		err := w.Apply("libraryNames", server+" sync", func() error {
 			libraries, err = sc.SyncLibraries(ctx, server)
 			return err
 		})
@@ -416,10 +416,10 @@ func reconcileSeerrLibraries(ctx context.Context, sc *seerrclient.Client, w *eng
 		if id == "" || enabled == want {
 			continue
 		}
-		if err := w.Apply("libraries", name, func() error {
+		if err := w.Apply("libraryNames", name, func() error {
 			return sc.EnableLibrary(ctx, server, id, want)
 		}); err != nil {
-			return fmt.Errorf("library %q: %w", name, err)
+			return fmt.Errorf("libraryNames(%s): %w", name, err)
 		}
 	}
 	return nil
@@ -722,14 +722,14 @@ func reconcileSeerrJobSchedules(
 		schedule, ok := current[js.ID]
 		switch {
 		case !ok:
-			errs = append(errs, failure.InvalidConfig.Errorf("jobSchedule(%s): Seerr runs no such job; it runs %s",
+			errs = append(errs, failure.InvalidConfig.Errorf("jobSchedules(%s): Seerr runs no such job; it runs %s",
 				js.ID, strings.Join(slices.Sorted(maps.Keys(current)), ", ")))
 		case schedule != js.Schedule:
-			err := w.Apply("jobs", js.ID, func() error {
+			err := w.Apply("jobSchedules", js.ID, func() error {
 				return sc.ScheduleJob(ctx, js.ID, js.Schedule)
 			})
 			if err != nil {
-				errs = append(errs, fmt.Errorf("jobSchedule(%s): %w", js.ID, err))
+				errs = append(errs, fmt.Errorf("jobSchedules(%s): %w", js.ID, err))
 			}
 		}
 	}

@@ -210,8 +210,11 @@ The reason is one of:
 `Ready` turns `True` with reason `Observed` once a pass has compared them, and
 a `Drifted` condition reports what it found: `True` with reason
 `DriftDetected` when they differ, its message listing the first ten
-differences, or `False` with reason `NoDriftDetected`. Each difference also
-increments `arrchitect_drift_observed_total`. A Warning event marks `Drifted`
+differences, or `False` with reason `NoDriftDetected`. A difference names the
+spec field and the item, such as `downloadClients(qBittorrent)`, or a settings
+group, such as `settings(mediaManagement)`. Errors and the `resource_type`
+label of the metrics use the same names. Each difference also increments
+`arrchitect_drift_observed_total`. A Warning event marks `Drifted`
 turning `True`, and a Normal event its return to `False`. A pass that fails
 leaves `Drifted` as the last comparison set it, and enforce mode removes it.
 

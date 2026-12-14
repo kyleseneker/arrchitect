@@ -28,6 +28,7 @@ import (
 	pvrv1alpha1 "github.com/kyleseneker/arrchitect/api/pvr/v1alpha1"
 	subtitlesv1alpha1 "github.com/kyleseneker/arrchitect/api/subtitles/v1alpha1"
 	bazarrclient "github.com/kyleseneker/arrchitect/internal/client/bazarr"
+	"github.com/kyleseneker/arrchitect/internal/engine"
 	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
 	"github.com/kyleseneker/arrchitect/internal/testnet"
@@ -589,4 +590,16 @@ func TestJellyfinLibraryIDsRefusesANameJellyfinHoldsTwice(t *testing.T) {
 	_, err = jellyfinLibraryIDs(libraries, []string{"Anime"}, "tvshows", "TV")
 	require.EqualError(t, err, `Jellyfin has 2 TV libraries named "Anime"`)
 	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
+}
+
+func TestBazarrChangesAreNamedByTheSpecFieldTheyComeFrom(t *testing.T) {
+	changes := url.Values{
+		"settings-general-adaptive_searching": {"True"}, "settings-subsync-use_subsync": {"True"},
+		"settings-opensubtitlescom-username": {"me"}, "languages-profiles": {"[]"}, "settings-sonarr-ip": {"sonarr"},
+	}
+	assert.Equal(t, []engine.Change{
+		{Kind: "general", Name: "adaptive_searching"}, {Kind: "languages", Name: "profiles"},
+		{Kind: "providers", Name: "opensubtitlescom.username"}, {Kind: "sonarr", Name: "ip"},
+		{Kind: "subSync", Name: "use_subsync"},
+	}, bazarrChangeList(changes))
 }

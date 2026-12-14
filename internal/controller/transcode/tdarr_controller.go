@@ -94,7 +94,7 @@ func (r *TdarrReconciler) sync(ctx context.Context, tc *tdarrclient.Client, conf
 		vars, err := secretref.ResolveTextFields(ctx, r.Client, config.Namespace, "variables", lib.Variables)
 		if err != nil {
 			// The library is written without its variables; the rest still syncs.
-			unresolved = append(unresolved, fmt.Errorf("library(%s): %w", lib.ID, err))
+			unresolved = append(unresolved, fmt.Errorf("libraries(%s): %w", lib.ID, err))
 			spec.Libraries[i].Variables = nil
 			s.skipVariables = append(s.skipVariables, lib.ID)
 			continue
@@ -124,13 +124,13 @@ func (s *tdarrSync) run(ctx context.Context, spec *transcodev1alpha1.TdarrSpec) 
 	for _, lib := range spec.Libraries {
 		if err := s.library(ctx, lib); err != nil {
 			logger.Error(err, "failed to reconcile library", "id", lib.ID)
-			syncErrors = append(syncErrors, fmt.Errorf("library(%s): %w", lib.ID, err))
+			syncErrors = append(syncErrors, fmt.Errorf("libraries(%s): %w", lib.ID, err))
 		}
 	}
 	for _, flow := range spec.Flows {
 		if err := s.flow(ctx, flow); err != nil {
 			logger.Error(err, "failed to reconcile flow", "id", flow.ID)
-			syncErrors = append(syncErrors, fmt.Errorf("flow(%s): %w", flow.ID, err))
+			syncErrors = append(syncErrors, fmt.Errorf("flows(%s): %w", flow.ID, err))
 		}
 	}
 	if len(spec.Workers) > 0 {
@@ -169,7 +169,7 @@ func (s *tdarrSync) settings(ctx context.Context, settings *transcodev1alpha1.Td
 	if len(obj) == 0 {
 		return nil
 	}
-	return s.upsertDoc(ctx, "SettingsGlobalJSONDB", tdarrGlobalSettings, obj, nil)
+	return s.upsertDoc(ctx, "settings", "SettingsGlobalJSONDB", tdarrGlobalSettings, obj, nil)
 }
 
 func (s *tdarrSync) library(ctx context.Context, lib transcodev1alpha1.TdarrLibrary) error {
@@ -179,7 +179,7 @@ func (s *tdarrSync) library(ctx context.Context, lib transcodev1alpha1.TdarrLibr
 	if lib.FoldersToIgnore == "" {
 		onCreate["foldersToIgnore"] = ""
 	}
-	if err := s.upsertDoc(ctx, "LibrarySettingsJSONDB", lib.ID, buildTdarrLibraryDoc(lib), onCreate); err != nil {
+	if err := s.upsertDoc(ctx, "libraries", "LibrarySettingsJSONDB", lib.ID, buildTdarrLibraryDoc(lib), onCreate); err != nil {
 		return err
 	}
 	if slices.Contains(s.skipVariables, lib.ID) {
@@ -231,7 +231,7 @@ func (s *tdarrSync) libraryVariables(ctx context.Context, lib transcodev1alpha1.
 				"type":  varType,
 				"date":  time.Now().UnixMilli(),
 			}
-			err := s.Apply(variablesCollection, lib.ID+"/"+key, func() error {
+			err := s.Apply(variablesResource, lib.ID+"/"+key, func() error {
 				if err := s.tc.Insert(ctx, variablesCollection, "", obj); err != nil {
 					return err
 				}
@@ -254,7 +254,7 @@ func (s *tdarrSync) libraryVariables(ctx context.Context, lib transcodev1alpha1.
 			"type":  varType,
 			"date":  time.Now().UnixMilli(),
 		}
-		err := s.Apply(variablesCollection, lib.ID+"/"+key, func() error {
+		err := s.Apply(variablesResource, lib.ID+"/"+key, func() error {
 			return s.tc.Update(ctx, variablesCollection, id, obj)
 		})
 		if err != nil {
@@ -471,13 +471,14 @@ func (s *tdarrSync) flow(ctx context.Context, flow transcodev1alpha1.TdarrFlow) 
 	}
 	obj["flowEdges"] = edges
 
-	return s.upsertDoc(ctx, "FlowsJSONDB", flow.ID, obj, nil)
+	return s.upsertDoc(ctx, "flows", "FlowsJSONDB", flow.ID, obj, nil)
 }
 
 // upsertDoc writes a library or flow only when Tdarr's stored document does not
 // already hold every declared value. Updating on every pass rewrote each library
-// and flow every few minutes, and Tdarr rescans on a library save.
-func (s *tdarrSync) upsertDoc(ctx context.Context, collection, id string, obj, onCreate map[string]any) error {
+// and flow every few minutes, and Tdarr rescans on a library save. kind is the
+// spec field the document comes from.
+func (s *tdarrSync) upsertDoc(ctx context.Context, kind, collection, id string, obj, onCreate map[string]any) error {
 	existing, err := s.tc.GetByID(ctx, collection, id)
 	if err != nil {
 		return fmt.Errorf("looking up %s/%s: %w", collection, id, err)
@@ -485,7 +486,7 @@ func (s *tdarrSync) upsertDoc(ctx context.Context, collection, id string, obj, o
 	if len(existing) == 0 {
 		doc := maps.Clone(obj)
 		maps.Copy(doc, onCreate)
-		return s.Apply(collection, id, func() error { return s.tc.Insert(ctx, collection, id, doc) })
+		return s.Apply(kind, id, func() error { return s.tc.Insert(ctx, collection, id, doc) })
 	}
 	// Compare in JSON terms: the stored document decodes to float64s and []any.
 	raw, err := json.Marshal(obj)
@@ -499,7 +500,7 @@ func (s *tdarrSync) upsertDoc(ctx context.Context, collection, id string, obj, o
 	if jsondiff.Covers(existing, desired) {
 		return nil
 	}
-	return s.Apply(collection, id, func() error { return s.tc.Update(ctx, collection, id, obj) })
+	return s.Apply(kind, id, func() error { return s.tc.Update(ctx, collection, id, obj) })
 }
 
 // decodeRawList turns a list of raw JSON nodes into plain values. Tdarr stores

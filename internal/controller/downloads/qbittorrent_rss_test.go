@@ -170,7 +170,7 @@ func TestQBUpdatesAnRSSFeedURLAndRefusesOneAnotherFeedHas(t *testing.T) {
 	assert.Len(t, app.writes, 1)
 	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
 	require.NotNil(t, ready)
-	assert.Contains(t, ready.Message, `rssFeed(Movies): qBittorrent already reads https://taken.example/rss as "Other"; rename or remove that feed`)
+	assert.Contains(t, ready.Message, `rssFeeds(Movies): qBittorrent already reads https://taken.example/rss as "Other"; rename or remove that feed`)
 	assert.Equal(t, "InvalidConfig", ready.Reason, "only a change to qBittorrent or the resource frees the URL")
 }
 

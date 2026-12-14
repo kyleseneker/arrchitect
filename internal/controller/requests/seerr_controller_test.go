@@ -1370,5 +1370,5 @@ func TestSeerrReschedulesOnlyTheJobsThatDiffer(t *testing.T) {
 	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
 	require.NotNil(t, ready)
 	assert.Contains(t, ready.Message,
-		"jobSchedule(plex-full-scan): Seerr runs no such job; it runs jellyfin-full-scan, radarr-scan, sonarr-scan")
+		"jobSchedules(plex-full-scan): Seerr runs no such job; it runs jellyfin-full-scan, radarr-scan, sonarr-scan")
 }

@@ -48,7 +48,7 @@ func jellyfinTaskChanges(
 	for _, task := range tasks {
 		existing, ok := byKey[task.Key]
 		if !ok {
-			problems = append(problems, failure.ReferenceNotFound.Errorf("scheduledTask(%s): Jellyfin has no such task; it has %s",
+			problems = append(problems, failure.ReferenceNotFound.Errorf("scheduledTasks(%s): Jellyfin has no such task; it has %s",
 				task.Key, strings.Join(slices.Sorted(maps.Keys(byKey)), ", ")))
 			continue
 		}
@@ -76,7 +76,7 @@ func reconcileJellyfinTasks(
 			return jf.SetTaskTriggers(ctx, change.id, change.triggers)
 		})
 		if err != nil {
-			problems = append(problems, fmt.Errorf("scheduledTask(%s): %w", change.key, err))
+			problems = append(problems, fmt.Errorf("scheduledTasks(%s): %w", change.key, err))
 		}
 	}
 	return problems
