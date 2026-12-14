@@ -777,6 +777,59 @@ spec:
                 x-kubernetes-list-map-keys:
                 - type
                 x-kubernetes-list-type: map
+              differences:
+                description: |-
+                  differences is the plan from the latest observe pass. When Ready is false,
+                  the plan may cover only the sections that were successfully compared.
+                items:
+                  description: |-
+                    Difference describes a planned mutation. A missing path means the app only
+                    reports a change at item level.
+                  properties:
+                    current:
+                      description: current is the current value when safe to display,
+                        encoded as JSON.
+                      minLength: 1
+                      type: string
+                    desired:
+                      description: desired is the desired value when safe to display,
+                        encoded as JSON.
+                      minLength: 1
+                      type: string
+                    item:
+                      description: item identifies the configuration item in its section.
+                      minLength: 1
+                      type: string
+                    operation:
+                      description: operation is the kind of mutation planned.
+                      enum:
+                      - create
+                      - update
+                      - delete
+                      type: string
+                    path:
+                      description: path is the affected field, relative to the item.
+                      minLength: 1
+                      type: string
+                    section:
+                      description: section is the configuration section being changed.
+                      minLength: 1
+                      type: string
+                    sensitive:
+                      description: sensitive indicates this difference may involve
+                        sensitive data. Its values are omitted.
+                      type: boolean
+                  required:
+                  - operation
+                  - section
+                  type: object
+                maxItems: 100
+                type: array
+                x-kubernetes-list-type: atomic
+              differencesTruncated:
+                description: differencesTruncated indicates the observe plan exceeded
+                  the reporting limit.
+                type: boolean
               lastSyncTime:
                 description: lastSyncTime is the timestamp of the last successful
                   reconciliation.
