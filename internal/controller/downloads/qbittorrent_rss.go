@@ -10,6 +10,7 @@ import (
 	downloadsv1alpha1 "github.com/kyleseneker/arrchitect/api/downloads/v1alpha1"
 	qbclient "github.com/kyleseneker/arrchitect/internal/client/qbittorrent"
 	"github.com/kyleseneker/arrchitect/internal/engine"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 )
 
 // reconcileQBRSSFeeds adds and updates the declared feeds. It prunes first, so
@@ -52,7 +53,7 @@ func reconcileQBRSSFeed(
 			return nil
 		}
 		if other := qbRSSFeedAt(current, feed.URL); other != "" {
-			return fmt.Errorf("qBittorrent already reads %s as %q", feed.URL, other)
+			return failure.InvalidConfig.Errorf("qBittorrent already reads %s as %q", feed.URL, other)
 		}
 		err := pass.Apply("rssFeeds", feed.Name, func() error { return qb.SetRSSFeedURL(ctx, feed.Name, feed.URL) })
 		if err == nil {
@@ -61,7 +62,7 @@ func reconcileQBRSSFeed(
 		return err
 	}
 	if other := qbRSSFeedAt(current, feed.URL); other != "" {
-		return fmt.Errorf("qBittorrent already reads %s as %q; rename or remove that feed", feed.URL, other)
+		return failure.InvalidConfig.Errorf("qBittorrent already reads %s as %q; rename or remove that feed", feed.URL, other)
 	}
 	err := pass.Apply("rssFeeds", feed.Name, func() error {
 		parts := strings.Split(feed.Name, `\`)

@@ -18,6 +18,7 @@ import (
 	plexclient "github.com/kyleseneker/arrchitect/internal/client/plex"
 	"github.com/kyleseneker/arrchitect/internal/controller/reconciler"
 	"github.com/kyleseneker/arrchitect/internal/engine"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
 )
 
@@ -110,7 +111,7 @@ func updatePlexLibrary(
 	ctx context.Context, pc *plexclient.Client, w *engine.Writes, lib mediaserversv1alpha1.PlexLibrary, current map[string]any,
 ) error {
 	if have, _ := current["type"].(string); have != lib.Type {
-		return fmt.Errorf("the library is a %s library in Plex; changing its type means recreating it", have)
+		return failure.InvalidConfig.Errorf("the library is a %s library in Plex; changing its type means recreating it", have)
 	}
 	setting := func(declared, key string) string {
 		if declared != "" {

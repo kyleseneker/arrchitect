@@ -88,7 +88,7 @@ sentence, since events can reach people who can't read the resource. The
 | `AppUnreachable` | The app is running, and the connection URL resolves and answers from the operator's namespace. A NetworkPolicy may block it. |
 | `Unauthorized` | The API key, token or password in the Secret matches the app's. For qBittorrent, also that the URL uses qBittorrent's own port. |
 | `SecretNotFound` | The Secret and key the message names exist in the resource's namespace. |
-| `ReferenceNotFound` | The app resource or `appRef` the message names exists in the same namespace. |
+| `ReferenceNotFound` | The app resource or `appRef` the message names exists in the same namespace, or the app has the item the message names. |
 | `InvalidConfig` | The message names the setting. The resource waits for you to change it. |
 | `NameConflict` | Another resource already configures the same item. The older one keeps it. |
 | `SyncFailed` | The message lists each setting the app refused and the reason it gave. |

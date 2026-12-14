@@ -569,9 +569,9 @@ func workerNode(nodes map[string]any, name string) (string, error) {
 	case 1:
 		return matches[0], nil
 	case 0:
-		return "", fmt.Errorf("Tdarr has no node named %q (nodes: %s)", name, strings.Join(names, ", "))
+		return "", failure.ReferenceNotFound.Errorf("Tdarr has no node named %q (nodes: %s)", name, strings.Join(names, ", "))
 	default:
-		return "", fmt.Errorf("Tdarr has more than one node named %q", name)
+		return "", failure.InvalidConfig.Errorf("Tdarr has more than one node named %q", name)
 	}
 }
 
@@ -579,7 +579,7 @@ func workerNode(nodes map[string]any, name string) (string, error) {
 // increases or decreases by one, so reaching a target takes repeated calls.
 func (s *tdarrSync) convergeWorkerLimit(ctx context.Context, nodeID, workerType string, current, target int) error {
 	if target < 0 {
-		return fmt.Errorf("negative worker count %d", target)
+		return failure.InvalidConfig.Errorf("negative worker count %d", target)
 	}
 	process := "increase"
 	steps := target - current

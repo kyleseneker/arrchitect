@@ -12,6 +12,7 @@ import (
 
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 	"github.com/kyleseneker/arrchitect/internal/engine"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
 )
 
@@ -182,7 +183,7 @@ func qualityProfileResources(
 		if qp.Language != "" {
 			id, ok := languages[qp.Language]
 			if !ok {
-				return nil, fmt.Errorf("qualityProfiles(%s): language %q does not exist", qp.Name, qp.Language)
+				return nil, failure.InvalidConfig.Errorf("qualityProfiles(%s): language %q does not exist", qp.Name, qp.Language)
 			}
 			payload["language"] = map[string]any{"id": id, "name": qp.Language}
 		}
@@ -208,11 +209,11 @@ func checkQualities(items []commonv1alpha1.QualityProfileItem, qualities map[str
 		id, ok := qualities[ref.Name]
 		switch {
 		case ref.Name == "":
-			errs = append(errs, fmt.Errorf("quality %d needs its name", *ref.ID))
+			errs = append(errs, failure.InvalidConfig.Errorf("quality %d needs its name", *ref.ID))
 		case !ok:
-			errs = append(errs, fmt.Errorf("the app has no quality named %q", ref.Name))
+			errs = append(errs, failure.InvalidConfig.Errorf("the app has no quality named %q", ref.Name))
 		case ref.ID != nil && int(*ref.ID) != id:
-			errs = append(errs, fmt.Errorf("quality %s has id %d in the app, not %d", ref.Name, id, *ref.ID))
+			errs = append(errs, failure.InvalidConfig.Errorf("quality %s has id %d in the app, not %d", ref.Name, id, *ref.ID))
 		}
 	}
 	return errors.Join(errs...)
@@ -263,7 +264,7 @@ func qualityDefinitionResources(
 	for _, qd := range declared {
 		definition, ok := byName[qd.Quality]
 		if !ok {
-			return nil, fmt.Errorf("qualityDefinitions(%s): the app has no such quality", qd.Quality)
+			return nil, failure.InvalidConfig.Errorf("qualityDefinitions(%s): the app has no such quality", qd.Quality)
 		}
 		payload, err := qualityDefinitionPayload(qd, definition, preferred)
 		if err != nil {
@@ -291,7 +292,7 @@ func qualityDefinitionPayload(qd commonv1alpha1.QualityDefinition, current map[s
 	}
 	if qd.PreferredSize != nil {
 		if !preferred {
-			return nil, fmt.Errorf("this app has no preferred size")
+			return nil, failure.InvalidConfig.Errorf("this app has no preferred size")
 		}
 		if err := setSize(payload, current, "preferredSize", *qd.PreferredSize); err != nil {
 			return nil, err

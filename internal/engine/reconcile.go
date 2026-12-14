@@ -204,7 +204,7 @@ func reconcileItem(ctx context.Context, client *httpapi.HTTPClient, pass *Pass, 
 	}
 
 	if endpoint.Policy == UpdateOnly {
-		return fmt.Errorf("the app has no such item, and %s can't be created", endpoint.Name)
+		return failure.InvalidConfig.Errorf("the app has no such item, and %s can't be created", endpoint.Name)
 	}
 	create := desired
 	if len(endpoint.CreateDefaults) > 0 {

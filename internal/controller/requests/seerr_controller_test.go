@@ -1185,7 +1185,9 @@ func TestSeerrReportsALibraryTheServerLacks(t *testing.T) {
 	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
 	require.NotNil(t, ready)
 	assert.Equal(t, metav1.ConditionFalse, ready.Status)
+	assert.Equal(t, "ReferenceNotFound", ready.Reason)
 	assert.Contains(t, ready.Message, `the media server has no library named "Anime"`)
+	assert.Nil(t, meta.FindStatusCondition(got.Status.Conditions, "Stalled"), "a library the server lacks may yet be added")
 	assert.True(t, app.libraryEnabled("home"), "changed libraries while a declared one was missing")
 }
 

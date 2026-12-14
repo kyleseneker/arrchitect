@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	pvrv1alpha1 "github.com/kyleseneker/arrchitect/api/pvr/v1alpha1"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
 )
 
@@ -94,7 +95,7 @@ func allowedItems(list any, key string, allowed []string) ([]any, error) {
 	}
 	for _, name := range allowed {
 		if !known[name] {
-			return nil, fmt.Errorf("%q isn't one of the app's choices", name)
+			return nil, failure.InvalidConfig.Errorf("%q isn't one of the app's choices", name)
 		}
 	}
 	return out, nil

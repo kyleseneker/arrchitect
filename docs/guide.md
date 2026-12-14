@@ -196,8 +196,8 @@ The reason is one of:
 | `AppUnreachable` | The app did not respond, or answered that it is down with a 502, 503 or 504. |
 | `Unauthorized` | The app refused the API key, token or password. |
 | `SecretNotFound` | A Secret or key the resource needs does not exist. |
-| `InvalidConfig` | The resource asks for something the operator does not support, its URL or TLS settings don't lead to the app, or an `appRef` the resource needs can't work, such as one naming an app the operator doesn't run. |
-| `ReferenceNotFound` | An indexer's or download client's app resource doesn't exist, or an `appRef` the resource needs names a missing resource. |
+| `InvalidConfig` | The resource asks for something the operator or the app can't do, such as a quality the app doesn't have or a setting its version lacks, a name it uses matches more than one item in the app, its URL or TLS settings don't lead to the app, or an `appRef` the resource needs can't work, such as one naming an app the operator doesn't run. |
+| `ReferenceNotFound` | An indexer's or download client's app resource doesn't exist, an `appRef` the resource needs names a missing resource, or the app has no item with a name the resource uses, such as a quality profile or a tag. |
 | `NameConflict` | An older resource already configures the item this one names. |
 | `Observed` | Observe mode compared the app with the resource. `Drifted` says whether they differ. |
 
@@ -391,9 +391,10 @@ references can use names instead:
   `sonarrServerName`, `qualityProfileName` and `notificationNames`.
 - In Bazarr: `general.seriesDefaultProfileName` and `movieDefaultProfileName`.
 
-A name that matches nothing, or more than one item, sets `Ready` to `False`
-with reason `SyncFailed`, and the message names the reference. What uses the
-name isn't written. A reconcile isn't a transaction, so other changes in the
+A name that matches nothing sets `Ready` to `False` with reason
+`ReferenceNotFound`, and the next pass looks for it again. A name that matches
+more than one item reads `InvalidConfig`. Either way the message names the
+reference, and what uses the name isn't written. A reconcile isn't a transaction, so other changes in the
 same pass may still be made. See [Rebuilding apps](rebuilding.md) for more.
 
 ## Access

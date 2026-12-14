@@ -481,7 +481,7 @@ func TestJellyfinLeavesOutSettingsItsVersionLacks(t *testing.T) {
 			assert.Equal(t, metav1.ConditionTrue, ready.Status, "version %q: %s", tt.version, ready.Message)
 			continue
 		}
-		assert.Equal(t, "SyncFailed", ready.Reason)
+		assert.Equal(t, "InvalidConfig", ready.Reason)
 		assert.Contains(t, ready.Message,
 			"encoding.subtitleExtractionTimeoutMinutes needs Jellyfin 12.0 or later, and this server runs 10.11.3")
 	}

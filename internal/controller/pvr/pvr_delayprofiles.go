@@ -146,11 +146,11 @@ func planDelayProfiles(
 			p.name = strings.Join(d.TagLabels, ",")
 		}
 		fail := func(format string, args ...any) error {
-			return fmt.Errorf("%s(%s): %s", delayProfilesKind, p.name, fmt.Sprintf(format, args...))
+			return fmt.Errorf("%s(%s): %w", delayProfilesKind, p.name, fmt.Errorf(format, args...))
 		}
 		ids, err := tags.ResolveTags(d.TagLabels)
 		if err != nil {
-			return nil, fail("%v", err)
+			return nil, fail("%w", err)
 		}
 		slices.Sort(ids)
 		p.tags = ids
@@ -160,7 +160,7 @@ func planDelayProfiles(
 			case fallback == nil:
 				return nil, fail("the app has no default profile")
 			case hasDefault:
-				return nil, fail("only one profile can be without tags")
+				return nil, failure.InvalidConfig.Wrap(fail("only one profile can be without tags"))
 			}
 			hasDefault = true
 			p.current = fallback
@@ -168,7 +168,7 @@ func planDelayProfiles(
 		}
 		for _, id := range ids {
 			if other, ok := claimed[id]; ok {
-				return nil, fail("shares a tag with %s, and the app allows a tag in only one profile", other)
+				return nil, failure.InvalidConfig.Wrap(fail("shares a tag with %s, and the app allows a tag in only one profile", other))
 			}
 			claimed[id] = p.name
 		}

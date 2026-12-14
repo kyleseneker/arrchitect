@@ -222,7 +222,7 @@ func (r *BazarrReconciler) resolveConnection(
 		conn.Host, conn.Port, conn.SSL, conn.BasePath, conn.APIKeySecretRef = addr.Host, &addr.Port, &addr.TLS, addr.Base, app.APIKeySecretRef
 	}
 	if conn.APIKeySecretRef == nil {
-		return conn, fmt.Errorf("no API key Secret")
+		return conn, failure.InvalidConfig.Errorf("no API key Secret")
 	}
 	return conn, nil
 }
@@ -260,7 +260,7 @@ func (r *BazarrReconciler) bazarrJellyfinForm(
 		jf = &resolved
 	}
 	if jf.APIKeySecretRef == nil {
-		return nil, fmt.Errorf("no API key Secret")
+		return nil, failure.InvalidConfig.Errorf("no API key Secret")
 	}
 	key, err := secrets.ResolveSecretKeyRef(ctx, r.Client, namespace, *jf.APIKeySecretRef)
 	if err != nil {
@@ -353,7 +353,7 @@ func jellyfinLibraryIDs(libraries []bazarrclient.JellyfinLibrary, names []string
 					have = append(have, strconv.Quote(l.Name))
 				}
 			}
-			return nil, fmt.Errorf("no Jellyfin %s library named %q; Bazarr finds [%s]", label, name, strings.Join(have, ", "))
+			return nil, failure.ReferenceNotFound.Errorf("no Jellyfin %s library named %q; Bazarr finds [%s]", label, name, strings.Join(have, ", "))
 		}
 		ids = append(ids, libraries[i].ID)
 	}
@@ -426,11 +426,11 @@ func resolveBazarrDefaultProfiles(ctx context.Context, bc *bazarrclient.Client, 
 		switch {
 		case err != nil:
 			form.Del(key)
-			errs = append(errs, fmt.Errorf("%s: Bazarr has more than one language profile named %q", d.field, d.name))
+			errs = append(errs, failure.InvalidConfig.Errorf("%s: Bazarr has more than one language profile named %q", d.field, d.name))
 			continue
 		case !found:
 			form.Del(key)
-			errs = append(errs, fmt.Errorf("%s: Bazarr has no language profile named %q", d.field, d.name))
+			errs = append(errs, failure.ReferenceNotFound.Errorf("%s: Bazarr has no language profile named %q", d.field, d.name))
 			continue
 		}
 		form.Set(key, strconv.Itoa(id))
@@ -484,7 +484,7 @@ func (r *BazarrReconciler) bazarrNotificationChanges(
 	for _, n := range declared {
 		have, ok := current[n.Name]
 		if !ok {
-			return nil, fmt.Errorf("Bazarr has no notification provider named %q", n.Name)
+			return nil, failure.InvalidConfig.Errorf("Bazarr has no notification provider named %q", n.Name)
 		}
 		want := map[string]any{"name": n.Name, "enabled": have["enabled"], "url": have["url"]}
 		if n.Enabled != nil {

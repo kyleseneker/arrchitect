@@ -162,7 +162,7 @@ func (s *maintainerrSync) ruleGroup(
 			continue
 		}
 		if match != nil {
-			return fmt.Errorf("Maintainerr has more than one rule group named %q", g.Name)
+			return failure.InvalidConfig.Errorf("Maintainerr has more than one rule group named %q", g.Name)
 		}
 		match = e
 	}
@@ -218,7 +218,7 @@ func (s *maintainerrSync) qualityProfile(
 			}
 		}
 	}
-	return nil, fmt.Errorf("%s server %q has no quality profile named %q", httpapi.AppName(string(kind)), name, g.QualityProfileName)
+	return nil, failure.ReferenceNotFound.Errorf("%s server %q has no quality profile named %q", httpapi.AppName(string(kind)), name, g.QualityProfileName)
 }
 
 // buildRuleGroup renders a rule group as Maintainerr saves it (send) and the
@@ -308,12 +308,12 @@ func buildRuleGroup(
 func buildRules(sections []curationv1alpha1.MaintainerrRuleSection, env ruleEnv) (send, compare []any, err error) {
 	for si, section := range sections {
 		if (si == 0) != (section.Operator == "") {
-			return nil, nil, fmt.Errorf("sections[%d]: %s", si, operatorPlacement("section", si))
+			return nil, nil, failure.InvalidConfig.Errorf("sections[%d]: %s", si, operatorPlacement("section", si))
 		}
 		for ri, rule := range section.Rules {
 			at := fmt.Sprintf("sections[%d].rules[%d]", si, ri)
 			if (ri == 0) != (rule.Operator == "") {
-				return nil, nil, fmt.Errorf("%s: %s", at, operatorPlacement("rule in a section", ri))
+				return nil, nil, failure.InvalidConfig.Errorf("%s: %s", at, operatorPlacement("rule in a section", ri))
 			}
 			var operator any
 			switch {
@@ -342,7 +342,7 @@ func operatorPlacement(what string, index int) string {
 func buildRule(rule curationv1alpha1.MaintainerrRule, section int, operator any, env ruleEnv) (send, compare map[string]any, err error) {
 	action := slices.Index(maintainerrclient.Comparisons, rule.Action)
 	if action < 0 {
-		return nil, nil, fmt.Errorf("unknown action %q", rule.Action)
+		return nil, nil, failure.InvalidConfig.Errorf("unknown action %q", rule.Action)
 	}
 	first, err := env.resolve(rule.FirstValue)
 	if err != nil {
@@ -356,7 +356,7 @@ func buildRule(rule curationv1alpha1.MaintainerrRule, section int, operator any,
 	needsValue := rule.Action != "EXISTS" && rule.Action != "NOT_EXISTS"
 	switch {
 	case rule.LastValue != "" && rule.CustomValue != (curationv1alpha1.MaintainerrCustomValue{}):
-		return nil, nil, fmt.Errorf("set lastValue or customValue, not both")
+		return nil, nil, failure.InvalidConfig.Errorf("set lastValue or customValue, not both")
 	case rule.LastValue != "":
 		last, err := env.resolve(rule.LastValue)
 		if err != nil {
@@ -370,7 +370,7 @@ func buildRule(rule curationv1alpha1.MaintainerrRule, section int, operator any,
 		}
 		send["customVal"], compare["customVal"] = custom, custom
 	case needsValue:
-		return nil, nil, fmt.Errorf("%s needs lastValue or customValue", rule.Action)
+		return nil, nil, failure.InvalidConfig.Errorf("%s needs lastValue or customValue", rule.Action)
 	}
 	if rule.ArrDiskPath != "" {
 		send["arrDiskPath"], compare["arrDiskPath"] = rule.ArrDiskPath, rule.ArrDiskPath
@@ -388,7 +388,7 @@ func customValue(cv *curationv1alpha1.MaintainerrCustomValue) (map[string]any, e
 	number := func() (float64, error) {
 		n, err := strconv.ParseFloat(value, 64)
 		if err != nil {
-			return 0, fmt.Errorf("customValue %q is not a number", value)
+			return 0, failure.InvalidConfig.Errorf("customValue %q is not a number", value)
 		}
 		return n, nil
 	}
@@ -416,12 +416,12 @@ func customValue(cv *curationv1alpha1.MaintainerrCustomValue) (map[string]any, e
 		case "false":
 			value = "0"
 		default:
-			return nil, fmt.Errorf("boolean customValue must be \"true\" or \"false\", not %q", value)
+			return nil, failure.InvalidConfig.Errorf("boolean customValue must be \"true\" or \"false\", not %q", value)
 		}
 	case "text_list":
 		typeID = 4
 	default:
-		return nil, fmt.Errorf("unknown customValue type %q", cv.Type)
+		return nil, failure.InvalidConfig.Errorf("unknown customValue type %q", cv.Type)
 	}
 	return map[string]any{"ruleTypeId": typeID, "value": value}, nil
 }
@@ -430,7 +430,7 @@ func customValue(cv *curationv1alpha1.MaintainerrCustomValue) (map[string]any, e
 func (env ruleEnv) resolve(identifier string) ([]int, error) {
 	appName, propName, ok := strings.Cut(identifier, ".")
 	if !ok {
-		return nil, fmt.Errorf("%q is not Application.property", identifier)
+		return nil, failure.InvalidConfig.Errorf("%q is not Application.property", identifier)
 	}
 	appKey := strings.ToLower(appName)
 	if slices.Contains(maintainerrMediaServerApps, appKey) && appKey != env.mediaServer {
@@ -438,15 +438,15 @@ func (env ruleEnv) resolve(identifier string) ([]int, error) {
 		if server == "" {
 			server = "not set"
 		}
-		return nil, fmt.Errorf("%s reads %s, but Maintainerr's media server is %s", identifier, appName, server)
+		return nil, failure.InvalidConfig.Errorf("%s reads %s, but Maintainerr's media server is %s", identifier, appName, server)
 	}
 	app, ok := env.apps[appKey]
 	if !ok {
-		return nil, fmt.Errorf("Maintainerr lists no application %q; it lists only the apps it is connected to", appName)
+		return nil, failure.ReferenceNotFound.Errorf("Maintainerr lists no application %q; it lists only the apps it is connected to", appName)
 	}
 	candidates := app.props[strings.ToLower(propName)]
 	if len(candidates) == 0 {
-		return nil, fmt.Errorf("Maintainerr has no %s property named %q", appName, propName)
+		return nil, failure.InvalidConfig.Errorf("Maintainerr has no %s property named %q", appName, propName)
 	}
 	chosen := candidates[0]
 	for _, p := range candidates {
@@ -499,12 +499,12 @@ func findLibrary(libraries []map[string]any, title string) (map[string]any, erro
 			continue
 		}
 		if match != nil {
-			return nil, fmt.Errorf("the media server has more than one library named %q", title)
+			return nil, failure.InvalidConfig.Errorf("the media server has more than one library named %q", title)
 		}
 		match = lib
 	}
 	if match == nil {
-		return nil, fmt.Errorf("the media server has no library named %q (it has %s)", title, strings.Join(titles, ", "))
+		return nil, failure.ReferenceNotFound.Errorf("the media server has no library named %q (it has %s)", title, strings.Join(titles, ", "))
 	}
 	return match, nil
 }
@@ -603,9 +603,9 @@ func oneNamed(ids engine.NamedIDs, what, name string) (int, error) {
 	id, found, err := ids.Find(name)
 	switch {
 	case err != nil:
-		return 0, fmt.Errorf("Maintainerr has more than one %s named %q", what, name)
+		return 0, failure.InvalidConfig.Errorf("Maintainerr has more than one %s named %q", what, name)
 	case !found:
-		return 0, fmt.Errorf("Maintainerr has no %s named %q", what, name)
+		return 0, failure.ReferenceNotFound.Errorf("Maintainerr has no %s named %q", what, name)
 	}
 	return id, nil
 }
