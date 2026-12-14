@@ -1,5 +1,4 @@
-// Command arrchitect writes resources from running apps with its export
-// subcommand, for adopting an app that was set up by hand.
+// Command arrchitect exports resources and previews observed changes.
 package main
 
 import (
@@ -15,6 +14,8 @@ import (
 	"github.com/kyleseneker/arrchitect/internal/export"
 )
 
+const helpFlag = "--help"
+
 var (
 	version = "dev"
 	commit  = ""
@@ -23,13 +24,13 @@ var (
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	if err := run(ctx, os.Args[1:], os.Stdout, os.Stderr); err != nil {
+	if err := run(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr); err != nil {
 		fmt.Fprintln(os.Stderr, "arrchitect:", err)
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
+func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	if len(args) == 0 {
 		usage(stderr)
 		return errors.New("no command given")
@@ -37,10 +38,12 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	switch args[0] {
 	case "export":
 		return exportCommand(ctx, args[1:], stdout, stderr)
+	case "diff":
+		return diffCommand(args[1:], stdin, stdout, stderr)
 	case "version":
 		_, err := fmt.Fprintln(stdout, strings.TrimSpace(version+" "+commit))
 		return err
-	case "help", "-h", "--help":
+	case "help", "-h", helpFlag:
 		usage(stdout)
 		return nil
 	}
@@ -51,6 +54,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 func usage(w io.Writer) {
 	_, _ = fmt.Fprintf(w, `Usage:
   arrchitect export <app> --url URL [flags]   print a config and Secret describing an app
+  arrchitect diff                           render an observe plan from Kubernetes JSON on stdin
   arrchitect version
 
 Apps: %s
@@ -86,7 +90,7 @@ func exportCommand(ctx context.Context, args []string, stdout, stderr io.Writer)
 		"leave out observe mode, so the operator writes to the app as soon as the config is applied")
 	secretFile := fs.String("secret-file", "", "write the Secret to this file instead of with the config")
 
-	if len(args) > 0 && (args[0] == "-h" || args[0] == "--help") {
+	if len(args) > 0 && (args[0] == "-h" || args[0] == helpFlag) {
 		fs.Usage()
 		return nil
 	}

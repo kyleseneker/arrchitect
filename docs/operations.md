@@ -84,6 +84,17 @@ privacy metadata can be missed; don't put credentials in ordinary values. An app
 the operator has not previously written. A failed pass can report a partial
 plan. `differencesTruncated` marks a plan capped at 100 entries.
 
+Pipe Kubernetes JSON to `arrchitect diff` for a unified diff of the plan:
+
+```sh
+kubectl -n media get sonarr sonarr -o json | arrchitect diff
+kubectl get arrchitect -A -o json | arrchitect diff
+```
+
+This reads status only. It does not connect to the app or produce a manifest
+you can apply. It reports partial, truncated and stale plans on stderr. An empty
+diff does not prove masked credentials match.
+
 After a successful app mutation, the operator logs the operation, resource,
 generation and any safe changed paths. It also records an
 `AppConfigurationChanged` Kubernetes Event. Neither includes before/after
