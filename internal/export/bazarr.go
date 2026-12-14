@@ -29,9 +29,9 @@ func exportBazarr(r *reader) (map[string]any, error) {
 		"general": bazarrSettings("general", general, reflect.TypeFor[subtitlesv1alpha1.BazarrGeneral]()),
 		"subSync": bazarrSettings("subsync", section("subsync"), reflect.TypeFor[subtitlesv1alpha1.BazarrSubSync]()),
 	}
-	for _, c := range []struct{ key, section, use string }{
-		{"sonarrConnection", "sonarr", "use_sonarr"},
-		{"radarrConnection", "radarr", "use_radarr"},
+	for _, c := range []struct{ section, use string }{
+		{"sonarr", "use_sonarr"},
+		{"radarr", "use_radarr"},
 	} {
 		if use, _ := general[c.use].(bool); !use {
 			continue
@@ -43,7 +43,7 @@ func exportBazarr(r *reader) (map[string]any, error) {
 			key = ""
 		}
 		conn["apiKeySecretRef"] = r.creds.ref(key, c.section, "api-key")
-		spec[c.key] = conn
+		spec[c.section] = conn
 	}
 	if use, _ := general["use_jellyfin"].(bool); use {
 		if jellyfin := r.bazarrJellyfin(section("jellyfin")); jellyfin != nil {
@@ -119,7 +119,7 @@ func (r *reader) bazarrJellyfin(values map[string]any) map[string]any {
 		key = ""
 	}
 	out := map[string]any{"url": u, "apiKeySecretRef": r.creds.ref(key, "jellyfin", "api-key")}
-	for _, k := range []struct{ field, kind string }{{"movieLibraries", "movie"}, {"seriesLibraries", "series"}} {
+	for _, k := range []struct{ field, kind string }{{"movieLibraryNames", "movie"}, {"seriesLibraryNames", "series"}} {
 		if on, _ := values["update_"+k.kind+"_library"].(bool); !on {
 			continue
 		}

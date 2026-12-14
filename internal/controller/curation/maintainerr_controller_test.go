@@ -437,7 +437,7 @@ func TestMaintainerrSetsUpPlexInOrderAndComparesTheMaskedToken(t *testing.T) {
 	spec := curationv1alpha1.MaintainerrSpec{
 		Connection: curationv1alpha1.MaintainerrConnection{URL: app.serve(t)},
 		MediaServer: &curationv1alpha1.MaintainerrMediaServer{Plex: curationv1alpha1.MaintainerrPlex{
-			Hostname: "https://Plex.media.svc", Port: 32400, TokenSecretRef: new(secretRef("plex-token")),
+			Host: "https://Plex.media.svc", Port: 32400, TokenSecretRef: new(secretRef("plex-token")),
 		}},
 	}
 	run := newMaintainerrRun(t, spec)
@@ -453,6 +453,25 @@ func TestMaintainerrSetsUpPlexInOrderAndComparesTheMaskedToken(t *testing.T) {
 	app.resetRequests()
 	run.reconcile(t)
 	assert.Empty(t, app.writes(), "an unchanged token compares equal in its masked form")
+}
+
+// Admission requires a host without appRef, but a resource stored under the
+// field's old name, hostname, comes back without one.
+func TestMaintainerrLeavesPlexAloneWithoutAHost(t *testing.T) {
+	app := newFakeMaintainerr()
+	spec := curationv1alpha1.MaintainerrSpec{
+		Connection: curationv1alpha1.MaintainerrConnection{URL: app.serve(t)},
+		MediaServer: &curationv1alpha1.MaintainerrMediaServer{Plex: curationv1alpha1.MaintainerrPlex{
+			Port: 32400, TokenSecretRef: new(secretRef("plex-token")),
+		}},
+	}
+	run := newMaintainerrRun(t, spec)
+
+	run.reconcile(t)
+	ready := run.condition(t, "Ready")
+	assert.Equal(t, "InvalidConfig", ready.Reason)
+	assert.Contains(t, ready.Message, "Plex: set appRef or host")
+	assert.Empty(t, app.writes())
 }
 
 // An update replaces the whole group; settings the CR does not expose must be

@@ -137,19 +137,19 @@ type MaintainerrMediaServer struct {
 // Maintainerr's manual mode, so Maintainerr does not replace these values with
 // another address it discovers through plex.tv.
 // +kubebuilder:validation:MinProperties=1
-// +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.hostname) && !has(self.port) && !has(self.ssl) && !has(self.tokenSecretRef) : has(self.hostname) && has(self.tokenSecretRef)",message="set appRef, or hostname and tokenSecretRef, not both"
+// +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.host) && !has(self.port) && !has(self.ssl) && !has(self.tokenSecretRef) : has(self.host) && has(self.tokenSecretRef)",message="set appRef, or host and tokenSecretRef, not both"
 type MaintainerrPlex struct {
 	// appRef names the Plex resource whose connection URL and token are used in
-	// place of hostname, port, ssl and tokenSecretRef.
+	// place of host, port, ssl and tokenSecretRef.
 	// +optional
 	// +kubebuilder:validation:XValidation:rule="self.kind == 'Plex'",message="plex refers to a Plex"
 	AppRef *commonv1alpha1.AppRef `json:"appRef,omitempty"`
 
-	// hostname is the Plex host as Maintainerr reaches it, without a scheme
+	// host is the Plex host as Maintainerr reaches it, without a scheme
 	// (e.g., plex.media.svc.cluster.local).
 	// +optional
 	// +kubebuilder:validation:MinLength=1
-	Hostname string `json:"hostname,omitempty"`
+	Host string `json:"host,omitempty"`
 
 	// port is the Plex port. Defaults to 32400.
 	// +optional

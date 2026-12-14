@@ -73,12 +73,12 @@ func TestBazarrSettingsMapBackToSpecFields(t *testing.T) {
 	assert.Equal(t, "hi", cfg.Spec.General.HiExtension)
 	assert.True(t, *cfg.Spec.SubSync.UseSubsync)
 
-	require.NotZero(t, cfg.Spec.SonarrConnection)
-	assert.Equal(t, "sonarr", cfg.Spec.SonarrConnection.Host)
-	assert.Equal(t, int32(60), *cfg.Spec.SonarrConnection.SyncInterval)
-	assert.Equal(t, "sonarr-api-key", cfg.Spec.SonarrConnection.APIKeySecretRef.Key)
+	require.NotZero(t, cfg.Spec.Sonarr)
+	assert.Equal(t, "sonarr", cfg.Spec.Sonarr.Host)
+	assert.Equal(t, int32(60), *cfg.Spec.Sonarr.SyncInterval)
+	assert.Equal(t, "sonarr-api-key", cfg.Spec.Sonarr.APIKeySecretRef.Key)
 	assert.Equal(t, "sonarr-key", res.Secret.StringData["sonarr-api-key"])
-	assert.Zero(t, cfg.Spec.RadarrConnection, "Bazarr does not use Radarr")
+	assert.Zero(t, cfg.Spec.Radarr, "Bazarr does not use Radarr")
 	assert.Equal(t, []string{"en", "es"}, cfg.Spec.Languages.Enabled)
 
 	assert.Equal(t, []subtitlesv1alpha1.BazarrPathMapping{{RemotePath: "/tv", LocalPath: "/media/tv"}}, cfg.Spec.General.PathMappings)
@@ -86,7 +86,7 @@ func TestBazarrSettingsMapBackToSpecFields(t *testing.T) {
 	assert.Equal(t, "0640", cfg.Spec.General.Chmod)
 	assert.Equal(t, "Picky", cfg.Spec.General.SeriesDefaultProfileName, "the profile id is exported by name")
 	assert.Empty(t, cfg.Spec.General.MovieDefaultProfileName, "a default that is off isn't exported")
-	assert.Equal(t, []string{"no-subs"}, cfg.Spec.SonarrConnection.ExcludedTags)
+	assert.Equal(t, []string{"no-subs"}, cfg.Spec.Sonarr.ExcludedTags)
 	general := cfg.Spec.General
 	assert.Equal(t, "2w", general.AdaptiveSearchingDelay)
 	assert.Equal(t, "3d", general.AdaptiveSearchingDelta)
@@ -94,7 +94,7 @@ func TestBazarrSettingsMapBackToSpecFields(t *testing.T) {
 	assert.True(t, *general.SeriesTagEnabled)
 	assert.Equal(t, []string{"no-subs"}, general.RemoveProfileTags)
 	assert.Equal(t, int32(24), *general.WantedSearchFrequencyMovie)
-	assert.Empty(t, cfg.Spec.SonarrConnection.ExcludedSeriesTypes)
+	assert.Empty(t, cfg.Spec.Sonarr.ExcludedSeriesTypes)
 }
 
 func TestBazarrProviderSecretsMoveToTheSecret(t *testing.T) {
@@ -125,10 +125,10 @@ func TestBazarrExportsJellyfinWithTheLibrariesItRefreshes(t *testing.T) {
 	cfg, res := exportBazarrFrom(t)
 	require.NotNil(t, cfg.Spec.Jellyfin)
 	assert.Equal(t, subtitlesv1alpha1.BazarrJellyfin{
-		URL:             "http://jellyfin:8096",
-		APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "bazarr-credentials", Key: "jellyfin-api-key"},
-		MovieLibraries:  []string{"Movies"},
-		RefreshMethod:   "immediate",
+		URL:               "http://jellyfin:8096",
+		APIKeySecretRef:   &commonv1alpha1.SecretKeyRef{Name: "bazarr-credentials", Key: "jellyfin-api-key"},
+		MovieLibraryNames: []string{"Movies"},
+		RefreshMethod:     "immediate",
 	}, *cfg.Spec.Jellyfin, "series libraries Bazarr doesn't refresh are left out")
 	assert.Equal(t, "jf-key", res.Secret.StringData["jellyfin-api-key"])
 }

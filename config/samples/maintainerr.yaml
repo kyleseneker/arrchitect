@@ -10,7 +10,7 @@ spec:
   # Jellyfin deletes every collection, so the operator reports it instead.
   mediaServer:
     plex:
-      hostname: plex.media.svc.cluster.local
+      host: plex.media.svc.cluster.local
       port: 32400
       ssl: false
       tokenSecretRef:

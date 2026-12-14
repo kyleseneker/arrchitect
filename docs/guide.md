@@ -50,7 +50,7 @@ and changes neither.
 On a fresh install, the operator runs the Jellyfin and Seerr setup wizards.
 Seerr's needs Seerr 3.5.0 or later, and when set up through Jellyfin it waits
 until Jellyfin has a library. Seerr's setup enables every library of its media
-server, unless `spec.libraries` names the ones to use. Those are then enabled,
+server, unless `spec.libraryNames` names the ones to use. Those are then enabled,
 and the rest disabled, on every pass; a name the media server doesn't have
 fails the reconcile.
 
@@ -126,14 +126,14 @@ spec:
 | Connection | `appRef` kinds | In place of |
 | --- | --- | --- |
 | Prowlarr `applications` | `Sonarr`, `Radarr`, `Lidarr`, `Readarr` | `implementation`, `baseUrl`, `apiKeySecretRef`; `prowlarrUrl` defaults to the Prowlarr resource's URL |
-| Seerr `sonarr`, `radarr` | `Sonarr` in `sonarr`, `Radarr` in `radarr` | `hostname`, `port`, `useSsl`, `baseUrl`, `apiKeySecretRef` |
+| Seerr `sonarr`, `radarr` | `Sonarr` in `sonarr`, `Radarr` in `radarr` | `host`, `port`, `useSsl`, `baseUrl`, `apiKeySecretRef` |
 | Seerr `jellyfinAuth` | `Jellyfin` | the address and the admin user |
 | Seerr `plexAuth` | `Plex` | the address and the token |
-| Bazarr `sonarrConnection`, `radarrConnection` | `Sonarr`, `Radarr` | `host`, `port`, `ssl`, `basePath`, `apiKeySecretRef` |
+| Bazarr `sonarr`, `radarr` | `Sonarr`, `Radarr` | `host`, `port`, `ssl`, `basePath`, `apiKeySecretRef` |
 | Bazarr `jellyfin` | `Jellyfin` | `url`, `apiKeySecretRef`; the Jellyfin resource must set `connection.apiKeySecretRef` |
 | Maintainerr `sonarr`, `radarr` | `Sonarr` in `sonarr`, `Radarr` in `radarr` | `url`, `apiKeySecretRef` |
 | Maintainerr `seerr` | `Seerr` | `url`, `apiKeySecretRef`; the Seerr resource must set `connection.apiKeySecretRef` |
-| Maintainerr `mediaServer.plex` | `Plex` | `hostname`, `port`, `ssl`, `tokenSecretRef` |
+| Maintainerr `mediaServer.plex` | `Plex` | `host`, `port`, `ssl`, `tokenSecretRef` |
 | Maintainerr `mediaServer.jellyfin` | `Jellyfin` | `url`, `apiKeySecretRef`; the Jellyfin resource must set `connection.apiKeySecretRef` |
 | Sonarr, Radarr, Lidarr and Readarr download clients | `QBittorrent`, `Sabnzbd` | `implementation`, `protocol`, `host`, `port`, `useSsl`, `urlBase` and the credentials |
 | Autobrr `downloadClients` | `QBittorrent`, `Sabnzbd`, `Sonarr`, `Radarr`, `Lidarr`, `Readarr` | `type`, `host`, `port`, `tls` and the credentials |
@@ -388,14 +388,14 @@ references can use names instead:
   `activeAnimeProfileName` on its Sonarr ones, looked up from that Sonarr or
   Radarr. A connection with `appRef` uses the resource's `connection.tls` for
   the lookup.
-- `libraries` in Seerr.
+- `libraryNames` in Seerr.
 - In Autobrr: `indexerNames` on filters, `downloadClientName` on actions,
   `indexerName` on feeds, `downloadClientName` and `filterNames` on lists, and
   `proxyName` on indexers and IRC networks.
 - In Maintainerr rule groups: `libraryName`, `radarrServerName`,
   `sonarrServerName`, `qualityProfileName` and `notificationNames`.
 - In Bazarr: `general.seriesDefaultProfileName` and `movieDefaultProfileName`,
-  and `jellyfin.movieLibraries` and `seriesLibraries`.
+  and `jellyfin.movieLibraryNames` and `seriesLibraryNames`.
 - `nodeName` on Tdarr workers.
 
 A name that matches nothing sets `Ready` to `False` with reason

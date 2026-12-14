@@ -206,7 +206,10 @@ func (s *maintainerrSync) mediaServer(ctx context.Context, ms *curationv1alpha1.
 		if err != nil {
 			return fmt.Errorf("Plex appRef: %w", err)
 		}
-		plex = curationv1alpha1.MaintainerrPlex{Hostname: addr.Host, Port: addr.Port, SSL: &addr.TLS, TokenSecretRef: app.TokenSecretRef}
+		plex = curationv1alpha1.MaintainerrPlex{Host: addr.Host, Port: addr.Port, SSL: &addr.TLS, TokenSecretRef: app.TokenSecretRef}
+	}
+	if plex.Host == "" {
+		return failure.InvalidConfig.Errorf("Plex: set appRef or host")
 	}
 	return s.plex(ctx, &plex, settings, current == "")
 }
@@ -280,7 +283,7 @@ func (s *maintainerrSync) plex(ctx context.Context, plex *curationv1alpha1.Maint
 // lowercase host without a scheme, SSL forced on for port 443, and manual mode
 // on so Maintainerr does not swap in an address it discovers through plex.tv.
 func plexFields(plex *curationv1alpha1.MaintainerrPlex) map[string]any {
-	host := strings.ToLower(plex.Hostname)
+	host := strings.ToLower(plex.Host)
 	host = strings.TrimPrefix(strings.TrimPrefix(host, "https://"), "http://")
 	port := plex.Port
 	if port == 0 {

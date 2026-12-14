@@ -454,8 +454,8 @@ func (in *SeerrSpec) DeepCopyInto(out *SeerrSpec) {
 	}
 	in.JellyfinAuth.DeepCopyInto(&out.JellyfinAuth)
 	in.PlexAuth.DeepCopyInto(&out.PlexAuth)
-	if in.Libraries != nil {
-		in, out := &in.Libraries, &out.Libraries
+	if in.LibraryNames != nil {
+		in, out := &in.LibraryNames, &out.LibraryNames
 		*out = make([]string, len(*in))
 		copy(*out, *in)
 	}

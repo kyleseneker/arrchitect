@@ -274,13 +274,13 @@ func (in *BazarrJellyfin) DeepCopyInto(out *BazarrJellyfin) {
 		*out = new(commonv1alpha1.SecretKeyRef)
 		**out = **in
 	}
-	if in.MovieLibraries != nil {
-		in, out := &in.MovieLibraries, &out.MovieLibraries
+	if in.MovieLibraryNames != nil {
+		in, out := &in.MovieLibraryNames, &out.MovieLibraryNames
 		*out = make([]string, len(*in))
 		copy(*out, *in)
 	}
-	if in.SeriesLibraries != nil {
-		in, out := &in.SeriesLibraries, &out.SeriesLibraries
+	if in.SeriesLibraryNames != nil {
+		in, out := &in.SeriesLibraryNames, &out.SeriesLibraryNames
 		*out = make([]string, len(*in))
 		copy(*out, *in)
 	}
@@ -508,8 +508,8 @@ func (in *BazarrSpec) DeepCopyInto(out *BazarrSpec) {
 		*out = new(BazarrGeneral)
 		(*in).DeepCopyInto(*out)
 	}
-	in.SonarrConnection.DeepCopyInto(&out.SonarrConnection)
-	in.RadarrConnection.DeepCopyInto(&out.RadarrConnection)
+	in.Sonarr.DeepCopyInto(&out.Sonarr)
+	in.Radarr.DeepCopyInto(&out.Radarr)
 	if in.Jellyfin != nil {
 		in, out := &in.Jellyfin, &out.Jellyfin
 		*out = new(BazarrJellyfin)

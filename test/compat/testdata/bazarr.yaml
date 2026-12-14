@@ -55,7 +55,7 @@ spec:
     postprocessingThreshold: 80
     usePostprocessingThresholdMovie: false
     postprocessingThresholdMovie: 60
-  sonarrConnection:
+  sonarr:
     appRef:
       kind: Sonarr
       name: sonarr
@@ -68,7 +68,7 @@ spec:
     excludedSeriesTypes:
       - daily
     excludeSeasonZero: true
-  radarrConnection:
+  radarr:
     host: ${HOST}
     port: ${RADARR_PORT}
     apiKeySecretRef:
@@ -84,9 +84,9 @@ spec:
     appRef:
       kind: Jellyfin
       name: jellyfin
-    movieLibraries:
+    movieLibraryNames:
       - Movies
-    seriesLibraries:
+    seriesLibraryNames:
       - Shows
     refreshMethod: async
   subSync:
