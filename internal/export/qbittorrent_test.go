@@ -91,7 +91,7 @@ func TestQBittorrentExportsPreferencesCategoriesAndLogin(t *testing.T) {
 	assert.Equal(t, "Show 1080p", *rule.MustContain)
 	assert.Equal(t, []string{"https://shows.example/rss"}, rule.AffectedFeeds)
 	assert.True(t, *rule.SmartFilter)
-	assert.Equal(t, downloadsv1alpha1.QBittorrentRSSTorrentParams{Category: new("tv"), Stopped: new(false)}, rule.TorrentParams)
+	assert.Equal(t, &downloadsv1alpha1.QBittorrentRSSTorrentParams{Category: new("tv"), Stopped: new(false)}, rule.TorrentParams)
 
 	assert.Equal(t, "username", cfg.Spec.Connection.UsernameSecretRef.Key)
 	assert.Equal(t, "password", cfg.Spec.Connection.PasswordSecretRef.Key)

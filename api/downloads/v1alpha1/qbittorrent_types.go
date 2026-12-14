@@ -142,7 +142,9 @@ type QBittorrentPreferences struct {
 
 	// webUiPort is the Web UI listening port.
 	// +optional
-	WebUIPort *int32 `json:"webUiPort,omitempty"`
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=65535
+	WebUIPort int32 `json:"webUiPort,omitempty"`
 
 	// bypassAuthSubnetWhitelistEnabled lets clients in the whitelisted subnets skip
 	// the WebUI login, so an authenticating proxy does not produce a second prompt.
@@ -644,12 +646,11 @@ type QBittorrentRSSRule struct {
 
 	// torrentParams sets how the torrents the rule adds are added.
 	// +optional
-	TorrentParams QBittorrentRSSTorrentParams `json:"torrentParams,omitzero"`
+	TorrentParams *QBittorrentRSSTorrentParams `json:"torrentParams,omitempty"`
 }
 
 // QBittorrentRSSTorrentParams sets how an RSS rule adds torrents. Left out,
 // qBittorrent's defaults apply.
-// +kubebuilder:validation:MinProperties=1
 type QBittorrentRSSTorrentParams struct {
 	// category is the category the torrents get.
 	// +optional

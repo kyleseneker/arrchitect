@@ -60,12 +60,12 @@ func TestSeerrExportsSettingsServicesAndNotifications(t *testing.T) {
 
 	require.NotZero(t, cfg.Spec.JellyfinAuth)
 	assert.Equal(t, "jellyfin", cfg.Spec.JellyfinAuth.Host)
-	assert.Equal(t, int32(8096), *cfg.Spec.JellyfinAuth.Port)
+	assert.Equal(t, int32(8096), cfg.Spec.JellyfinAuth.Port)
 	assert.ElementsMatch(t, []string{"jellyfin-username", "jellyfin-password"}, res.Unfilled)
 	assert.Equal(t, []string{"Movies"}, cfg.Spec.LibraryNames, "only the enabled libraries are exported")
 	require.NotNil(t, cfg.Spec.Network.TrustProxy)
 	assert.True(t, *cfg.Spec.Network.TrustProxy)
-	assert.Equal(t, requestsv1alpha1.SeerrMetadataProviders{TV: "tmdb", Anime: "tvdb"}, cfg.Spec.MetadataProviders)
+	assert.Equal(t, &requestsv1alpha1.SeerrMetadataProviders{TV: "tmdb", Anime: "tvdb"}, cfg.Spec.MetadataProviders)
 	assert.Equal(t, []requestsv1alpha1.SeerrJobSchedule{
 		{ID: "jellyfin-full-scan", Schedule: "0 0 3 * * *"}, {ID: "sonarr-scan", Schedule: "0 0 */6 * * *"},
 	}, cfg.Spec.JobSchedules)
@@ -116,4 +116,15 @@ func TestSeerrExportsMainListsQuotasAndStringNumbers(t *testing.T) {
 	assert.Equal(t, int32(0), *main.DefaultQuotas.Movie.Days)
 	assert.Zero(t, main.DefaultQuotas.TV, "Seerr has no TV quota stored")
 	assert.Contains(t, res.Warnings, `blocklisted tag "abc" isn't a TMDB keyword ID, so it isn't exported`)
+}
+
+func TestSeerrExportWarnsAboutAConnectionWithoutAPort(t *testing.T) {
+	r := &reader{creds: &credentials{secret: "seerr-credentials", values: map[string]string{}}}
+	out := r.seerrService("sonarr", map[string]any{"name": "Sonarr", "hostname": "sonarr", "port": float64(0), "apiKey": "k"})
+	assert.NotContains(t, out, "port", "0 isn't a port the resource can hold")
+	assert.Equal(t, []string{`sonarr "Sonarr": Seerr has no port for it; set port before applying`}, r.warnings)
+
+	r.warnings = nil
+	assert.NotContains(t, r.withoutZeroPort(map[string]any{"port": float64(0)}, ""), "port")
+	assert.Empty(t, r.warnings, "a connection that doesn't need a port gets no warning")
 }

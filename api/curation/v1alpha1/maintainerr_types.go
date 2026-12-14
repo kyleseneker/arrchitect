@@ -227,8 +227,8 @@ type MaintainerrArrServer struct {
 	// exclusionTag is the tag tagExclusions looks for. Maintainerr uses "dnd"
 	// when it is unset.
 	// +optional
-	// +kubebuilder:validation:Pattern=`^[a-z0-9-]+$`
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:Pattern=`^[a-zA-Z0-9-]+$`
 	ExclusionTag string `json:"exclusionTag,omitempty"`
 
 	// untagOnUnexclude removes exclusionTag from media when it is no longer

@@ -202,6 +202,7 @@ type RootFolder struct {
 	// +optional
 	// +listType=set
 	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z0-9-]+$`
 	DefaultTagLabels []string `json:"defaultTagLabels,omitempty"`
 }
 
@@ -300,6 +301,7 @@ type DownloadClient struct {
 	// list clears the tags.
 	// +optional
 	// +listType=set
+	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z0-9-]+$`
 	TagLabels []string `json:"tagLabels,omitempty"`
 
 	// fields defines additional implementation-specific configuration fields.
@@ -403,6 +405,8 @@ type LocalObjectReference struct {
 	// name is the referenced resource's name.
 	// +required
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=253
+	// +kubebuilder:validation:Pattern=`^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$`
 	Name string `json:"name,omitempty"`
 }
 
@@ -525,6 +529,7 @@ type DelayProfile struct {
 	// without tags is the app's default, which covers everything the others don't.
 	// +optional
 	// +listType=set
+	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z0-9-]+$`
 	TagLabels []string `json:"tagLabels,omitempty"`
 
 	// enableUsenet allows Usenet releases.
@@ -638,6 +643,7 @@ type AutoTag struct {
 	// +listType=set
 	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z0-9-]+$`
 	TagLabels []string `json:"tagLabels,omitempty"`
 
 	// specifications are the conditions an item must match: every required one
@@ -696,6 +702,7 @@ type AutoTagSpecification struct {
 	// field.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:Pattern=`^[a-zA-Z0-9-]+$`
 	TagLabel string `json:"tagLabel,omitempty"`
 
 	// fields sets the condition's other values, such as a genre list in value,
@@ -709,9 +716,11 @@ type AutoTagSpecification struct {
 // Tag defines a tag that can be used to link resources together
 // (download clients, indexers, notifications, etc.).
 type Tag struct {
-	// label is the tag name.
+	// label is the tag's name: letters, digits and hyphens. The app keeps it
+	// in lowercase.
 	// +required
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:Pattern=`^[a-zA-Z0-9-]+$`
 	Label string `json:"label,omitempty"`
 }
 
@@ -775,6 +784,7 @@ type Indexer struct {
 	// list clears the tags.
 	// +optional
 	// +listType=set
+	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z0-9-]+$`
 	TagLabels []string `json:"tagLabels,omitempty"`
 
 	// fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories).
@@ -825,6 +835,7 @@ type ReleaseProfile struct {
 	// tags.
 	// +optional
 	// +listType=set
+	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z0-9-]+$`
 	TagLabels []string `json:"tagLabels,omitempty"`
 }
 
@@ -870,6 +881,7 @@ type UnnamedReleaseProfile struct {
 	// +listType=set
 	// +kubebuilder:validation:MaxItems=20
 	// +kubebuilder:validation:items:MaxLength=256
+	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z0-9-]+$`
 	TagLabels []string `json:"tagLabels,omitempty"`
 }
 
@@ -906,6 +918,7 @@ type Notification struct {
 	// list clears the tags.
 	// +optional
 	// +listType=set
+	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z0-9-]+$`
 	TagLabels []string `json:"tagLabels,omitempty"`
 
 	// fields defines the notification's configuration fields (e.g., webhook URL, API token).
@@ -1144,6 +1157,7 @@ type ImportList struct {
 	// list clears the tags.
 	// +optional
 	// +listType=set
+	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z0-9-]+$`
 	TagLabels []string `json:"tagLabels,omitempty"`
 
 	// fields defines the import list's configuration fields (e.g., API URL, access token, list ID).

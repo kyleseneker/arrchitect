@@ -162,6 +162,19 @@ func TestAdmissionRules(t *testing.T) {
   implementation: Torznab
   fields: [{name: apiKey, value: a, valueFrom: {secretKeyRef: {name: s, key: k}}}]`,
 			rejected: "must have at most 2 items"},
+		{name: "a tag label with a space", kind: "SonarrIndexer", spec: `
+  sonarrRef: {name: tv}
+  name: x
+  protocol: torrent
+  implementation: Torznab
+  tagLabels: [Anime, "kids tv"]`,
+			rejected: "should match"},
+		{name: "an indexer naming its Sonarr by an invalid name", kind: "SonarrIndexer", spec: `
+  sonarrRef: {name: TV_Shows}
+  name: x
+  protocol: torrent
+  implementation: Torznab`,
+			rejected: "should match"},
 		{name: "an indexer that names no Sonarr", kind: "SonarrIndexer", spec: `
   name: x
   protocol: torrent
@@ -350,8 +363,14 @@ func TestAdmissionRules(t *testing.T) {
     url: http://qbittorrent:8080
     usernameSecretRef: {name: app, key: username}
     passwordSecretRef: {name: app, key: password}
-  rssRules: [{name: Show, torrentParams: {}}]`,
-			rejected: "should have at least 1 properties"},
+  rssRules: [{name: Show, torrentParams: {}}]`},
+		{name: "a qBittorrent web UI port out of range", kind: "QBittorrent", spec: `
+  connection:
+    url: http://qbittorrent:8080
+    usernameSecretRef: {name: app, key: username}
+    passwordSecretRef: {name: app, key: password}
+  preferences: {webUiPort: 70000}`,
+			rejected: "should be less than or equal to 65535"},
 		{name: "Bazarr search tuning and profile filters", kind: "Bazarr", spec: conn + `
   general: {adaptiveSearchingDelay: 2w, adaptiveSearchingDelta: 3d, daysToUpgradeSubs: 30, upgradeFrequency: 876000,
     seriesTagEnabled: true, removeProfileTags: [no-subs]}
@@ -372,7 +391,10 @@ func TestAdmissionRules(t *testing.T) {
 			rejected: "audioExclude and audioOnlyInclude can't both be true"},
 		{name: "a Bazarr profile tag with capitals", kind: "Bazarr", spec: conn + `
   languages:
-    profiles: [{profileId: 1, name: English, items: [{language: en}], tag: English}]`,
+    profiles: [{profileId: 1, name: English, items: [{language: en}], tag: English}]`},
+		{name: "a Bazarr profile tag with an underscore", kind: "Bazarr", spec: conn + `
+  languages:
+    profiles: [{profileId: 1, name: English, items: [{language: en}], tag: en_subs}]`,
 			rejected: "should match"},
 		{name: "two Bazarr profiles with one ID", kind: "Bazarr", spec: conn + `
   languages:
@@ -452,6 +474,9 @@ func TestAdmissionRules(t *testing.T) {
 		{name: "a Prowlarr application by reference and address", kind: "Prowlarr", spec: conn + `
   applications: [{name: Sonarr, appRef: {kind: Sonarr, name: sonarr}, baseUrl: http://sonarr:8989}]`,
 			rejected: "set appRef, or implementation, baseUrl and apiKeySecretRef, not both"},
+		{name: "a Prowlarr application address without a scheme", kind: "Prowlarr", spec: conn + `
+  applications: [{name: Sonarr, implementation: Sonarr, baseUrl: "sonarr:8989", apiKeySecretRef: {name: app, key: k}}]`,
+			rejected: "should match"},
 		{name: "a Prowlarr application with neither", kind: "Prowlarr", spec: conn + `
   applications: [{name: Sonarr, implementation: Sonarr}]`,
 			rejected: "set appRef, or implementation, baseUrl and apiKeySecretRef, not both"},
@@ -603,8 +628,7 @@ func TestAdmissionRules(t *testing.T) {
 			rejected: "Unsupported value"},
 		{name: "empty Seerr metadata providers", kind: "Seerr", spec: `
   connection: {url: http://seerr:5055}
-  metadataProviders: {}`,
-			rejected: "should have at least 1 properties"},
+  metadataProviders: {}`},
 		{name: "a Seerr job that doesn't exist", kind: "Seerr", spec: `
   connection: {url: http://seerr:5055}
   jobSchedules: [{id: lidarr-scan, schedule: "0 0 4 * * *"}]`,
@@ -636,8 +660,11 @@ func TestAdmissionRules(t *testing.T) {
 			rejected: "should match"},
 		{name: "an empty Seerr movie quota", kind: "Seerr", spec: `
   connection: {url: http://seerr:5055}
-  main: {defaultQuotas: {movie: {}}}`,
-			rejected: "should have at least 1 properties"},
+  main: {defaultQuotas: {movie: {}}}`},
+		{name: "a Seerr Sonarr server on port 0", kind: "Seerr", spec: `
+  connection: {url: http://seerr:5055}
+  sonarr: [{name: Sonarr, host: sonarr, port: 0, apiKeySecretRef: {name: app, key: k}}]`,
+			rejected: "should be greater than or equal to 1"},
 		{name: "a Seerr plexAuth by reference and host", kind: "Seerr", spec: `
   connection: {url: http://seerr:5055}
   plexAuth: {appRef: {kind: Plex, name: plex}, host: plex}`,

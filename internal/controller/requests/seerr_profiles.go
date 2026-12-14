@@ -27,14 +27,14 @@ func (r *SeerrReconciler) resolvedServicePayload(
 	if svc.ActiveProfileName == "" && svc.ActiveAnimeProfileName == "" {
 		return payload, nil
 	}
-	if svc.Port == nil || *svc.Port < 1 || *svc.Port > 65535 {
+	if svc.Port < 1 || svc.Port > 65535 {
 		return nil, failure.InvalidConfig.Errorf("a valid service port is required for profile name resolution")
 	}
 	scheme := "http"
 	if svc.UseSSL != nil && *svc.UseSSL {
 		scheme = "https"
 	}
-	endpoint := url.URL{Scheme: scheme, Host: net.JoinHostPort(svc.Host, strconv.Itoa(int(*svc.Port))), Path: "/" + strings.Trim(svc.BaseURL, "/")}
+	endpoint := url.URL{Scheme: scheme, Host: net.JoinHostPort(svc.Host, strconv.Itoa(int(svc.Port))), Path: "/" + strings.Trim(svc.BaseURL, "/")}
 	hc, err := reconciler.Dial(ctx, r.Client, namespace, reconciler.Endpoint{
 		App: kind, URL: endpoint.String(), TLS: tlsSpec, Auth: httpapi.AuthAPIKey, Options: []httpapi.HTTPClientOption{httpapi.WithAPIKey(apiKey)},
 	})

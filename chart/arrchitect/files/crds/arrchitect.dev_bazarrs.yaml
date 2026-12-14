@@ -294,8 +294,7 @@ spec:
                       removeProfileTags lists Sonarr and Radarr tags that take a series' or
                       movie's language profile away when seriesTagEnabled or movieTagEnabled is on.
                     items:
-                      maxLength: 64
-                      pattern: ^[a-z0-9_-]+$
+                      pattern: ^[a-zA-Z0-9-]+$
                       type: string
                     type: array
                     x-kubernetes-list-type: set
@@ -606,9 +605,8 @@ spec:
                           description: |-
                             tag is the Sonarr or Radarr tag that gives a series or movie this
                             profile when general.seriesTagEnabled or movieTagEnabled is on.
-                          maxLength: 64
                           minLength: 1
-                          pattern: ^[a-z0-9_-]+$
+                          pattern: ^[a-zA-Z0-9-]+$
                           type: string
                       required:
                       - name
@@ -806,8 +804,7 @@ spec:
                   excludedTags:
                     description: excludedTags leaves out items with any of these tags.
                     items:
-                      maxLength: 64
-                      pattern: ^[a-z0-9_-]+$
+                      pattern: ^[a-zA-Z0-9-]+$
                       type: string
                     type: array
                     x-kubernetes-list-type: set
@@ -841,6 +838,8 @@ spec:
                   port:
                     description: port is the port of the application.
                     format: int32
+                    maximum: 65535
+                    minimum: 1
                     type: integer
                   ssl:
                     description: ssl enables HTTPS connections to the application.
@@ -998,8 +997,7 @@ spec:
                   excludedTags:
                     description: excludedTags leaves out items with any of these tags.
                     items:
-                      maxLength: 64
-                      pattern: ^[a-z0-9_-]+$
+                      pattern: ^[a-zA-Z0-9-]+$
                       type: string
                     type: array
                     x-kubernetes-list-type: set
@@ -1033,6 +1031,8 @@ spec:
                   port:
                     description: port is the port of the application.
                     format: int32
+                    maximum: 65535
+                    minimum: 1
                     type: integer
                   ssl:
                     description: ssl enables HTTPS connections to the application.

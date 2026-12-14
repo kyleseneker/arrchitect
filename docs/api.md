@@ -117,7 +117,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `name` _string_ | name is the auto tag's name. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `removeTagsAutomatically` _boolean_ | removeTagsAutomatically takes the tags off an item that stops matching. |  | Optional: \{\} <br /> |
-| `tagLabels` _string array_ | tagLabels are the tags the auto tag applies, by label, resolved against<br />the app on each reconciliation. |  | MinItems: 1 <br />items:MinLength: 1 <br />Required: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels are the tags the auto tag applies, by label, resolved against<br />the app on each reconciliation. |  | MinItems: 1 <br />items:MinLength: 1 <br />items:Pattern: `^[a-zA-Z0-9-]+$` <br />Required: \{\} <br /> |
 | `specifications` _[AutoTagSpecification](#autotagspecification) array_ | specifications are the conditions an item must match: every required one<br />and at least one of the others. Conditions left out are removed. |  | MinItems: 1 <br />Required: \{\} <br /> |
 
 
@@ -141,7 +141,7 @@ _Appears in:_
 | `required` _boolean_ | required makes the condition one every match must meet. |  | Optional: \{\} <br /> |
 | `qualityProfileName` _string_ | qualityProfileName names the quality profile a<br />QualityProfileSpecification matches, in place of its value field. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `metadataProfileName` _string_ | metadataProfileName names the metadata profile a Lidarr<br />MetadataProfileSpecification matches, in place of its value field. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `tagLabel` _string_ | tagLabel names the tag a TagSpecification matches, in place of its value<br />field. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `tagLabel` _string_ | tagLabel names the tag a TagSpecification matches, in place of its value<br />field. |  | MinLength: 1 <br />Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields sets the condition's other values, such as a genre list in value,<br />a root folder path in value, or min and max for a year. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 
@@ -182,7 +182,7 @@ _Appears in:_
 | `enabled` _boolean_ | enabled controls whether this download client is active. A new download<br />client is enabled unless this is false. |  | Optional: \{\} <br /> |
 | `type` _string_ | type is the download client type. Deluge means Deluge 2 (Autobrr's DELUGE_V2). |  | Enum: [qBittorrent Deluge Transmission rTorrent SABnzbd Sonarr Radarr Lidarr Readarr Whisparr] <br />Optional: \{\} <br /> |
 | `host` _string_ | host is the hostname or URL of the download client. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `port` _integer_ | port is the port of the download client. |  | Optional: \{\} <br /> |
+| `port` _integer_ | port is the port of the download client. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `tls` _boolean_ | tls enables TLS for the connection. |  | Optional: \{\} <br /> |
 | `usernameSecretRef` _[SecretKeyRef](#secretkeyref)_ | usernameSecretRef references a Secret containing the username. |  | Optional: \{\} <br /> |
 | `passwordSecretRef` _[SecretKeyRef](#secretkeyref)_ | passwordSecretRef references a Secret containing the password. |  | Optional: \{\} <br /> |
@@ -229,7 +229,7 @@ _Appears in:_
 | `name` _string_ | name is the display name of the feed. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `enabled` _boolean_ | enabled controls whether this feed is active. A new feed is enabled unless<br />this is false. |  | Optional: \{\} <br /> |
 | `type` _string_ | type is the feed type. |  | Enum: [RSS Torznab Newznab] <br />Required: \{\} <br /> |
-| `url` _string_ | url is the feed URL. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `url` _string_ | url is the feed URL. |  | MinLength: 1 <br />Pattern: `^https?://` <br />Required: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the feed API key (for Torznab/Newznab). |  | Optional: \{\} <br /> |
 | `interval` _integer_ | interval is the feed polling interval in minutes. A new feed polls every<br />15 minutes unless this is set. |  | Optional: \{\} <br /> |
 | `timeout` _integer_ | timeout is how long, in seconds, a feed request may take. A new feed<br />waits 60 seconds unless this is set. |  | Minimum: 1 <br />Optional: \{\} <br /> |
@@ -339,7 +339,7 @@ _Appears in:_
 | `downloadClientName` _string_ | downloadClientName names the download client to use, one declared under<br />downloadClients. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `category` _string_ | category overrides the download client's default category. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `savePath` _string_ | savePath overrides the download client's default save path. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `webhookUrl` _string_ | webhookUrl is the webhook URL (for Webhook action type). |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `webhookUrl` _string_ | webhookUrl is the webhook URL (for Webhook action type). |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
 | `execCommand` _string_ | execCommand is the command to execute (for Exec action type). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `execArgs` _string_ | execArgs is the arguments for the exec command. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `watchFolder` _string_ | watchFolder is the folder path (for WatchFolder action type). |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -448,7 +448,7 @@ _Appears in:_
 | `name` _string_ | name is the display name of the indexer. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `enabled` _boolean_ | enabled controls whether this indexer is active. A new indexer is enabled<br />unless this is false. |  | Optional: \{\} <br /> |
 | `identifier` _string_ | identifier is the Autobrr indexer definition, such as "ipt" or "btn", or<br />"torznab", "newznab" or "rss" for an indexer that a feed reads from. |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `baseUrl` _string_ | baseUrl is the tracker's site URL. It defaults to the definition's first URL. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `baseUrl` _string_ | baseUrl is the tracker's site URL. It defaults to the definition's first URL. |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
 | `proxyName` _string_ | proxyName names the proxy the indexer, and a feed on it, connects<br />through. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `settings` _[ConfigField](#configfield) array_ | settings are the definition's settings, such as passkey or rsskey. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
@@ -575,7 +575,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `appRef` _[AppRef](#appref)_ | appRef names the application's resource, whose connection is used in<br />place of host, port, basePath, ssl and apiKeySecretRef. |  | Optional: \{\} <br /> |
 | `host` _string_ | host is the hostname or IP of the application. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `port` _integer_ | port is the port of the application. |  | Optional: \{\} <br /> |
+| `port` _integer_ | port is the port of the application. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `basePath` _string_ | basePath is the URL base path of the application. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `ssl` _boolean_ | ssl enables HTTPS connections to the application. |  | Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the application's API key. |  | Optional: \{\} <br /> |
@@ -583,7 +583,7 @@ _Appears in:_
 | `fullUpdate` _string_ | fullUpdate controls how often a full library sync is performed. |  | Enum: [Daily Weekly Manually] <br />Optional: \{\} <br /> |
 | `onlyMonitored` _boolean_ | onlyMonitored limits subtitle searches to monitored items only. |  | Optional: \{\} <br /> |
 | `syncInterval` _integer_ | syncInterval is how often, in minutes, Bazarr syncs the library. |  | Enum: [15 60 180 360 720 1440 10080] <br />Optional: \{\} <br /> |
-| `excludedTags` _string array_ | excludedTags leaves out items with any of these tags. |  | items:MaxLength: 64 <br />items:Pattern: `^[a-z0-9_-]+$` <br />Optional: \{\} <br /> |
+| `excludedTags` _string array_ | excludedTags leaves out items with any of these tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `excludedSeriesTypes` _string array_ | excludedSeriesTypes leaves out series of these types. Only applicable<br />when used with Sonarr. |  | items:Enum: [standard anime daily] <br />Optional: \{\} <br /> |
 | `excludeSeasonZero` _boolean_ | excludeSeasonZero leaves out specials. Only applicable when used with Sonarr. |  | Optional: \{\} <br /> |
 
@@ -620,7 +620,7 @@ _Appears in:_
 | `adaptiveSearchingDelta` _string_ | adaptiveSearchingDelta is how often adaptiveSearching searches once it<br />searches less often. |  | Enum: [3d 1w 2w 3w 4w] <br />Optional: \{\} <br /> |
 | `seriesTagEnabled` _boolean_ | seriesTagEnabled gives a series the language profile whose tag matches<br />one of its Sonarr tags. |  | Optional: \{\} <br /> |
 | `movieTagEnabled` _boolean_ | movieTagEnabled gives a movie the language profile whose tag matches one<br />of its Radarr tags. |  | Optional: \{\} <br /> |
-| `removeProfileTags` _string array_ | removeProfileTags lists Sonarr and Radarr tags that take a series' or<br />movie's language profile away when seriesTagEnabled or movieTagEnabled is on. |  | items:MaxLength: 64 <br />items:Pattern: `^[a-z0-9_-]+$` <br />Optional: \{\} <br /> |
+| `removeProfileTags` _string array_ | removeProfileTags lists Sonarr and Radarr tags that take a series' or<br />movie's language profile away when seriesTagEnabled or movieTagEnabled is on. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `utf8Encode` _boolean_ | utf8Encode encodes subtitles to UTF-8. |  | Optional: \{\} <br /> |
 | `ignorePgsSubs` _boolean_ | ignorePgsSubs ignores PGS (image-based) subtitles. |  | Optional: \{\} <br /> |
 | `ignoreVobsubSubs` _boolean_ | ignoreVobsubSubs ignores VobSub (image-based) subtitles. |  | Optional: \{\} <br /> |
@@ -704,7 +704,7 @@ _Appears in:_
 | `mustContain` _string array_ | mustContain lists words or regular expressions one of which a<br />subtitle's release information must contain. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
 | `mustNotContain` _string array_ | mustNotContain lists words or regular expressions that rule out a<br />subtitle whose release information contains one, ignoring case. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
 | `originalFormat` _boolean_ | originalFormat keeps downloaded subtitles in their own format instead<br />of converting them. |  | Optional: \{\} <br /> |
-| `tag` _string_ | tag is the Sonarr or Radarr tag that gives a series or movie this<br />profile when general.seriesTagEnabled or movieTagEnabled is on. |  | MaxLength: 64 <br />MinLength: 1 <br />Pattern: `^[a-z0-9_-]+$` <br />Optional: \{\} <br /> |
+| `tag` _string_ | tag is the Sonarr or Radarr tag that gives a series or movie this<br />profile when general.seriesTagEnabled or movieTagEnabled is on. |  | MinLength: 1 <br />Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 
 
 #### BazarrLanguages
@@ -1005,7 +1005,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `tagLabels` _string array_ | tagLabels limits the profile to items with one of these tags. The profile<br />without tags is the app's default, which covers everything the others don't. |  | Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels limits the profile to items with one of these tags. The profile<br />without tags is the app's default, which covers everything the others don't. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `enableUsenet` _boolean_ | enableUsenet allows Usenet releases. |  | Optional: \{\} <br /> |
 | `enableTorrent` _boolean_ | enableTorrent allows torrent releases. |  | Optional: \{\} <br /> |
 | `preferredProtocol` _string_ | preferredProtocol is the protocol the app picks when a release is on both. |  | Enum: [usenet torrent] <br />Optional: \{\} <br /> |
@@ -1049,7 +1049,7 @@ _Appears in:_
 | `usernameSecretRef` _[SecretKeyRef](#secretkeyref)_ | usernameSecretRef references a Secret containing the username for authentication. |  | Optional: \{\} <br /> |
 | `passwordSecretRef` _[SecretKeyRef](#secretkeyref)_ | passwordSecretRef references a Secret containing the password for authentication. |  | Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the API key (for Usenet clients like SABnzbd/NzbGet). |  | Optional: \{\} <br /> |
-| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines additional implementation-specific configuration fields.<br />Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 
@@ -1187,7 +1187,7 @@ _Appears in:_
 | `enableAutomaticSearch` _boolean_ | enableAutomaticSearch enables automatic search for this indexer. A new<br />indexer searches unless this or enable is false. |  | Optional: \{\} <br /> |
 | `enableInteractiveSearch` _boolean_ | enableInteractiveSearch enables interactive (manual) search for this<br />indexer. A new indexer allows it unless this or enable is false. |  | Optional: \{\} <br /> |
 | `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. Left out, the<br />app picks a client for the release's protocol. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 
@@ -1662,7 +1662,7 @@ _Appears in:_
 | `usernameSecretRef` _[SecretKeyRef](#secretkeyref)_ | usernameSecretRef references a Secret containing the username for authentication. |  | Optional: \{\} <br /> |
 | `passwordSecretRef` _[SecretKeyRef](#secretkeyref)_ | passwordSecretRef references a Secret containing the password for authentication. |  | Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the API key (for Usenet clients like SABnzbd/NzbGet). |  | Optional: \{\} <br /> |
-| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines additional implementation-specific configuration fields.<br />Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 
@@ -1751,7 +1751,7 @@ _Appears in:_
 | `enableAutomaticSearch` _boolean_ | enableAutomaticSearch enables automatic search for this indexer. A new<br />indexer searches unless this or enable is false. |  | Optional: \{\} <br /> |
 | `enableInteractiveSearch` _boolean_ | enableInteractiveSearch enables interactive (manual) search for this<br />indexer. A new indexer allows it unless this or enable is false. |  | Optional: \{\} <br /> |
 | `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. Left out, the<br />app picks a client for the release's protocol. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 
@@ -1975,7 +1975,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `name` _string_ | name is the referenced resource's name. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `name` _string_ | name is the referenced resource's name. |  | MaxLength: 253 <br />MinLength: 1 <br />Pattern: `^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$` <br />Required: \{\} <br /> |
 
 
 #### Maintainerr
@@ -2015,7 +2015,7 @@ _Appears in:_
 | `url` _string_ | url is the server URL as Maintainerr reaches it (e.g., http://radarr.media.svc.cluster.local:7878). |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the server's API key. |  | Optional: \{\} <br /> |
 | `tagExclusions` _boolean_ | tagExclusions excludes media carrying exclusionTag in this server from<br />every rule group. |  | Optional: \{\} <br /> |
-| `exclusionTag` _string_ | exclusionTag is the tag tagExclusions looks for. Maintainerr uses "dnd"<br />when it is unset. |  | MinLength: 1 <br />Pattern: `^[a-z0-9-]+$` <br />Optional: \{\} <br /> |
+| `exclusionTag` _string_ | exclusionTag is the tag tagExclusions looks for. Maintainerr uses "dnd"<br />when it is unset. |  | MinLength: 1 <br />Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `untagOnUnexclude` _boolean_ | untagOnUnexclude removes exclusionTag from media when it is no longer<br />excluded in Maintainerr. |  | Optional: \{\} <br /> |
 
 
@@ -2410,7 +2410,7 @@ _Appears in:_
 | `appRef` _[AppRef](#appref)_ | appRef names the media server's resource, a Jellyfin or Plex, whose<br />connection is used in place of implementation, configContract and the<br />host, port, useSsl, urlBase and apiKey or authToken fields. That Jellyfin<br />must set its connection's apiKeySecretRef. |  | Optional: \{\} <br /> |
 | `implementation` _string_ | implementation is the notification type (e.g., Discord, Slack, Webhook, Email). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation.<br />Prowlarr defaults to "<implementation>Settings". |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 | `onGrab` _boolean_ | onGrab fires when a release is grabbed (sent to download client). |  | Optional: \{\} <br /> |
 | `onDownload` _boolean_ | onDownload fires when a download is imported. |  | Optional: \{\} <br /> |
@@ -2697,8 +2697,8 @@ _Appears in:_
 | `appRef` _[AppRef](#appref)_ | appRef names the application's resource, a Sonarr, Radarr, Lidarr or<br />Readarr, whose kind and connection are used in place of implementation,<br />baseUrl and apiKeySecretRef. prowlarrUrl then defaults to this resource's<br />connection URL. |  | Optional: \{\} <br /> |
 | `implementation` _string_ | implementation is the application type (e.g., Sonarr, Radarr). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to "<implementation>Settings" if not set. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `prowlarrUrl` _string_ | prowlarrUrl is the URL Prowlarr uses to reach itself (for callbacks). |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `baseUrl` _string_ | baseUrl is the base URL of the application. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `prowlarrUrl` _string_ | prowlarrUrl is the URL Prowlarr uses to reach itself (for callbacks). |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
+| `baseUrl` _string_ | baseUrl is the base URL of the application. |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the application's API key. |  | Optional: \{\} <br /> |
 | `authUsernameSecretRef` _[SecretKeyRef](#secretkeyref)_ | authUsernameSecretRef references a Secret containing the username for<br />HTTP basic auth in front of the application, such as at a reverse proxy.<br />Needs Prowlarr 2.4.0 or later. |  | Optional: \{\} <br /> |
 | `authPasswordSecretRef` _[SecretKeyRef](#secretkeyref)_ | authPasswordSecretRef references a Secret containing the password for<br />HTTP basic auth in front of the application. Needs Prowlarr 2.4.0 or<br />later. |  | Optional: \{\} <br /> |
@@ -2706,7 +2706,7 @@ _Appears in:_
 | `animeSyncCategories` _integer array_ | animeSyncCategories is the list of category IDs to sync as anime to a<br />Sonarr application. |  | Optional: \{\} <br /> |
 | `syncAnimeStandardFormatSearch` _boolean_ | syncAnimeStandardFormatSearch lets a Sonarr application also search for<br />anime by standard numbering. |  | Optional: \{\} <br /> |
 | `syncRejectBlocklistedTorrentHashesWhileGrabbing` _boolean_ | syncRejectBlocklistedTorrentHashesWhileGrabbing rejects a torrent the<br />application blocklisted by hash after it is grabbed, for indexers that<br />don't reject it during RSS or search. |  | Optional: \{\} <br /> |
-| `tagLabels` _string array_ | tagLabels references tags by label, resolved against Prowlarr on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against Prowlarr on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 
 
 #### ProwlarrDownloadClient
@@ -2738,7 +2738,7 @@ _Appears in:_
 | `passwordSecretRef` _[SecretKeyRef](#secretkeyref)_ | passwordSecretRef references a Secret containing the password for authentication. |  | Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the API key (for Usenet clients like SABnzbd). |  | Optional: \{\} <br /> |
 | `categories` _[ProwlarrDownloadClientCategory](#prowlarrdownloadclientcategory) array_ | categories defines the category mappings for this download client. |  | Optional: \{\} <br /> |
-| `tagLabels` _string array_ | tagLabels references tags by label, resolved against Prowlarr on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against Prowlarr on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines additional implementation-specific configuration fields.<br />Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 
@@ -2779,7 +2779,7 @@ _Appears in:_
 | `appProfileName` _string_ | appProfileName is the sync profile's name, resolved against Prowlarr on<br />each reconciliation. A missing or ambiguous name blocks writes. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `priority` _integer_ | priority is the indexer priority. Lower values are higher priority. |  | Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines configuration fields for the indexer. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
-| `tagLabels` _string array_ | tagLabels references tags by label, resolved against Prowlarr on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against Prowlarr on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 
 
 #### ProwlarrProxy
@@ -2803,7 +2803,7 @@ _Appears in:_
 | `usernameSecretRef` _[SecretKeyRef](#secretkeyref)_ | usernameSecretRef references a Secret containing an Http, Socks4 or<br />Socks5 proxy's username. |  | Optional: \{\} <br /> |
 | `passwordSecretRef` _[SecretKeyRef](#secretkeyref)_ | passwordSecretRef references a Secret containing an Http, Socks4 or<br />Socks5 proxy's password. |  | Optional: \{\} <br /> |
 | `requestTimeout` _integer_ | requestTimeout is FlareSolverr's request timeout in seconds. |  | Optional: \{\} <br /> |
-| `tagLabels` _string array_ | tagLabels references tags by label, resolved against Prowlarr on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against Prowlarr on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 
 
 #### ProwlarrSpec
@@ -2937,7 +2937,7 @@ _Appears in:_
 | `maxSeedingTime` _integer_ | maxSeedingTime is the global seeding time limit in minutes. It applies<br />while maxSeedingTimeEnabled is true, here or in qBittorrent. |  | Optional: \{\} <br /> |
 | `preallocateAll` _boolean_ | preallocateAll enables disk space pre-allocation for all files. |  | Optional: \{\} <br /> |
 | `locale` _string_ | locale is the UI locale (e.g., "en"). |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `webUiPort` _integer_ | webUiPort is the Web UI listening port. |  | Optional: \{\} <br /> |
+| `webUiPort` _integer_ | webUiPort is the Web UI listening port. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `bypassAuthSubnetWhitelistEnabled` _boolean_ | bypassAuthSubnetWhitelistEnabled lets clients in the whitelisted subnets skip<br />the WebUI login, so an authenticating proxy does not produce a second prompt. |  | Optional: \{\} <br /> |
 | `bypassAuthSubnetWhitelist` _string_ | bypassAuthSubnetWhitelist is the comma-separated list of subnets allowed to<br />skip the WebUI login. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `bypassLocalAuth` _boolean_ | bypassLocalAuth lets clients on localhost skip the WebUI login, such as a<br />VPN sidecar that sets listenPort to the port the VPN forwards. |  | Optional: \{\} <br /> |
@@ -3061,7 +3061,7 @@ _Appears in:_
 | `episodeFilter` _string_ | episodeFilter limits matches to seasons and episodes, such as 1x2;8-15;<br />or 2x25-;. |  | Optional: \{\} <br /> |
 | `smartFilter` _boolean_ | smartFilter downloads each episode once, using the smart episode filters. |  | Optional: \{\} <br /> |
 | `ignoreDays` _integer_ | ignoreDays ignores further matches for this many days after one; 0<br />disables it. |  | Minimum: 0 <br />Optional: \{\} <br /> |
-| `torrentParams` _[QBittorrentRSSTorrentParams](#qbittorrentrsstorrentparams)_ | torrentParams sets how the torrents the rule adds are added. |  | MinProperties: 1 <br />Optional: \{\} <br /> |
+| `torrentParams` _[QBittorrentRSSTorrentParams](#qbittorrentrsstorrentparams)_ | torrentParams sets how the torrents the rule adds are added. |  | Optional: \{\} <br /> |
 
 
 #### QBittorrentRSSTorrentParams
@@ -3071,8 +3071,7 @@ _Appears in:_
 QBittorrentRSSTorrentParams sets how an RSS rule adds torrents. Left out,
 qBittorrent's defaults apply.
 
-_Validation:_
-- MinProperties: 1
+
 
 _Appears in:_
 - [QBittorrentRSSRule](#qbittorrentrssrule)
@@ -3346,7 +3345,7 @@ _Appears in:_
 | `usernameSecretRef` _[SecretKeyRef](#secretkeyref)_ | usernameSecretRef references a Secret containing the username for authentication. |  | Optional: \{\} <br /> |
 | `passwordSecretRef` _[SecretKeyRef](#secretkeyref)_ | passwordSecretRef references a Secret containing the password for authentication. |  | Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the API key (for Usenet clients like SABnzbd/NzbGet). |  | Optional: \{\} <br /> |
-| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines additional implementation-specific configuration fields.<br />Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 
@@ -3455,7 +3454,7 @@ _Appears in:_
 | `enableAutomaticSearch` _boolean_ | enableAutomaticSearch enables automatic search for this indexer. A new<br />indexer searches unless this or enable is false. |  | Optional: \{\} <br /> |
 | `enableInteractiveSearch` _boolean_ | enableInteractiveSearch enables interactive (manual) search for this<br />indexer. A new indexer allows it unless this or enable is false. |  | Optional: \{\} <br /> |
 | `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. Left out, the<br />app picks a client for the release's protocol. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 
@@ -3741,7 +3740,7 @@ _Appears in:_
 | `usernameSecretRef` _[SecretKeyRef](#secretkeyref)_ | usernameSecretRef references a Secret containing the username for authentication. |  | Optional: \{\} <br /> |
 | `passwordSecretRef` _[SecretKeyRef](#secretkeyref)_ | passwordSecretRef references a Secret containing the password for authentication. |  | Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the API key (for Usenet clients like SABnzbd/NzbGet). |  | Optional: \{\} <br /> |
-| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines additional implementation-specific configuration fields.<br />Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 
@@ -3830,7 +3829,7 @@ _Appears in:_
 | `enableAutomaticSearch` _boolean_ | enableAutomaticSearch enables automatic search for this indexer. A new<br />indexer searches unless this or enable is false. |  | Optional: \{\} <br /> |
 | `enableInteractiveSearch` _boolean_ | enableInteractiveSearch enables interactive (manual) search for this<br />indexer. A new indexer allows it unless this or enable is false. |  | Optional: \{\} <br /> |
 | `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. Left out, the<br />app picks a client for the release's protocol. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 
@@ -4086,7 +4085,7 @@ _Appears in:_
 | `required` _string array_ | required are terms a release must contain at least one of. A term between<br />slashes is a regular expression. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
 | `ignored` _string array_ | ignored are terms a release must not contain. A term between slashes is a<br />regular expression. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
 | `indexerName` _string_ | indexerName limits the profile to releases from one indexer, resolved by<br />name against the app on each reconciliation. Left out, the profile applies<br />to every indexer. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation; the profile applies to series or movies with any of them.<br />A missing or ambiguous label blocks writes, and an empty list clears the<br />tags. |  | Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation; the profile applies to series or movies with any of them.<br />A missing or ambiguous label blocks writes, and an empty list clears the<br />tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 
 
 #### RemotePathMapping
@@ -4133,7 +4132,7 @@ _Appears in:_
 | `defaultMetadataProfileName` _string_ | defaultMetadataProfileName is the metadata profile for content added to<br />this folder (Lidarr, Readarr; required there), resolved against the app<br />on each reconciliation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `defaultMonitorOption` _string_ | defaultMonitorOption is what to monitor of an artist or author added to<br />this folder (Lidarr, Readarr). |  | Enum: [all future missing existing latest first none] <br />Optional: \{\} <br /> |
 | `defaultNewItemMonitorOption` _string_ | defaultNewItemMonitorOption is whether albums or books released later<br />are monitored: all, none or new (Lidarr, Readarr). |  | Enum: [all none new] <br />Optional: \{\} <br /> |
-| `defaultTagLabels` _string array_ | defaultTagLabels tags artists or authors added to this folder, by label<br />(Lidarr, Readarr). An empty list clears the tags. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
+| `defaultTagLabels` _string array_ | defaultTagLabels tags artists or authors added to this folder, by label<br />(Lidarr, Readarr). An empty list clears the tags. |  | items:MinLength: 1 <br />items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 
 
 #### Sabnzbd
@@ -4161,8 +4160,7 @@ Sabnzbd configures a Sabnzbd instance the operator connects to.
 
 SabnzbdApprise configures SABnzbd's Apprise notifications.
 
-_Validation:_
-- MinProperties: 1
+
 
 _Appears in:_
 - [SabnzbdSpec](#sabnzbdspec)
@@ -4352,7 +4350,7 @@ _Appears in:_
 | `servers` _[SabnzbdServer](#sabnzbdserver) array_ | servers defines Usenet server connections. |  | Optional: \{\} <br /> |
 | `categories` _[SabnzbdCategory](#sabnzbdcategory) array_ | categories defines download categories. |  | Optional: \{\} <br /> |
 | `folders` _[SabnzbdFolders](#sabnzbdfolders)_ | folders configures download and temp folder paths. |  | Optional: \{\} <br /> |
-| `apprise` _[SabnzbdApprise](#sabnzbdapprise)_ | apprise sends SABnzbd's notifications through Apprise, to services such<br />as Discord or Telegram. |  | MinProperties: 1 <br />Optional: \{\} <br /> |
+| `apprise` _[SabnzbdApprise](#sabnzbdapprise)_ | apprise sends SABnzbd's notifications through Apprise, to services such<br />as Discord or Telegram. |  | Optional: \{\} <br /> |
 | `login` _[SabnzbdLogin](#sabnzbdlogin)_ | login is the username and password SABnzbd's web interface asks for.<br />The operator connects with the API key, so the login doesn't affect it. |  | Optional: \{\} <br /> |
 | `quota` _[SabnzbdQuota](#sabnzbdquota)_ | quota limits how much SABnzbd downloads in a period; it pauses when the<br />quota is used up. |  | MinProperties: 1 <br />Optional: \{\} <br /> |
 
@@ -4475,16 +4473,15 @@ _Appears in:_
 
 SeerrDefaultQuotas sets the request quotas users get unless they have their own.
 
-_Validation:_
-- MinProperties: 1
+
 
 _Appears in:_
 - [SeerrMain](#seerrmain)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `movie` _[SeerrQuota](#seerrquota)_ | movie limits movie requests. |  | MinProperties: 1 <br />Optional: \{\} <br /> |
-| `tv` _[SeerrQuota](#seerrquota)_ | tv limits series requests, counted in seasons. |  | MinProperties: 1 <br />Optional: \{\} <br /> |
+| `movie` _[SeerrQuota](#seerrquota)_ | movie limits movie requests. |  | Optional: \{\} <br /> |
+| `tv` _[SeerrQuota](#seerrquota)_ | tv limits series requests, counted in seasons. |  | Optional: \{\} <br /> |
 
 
 #### SeerrJellyfinAuth
@@ -4503,7 +4500,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `appRef` _[AppRef](#appref)_ | appRef names the Jellyfin resource whose connection URL and admin user are<br />used in place of host, port, useSsl, urlBase, usernameSecretRef and<br />passwordSecretRef. |  | Optional: \{\} <br /> |
 | `host` _string_ | host is the hostname or IP of the Jellyfin server. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `port` _integer_ | port is the Jellyfin server port. |  | Optional: \{\} <br /> |
+| `port` _integer_ | port is the Jellyfin server port. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `useSsl` _boolean_ | useSsl enables SSL for the Jellyfin connection. |  | Optional: \{\} <br /> |
 | `urlBase` _string_ | urlBase is the subpath Jellyfin is served under, if any. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `usernameSecretRef` _[SecretKeyRef](#secretkeyref)_ | usernameSecretRef references a Secret containing the Jellyfin username. |  | Optional: \{\} <br /> |
@@ -4541,7 +4538,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `applicationTitle` _string_ | applicationTitle is the application display title. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `applicationUrl` _string_ | applicationUrl is the external URL for the application. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `applicationUrl` _string_ | applicationUrl is the external URL for the application. |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
 | `hideAvailable` _boolean_ | hideAvailable hides already-available media from discovery. |  | Optional: \{\} <br /> |
 | `localLogin` _boolean_ | localLogin enables local user login. |  | Optional: \{\} <br /> |
 | `mediaServerLogin` _boolean_ | mediaServerLogin enables login via the media server (Jellyfin). |  | Optional: \{\} <br /> |
@@ -4549,7 +4546,7 @@ _Appears in:_
 | `partialRequestsEnabled` _boolean_ | partialRequestsEnabled enables partial season/episode requests. |  | Optional: \{\} <br /> |
 | `locale` _string_ | locale is the application locale (e.g., "en"). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `newMediaServerLogin` _boolean_ | newMediaServerLogin lets media server users sign in before they're<br />imported, creating their Seerr user. |  | Optional: \{\} <br /> |
-| `defaultQuotas` _[SeerrDefaultQuotas](#seerrdefaultquotas)_ | defaultQuotas limits how much users without a quota of their own can<br />request. |  | MinProperties: 1 <br />Optional: \{\} <br /> |
+| `defaultQuotas` _[SeerrDefaultQuotas](#seerrdefaultquotas)_ | defaultQuotas limits how much users without a quota of their own can<br />request. |  | Optional: \{\} <br /> |
 | `hideRequested` _boolean_ | hideRequested hides requested media from discovery. |  | Optional: \{\} <br /> |
 | `hideBlocklisted` _boolean_ | hideBlocklisted hides blocklisted media from discovery for users who<br />manage the blocklist. |  | Optional: \{\} <br /> |
 | `enableSpecialEpisodes` _boolean_ | enableSpecialEpisodes lets users request a series' specials. |  | Optional: \{\} <br /> |
@@ -4571,8 +4568,7 @@ _Appears in:_
 
 SeerrMetadataProviders chooses Seerr's metadata providers.
 
-_Validation:_
-- MinProperties: 1
+
 
 _Appears in:_
 - [SeerrSpec](#seerrspec)
@@ -4591,8 +4587,7 @@ SeerrNetwork configures Seerr's network settings. CSRF protection is left
 out: Seerr then blocks API writes from other applications, the operator's
 included, and requires HTTPS.
 
-_Validation:_
-- MinProperties: 1
+
 
 _Appears in:_
 - [SeerrSpec](#seerrspec)
@@ -4637,7 +4632,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `appRef` _[AppRef](#appref)_ | appRef names the Plex resource whose connection URL and token are used in<br />place of host, port, useSsl and tokenSecretRef. |  | Optional: \{\} <br /> |
 | `host` _string_ | host is the hostname or IP of the Plex server. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `port` _integer_ | port is the Plex server port. Defaults to 32400. |  | Optional: \{\} <br /> |
+| `port` _integer_ | port is the Plex server port. Defaults to 32400. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `useSsl` _boolean_ | useSsl enables SSL for the Plex connection. |  | Optional: \{\} <br /> |
 | `tokenSecretRef` _[SecretKeyRef](#secretkeyref)_ | tokenSecretRef references a Secret containing a Plex token. |  | Optional: \{\} <br /> |
 
@@ -4648,8 +4643,7 @@ _Appears in:_
 
 SeerrQuota limits requests over a rolling window.
 
-_Validation:_
-- MinProperties: 1
+
 
 _Appears in:_
 - [SeerrDefaultQuotas](#seerrdefaultquotas)
@@ -4676,7 +4670,7 @@ _Appears in:_
 | `name` _string_ | name is the display name for this service connection. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `appRef` _[AppRef](#appref)_ | appRef names the server's resource, a Sonarr in sonarr or a Radarr in<br />radarr, whose connection is used in place of host, port, useSsl,<br />baseUrl and apiKeySecretRef. |  | Optional: \{\} <br /> |
 | `host` _string_ | host is the hostname or IP of the server. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `port` _integer_ | port is the service port. |  | Optional: \{\} <br /> |
+| `port` _integer_ | port is the service port. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the service API key. |  | Optional: \{\} <br /> |
 | `useSsl` _boolean_ | useSsl enables SSL for the service connection. |  | Optional: \{\} <br /> |
 | `baseUrl` _string_ | baseUrl is the URL base path for the service. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -4687,7 +4681,7 @@ _Appears in:_
 | `seriesType` _string_ | seriesType is the series type for Sonarr (e.g., "standard", "anime").<br />Only applicable when used with Sonarr. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `minimumAvailability` _string_ | minimumAvailability is the minimum availability for Radarr.<br />Only applicable when used with Radarr. |  | Enum: [announced inCinemas released] <br />Optional: \{\} <br /> |
 | `enableSeasonFolders` _boolean_ | enableSeasonFolders enables season folder organization in Sonarr.<br />Only applicable when used with Sonarr. |  | Optional: \{\} <br /> |
-| `externalUrl` _string_ | externalUrl is the address users open the server at, for links in Seerr. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `externalUrl` _string_ | externalUrl is the address users open the server at, for links in Seerr. |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
 | `syncEnabled` _boolean_ | syncEnabled scans the server for media and request status. |  | Optional: \{\} <br /> |
 | `preventSearch` _boolean_ | preventSearch stops the server from searching as soon as a request is approved. |  | Optional: \{\} <br /> |
 | `tagRequests` _boolean_ | tagRequests tags each request with the requesting user. |  | Optional: \{\} <br /> |
@@ -4716,8 +4710,8 @@ _Appears in:_
 | `plexAuth` _[SeerrPlexAuth](#seerrplexauth)_ | plexAuth defines Plex authentication settings.<br />Set this for Plex-based Seerr instances. Mutually exclusive with jellyfinAuth. |  | MinProperties: 1 <br />Optional: \{\} <br /> |
 | `libraryNames` _string array_ | libraryNames names the media server's libraries Seerr shows and takes<br />requests for. Those are enabled and the rest disabled, on every pass.<br />Left out, first-time setup enables every library and later passes leave<br />them as they are. |  | MinItems: 1 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
 | `main` _[SeerrMain](#seerrmain)_ | main configures general application settings. |  | Optional: \{\} <br /> |
-| `network` _[SeerrNetwork](#seerrnetwork)_ | network configures how Seerr treats the network in front of it. |  | MinProperties: 1 <br />Optional: \{\} <br /> |
-| `metadataProviders` _[SeerrMetadataProviders](#seerrmetadataproviders)_ | metadataProviders chooses where Seerr gets series and anime metadata.<br />Seerr checks it can reach the providers chosen before it saves them. |  | MinProperties: 1 <br />Optional: \{\} <br /> |
+| `network` _[SeerrNetwork](#seerrnetwork)_ | network configures how Seerr treats the network in front of it. |  | Optional: \{\} <br /> |
+| `metadataProviders` _[SeerrMetadataProviders](#seerrmetadataproviders)_ | metadataProviders chooses where Seerr gets series and anime metadata.<br />Seerr checks it can reach the providers chosen before it saves them. |  | Optional: \{\} <br /> |
 | `jobSchedules` _[SeerrJobSchedule](#seerrjobschedule) array_ | jobSchedules sets when Seerr runs its scheduled jobs. Jobs left out keep<br />their schedules. |  | Optional: \{\} <br /> |
 | `sonarr` _[SeerrServiceConnection](#seerrserviceconnection) array_ | sonarr lists the Sonarr servers Seerr sends TV requests to, matched by<br />name. Seerr uses the default server, and the default 4K server for 4K<br />requests. |  | Optional: \{\} <br /> |
 | `radarr` _[SeerrServiceConnection](#seerrserviceconnection) array_ | radarr lists the Radarr servers Seerr sends movie requests to, matched by<br />name. Seerr uses the default server, and the default 4K server for 4K<br />requests. |  | Optional: \{\} <br /> |
@@ -4835,7 +4829,7 @@ _Appears in:_
 | `usernameSecretRef` _[SecretKeyRef](#secretkeyref)_ | usernameSecretRef references a Secret containing the username for authentication. |  | Optional: \{\} <br /> |
 | `passwordSecretRef` _[SecretKeyRef](#secretkeyref)_ | passwordSecretRef references a Secret containing the password for authentication. |  | Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the API key (for Usenet clients like SABnzbd/NzbGet). |  | Optional: \{\} <br /> |
-| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines additional implementation-specific configuration fields.<br />Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 
@@ -4875,7 +4869,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `listSyncLevel` _string_ | listSyncLevel is what Sonarr does with a series no import list has any<br />more: disabled, logOnly, keepAndUnmonitor, or keepAndTag to tag it with<br />listSyncTagLabel. |  | Enum: [disabled logOnly keepAndUnmonitor keepAndTag] <br />Required: \{\} <br /> |
-| `listSyncTagLabel` _string_ | listSyncTagLabel is the tag, by label, that keepAndTag puts on such a<br />series, resolved against Sonarr on each reconciliation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `listSyncTagLabel` _string_ | listSyncTagLabel is the tag, by label, that keepAndTag puts on such a<br />series, resolved against Sonarr on each reconciliation. |  | MinLength: 1 <br />Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 
 
 #### SonarrIndexer
@@ -4941,7 +4935,7 @@ _Appears in:_
 | `enableAutomaticSearch` _boolean_ | enableAutomaticSearch enables automatic search for this indexer. A new<br />indexer searches unless this or enable is false. |  | Optional: \{\} <br /> |
 | `enableInteractiveSearch` _boolean_ | enableInteractiveSearch enables interactive (manual) search for this<br />indexer. A new indexer allows it unless this or enable is false. |  | Optional: \{\} <br /> |
 | `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. Left out, the<br />app picks a client for the release's protocol. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 
@@ -5149,7 +5143,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `label` _string_ | label is the tag name. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `label` _string_ | label is the tag's name: letters, digits and hyphens. The app keeps it<br />in lowercase. |  | MinLength: 1 <br />Pattern: `^[a-zA-Z0-9-]+$` <br />Required: \{\} <br /> |
 
 
 #### Tdarr
@@ -5358,7 +5352,7 @@ _Appears in:_
 | `required` _string array_ | required are terms a release must contain at least one of. A term between<br />slashes is a regular expression. |  | MaxItems: 100 <br />items:MaxLength: 256 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
 | `ignored` _string array_ | ignored are terms a release must not contain. A term between slashes is a<br />regular expression. |  | MaxItems: 100 <br />items:MaxLength: 256 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
 | `indexerName` _string_ | indexerName limits the profile to releases from one indexer, resolved by<br />name against the app on each reconciliation. Left out, the profile applies<br />to every indexer. |  | MaxLength: 256 <br />MinLength: 1 <br />Optional: \{\} <br /> |
-| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation; the profile applies to artists or authors with any of<br />them. Left out, it applies to all of them. |  | MaxItems: 20 <br />items:MaxLength: 256 <br />Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation; the profile applies to artists or authors with any of<br />them. Left out, it applies to all of them. |  | MaxItems: 20 <br />items:MaxLength: 256 <br />items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 
 
 #### ValueSource

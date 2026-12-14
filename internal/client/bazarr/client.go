@@ -94,7 +94,7 @@ func buildLanguageProfiles(profiles []subtitlesv1alpha1.BazarrLanguageProfile) (
 			profile["originalFormat"] = *p.OriginalFormat
 		}
 		if p.Tag != "" {
-			profile["tag"] = p.Tag
+			profile["tag"] = strings.ToLower(p.Tag)
 		}
 		out = append(out, profile)
 	}
@@ -244,8 +244,10 @@ func SettingName(section, jsonName string) string {
 }
 
 // StructToFormData converts a struct to form data with "settings-{section}-{field}=value" keys.
-// Skips nil pointers and empty strings. A list of strings is one value per
-// item, and an empty one a single empty value, which Bazarr stores as empty.
+// Skips nil pointers, empty strings and the zero value of an omitempty or
+// omitzero field, which JSON would leave out too. A list of strings is one
+// value per item, and an empty one a single empty value, which Bazarr stores
+// as empty.
 func StructToFormData(section string, obj any) url.Values {
 	form := url.Values{}
 	v := reflect.ValueOf(obj)
@@ -265,9 +267,12 @@ func StructToFormData(section string, obj any) url.Values {
 		if jsonTag == "" || jsonTag == "-" {
 			continue
 		}
-		jsonName, _, _ := strings.Cut(jsonTag, ",")
+		jsonName, opts, _ := strings.Cut(jsonTag, ",")
 
 		if fv.Kind() == reflect.Pointer && fv.IsNil() {
+			continue
+		}
+		if fv.IsZero() && (strings.Contains(opts, "omitempty") || strings.Contains(opts, "omitzero")) {
 			continue
 		}
 		if fv.Kind() == reflect.String && fv.String() == "" {

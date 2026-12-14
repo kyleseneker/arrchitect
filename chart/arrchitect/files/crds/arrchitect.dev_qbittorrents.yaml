@@ -712,6 +712,8 @@ spec:
                   webUiPort:
                     description: webUiPort is the Web UI listening port.
                     format: int32
+                    maximum: 65535
+                    minimum: 1
                     type: integer
                   webUiReverseProxiesList:
                     description: |-
@@ -871,7 +873,6 @@ spec:
                     torrentParams:
                       description: torrentParams sets how the torrents the rule adds
                         are added.
-                      minProperties: 1
                       properties:
                         addToTopOfQueue:
                           description: addToTopOfQueue puts the torrents first in

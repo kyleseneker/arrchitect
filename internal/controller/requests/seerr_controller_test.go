@@ -499,7 +499,7 @@ func TestSeerrWithoutAPIKeyLogsInAndFetchesKey(t *testing.T) {
 	cfg := seerrConfig(addr)
 	cfg.Spec.JellyfinAuth = requestsv1alpha1.SeerrJellyfinAuth{
 		Host:              "jellyfin",
-		Port:              &port,
+		Port:              port,
 		URLBase:           "/jf",
 		UsernameSecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "username"},
 		PasswordSecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "password"},
@@ -521,7 +521,7 @@ func TestSeerrJellyfinLoginCarriesServerTypeAndURLBase(t *testing.T) {
 	cfg := seerrConfig(addr)
 	cfg.Spec.JellyfinAuth = requestsv1alpha1.SeerrJellyfinAuth{
 		Host:              "jellyfin",
-		Port:              &port,
+		Port:              port,
 		URLBase:           "/jf",
 		UsernameSecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "username"},
 		PasswordSecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "password"},
@@ -557,7 +557,7 @@ func firstRunJellyfinConfig(addr string) *requestsv1alpha1.Seerr {
 	cfg.Spec.Connection.APIKeySecretRef = &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "api-key"}
 	cfg.Spec.JellyfinAuth = requestsv1alpha1.SeerrJellyfinAuth{
 		Host:              "jellyfin",
-		Port:              &port,
+		Port:              port,
 		UsernameSecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "username"},
 		PasswordSecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "password"},
 	}
@@ -596,8 +596,8 @@ func TestSeerrRetriedSetupDoesNotDuplicateConnections(t *testing.T) {
 	port := int32(8989)
 	cfg := firstRunJellyfinConfig(addr)
 	key := &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "api-key"}
-	cfg.Spec.Sonarr = []requestsv1alpha1.SeerrServiceConnection{{Name: "Sonarr", Host: "sonarr", Port: &port, APIKeySecretRef: key}}
-	cfg.Spec.Radarr = []requestsv1alpha1.SeerrServiceConnection{{Name: "Radarr", Host: "radarr", Port: &port, APIKeySecretRef: key}}
+	cfg.Spec.Sonarr = []requestsv1alpha1.SeerrServiceConnection{{Name: "Sonarr", Host: "sonarr", Port: port, APIKeySecretRef: key}}
+	cfg.Spec.Radarr = []requestsv1alpha1.SeerrServiceConnection{{Name: "Radarr", Host: "radarr", Port: port, APIKeySecretRef: key}}
 
 	runSeerr(t, cfg.DeepCopy())
 	runSeerr(t, cfg.DeepCopy())
@@ -630,7 +630,7 @@ func TestSeerrFailedSetupRetriesByItsReason(t *testing.T) {
 	cfg := firstRunJellyfinConfig((&fakeSeerr{}).serve(t))
 	port := int32(8989)
 	cfg.Spec.Sonarr = []requestsv1alpha1.SeerrServiceConnection{{
-		Name: "Sonarr", Host: "sonarr", Port: &port, APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "missing", Key: "api-key"},
+		Name: "Sonarr", Host: "sonarr", Port: port, APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "missing", Key: "api-key"},
 	}}
 	mixed, got := reconcileSeerr(t, cfg)
 	require.NotNil(t, got)
@@ -652,7 +652,7 @@ func TestSeerrFailedSetupKeepsTrackOfTheServersItCreated(t *testing.T) {
 	cfg := firstRunJellyfinConfig(app.serve(t))
 	port := int32(8989)
 	cfg.Spec.Sonarr = []requestsv1alpha1.SeerrServiceConnection{{
-		Name: "Sonarr", Host: "sonarr", Port: &port, APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "api-key"},
+		Name: "Sonarr", Host: "sonarr", Port: port, APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "api-key"},
 	}}
 
 	got := runSeerr(t, cfg)
@@ -742,7 +742,7 @@ func TestSeerrMainFieldsAllReachThePayload(t *testing.T) {
 		m.OriginalLanguages = []string{"en"}
 		m.BlocklistLanguages = []string{"en"}
 		m.BlocklistedTags = []int32{1}
-		m.DefaultQuotas.Movie.Limit = new(int32)
+		m.DefaultQuotas.Movie = &requestsv1alpha1.SeerrQuota{Limit: new(int32)}
 	})
 }
 
@@ -754,9 +754,9 @@ func TestSeerrMainPayloadUsesSeerrsShapes(t *testing.T) {
 		OriginalLanguages:   []string{"en", "ja"},
 		BlocklistedTags:     []int32{210024, 9663},
 		NewMediaServerLogin: new(bool),
-		DefaultQuotas: requestsv1alpha1.SeerrDefaultQuotas{
-			Movie: requestsv1alpha1.SeerrQuota{Limit: &five, Days: &week},
-			TV:    requestsv1alpha1.SeerrQuota{Limit: &unlimited},
+		DefaultQuotas: &requestsv1alpha1.SeerrDefaultQuotas{
+			Movie: &requestsv1alpha1.SeerrQuota{Limit: &five, Days: &week},
+			TV:    &requestsv1alpha1.SeerrQuota{Limit: &unlimited},
 		},
 	})
 	assert.Equal(t, map[string]any{
@@ -784,7 +784,7 @@ func TestSeerrSendsWhatANewServerRequires(t *testing.T) {
 	cfg := seerrWithAPIKey(app.serve(t))
 	port := int32(8989)
 	cfg.Spec.Sonarr = []requestsv1alpha1.SeerrServiceConnection{{
-		Name: "Sonarr", Host: "sonarr", Port: &port, APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "api-key"},
+		Name: "Sonarr", Host: "sonarr", Port: port, APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "api-key"},
 	}}
 
 	runSeerr(t, cfg)
@@ -814,7 +814,7 @@ func TestSeerrServerUpdateKeepsWhatTheResourceLeavesOut(t *testing.T) {
 	cfg := seerrWithAPIKey(app.serve(t))
 	port := int32(8989)
 	cfg.Spec.Sonarr = []requestsv1alpha1.SeerrServiceConnection{{
-		Name: "Sonarr", Host: "sonarr", Port: &port, APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "api-key"},
+		Name: "Sonarr", Host: "sonarr", Port: port, APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "api-key"},
 	}}
 
 	runSeerr(t, cfg)
@@ -874,7 +874,7 @@ func TestSeerrPrunesTheConnectionItCreatedUnderAnOldName(t *testing.T) {
 	cfg := seerrWithAPIKey(app.serve(t))
 	port := int32(8989)
 	cfg.Spec.Sonarr = []requestsv1alpha1.SeerrServiceConnection{{
-		Name: "New", Host: "sonarr", Port: &port,
+		Name: "New", Host: "sonarr", Port: port,
 		APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "api-key"},
 	}}
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true)}
@@ -909,7 +909,7 @@ func TestSeerrObserveReportsAConnectionPruneWouldDelete(t *testing.T) {
 	cfg := seerrWithAPIKey(app.serve(t))
 	port := int32(8989)
 	cfg.Spec.Sonarr = []requestsv1alpha1.SeerrServiceConnection{{
-		Name: "New", Host: "sonarr", Port: &port,
+		Name: "New", Host: "sonarr", Port: port,
 		APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "api-key"},
 	}}
 	observe := "Observe"
@@ -979,10 +979,10 @@ func TestSeerrManagesEveryDeclaredServer(t *testing.T) {
 	port := int32(8989)
 	key := &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "api-key"}
 	cfg.Spec.Sonarr = []requestsv1alpha1.SeerrServiceConnection{
-		{Name: "Sonarr", Host: "sonarr", Port: &port, APIKeySecretRef: key, IsDefault: new(true)},
-		{Name: "Sonarr 4K", Host: "sonarr-4k", Port: &port, APIKeySecretRef: key, Is4k: new(true), IsDefault: new(true)},
+		{Name: "Sonarr", Host: "sonarr", Port: port, APIKeySecretRef: key, IsDefault: new(true)},
+		{Name: "Sonarr 4K", Host: "sonarr-4k", Port: port, APIKeySecretRef: key, Is4k: new(true), IsDefault: new(true)},
 	}
-	cfg.Spec.Radarr = []requestsv1alpha1.SeerrServiceConnection{{Name: "Radarr", Host: "radarr", Port: &port, APIKeySecretRef: key}}
+	cfg.Spec.Radarr = []requestsv1alpha1.SeerrServiceConnection{{Name: "Radarr", Host: "radarr", Port: port, APIKeySecretRef: key}}
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true)}
 
 	runSeerr(t, cfg)
@@ -1124,7 +1124,7 @@ func TestSeerrLeavesAServerWithoutAHostAlone(t *testing.T) {
 	}}
 	cfg := seerrWithAPIKey(app.serve(t))
 	cfg.Spec.Sonarr = []requestsv1alpha1.SeerrServiceConnection{{
-		Name: "Sonarr", Port: new(int32(8989)), APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "api-key"},
+		Name: "Sonarr", Port: 8989, APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "api-key"},
 	}}
 
 	got := runSeerr(t, cfg)
@@ -1141,7 +1141,7 @@ func TestSeerrLeavesJellyfinAloneWithoutAHost(t *testing.T) {
 		jellyfin: map[string]any{"ip": "jellyfin", "port": float64(8096), "useSsl": false, "urlBase": ""}}
 	cfg := seerrWithAPIKey(app.serve(t))
 	cfg.Spec.JellyfinAuth = requestsv1alpha1.SeerrJellyfinAuth{
-		Port: new(int32(8096)), UsernameSecretRef: new(seerrSecretRef("username")), PasswordSecretRef: new(seerrSecretRef("password")),
+		Port: 8096, UsernameSecretRef: new(seerrSecretRef("username")), PasswordSecretRef: new(seerrSecretRef("password")),
 	}
 
 	got := runSeerr(t, cfg)
@@ -1247,7 +1247,7 @@ func TestSeerrSetupEnablesOnlyTheDeclaredLibraries(t *testing.T) {
 func TestSeerrTrustsTheProxyInFrontOfIt(t *testing.T) {
 	app := &fakeSeerr{initialized: true}
 	cfg := seerrWithAPIKey(app.serve(t))
-	cfg.Spec.Network = requestsv1alpha1.SeerrNetwork{TrustProxy: new(true)}
+	cfg.Spec.Network = &requestsv1alpha1.SeerrNetwork{TrustProxy: new(true)}
 
 	runSeerr(t, cfg)
 
@@ -1260,7 +1260,7 @@ func TestSeerrTrustsTheProxyInFrontOfIt(t *testing.T) {
 func TestSeerrLeavesMatchingNetworkSettingsAlone(t *testing.T) {
 	app := &fakeSeerr{initialized: true, network: map[string]any{"csrfProtection": false, "trustProxy": true}}
 	cfg := seerrWithAPIKey(app.serve(t))
-	cfg.Spec.Network = requestsv1alpha1.SeerrNetwork{TrustProxy: new(true)}
+	cfg.Spec.Network = &requestsv1alpha1.SeerrNetwork{TrustProxy: new(true)}
 
 	runSeerr(t, cfg)
 
@@ -1271,7 +1271,7 @@ func TestSeerrLeavesMatchingNetworkSettingsAlone(t *testing.T) {
 func TestSeerrSendsBothMetadataProviders(t *testing.T) {
 	app := &fakeSeerr{initialized: true}
 	cfg := seerrWithAPIKey(app.serve(t))
-	cfg.Spec.MetadataProviders = requestsv1alpha1.SeerrMetadataProviders{Anime: "tvdb"}
+	cfg.Spec.MetadataProviders = &requestsv1alpha1.SeerrMetadataProviders{Anime: "tvdb"}
 
 	runSeerr(t, cfg)
 
@@ -1292,7 +1292,7 @@ func TestSeerrSendsBothMetadataProviders(t *testing.T) {
 func TestSeerrReportsUnreachableMetadataProviders(t *testing.T) {
 	app := &fakeSeerr{initialized: true, unreachableProviders: true}
 	cfg := seerrWithAPIKey(app.serve(t))
-	cfg.Spec.MetadataProviders = requestsv1alpha1.SeerrMetadataProviders{TV: "tvdb"}
+	cfg.Spec.MetadataProviders = &requestsv1alpha1.SeerrMetadataProviders{TV: "tvdb"}
 
 	got := runSeerr(t, cfg)
 

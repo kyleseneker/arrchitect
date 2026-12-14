@@ -108,3 +108,15 @@ func (ids NamedIDs) ResolveTags(labels []string) ([]int, error) {
 func TagLabel(label string) string {
 	return strings.ToLower(label)
 }
+
+// TagLabels is labels as the apps store them. A nil list stays nil.
+func TagLabels(labels []string) []string {
+	if labels == nil {
+		return nil
+	}
+	out := make([]string, len(labels))
+	for i, label := range labels {
+		out[i] = TagLabel(label)
+	}
+	return out
+}

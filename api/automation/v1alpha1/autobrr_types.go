@@ -103,7 +103,9 @@ type AutobrrDownloadClient struct {
 
 	// port is the port of the download client.
 	// +optional
-	Port *int32 `json:"port,omitempty"`
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=65535
+	Port int32 `json:"port,omitempty"`
 
 	// tls enables TLS for the connection.
 	// +optional
@@ -214,6 +216,7 @@ type AutobrrIndexer struct {
 	// baseUrl is the tracker's site URL. It defaults to the definition's first URL.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:Pattern=`^https?://`
 	BaseURL string `json:"baseUrl,omitempty"`
 
 	// proxyName names the proxy the indexer, and a feed on it, connects
@@ -348,6 +351,7 @@ type AutobrrTitleList struct {
 	// Steam and AniList types need it.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:Pattern=`^https?://`
 	URL string `json:"url,omitempty"`
 
 	// apiKeySecretRef references a Secret containing the list's API key, for
@@ -487,6 +491,7 @@ type AutobrrFeed struct {
 	// url is the feed URL.
 	// +required
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:Pattern=`^https?://`
 	URL string `json:"url,omitempty"`
 
 	// apiKeySecretRef references a Secret containing the feed API key (for Torznab/Newznab).
@@ -890,6 +895,7 @@ type AutobrrFilterAction struct {
 	// webhookUrl is the webhook URL (for Webhook action type).
 	// +optional
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:Pattern=`^https?://`
 	WebhookURL string `json:"webhookUrl,omitempty"`
 
 	// execCommand is the command to execute (for Exec action type).

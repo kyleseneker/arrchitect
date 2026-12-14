@@ -159,8 +159,7 @@ type BazarrGeneral struct {
 	// movie's language profile away when seriesTagEnabled or movieTagEnabled is on.
 	// +optional
 	// +listType=set
-	// +kubebuilder:validation:items:Pattern=`^[a-z0-9_-]+$`
-	// +kubebuilder:validation:items:MaxLength=64
+	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z0-9-]+$`
 	RemoveProfileTags []string `json:"removeProfileTags,omitempty"`
 
 	// utf8Encode encodes subtitles to UTF-8.
@@ -299,7 +298,9 @@ type BazarrAppConnection struct {
 
 	// port is the port of the application.
 	// +optional
-	Port *int32 `json:"port,omitempty"`
+	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Maximum=65535
+	Port int32 `json:"port,omitempty"`
 
 	// basePath is the URL base path of the application.
 	// +optional
@@ -336,8 +337,7 @@ type BazarrAppConnection struct {
 	// excludedTags leaves out items with any of these tags.
 	// +optional
 	// +listType=set
-	// +kubebuilder:validation:items:Pattern=`^[a-z0-9_-]+$`
-	// +kubebuilder:validation:items:MaxLength=64
+	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z0-9-]+$`
 	ExcludedTags []string `json:"excludedTags,omitempty"`
 
 	// excludedSeriesTypes leaves out series of these types. Only applicable
@@ -529,8 +529,7 @@ type BazarrLanguageProfile struct {
 	// profile when general.seriesTagEnabled or movieTagEnabled is on.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
-	// +kubebuilder:validation:MaxLength=64
-	// +kubebuilder:validation:Pattern=`^[a-z0-9_-]+$`
+	// +kubebuilder:validation:Pattern=`^[a-zA-Z0-9-]+$`
 	Tag string `json:"tag,omitempty"`
 }
 

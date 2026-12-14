@@ -38,7 +38,7 @@ type SabnzbdSpec struct {
 	// apprise sends SABnzbd's notifications through Apprise, to services such
 	// as Discord or Telegram.
 	// +optional
-	Apprise SabnzbdApprise `json:"apprise,omitzero"`
+	Apprise *SabnzbdApprise `json:"apprise,omitempty"`
 
 	// login is the username and password SABnzbd's web interface asks for.
 	// The operator connects with the API key, so the login doesn't affect it.
@@ -382,7 +382,6 @@ type SabnzbdCategory struct {
 }
 
 // SabnzbdApprise configures SABnzbd's Apprise notifications.
-// +kubebuilder:validation:MinProperties=1
 type SabnzbdApprise struct {
 	// enable turns Apprise notifications on.
 	// +optional

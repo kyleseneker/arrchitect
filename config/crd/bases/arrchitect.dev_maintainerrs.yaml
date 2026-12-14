@@ -456,7 +456,7 @@ spec:
                         exclusionTag is the tag tagExclusions looks for. Maintainerr uses "dnd"
                         when it is unset.
                       minLength: 1
-                      pattern: ^[a-z0-9-]+$
+                      pattern: ^[a-zA-Z0-9-]+$
                       type: string
                     name:
                       description: |-
@@ -1003,7 +1003,7 @@ spec:
                         exclusionTag is the tag tagExclusions looks for. Maintainerr uses "dnd"
                         when it is unset.
                       minLength: 1
-                      pattern: ^[a-z0-9-]+$
+                      pattern: ^[a-zA-Z0-9-]+$
                       type: string
                     name:
                       description: |-

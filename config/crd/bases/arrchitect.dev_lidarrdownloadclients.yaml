@@ -199,7 +199,9 @@ spec:
                 properties:
                   name:
                     description: name is the referenced resource's name.
+                    maxLength: 253
                     minLength: 1
+                    pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
                     type: string
                 required:
                 - name
@@ -260,6 +262,7 @@ spec:
                   reconciliation. A missing or ambiguous label blocks writes, and an empty
                   list clears the tags.
                 items:
+                  pattern: ^[a-zA-Z0-9-]+$
                   type: string
                 type: array
                 x-kubernetes-list-type: set

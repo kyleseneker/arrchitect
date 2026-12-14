@@ -121,11 +121,13 @@ type ProwlarrApplication struct {
 	// prowlarrUrl is the URL Prowlarr uses to reach itself (for callbacks).
 	// +optional
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:Pattern=`^https?://`
 	ProwlarrURL string `json:"prowlarrUrl,omitempty"`
 
 	// baseUrl is the base URL of the application.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:Pattern=`^https?://`
 	BaseURL string `json:"baseUrl,omitempty"`
 
 	// apiKeySecretRef references a Secret containing the application's API key.
@@ -171,6 +173,7 @@ type ProwlarrApplication struct {
 	// list clears the tags.
 	// +optional
 	// +listType=set
+	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z0-9-]+$`
 	TagLabels []string `json:"tagLabels,omitempty"`
 }
 
@@ -218,6 +221,7 @@ type ProwlarrIndexer struct {
 	// list clears the tags.
 	// +optional
 	// +listType=set
+	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z0-9-]+$`
 	TagLabels []string `json:"tagLabels,omitempty"`
 }
 
@@ -269,6 +273,7 @@ type ProwlarrProxy struct {
 	// list clears the tags.
 	// +optional
 	// +listType=set
+	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z0-9-]+$`
 	TagLabels []string `json:"tagLabels,omitempty"`
 }
 
@@ -362,6 +367,7 @@ type ProwlarrDownloadClient struct {
 	// list clears the tags.
 	// +optional
 	// +listType=set
+	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z0-9-]+$`
 	TagLabels []string `json:"tagLabels,omitempty"`
 
 	// fields defines additional implementation-specific configuration fields.

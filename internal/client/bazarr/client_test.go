@@ -94,6 +94,14 @@ func TestStructToFormDataSkipsNonScalarFields(t *testing.T) {
 	}
 }
 
+func TestStructToFormDataLeavesAnUnsetPortAlone(t *testing.T) {
+	form := StructToFormData("sonarr", &subtitlesv1alpha1.BazarrAppConnection{Host: "sonarr"})
+	assert.NotContains(t, form, "settings-sonarr-port", "a port the resource leaves out would overwrite Bazarr's")
+
+	form = StructToFormData("sonarr", &subtitlesv1alpha1.BazarrAppConnection{Host: "sonarr", Port: 8989})
+	assert.Equal(t, "8989", form.Get("settings-sonarr-port"))
+}
+
 func TestStructToFormData(t *testing.T) {
 	type subSyncSettings struct {
 		UseSubSync  *bool  `json:"use_subsync"`
@@ -243,7 +251,7 @@ func TestBuildLanguageProfilesMatchesBazarrSchema(t *testing.T) {
 
 func TestBuildLanguageProfilesSendsTheDeclaredFilters(t *testing.T) {
 	profile := subtitlesv1alpha1.BazarrLanguageProfile{
-		Name: "English", MustContain: []string{"WEB"}, MustNotContain: []string{}, OriginalFormat: new(true), Tag: "english",
+		Name: "English", MustContain: []string{"WEB"}, MustNotContain: []string{}, OriginalFormat: new(true), Tag: "English",
 		Items: []subtitlesv1alpha1.BazarrLanguageItem{
 			{Language: "en"}, {Language: "en", HI: new(true)}, {Language: "en", Forced: new(true), AudioOnlyInclude: new(true)},
 		},

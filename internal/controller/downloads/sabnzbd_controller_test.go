@@ -436,7 +436,7 @@ func TestSabnzbdAutoSortWritesASortOrder(t *testing.T) {
 
 func TestSabnzbdAppriseTurnsOnOnlyTheListedEvents(t *testing.T) {
 	values, err := (&SabnzbdReconciler{}).sabnzbdAppriseValues(context.Background(), &downloadsv1alpha1.Sabnzbd{
-		Spec: downloadsv1alpha1.SabnzbdSpec{Apprise: downloadsv1alpha1.SabnzbdApprise{
+		Spec: downloadsv1alpha1.SabnzbdSpec{Apprise: &downloadsv1alpha1.SabnzbdApprise{
 			Enable: new(true), Events: []string{"complete", "failed", "diskFull"},
 		}},
 	})
