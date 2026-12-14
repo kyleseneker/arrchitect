@@ -104,11 +104,13 @@ type AutobrrDownloadClient struct {
 	// +kubebuilder:validation:MinLength=1
 	Host string `json:"host,omitempty"`
 
-	// port is the port of the download client.
+	// port is the port of the download client. 0 means none: Autobrr uses
+	// host as it is, so a URL in host can carry its own port. Unset leaves
+	// Autobrr's port as it is.
 	// +optional
-	// +kubebuilder:validation:Minimum=1
+	// +kubebuilder:validation:Minimum=0
 	// +kubebuilder:validation:Maximum=65535
-	Port int32 `json:"port,omitempty"`
+	Port *int32 `json:"port,omitempty"`
 
 	// tls enables TLS for the connection.
 	// +optional

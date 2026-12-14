@@ -182,7 +182,7 @@ _Appears in:_
 | `enabled` _boolean_ | enabled controls whether this download client is active. A new download<br />client is enabled unless this is false. |  | Optional: \{\} <br /> |
 | `type` _string_ | type is the download client type. Deluge means Deluge 2 (Autobrr's DELUGE_V2). |  | Enum: [qBittorrent Deluge Transmission rTorrent SABnzbd Sonarr Radarr Lidarr Readarr Whisparr] <br />Optional: \{\} <br /> |
 | `host` _string_ | host is the hostname or URL of the download client. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `port` _integer_ | port is the port of the download client. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
+| `port` _integer_ | port is the port of the download client. 0 means none: Autobrr uses<br />host as it is, so a URL in host can carry its own port. Unset leaves<br />Autobrr's port as it is. |  | Maximum: 65535 <br />Minimum: 0 <br />Optional: \{\} <br /> |
 | `tls` _boolean_ | tls enables TLS for the connection. |  | Optional: \{\} <br /> |
 | `usernameSecretRef` _[SecretKeyRef](#secretkeyref)_ | usernameSecretRef references a Secret containing the username. |  | Optional: \{\} <br /> |
 | `passwordSecretRef` _[SecretKeyRef](#secretkeyref)_ | passwordSecretRef references a Secret containing the password. |  | Optional: \{\} <br /> |

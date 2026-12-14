@@ -90,13 +90,22 @@ var urlPaths = map[string]bool{
 	"seerrs .spec.radarr[].baseUrl": true,
 }
 
+// portsWithNone are ports where the app reads 0 as no port.
+var portsWithNone = map[string]bool{
+	"autobrrs .spec.downloadClients[].port": true,
+}
+
 func TestAPIValuesOfOneKindShareTheirValidation(t *testing.T) {
 	for crd, schema := range crdSpecs(t) {
 		walkSchema(schema, ".spec", func(path, name string, prop map[string]any) {
 			at := crd + " " + path
 			switch typ, _ := prop["type"].(string); {
 			case typ == "integer" && (name == "port" || strings.HasSuffix(name, "Port")):
-				assert.EqualValues(t, 1, prop["minimum"], "%s: a port is 1 to 65535", at)
+				low := 1
+				if portsWithNone[at] {
+					low = 0
+				}
+				assert.EqualValues(t, low, prop["minimum"], "%s: a port is 1 to 65535, or add it to portsWithNone if the app reads 0 as no port", at)
 				assert.EqualValues(t, 65535, prop["maximum"], "%s: a port is 1 to 65535", at)
 			case typ == "string" && (name == "url" || strings.HasSuffix(name, "Url")) && !urlPaths[at]:
 				assert.Equal(t, "^https?://", prop["pattern"], "%s: a URL starts with http:// or https://, or add it to urlPaths if it holds a path", at)

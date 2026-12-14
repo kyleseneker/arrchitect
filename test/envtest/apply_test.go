@@ -777,6 +777,11 @@ func TestAdmissionRules(t *testing.T) {
 			rejected: "a download client refers to a QBittorrent or Sabnzbd"},
 		{name: "an Autobrr download client by reference", kind: "Autobrr", spec: conn + `
   downloadClients: [{name: Radarr, appRef: {kind: Radarr, name: radarr}}]`},
+		{name: "an Autobrr download client on port 0", kind: "Autobrr", spec: conn + `
+  downloadClients: [{name: qBit, type: qBittorrent, host: "https://qbit:8443", port: 0}]`},
+		{name: "an Autobrr download client on a negative port", kind: "Autobrr", spec: conn + `
+  downloadClients: [{name: qBit, type: qBittorrent, host: qbit, port: -1}]`,
+			rejected: "should be greater than or equal to 0"},
 		{name: "an Autobrr download client referring to Plex", kind: "Autobrr", spec: conn + `
   downloadClients: [{name: Plex, appRef: {kind: Plex, name: plex}}]`,
 			rejected: "a download client refers to a QBittorrent, Sabnzbd, Sonarr, Radarr, Lidarr or Readarr"},
