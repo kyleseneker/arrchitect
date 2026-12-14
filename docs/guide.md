@@ -93,8 +93,8 @@ spec:
 - Renaming `spec.name` replaces the item the resource created.
 - When two resources name the same item in the same app, the older one
   configures it and the other reports `NameConflict`.
-- `spec.deletionPolicy` defaults to `delete`. Deleting the resource then
-  deletes the item it created. `orphan` leaves it. If the app's resource is
+- `spec.deletionPolicy` defaults to `Delete`. Deleting the resource then
+  deletes the item it created. `Orphan` leaves it. If the app's resource is
   deleted first, nothing can be removed, and an `InstanceMissing` warning event
   says so.
 
@@ -203,7 +203,7 @@ The reason is one of:
 
 ## Observe mode
 
-`spec.reconcile.driftPolicy: observe` compares without writing to the app.
+`spec.reconcile.driftPolicy: Observe` compares without writing to the app.
 `Ready` turns `True` with reason `Observed` once a pass has compared them, and
 a `Drifted` condition reports what it found: `True` with reason
 `DriftDetected` when they differ, its message listing the first ten
@@ -298,16 +298,16 @@ The API server rejects `prune: true` on Jellyfin and Plex.
 ## Deletion
 
 Deleting an app's resource leaves the app unchanged unless
-`spec.reconcile.deletionPolicy` is `delete`. Then the operator first deletes
+`spec.reconcile.deletionPolicy` is `Delete`. Then the operator first deletes
 the items it created, the same kinds prune covers, and keeps everything else.
-Indexers and download clients default to `delete`; see
+Indexers and download clients default to `Delete`; see
 [Indexers and download clients](#indexers-and-download-clients).
 
-Only resources set to `delete` carry the operator's finalizer, so deleting one
+Only resources set to `Delete` carry the operator's finalizer, so deleting one
 waits for the operator. See [Uninstalling](#uninstalling) before you remove it.
 
-`delete` is supported for the apps in the prune table. The API server rejects
-it on Jellyfin and Plex, and alongside `driftPolicy: observe`. An item the app
+`Delete` is supported for the apps in the prune table. The API server rejects
+it on Jellyfin and Plex, and alongside `driftPolicy: Observe`. An item the app
 won't delete because something still uses it is kept and named in a
 `ResourceKept` warning event. A Lidarr or Readarr quality profile that a root
 folder defaults to is one example. Cleanup that fails for another reason
@@ -327,7 +327,7 @@ an `OwnershipReset` warning event. Nothing is deleted in either app:
 - What the resource created at the old address stays there.
 - Items at the new address with the same names are adopted: kept in line,
   never pruned.
-- Deleting the resource with `deletionPolicy: delete` removes nothing until a
+- Deleting the resource with `deletionPolicy: Delete` removes nothing until a
   pass has run at the new address.
 - Pointing the resource back at the old address doesn't restore what it owned
   there.
@@ -460,8 +460,8 @@ resource as failed. Remove it with `kubectl edit <kind>/<name>
 ## Uninstalling
 
 Uninstalling the chart leaves the CRDs and your resources in place. Resources
-set to `deletionPolicy: delete` carry the operator's finalizer, which only a
-running operator removes. Indexers and download clients default to `delete`.
+set to `deletionPolicy: Delete` carry the operator's finalizer, which only a
+running operator removes. Indexers and download clients default to `Delete`.
 Without the operator, deleting one of them hangs, and so does deleting its
 namespace.
 

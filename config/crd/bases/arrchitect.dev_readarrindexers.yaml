@@ -61,14 +61,14 @@ spec:
                 minLength: 1
                 type: string
               deletionPolicy:
-                default: delete
+                default: Delete
                 description: |-
                   deletionPolicy controls what deleting this resource does in Readarr:
-                  "delete" removes the indexer, "orphan" leaves it. One that existed before
+                  "Delete" removes the indexer, "Orphan" leaves it. One that existed before
                   the operator adopted it is never deleted.
                 enum:
-                - delete
-                - orphan
+                - Delete
+                - Orphan
                 type: string
               downloadClientName:
                 description: |-

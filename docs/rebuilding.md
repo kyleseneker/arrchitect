@@ -38,7 +38,7 @@ Directory paths get the trailing separator these apps store, Windows paths
 included. To remove a mapping the operator created, use prune with at least
 one mapping still declared; leaving the list out, or empty, leaves existing
 mappings alone. Mappings made in the app are never deleted, and
-`deletionPolicy: delete` removes the ones the operator created.
+`deletionPolicy: Delete` removes the ones the operator created.
 
 ## Rehearsing a rebuild
 

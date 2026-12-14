@@ -52,3 +52,20 @@ func TestNextSyncStretchesTheIntervalALittle(t *testing.T) {
 		assert.LessOrEqual(t, got, DefaultReconcileInterval+time.Duration(float64(DefaultReconcileInterval)*jitter))
 	}
 }
+
+// Resources stored before 0.12 may keep the lowercase policies, which
+// validation ratcheting lets them re-apply unchanged.
+func TestPoliciesReadEitherSpelling(t *testing.T) {
+	for _, policy := range []string{"Observe", "observe"} {
+		assert.True(t, ObserveOnly(&commonv1alpha1.ReconcileConfig{DriftPolicy: policy}), policy)
+	}
+	for _, policy := range []string{"", "Enforce", "enforce"} {
+		assert.False(t, ObserveOnly(&commonv1alpha1.ReconcileConfig{DriftPolicy: policy}), policy)
+	}
+	for _, policy := range []string{"Delete", "delete"} {
+		assert.True(t, deletes(&commonv1alpha1.ReconcileConfig{DeletionPolicy: policy}), policy)
+	}
+	for _, policy := range []string{"", "Orphan", "orphan"} {
+		assert.False(t, deletes(&commonv1alpha1.ReconcileConfig{DeletionPolicy: policy}), policy)
+	}
+}

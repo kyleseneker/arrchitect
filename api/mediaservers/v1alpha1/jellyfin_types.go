@@ -7,7 +7,7 @@ import (
 
 // JellyfinSpec defines the desired state of Jellyfin.
 // +kubebuilder:validation:XValidation:rule="!has(self.reconcile) || !has(self.reconcile.prune) || !self.reconcile.prune",message="Jellyfin doesn't support prune"
-// +kubebuilder:validation:XValidation:rule="!has(self.reconcile) || !has(self.reconcile.deletionPolicy) || self.reconcile.deletionPolicy != 'delete'",message="Jellyfin doesn't support deletionPolicy delete"
+// +kubebuilder:validation:XValidation:rule="!has(self.reconcile) || !has(self.reconcile.deletionPolicy) || self.reconcile.deletionPolicy != 'Delete'",message="Jellyfin doesn't support deletionPolicy Delete"
 type JellyfinSpec struct {
 	// connection defines how to connect to the Jellyfin instance.
 	// +required

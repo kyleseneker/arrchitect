@@ -78,7 +78,7 @@ func TestMaintainerrObserveReportsWhatPruneWouldDelete(t *testing.T) {
 	managed[ruleGroupsKind] = append(managed[ruleGroupsKind], "Observed old")
 	cfg.Status.SetManagedResources(managed)
 	require.NoError(t, run.c.Status().Update(context.Background(), cfg))
-	observe := "observe"
+	observe := "Observe"
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true), DriftPolicy: observe}
 	require.NoError(t, run.c.Update(context.Background(), cfg))
 	observed := metrics.DriftObservedTotal.WithLabelValues(maintainerrApp, ruleGroupsKind, "Observed old")

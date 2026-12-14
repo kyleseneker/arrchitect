@@ -273,7 +273,7 @@ func Run(ctx context.Context, o Options) (Result, error) {
 	}
 	spec["connection"] = conn
 	if !o.Enforce {
-		spec["reconcile"] = map[string]any{"driftPolicy": "observe"}
+		spec["reconcile"] = map[string]any{"driftPolicy": "Observe"}
 	}
 	if loopback(o.ConnectionURL) {
 		r.warn("connection.url is %s, which the operator won't reach from inside the cluster; pass --connection-url",

@@ -323,7 +323,7 @@ func qbCategoryNames(categories []downloadsv1alpha1.QBittorrentCategory) []strin
 }
 
 // cleanupQBittorrent deletes the RSS rules and feeds and the categories the
-// operator created, for deletionPolicy delete.
+// operator created, for deletionPolicy Delete.
 func cleanupQBittorrent(ctx context.Context, qb *qbclient.Client, owned *engine.Ownership) error {
 	if err := cleanupQBRSS(ctx, qb, owned); err != nil {
 		return err

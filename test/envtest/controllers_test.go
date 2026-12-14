@@ -69,7 +69,7 @@ func secretRef(key string) commonv1alpha1.SecretKeyRef {
 }
 
 func orphan() *commonv1alpha1.ReconcileConfig {
-	p := "orphan"
+	p := "Orphan"
 	return &commonv1alpha1.ReconcileConfig{DeletionPolicy: p}
 }
 
@@ -159,7 +159,7 @@ func controllerCases() []controllerCase {
 				return &pvrv1alpha1.SonarrIndexer{
 					ObjectMeta: meta("sonarr-indexer"),
 					Spec: pvrv1alpha1.SonarrIndexerSpec{
-						SonarrRef: commonv1alpha1.LocalObjectReference{Name: "sonarr"}, DeletionPolicy: "orphan",
+						SonarrRef: commonv1alpha1.LocalObjectReference{Name: "sonarr"}, DeletionPolicy: "Orphan",
 						Indexer: commonv1alpha1.Indexer{Name: "x", Protocol: "torrent", Implementation: "Torznab"},
 					},
 				}
@@ -176,7 +176,7 @@ func controllerCases() []controllerCase {
 				return &pvrv1alpha1.SonarrDownloadClient{
 					ObjectMeta: meta("sonarr-download-client"),
 					Spec: pvrv1alpha1.SonarrDownloadClientSpec{
-						SonarrRef: commonv1alpha1.LocalObjectReference{Name: "sonarr"}, DeletionPolicy: "orphan",
+						SonarrRef: commonv1alpha1.LocalObjectReference{Name: "sonarr"}, DeletionPolicy: "Orphan",
 						DownloadClient: commonv1alpha1.DownloadClient{
 							Name: "x", Protocol: "torrent", Implementation: "QBittorrent", Host: "qbittorrent", Port: 8080,
 						},
@@ -285,7 +285,7 @@ func controllerCases() []controllerCase {
 				return &pvrv1alpha1.RadarrIndexer{
 					ObjectMeta: meta("radarr-indexer"),
 					Spec: pvrv1alpha1.RadarrIndexerSpec{
-						RadarrRef: commonv1alpha1.LocalObjectReference{Name: "radarr"}, DeletionPolicy: "orphan",
+						RadarrRef: commonv1alpha1.LocalObjectReference{Name: "radarr"}, DeletionPolicy: "Orphan",
 						Indexer: commonv1alpha1.Indexer{Name: "x", Protocol: "torrent", Implementation: "Torznab"},
 					},
 				}
@@ -302,7 +302,7 @@ func controllerCases() []controllerCase {
 				return &pvrv1alpha1.RadarrDownloadClient{
 					ObjectMeta: meta("radarr-download-client"),
 					Spec: pvrv1alpha1.RadarrDownloadClientSpec{
-						RadarrRef: commonv1alpha1.LocalObjectReference{Name: "radarr"}, DeletionPolicy: "orphan",
+						RadarrRef: commonv1alpha1.LocalObjectReference{Name: "radarr"}, DeletionPolicy: "Orphan",
 						DownloadClient: commonv1alpha1.DownloadClient{
 							Name: "x", Protocol: "torrent", Implementation: "QBittorrent", Host: "qbittorrent", Port: 8080,
 						},
@@ -338,7 +338,7 @@ func controllerCases() []controllerCase {
 				return &pvrv1alpha1.LidarrIndexer{
 					ObjectMeta: meta("lidarr-indexer"),
 					Spec: pvrv1alpha1.LidarrIndexerSpec{
-						LidarrRef: commonv1alpha1.LocalObjectReference{Name: "lidarr"}, DeletionPolicy: "orphan",
+						LidarrRef: commonv1alpha1.LocalObjectReference{Name: "lidarr"}, DeletionPolicy: "Orphan",
 						Indexer: commonv1alpha1.Indexer{Name: "x", Protocol: "torrent", Implementation: "Torznab"},
 					},
 				}
@@ -355,7 +355,7 @@ func controllerCases() []controllerCase {
 				return &pvrv1alpha1.LidarrDownloadClient{
 					ObjectMeta: meta("lidarr-download-client"),
 					Spec: pvrv1alpha1.LidarrDownloadClientSpec{
-						LidarrRef: commonv1alpha1.LocalObjectReference{Name: "lidarr"}, DeletionPolicy: "orphan",
+						LidarrRef: commonv1alpha1.LocalObjectReference{Name: "lidarr"}, DeletionPolicy: "Orphan",
 						DownloadClient: commonv1alpha1.DownloadClient{
 							Name: "x", Protocol: "torrent", Implementation: "QBittorrent", Host: "qbittorrent", Port: 8080,
 						},
@@ -391,7 +391,7 @@ func controllerCases() []controllerCase {
 				return &pvrv1alpha1.ReadarrIndexer{
 					ObjectMeta: meta("readarr-indexer"),
 					Spec: pvrv1alpha1.ReadarrIndexerSpec{
-						ReadarrRef: commonv1alpha1.LocalObjectReference{Name: "readarr"}, DeletionPolicy: "orphan",
+						ReadarrRef: commonv1alpha1.LocalObjectReference{Name: "readarr"}, DeletionPolicy: "Orphan",
 						Indexer: commonv1alpha1.Indexer{Name: "x", Protocol: "torrent", Implementation: "Torznab"},
 					},
 				}
@@ -408,7 +408,7 @@ func controllerCases() []controllerCase {
 				return &pvrv1alpha1.ReadarrDownloadClient{
 					ObjectMeta: meta("readarr-download-client"),
 					Spec: pvrv1alpha1.ReadarrDownloadClientSpec{
-						ReadarrRef: commonv1alpha1.LocalObjectReference{Name: "readarr"}, DeletionPolicy: "orphan",
+						ReadarrRef: commonv1alpha1.LocalObjectReference{Name: "readarr"}, DeletionPolicy: "Orphan",
 						DownloadClient: commonv1alpha1.DownloadClient{
 							Name: "x", Protocol: "torrent", Implementation: "QBittorrent", Host: "qbittorrent", Port: 8080,
 						},
@@ -587,7 +587,7 @@ func TestDeletePolicyReleasesTheObject(t *testing.T) {
 	require.NoError(t, c.Create(ctx, &corev1.Secret{
 		ObjectMeta: meta("app-credentials"), Data: map[string][]byte{"api-key": []byte("k")},
 	}))
-	deletePolicy := "delete"
+	deletePolicy := "Delete"
 	cr := &transcodev1alpha1.Tdarr{
 		ObjectMeta: meta("tdarr"),
 		Spec: transcodev1alpha1.TdarrSpec{
@@ -632,7 +632,7 @@ func TestInstanceCreationReconcilesItsObjects(t *testing.T) {
 		ObjectMeta: meta("app-credentials"), Data: map[string][]byte{"api-key": []byte("k")},
 	}))
 	dc := &pvrv1alpha1.SonarrDownloadClient{ObjectMeta: meta("tv-qbittorrent"), Spec: pvrv1alpha1.SonarrDownloadClientSpec{
-		SonarrRef: commonv1alpha1.LocalObjectReference{Name: "tv"}, DeletionPolicy: "orphan",
+		SonarrRef: commonv1alpha1.LocalObjectReference{Name: "tv"}, DeletionPolicy: "Orphan",
 		DownloadClient: commonv1alpha1.DownloadClient{
 			Name: "qBittorrent", Protocol: "torrent", Implementation: "QBittorrent", Host: "qbittorrent", Port: 8080,
 		},

@@ -83,7 +83,7 @@ deletion, the status and events, when to try again, and every watch.
   and any spec check that mustn't block deleting what the operator created.
 - `Sync` brings the app in line through the `engine.Pass` it's given, and
   returns what failed.
-- `Cleanup` deletes what the resource owns, for `deletionPolicy: delete`.
+- `Cleanup` deletes what the resource owns, for `deletionPolicy: Delete`.
 
 Copy `TdarrReconciler` in `internal/controller/transcode/tdarr_controller.go`
 for a new controller. Maintainerr shows appRefs, and qBittorrent shows a
@@ -119,7 +119,7 @@ Nothing else decides a reason or a retry.
 - Send every write to an app through `engine.Writes` (`Apply`, `Sync`,
   `Prune`), so observe mode reports exactly what enforce mode would write.
 - `status.managedResources` records what the operator created. Prune and
-  `deletionPolicy: delete` only ever delete those. Never delete an item the
+  `deletionPolicy: Delete` only ever delete those. Never delete an item the
   operator didn't create.
 - An item the app already had is adopted: updated to match, never owned,
   never deleted.

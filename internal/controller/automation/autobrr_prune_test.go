@@ -89,7 +89,7 @@ func TestAutobrrObserveReportsWhatPruneWouldDelete(t *testing.T) {
 		{"id": float64(5), "name": "observe-old"}, {"id": float64(7), "name": "kept"},
 	}}}
 	cfg := autobrrConfig(app.serve(t))
-	observe := "observe"
+	observe := "Observe"
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true), DriftPolicy: observe}
 	cfg.Spec.Feeds = []automationv1alpha1.AutobrrFeed{{Name: "kept", Type: "RSS", URL: "http://feed", IndexerName: "Generic"}}
 	cfg.Status.SetManagedResources(map[string][]string{"feeds": {"observe-old", "kept"}})

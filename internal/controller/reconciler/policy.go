@@ -1,6 +1,7 @@
 package reconciler
 
 import (
+	"strings"
 	"time"
 
 	"k8s.io/apimachinery/pkg/util/wait"
@@ -9,8 +10,10 @@ import (
 	"github.com/kyleseneker/arrchitect/internal/engine"
 )
 
-// driftPolicyObserve records drift without writing to the app.
-const driftPolicyObserve = "observe"
+// driftPolicyObserve records drift without writing to the app. Policies are
+// compared ignoring case, since resources stored before 0.12 may hold the
+// lowercase values that validation ratcheting still lets them keep.
+const driftPolicyObserve = "Observe"
 
 // jitter is the fraction an interval is stretched by at random, so resources
 // that synced together don't all reach their app at once.
@@ -31,7 +34,7 @@ func pruneEnabled(rc *commonv1alpha1.ReconcileConfig) bool {
 
 // ObserveOnly reports whether drift should be recorded without writing.
 func ObserveOnly(rc *commonv1alpha1.ReconcileConfig) bool {
-	return rc != nil && rc.DriftPolicy == driftPolicyObserve
+	return rc != nil && strings.EqualFold(rc.DriftPolicy, driftPolicyObserve)
 }
 
 // policy renders the reconcile policy for a CR.

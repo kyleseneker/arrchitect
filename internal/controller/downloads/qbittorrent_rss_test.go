@@ -217,7 +217,7 @@ func TestQBPrunesARenamedRSSFeedBeforeAddingItsNewName(t *testing.T) {
 func TestQBObservePlansARenamedRSSFeedLikeEnforce(t *testing.T) {
 	app := &fakeQBRSS{feeds: map[string]string{"Old name": "https://feed.example/rss"}}
 	cfg := qbConfig(app.serve(t))
-	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true), DriftPolicy: "observe"}
+	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true), DriftPolicy: "Observe"}
 	cfg.Spec.RSSFeeds = []downloadsv1alpha1.QBittorrentRSSFeed{{Name: "New name", URL: "https://feed.example/rss"}}
 	cfg.Status.SetManagedResources(map[string][]string{"rssFeeds": {"Old name"}})
 
@@ -288,7 +288,7 @@ func TestQBObserveReportsRSSDifferences(t *testing.T) {
 		rules: map[string]map[string]any{"Show": {"mustContain": "720p"}},
 	}
 	cfg := qbConfig(app.serve(t))
-	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true), DriftPolicy: "observe"}
+	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true), DriftPolicy: "Observe"}
 	cfg.Spec.RSSFeeds = []downloadsv1alpha1.QBittorrentRSSFeed{{Name: "Shows", URL: "https://new.example/rss"}}
 	cfg.Spec.RSSRules = []downloadsv1alpha1.QBittorrentRSSRule{{Name: "Show", MustContain: new("1080p")}}
 	cfg.Status.SetManagedResources(map[string][]string{"rssFeeds": {"Gone"}})

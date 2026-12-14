@@ -187,7 +187,7 @@ func TestPlexMissingTokenDoesNotContactApp(t *testing.T) {
 
 func observePlex(t *testing.T, cfg *mediaserversv1alpha1.Plex, conditionType string) metav1.Condition {
 	t.Helper()
-	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "observe"}
+	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "Observe"}
 	scheme := runtime.NewScheme()
 	require.NoError(t, clientgoscheme.AddToScheme(scheme))
 	require.NoError(t, mediaserversv1alpha1.AddToScheme(scheme))

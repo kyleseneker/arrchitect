@@ -120,7 +120,7 @@ func sessionNames(sessions []indexersv1alpha1.FlareSolverrSession) []string {
 }
 
 // cleanupFlareSolverr destroys the sessions the operator created, for
-// deletionPolicy delete.
+// deletionPolicy Delete.
 func cleanupFlareSolverr(ctx context.Context, fc *flaresolverrclient.Client, owned *engine.Ownership) error {
 	existing, err := fc.ListSessions(ctx)
 	if err != nil {

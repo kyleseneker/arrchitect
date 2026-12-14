@@ -224,7 +224,7 @@ func TestProwlarrMissingSecretDoesNotContactApp(t *testing.T) {
 func TestProwlarrDeletePolicyCleansTrackedResources(t *testing.T) {
 	app := &fakeProwlarr{existing: map[string][]map[string]any{"indexer": {{"id": float64(7), "name": "owned"}, {"id": float64(8), "name": "manual"}}}}
 	cfg := prowlarrConfig(app.serve(t))
-	policy := "delete"
+	policy := "Delete"
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DeletionPolicy: policy}
 	cfg.Status.SetManagedResources(map[string][]string{"indexers": {"owned"}})
 	cfg.Finalizers = []string{reconciler.Finalizer}

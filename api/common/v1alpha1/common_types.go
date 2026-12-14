@@ -10,7 +10,7 @@ import (
 )
 
 // ReconcileConfig holds common reconciliation settings shared across all config CRDs.
-// +kubebuilder:validation:XValidation:rule="!has(self.deletionPolicy) || self.deletionPolicy != 'delete' || !has(self.driftPolicy) || self.driftPolicy != 'observe'",message="deletionPolicy delete conflicts with driftPolicy observe"
+// +kubebuilder:validation:XValidation:rule="!has(self.deletionPolicy) || self.deletionPolicy != 'Delete' || !has(self.driftPolicy) || self.driftPolicy != 'Observe'",message="deletionPolicy Delete conflicts with driftPolicy Observe"
 type ReconcileConfig struct {
 	// intervalSeconds is how often the operator reconciles, in seconds.
 	// Defaults to 300, and is at least 30.
@@ -29,19 +29,19 @@ type ReconcileConfig struct {
 	Prune *bool `json:"prune,omitempty"`
 
 	// driftPolicy controls whether drift is corrected or only recorded.
-	// "enforce" rewrites a resource whose live state differs from this CR.
-	// "observe" leaves the app untouched and only counts the difference, which
+	// "Enforce" rewrites a resource whose live state differs from this CR.
+	// "Observe" leaves the app untouched and only counts the difference, which
 	// makes drift measurable before handing the operator write authority.
-	// Default: enforce.
-	// +kubebuilder:validation:Enum=enforce;observe
+	// Default: Enforce.
+	// +kubebuilder:validation:Enum=Enforce;Observe
 	// +optional
 	DriftPolicy string `json:"driftPolicy,omitempty"`
 
 	// deletionPolicy controls what happens to resources in the app when this CR
-	// is deleted. "orphan" leaves them in place, "delete" removes the resources
+	// is deleted. "Orphan" leaves them in place, "Delete" removes the resources
 	// the operator created.
-	// Default: orphan.
-	// +kubebuilder:validation:Enum=orphan;delete
+	// Default: Orphan.
+	// +kubebuilder:validation:Enum=Orphan;Delete
 	// +optional
 	DeletionPolicy string `json:"deletionPolicy,omitempty"`
 }

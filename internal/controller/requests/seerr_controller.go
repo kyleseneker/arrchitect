@@ -197,7 +197,7 @@ func seerrServiceKind(sc *seerrclient.Client, kind string) engine.Kind {
 }
 
 // cleanup signs in with only what deletion needs and deletes the Sonarr and
-// Radarr connections the operator created, for deletionPolicy delete. An API
+// Radarr connections the operator created, for deletionPolicy Delete. An API
 // key is enough: the media server need not be reachable.
 func (r *SeerrReconciler) cleanup(ctx context.Context, conn *seerrConn, owned *engine.Ownership) error {
 	config := conn.config

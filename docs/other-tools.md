@@ -11,7 +11,7 @@ rewrite each other's value on every pass.
   whoever set it.
 - List items are matched by name. An item another tool created is adopted if a
   resource declares the same name, and from then on matches the resource.
-- Prune and `deletionPolicy: delete` remove only items the operator created,
+- Prune and `deletionPolicy: Delete` remove only items the operator created,
   recorded in `status.managedResources`. Another tool's items are never deleted.
 - On an existing quality profile, only the format scores the resource lists are
   set, and other formats keep their scores. A profile the operator creates
@@ -111,6 +111,6 @@ Prowlarr sync them.
 
 When two tools manage the same setting, `arrchitect_drift_corrected_total`
 keeps rising for that resource, since every pass corrects the other tool's
-write. To see what overlaps, set `spec.reconcile.driftPolicy: observe` after
+write. To see what overlaps, set `spec.reconcile.driftPolicy: Observe` after
 the other tool has run. `Drifted` turns `True` with reason `DriftDetected`, and
 its message lists what differs. Remove those settings from one of the two.

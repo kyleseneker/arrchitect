@@ -93,7 +93,7 @@ func (p *Pass) PruneKinds(ctx context.Context, kinds []Kind, declared map[string
 }
 
 // CleanupKinds deletes the owned items of each kind in order, for
-// deletionPolicy delete. Like prune, it never lists a kind it owns nothing of.
+// deletionPolicy Delete. Like prune, it never lists a kind it owns nothing of.
 func (o *Ownership) CleanupKinds(ctx context.Context, kinds []Kind) error {
 	var errs []error
 	for _, k := range kinds {

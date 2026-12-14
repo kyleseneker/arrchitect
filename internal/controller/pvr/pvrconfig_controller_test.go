@@ -419,7 +419,7 @@ func TestDeletePolicyCleansOwnedResourcesAcrossPVRControllers(t *testing.T) {
 		t.Run(app.name, func(t *testing.T) {
 			fa, url := newFakeArr(t, app.apiVer, map[string][]map[string]any{"notification": {{"id": float64(7), "name": "owned"}, {"id": float64(8), "name": "manual"}}})
 			cfg := app.build(url, buildOpts{prune: true, managed: map[string][]string{"notifications": {"owned"}, "tags": {"shared"}, "rootFolders": {"/media"}}})
-			policy := "delete"
+			policy := "Delete"
 			cfg.GetReconcileConfig().DeletionPolicy = policy
 			cfg.SetFinalizers([]string{reconciler.Finalizer})
 			now := metav1.Now()

@@ -13,11 +13,11 @@ type LidarrIndexerSpec struct {
 	LidarrRef commonv1alpha1.LocalObjectReference `json:"lidarrRef,omitempty"`
 
 	// deletionPolicy controls what deleting this resource does in Lidarr:
-	// "delete" removes the indexer, "orphan" leaves it. One that existed before
+	// "Delete" removes the indexer, "Orphan" leaves it. One that existed before
 	// the operator adopted it is never deleted.
 	// +optional
-	// +kubebuilder:default=delete
-	// +kubebuilder:validation:Enum=delete;orphan
+	// +kubebuilder:default=Delete
+	// +kubebuilder:validation:Enum=Delete;Orphan
 	DeletionPolicy string `json:"deletionPolicy,omitempty"`
 
 	commonv1alpha1.Indexer `json:",inline"`

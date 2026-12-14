@@ -237,7 +237,7 @@ func TestBazarrObserveReportsDriftWithoutWriting(t *testing.T) {
 	app := &fakeBazarr{}
 	cfg := bazarrConfig(app.serve(t))
 	cfg.Spec.General = &subtitlesv1alpha1.BazarrGeneral{UseSonarr: new(true)}
-	policy := "observe"
+	policy := "Observe"
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: policy}
 	c := runBazarr(t, cfg, bazarrSecrets())
 

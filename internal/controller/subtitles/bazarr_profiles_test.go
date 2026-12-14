@@ -145,7 +145,7 @@ func TestBazarrObserveReportsAProfilePruneWouldDelete(t *testing.T) {
 				"audio_only_include": "False",
 			}}
 			cfg := profilesConfig(app.serve(t), 1)
-			observe := "observe"
+			observe := "Observe"
 			cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true), DriftPolicy: observe}
 			cfg.Status.SetManagedResources(map[string][]string{profilesKind: tt.owned})
 

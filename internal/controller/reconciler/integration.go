@@ -77,7 +77,7 @@ type Integration[T ConfigResource, C Conn] struct {
 	// Sync brings the app in line with obj, through pass, and returns what
 	// failed. Each failure leaves the rest of the pass to run.
 	Sync func(ctx context.Context, conn C, obj T, pass *engine.Pass) []error
-	// Cleanup deletes the items owned records, for deletionPolicy delete. Nil
+	// Cleanup deletes the items owned records, for deletionPolicy Delete. Nil
 	// when the integration doesn't support it.
 	Cleanup func(ctx context.Context, conn C, owned *engine.Ownership) error
 	// Deletable reports whether owned holds anything Cleanup deletes, so a

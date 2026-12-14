@@ -160,9 +160,9 @@ func TestLifecycleRefusesInvalidDeletionPolicies(t *testing.T) {
 		want string
 	}{
 		{"delete where unsupported", &commonv1alpha1.ReconcileConfig{DeletionPolicy: DeletionPolicyDelete}, lifecycle{prune: true},
-			"deletionPolicy delete is not supported by this integration; use orphan"},
+			"deletionPolicy Delete is not supported by this integration; use Orphan"},
 		{"delete in observe mode", &commonv1alpha1.ReconcileConfig{DeletionPolicy: DeletionPolicyDelete, DriftPolicy: driftPolicyObserve},
-			lifecycle{remove: remove, prune: true}, "deletionPolicy delete conflicts with driftPolicy observe; use orphan"},
+			lifecycle{remove: remove, prune: true}, "deletionPolicy Delete conflicts with driftPolicy Observe; use Orphan"},
 		{"delete", &commonv1alpha1.ReconcileConfig{DeletionPolicy: DeletionPolicyDelete}, lifecycle{remove: remove}, ""},
 		{"orphan where delete is unsupported", nil, lifecycle{}, ""},
 	} {
@@ -191,7 +191,7 @@ func TestOnlyASupportedDeletePolicyHoldsTheFinalizer(t *testing.T) {
 		want    bool
 	}{
 		{name: "orphan by default", lc: lifecycle{remove: remove}},
-		{name: "orphan", policy: "orphan", lc: lifecycle{remove: remove}},
+		{name: "orphan", policy: "Orphan", lc: lifecycle{remove: remove}},
 		{name: "delete", policy: DeletionPolicyDelete, lc: lifecycle{remove: remove}, want: true},
 		{name: "delete where unsupported", policy: DeletionPolicyDelete},
 		{name: "delete in observe mode", policy: DeletionPolicyDelete, observe: true, lc: lifecycle{remove: remove}},

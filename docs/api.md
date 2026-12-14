@@ -1643,7 +1643,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `lidarrRef` _[LocalObjectReference](#localobjectreference)_ | lidarrRef names the Lidarr this download client belongs to, in the same namespace. |  | Required: \{\} <br /> |
-| `deletionPolicy` _string_ | deletionPolicy controls what deleting this resource does in Lidarr:<br />"delete" removes the download client, "orphan" leaves it. One that existed before<br />the operator adopted it is never deleted. | delete | Enum: [delete orphan] <br />Optional: \{\} <br /> |
+| `deletionPolicy` _string_ | deletionPolicy controls what deleting this resource does in Lidarr:<br />"Delete" removes the download client, "Orphan" leaves it. One that existed before<br />the operator adopted it is never deleted. | Delete | Enum: [Delete Orphan] <br />Optional: \{\} <br /> |
 | `name` _string_ | name is the display name of the download client. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `appRef` _[AppRef](#appref)_ | appRef names the download client's resource, a QBittorrent or Sabnzbd,<br />whose kind and connection are used in place of implementation, protocol,<br />host, port, useSsl, urlBase and the credentials. |  | Optional: \{\} <br /> |
 | `enable` _boolean_ | enable controls whether this download client is active. A new download<br />client is enabled unless this is false. |  | Optional: \{\} <br /> |
@@ -1739,7 +1739,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `lidarrRef` _[LocalObjectReference](#localobjectreference)_ | lidarrRef names the Lidarr this indexer belongs to, in the same namespace. |  | Required: \{\} <br /> |
-| `deletionPolicy` _string_ | deletionPolicy controls what deleting this resource does in Lidarr:<br />"delete" removes the indexer, "orphan" leaves it. One that existed before<br />the operator adopted it is never deleted. | delete | Enum: [delete orphan] <br />Optional: \{\} <br /> |
+| `deletionPolicy` _string_ | deletionPolicy controls what deleting this resource does in Lidarr:<br />"Delete" removes the indexer, "Orphan" leaves it. One that existed before<br />the operator adopted it is never deleted. | Delete | Enum: [Delete Orphan] <br />Optional: \{\} <br /> |
 | `name` _string_ | name is the display name of the indexer. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `enable` _boolean_ | enable controls whether this indexer is active. False turns off RSS,<br />automatic and interactive search; true turns on those not set below. |  | Optional: \{\} <br /> |
 | `protocol` _string_ | protocol is the indexer protocol. |  | Enum: [torrent usenet] <br />Required: \{\} <br /> |
@@ -3318,7 +3318,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `radarrRef` _[LocalObjectReference](#localobjectreference)_ | radarrRef names the Radarr this download client belongs to, in the same namespace. |  | Required: \{\} <br /> |
-| `deletionPolicy` _string_ | deletionPolicy controls what deleting this resource does in Radarr:<br />"delete" removes the download client, "orphan" leaves it. One that existed before<br />the operator adopted it is never deleted. | delete | Enum: [delete orphan] <br />Optional: \{\} <br /> |
+| `deletionPolicy` _string_ | deletionPolicy controls what deleting this resource does in Radarr:<br />"Delete" removes the download client, "Orphan" leaves it. One that existed before<br />the operator adopted it is never deleted. | Delete | Enum: [Delete Orphan] <br />Optional: \{\} <br /> |
 | `name` _string_ | name is the display name of the download client. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `appRef` _[AppRef](#appref)_ | appRef names the download client's resource, a QBittorrent or Sabnzbd,<br />whose kind and connection are used in place of implementation, protocol,<br />host, port, useSsl, urlBase and the credentials. |  | Optional: \{\} <br /> |
 | `enable` _boolean_ | enable controls whether this download client is active. A new download<br />client is enabled unless this is false. |  | Optional: \{\} <br /> |
@@ -3434,7 +3434,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `radarrRef` _[LocalObjectReference](#localobjectreference)_ | radarrRef names the Radarr this indexer belongs to, in the same namespace. |  | Required: \{\} <br /> |
-| `deletionPolicy` _string_ | deletionPolicy controls what deleting this resource does in Radarr:<br />"delete" removes the indexer, "orphan" leaves it. One that existed before<br />the operator adopted it is never deleted. | delete | Enum: [delete orphan] <br />Optional: \{\} <br /> |
+| `deletionPolicy` _string_ | deletionPolicy controls what deleting this resource does in Radarr:<br />"Delete" removes the indexer, "Orphan" leaves it. One that existed before<br />the operator adopted it is never deleted. | Delete | Enum: [Delete Orphan] <br />Optional: \{\} <br /> |
 | `name` _string_ | name is the display name of the indexer. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `enable` _boolean_ | enable controls whether this indexer is active. False turns off RSS,<br />automatic and interactive search; true turns on those not set below. |  | Optional: \{\} <br /> |
 | `protocol` _string_ | protocol is the indexer protocol. |  | Enum: [torrent usenet] <br />Required: \{\} <br /> |
@@ -3713,7 +3713,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `readarrRef` _[LocalObjectReference](#localobjectreference)_ | readarrRef names the Readarr this download client belongs to, in the same namespace. |  | Required: \{\} <br /> |
-| `deletionPolicy` _string_ | deletionPolicy controls what deleting this resource does in Readarr:<br />"delete" removes the download client, "orphan" leaves it. One that existed before<br />the operator adopted it is never deleted. | delete | Enum: [delete orphan] <br />Optional: \{\} <br /> |
+| `deletionPolicy` _string_ | deletionPolicy controls what deleting this resource does in Readarr:<br />"Delete" removes the download client, "Orphan" leaves it. One that existed before<br />the operator adopted it is never deleted. | Delete | Enum: [Delete Orphan] <br />Optional: \{\} <br /> |
 | `name` _string_ | name is the display name of the download client. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `appRef` _[AppRef](#appref)_ | appRef names the download client's resource, a QBittorrent or Sabnzbd,<br />whose kind and connection are used in place of implementation, protocol,<br />host, port, useSsl, urlBase and the credentials. |  | Optional: \{\} <br /> |
 | `enable` _boolean_ | enable controls whether this download client is active. A new download<br />client is enabled unless this is false. |  | Optional: \{\} <br /> |
@@ -3809,7 +3809,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `readarrRef` _[LocalObjectReference](#localobjectreference)_ | readarrRef names the Readarr this indexer belongs to, in the same namespace. |  | Required: \{\} <br /> |
-| `deletionPolicy` _string_ | deletionPolicy controls what deleting this resource does in Readarr:<br />"delete" removes the indexer, "orphan" leaves it. One that existed before<br />the operator adopted it is never deleted. | delete | Enum: [delete orphan] <br />Optional: \{\} <br /> |
+| `deletionPolicy` _string_ | deletionPolicy controls what deleting this resource does in Readarr:<br />"Delete" removes the indexer, "Orphan" leaves it. One that existed before<br />the operator adopted it is never deleted. | Delete | Enum: [Delete Orphan] <br />Optional: \{\} <br /> |
 | `name` _string_ | name is the display name of the indexer. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `enable` _boolean_ | enable controls whether this indexer is active. False turns off RSS,<br />automatic and interactive search; true turns on those not set below. |  | Optional: \{\} <br /> |
 | `protocol` _string_ | protocol is the indexer protocol. |  | Enum: [torrent usenet] <br />Required: \{\} <br /> |
@@ -4052,8 +4052,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `intervalSeconds` _integer_ | intervalSeconds is how often the operator reconciles, in seconds.<br />Defaults to 300, and is at least 30. |  | Minimum: 30 <br />Optional: \{\} <br /> |
 | `prune` _boolean_ | prune deletes resources the operator created, tracked in<br />status.managedResources, once they are removed from this spec. Resources<br />it did not create are never deleted, and a resource type with nothing<br />declared is left alone. Root folders and tags are never pruned.<br />Not every integration supports prune; one that does not rejects it with<br />InvalidConfig rather than ignoring it.<br />Default: false (only create/update, never delete). |  | Optional: \{\} <br /> |
-| `driftPolicy` _string_ | driftPolicy controls whether drift is corrected or only recorded.<br />"enforce" rewrites a resource whose live state differs from this CR.<br />"observe" leaves the app untouched and only counts the difference, which<br />makes drift measurable before handing the operator write authority.<br />Default: enforce. |  | Enum: [enforce observe] <br />Optional: \{\} <br /> |
-| `deletionPolicy` _string_ | deletionPolicy controls what happens to resources in the app when this CR<br />is deleted. "orphan" leaves them in place, "delete" removes the resources<br />the operator created.<br />Default: orphan. |  | Enum: [orphan delete] <br />Optional: \{\} <br /> |
+| `driftPolicy` _string_ | driftPolicy controls whether drift is corrected or only recorded.<br />"Enforce" rewrites a resource whose live state differs from this CR.<br />"Observe" leaves the app untouched and only counts the difference, which<br />makes drift measurable before handing the operator write authority.<br />Default: Enforce. |  | Enum: [Enforce Observe] <br />Optional: \{\} <br /> |
+| `deletionPolicy` _string_ | deletionPolicy controls what happens to resources in the app when this CR<br />is deleted. "Orphan" leaves them in place, "Delete" removes the resources<br />the operator created.<br />Default: Orphan. |  | Enum: [Orphan Delete] <br />Optional: \{\} <br /> |
 
 
 #### ReleaseProfile
@@ -4806,7 +4806,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `sonarrRef` _[LocalObjectReference](#localobjectreference)_ | sonarrRef names the Sonarr this download client belongs to, in the same namespace. |  | Required: \{\} <br /> |
-| `deletionPolicy` _string_ | deletionPolicy controls what deleting this resource does in Sonarr:<br />"delete" removes the download client, "orphan" leaves it. One that existed before<br />the operator adopted it is never deleted. | delete | Enum: [delete orphan] <br />Optional: \{\} <br /> |
+| `deletionPolicy` _string_ | deletionPolicy controls what deleting this resource does in Sonarr:<br />"Delete" removes the download client, "Orphan" leaves it. One that existed before<br />the operator adopted it is never deleted. | Delete | Enum: [Delete Orphan] <br />Optional: \{\} <br /> |
 | `name` _string_ | name is the display name of the download client. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `appRef` _[AppRef](#appref)_ | appRef names the download client's resource, a QBittorrent or Sabnzbd,<br />whose kind and connection are used in place of implementation, protocol,<br />host, port, useSsl, urlBase and the credentials. |  | Optional: \{\} <br /> |
 | `enable` _boolean_ | enable controls whether this download client is active. A new download<br />client is enabled unless this is false. |  | Optional: \{\} <br /> |
@@ -4919,7 +4919,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `sonarrRef` _[LocalObjectReference](#localobjectreference)_ | sonarrRef names the Sonarr this indexer belongs to, in the same namespace. |  | Required: \{\} <br /> |
-| `deletionPolicy` _string_ | deletionPolicy controls what deleting this resource does in Sonarr:<br />"delete" removes the indexer, "orphan" leaves it. One that existed before<br />the operator adopted it is never deleted. | delete | Enum: [delete orphan] <br />Optional: \{\} <br /> |
+| `deletionPolicy` _string_ | deletionPolicy controls what deleting this resource does in Sonarr:<br />"Delete" removes the indexer, "Orphan" leaves it. One that existed before<br />the operator adopted it is never deleted. | Delete | Enum: [Delete Orphan] <br />Optional: \{\} <br /> |
 | `name` _string_ | name is the display name of the indexer. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `enable` _boolean_ | enable controls whether this indexer is active. False turns off RSS,<br />automatic and interactive search; true turns on those not set below. |  | Optional: \{\} <br /> |
 | `protocol` _string_ | protocol is the indexer protocol. |  | Enum: [torrent usenet] <br />Required: \{\} <br /> |

@@ -179,8 +179,14 @@ func TestAdmissionRules(t *testing.T) {
   reconcile: {intervalSeconds: 10}`,
 			rejected: "should be greater than or equal to 30"},
 		{name: "delete in observe mode", kind: "Sonarr", spec: conn + `
-  reconcile: {deletionPolicy: delete, driftPolicy: observe}`,
-			rejected: "deletionPolicy delete conflicts with driftPolicy observe"},
+  reconcile: {deletionPolicy: Delete, driftPolicy: Observe}`,
+			rejected: "deletionPolicy Delete conflicts with driftPolicy Observe"},
+		{name: "a lowercase drift policy", kind: "Sonarr", spec: conn + `
+  reconcile: {driftPolicy: observe}`,
+			rejected: "Unsupported value"},
+		{name: "a lowercase deletion policy", kind: "Sonarr", spec: conn + `
+  reconcile: {deletionPolicy: delete}`,
+			rejected: "Unsupported value"},
 		{name: "a URL without a scheme", kind: "Sonarr", spec: `
   connection:
     url: sonarr:8989
@@ -402,12 +408,12 @@ func TestAdmissionRules(t *testing.T) {
 		{name: "a SABnzbd server timeout SABnzbd raises to 20", kind: "Sabnzbd", spec: conn + `
   servers: [{name: Primary, host: news.example.com, port: 563, timeout: 10}]`,
 			rejected: "should be greater than or equal to 20"},
-		{name: "deletionPolicy delete on Plex", kind: "Plex", spec: `
+		{name: "deletionPolicy Delete on Plex", kind: "Plex", spec: `
   connection:
     url: http://plex:32400
     tokenSecretRef: {name: app, key: token}
-  reconcile: {deletionPolicy: delete}`,
-			rejected: "Plex doesn't support deletionPolicy delete"},
+  reconcile: {deletionPolicy: Delete}`,
+			rejected: "Plex doesn't support deletionPolicy Delete"},
 		{name: "Seerr with both auths", kind: "Seerr", spec: `
   connection:
     url: http://seerr:5055
@@ -825,5 +831,5 @@ spec:
 	require.NoError(t, c.Create(context.Background(), obj))
 	policy, _, err := unstructured.NestedString(obj.Object, "spec", "deletionPolicy")
 	require.NoError(t, err)
-	assert.Equal(t, "delete", policy)
+	assert.Equal(t, "Delete", policy)
 }

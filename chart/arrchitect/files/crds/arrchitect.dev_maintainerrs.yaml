@@ -502,23 +502,23 @@ spec:
                   deletionPolicy:
                     description: |-
                       deletionPolicy controls what happens to resources in the app when this CR
-                      is deleted. "orphan" leaves them in place, "delete" removes the resources
+                      is deleted. "Orphan" leaves them in place, "Delete" removes the resources
                       the operator created.
-                      Default: orphan.
+                      Default: Orphan.
                     enum:
-                    - orphan
-                    - delete
+                    - Orphan
+                    - Delete
                     type: string
                   driftPolicy:
                     description: |-
                       driftPolicy controls whether drift is corrected or only recorded.
-                      "enforce" rewrites a resource whose live state differs from this CR.
-                      "observe" leaves the app untouched and only counts the difference, which
+                      "Enforce" rewrites a resource whose live state differs from this CR.
+                      "Observe" leaves the app untouched and only counts the difference, which
                       makes drift measurable before handing the operator write authority.
-                      Default: enforce.
+                      Default: Enforce.
                     enum:
-                    - enforce
-                    - observe
+                    - Enforce
+                    - Observe
                     type: string
                   intervalSeconds:
                     description: |-
@@ -539,9 +539,9 @@ spec:
                     type: boolean
                 type: object
                 x-kubernetes-validations:
-                - message: deletionPolicy delete conflicts with driftPolicy observe
-                  rule: '!has(self.deletionPolicy) || self.deletionPolicy != ''delete''
-                    || !has(self.driftPolicy) || self.driftPolicy != ''observe'''
+                - message: deletionPolicy Delete conflicts with driftPolicy Observe
+                  rule: '!has(self.deletionPolicy) || self.deletionPolicy != ''Delete''
+                    || !has(self.driftPolicy) || self.driftPolicy != ''Observe'''
               ruleGroups:
                 description: |-
                   ruleGroups are the rules that put media into a collection and the action

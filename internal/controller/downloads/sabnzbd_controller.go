@@ -325,7 +325,7 @@ func pruneSabnzbd(ctx context.Context, sc *sabnzbdclient.Client, current map[str
 }
 
 // cleanupSabnzbd deletes the servers and categories the operator created, for
-// deletionPolicy delete.
+// deletionPolicy Delete.
 func cleanupSabnzbd(ctx context.Context, sc *sabnzbdclient.Client, owned *engine.Ownership) error {
 	current, err := sc.GetConfig(ctx)
 	if err != nil {

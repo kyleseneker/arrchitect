@@ -7,7 +7,7 @@ import (
 
 // PlexSpec defines the desired state of Plex.
 // +kubebuilder:validation:XValidation:rule="!has(self.reconcile) || !has(self.reconcile.prune) || !self.reconcile.prune",message="Plex doesn't support prune"
-// +kubebuilder:validation:XValidation:rule="!has(self.reconcile) || !has(self.reconcile.deletionPolicy) || self.reconcile.deletionPolicy != 'delete'",message="Plex doesn't support deletionPolicy delete"
+// +kubebuilder:validation:XValidation:rule="!has(self.reconcile) || !has(self.reconcile.deletionPolicy) || self.reconcile.deletionPolicy != 'Delete'",message="Plex doesn't support deletionPolicy Delete"
 type PlexSpec struct {
 	// connection defines how to connect to the Plex instance.
 	// +required

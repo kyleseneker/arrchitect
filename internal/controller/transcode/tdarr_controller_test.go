@@ -531,7 +531,7 @@ func TestLibraryDocHealthCheckMode(t *testing.T) {
 
 func observedTdarr(url string, lib transcodev1alpha1.TdarrLibrary) *transcodev1alpha1.Tdarr {
 	cfg := tdarrConfig(url)
-	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "observe"}
+	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "Observe"}
 	cfg.Spec.Libraries = []transcodev1alpha1.TdarrLibrary{lib}
 	return cfg
 }
@@ -704,7 +704,7 @@ func TestLibraryVariablesObserveReportsWhatPruneWouldDelete(t *testing.T) {
 		{"_id": "v9", "key": "observe_stale", "value": "x", "type": "library:movies"},
 	}}
 	cfg := tdarrConfig(app.serve(t))
-	observe := "observe"
+	observe := "Observe"
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true), DriftPolicy: observe}
 	cfg.Spec.Libraries = []transcodev1alpha1.TdarrLibrary{{
 		ID: "movies", Name: "Movies", Folder: "/data/media/movies",
