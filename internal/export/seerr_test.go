@@ -117,3 +117,14 @@ func TestSeerrExportsMainListsQuotasAndStringNumbers(t *testing.T) {
 	assert.Zero(t, main.DefaultQuotas.TV, "Seerr has no TV quota stored")
 	assert.Contains(t, res.Warnings, `blocklisted tag "abc" isn't a TMDB keyword ID, so it isn't exported`)
 }
+
+func TestSeerrExportWarnsAboutAConnectionWithoutAPort(t *testing.T) {
+	r := &reader{creds: &credentials{secret: "seerr-credentials", values: map[string]string{}}}
+	out := r.seerrService("sonarr", map[string]any{"name": "Sonarr", "hostname": "sonarr", "port": float64(0), "apiKey": "k"})
+	assert.NotContains(t, out, "port", "0 isn't a port the resource can hold")
+	assert.Equal(t, []string{`sonarr "Sonarr": Seerr has no port for it; set port before applying`}, r.warnings)
+
+	r.warnings = nil
+	assert.NotContains(t, r.withoutZeroPort(map[string]any{"port": float64(0)}, ""), "port")
+	assert.Empty(t, r.warnings, "a connection that doesn't need a port gets no warning")
+}

@@ -49,7 +49,7 @@ func exportSeerr(r *reader) (map[string]any, error) {
 		if err != nil {
 			return nil, err
 		}
-		auth := withoutZeroPort(pick(jf, "port", "useSsl", "urlBase"))
+		auth := r.withoutZeroPort(pick(jf, "port", "useSsl", "urlBase"), "jellyfinAuth")
 		auth["host"] = jf["ip"]
 		auth["usernameSecretRef"] = r.creds.ref("", "jellyfin", "username")
 		auth["passwordSecretRef"] = r.creds.ref("", "jellyfin", "password")
@@ -62,7 +62,7 @@ func exportSeerr(r *reader) (map[string]any, error) {
 		if err != nil {
 			return nil, err
 		}
-		auth := withoutZeroPort(pick(plex, "port", "useSsl"))
+		auth := r.withoutZeroPort(pick(plex, "port", "useSsl"), "")
 		auth["host"] = plex["ip"]
 		auth["tokenSecretRef"] = r.creds.ref("", "plex", "token")
 		spec["plexAuth"] = auth
@@ -135,12 +135,13 @@ func seerrLibraries(r *reader, sc *seerrclient.Client, spec map[string]any, serv
 }
 
 func (r *reader) seerrService(service string, s map[string]any) map[string]any {
-	out := withoutZeroPort(seerrFields(s, reflect.TypeFor[requestsv1alpha1.SeerrServiceConnection]()))
+	key, _ := s["apiKey"].(string)
+	name, _ := s["name"].(string)
+	out := r.withoutZeroPort(seerrFields(s, reflect.TypeFor[requestsv1alpha1.SeerrServiceConnection]()),
+		fmt.Sprintf("%s %q", service, name))
 	if host, ok := s["hostname"]; ok && host != nil {
 		out["host"] = host
 	}
-	key, _ := s["apiKey"].(string)
-	name, _ := s["name"].(string)
 	out["apiKeySecretRef"] = r.creds.ref(key, service, name, "api-key")
 	return out
 }
@@ -219,9 +220,16 @@ func (r *reader) seerrMain(main map[string]any) map[string]any {
 	return out
 }
 
-func withoutZeroPort(m map[string]any) map[string]any {
-	if num(m["port"]) == 0 {
-		delete(m, "port")
+// withoutZeroPort leaves out a port Seerr reports as 0, which the resource
+// can't hold. what names a connection that needs a port, so a warning says to
+// set one, and is empty for one that doesn't.
+func (r *reader) withoutZeroPort(m map[string]any, what string) map[string]any {
+	if num(m["port"]) != 0 {
+		return m
+	}
+	delete(m, "port")
+	if what != "" {
+		r.warn("%s: Seerr has no port for it; set port before applying", what)
 	}
 	return m
 }
