@@ -96,8 +96,9 @@ func older(a, b client.Object) bool {
 	return a.GetName() < b.GetName()
 }
 
-// idOf finds the ID the app gave the object with this name. There is none to
-// report when the app holds the name more than once.
+// idOf finds the ID the app gave the object with this name: 0 when the app
+// lacks the name or holds it more than once. It reports false only when the app
+// couldn't be read, so the last ID found stands.
 func idOf(ctx context.Context, hc *httpapi.HTTPClient, path, name string) (int32, bool) {
 	items, err := hc.GetJSONList(ctx, path)
 	if err != nil {
@@ -105,10 +106,10 @@ func idOf(ctx context.Context, hc *httpapi.HTTPClient, path, name string) (int32
 	}
 	item, found, err := engine.One(items, engine.Field("name"), name, hc.AppLabel(), "")
 	if !found || err != nil {
-		return 0, false
+		return 0, true
 	}
-	id, ok := item["id"].(float64)
-	return int32(id), ok
+	id, _ := item["id"].(float64)
+	return int32(id), true
 }
 
 // objectsOf requeues the objects that name a changed instance.

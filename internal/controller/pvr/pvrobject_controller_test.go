@@ -114,6 +114,17 @@ func TestObjectCreatesItsItemAndOwnsIt(t *testing.T) {
 	assert.Contains(t, got.Finalizers, reconciler.Finalizer)
 }
 
+func TestObjectClearsItsIDWhenTheAppHoldsTheNameTwice(t *testing.T) {
+	_, url := newFakeArr(t, "v3", map[string][]map[string]any{
+		"downloadclient": {{"id": float64(7), "name": "qBittorrent"}, {"id": float64(8), "name": "qBittorrent"}},
+	})
+	dc := sonarrDownloadClient()
+	dc.Status.ID = 9
+	got := reconcileDownloadClient(t, apiKeySecret(), sonarrInstanceAt(url, nil), dc)
+
+	assert.Zero(t, got.Status.ID, "an ID found before must not stand for a name the app now holds twice")
+}
+
 func TestObjectAdoptsAnExistingItemWithoutOwningIt(t *testing.T) {
 	fa, url := newFakeArr(t, "v3", map[string][]map[string]any{
 		"downloadclient": {{"id": float64(7), "name": "qBittorrent"}},
