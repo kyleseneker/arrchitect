@@ -360,7 +360,7 @@ func TestProwlarrMissingItemSecretSkipsOnlyItsKind(t *testing.T) {
 	require.NotNil(t, ready)
 	assert.Equal(t, metav1.ConditionFalse, ready.Status)
 	assert.Equal(t, "SecretNotFound", ready.Reason, "the one failure was a missing Secret")
-	assert.Contains(t, ready.Message, `downloadClients: download client qBittorrent field "initialState": secret "missing" not found`)
+	assert.Contains(t, ready.Message, `downloadClients(qBittorrent): fields "initialState": secret "missing" not found`)
 }
 
 func TestProwlarrDownloadClientAppRefUsesTheReferencedConnection(t *testing.T) {
@@ -419,7 +419,7 @@ func TestProwlarrLeavesADownloadClientWithoutAHostAlone(t *testing.T) {
 	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
 	require.NotNil(t, ready)
 	assert.Equal(t, "InvalidConfig", ready.Reason)
-	assert.Contains(t, ready.Message, `download client "qBittorrent": set appRef or host`)
+	assert.Contains(t, ready.Message, `downloadClients(qBittorrent): set appRef or host`)
 }
 
 func TestProwlarrApplicationAppRefUsesTheReferencedConnection(t *testing.T) {
@@ -480,7 +480,7 @@ func TestProwlarrMissingAppRefSkipsOnlyApplications(t *testing.T) {
 	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
 	require.NotNil(t, ready)
 	assert.Equal(t, "ReferenceNotFound", ready.Reason)
-	assert.Contains(t, ready.Message, `applications: application "Radarr" appRef: Radarr "radarr" not found`)
+	assert.Contains(t, ready.Message, `applications(Radarr): appRef: Radarr "radarr" not found`)
 }
 
 func TestProwlarrApplicationBasicAuthNeedsProwlarr24(t *testing.T) {
@@ -530,7 +530,7 @@ func TestProwlarrApplicationBasicAuthNeedsProwlarr24(t *testing.T) {
 	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
 	require.NotNil(t, ready)
 	assert.Contains(t, ready.Message,
-		`application "Radarr" authUsernameSecretRef: Radarr applications have no authUsername in this Prowlarr; it needs Prowlarr 2.4.0 or later`)
+		`applications(Radarr): authUsernameSecretRef: Radarr applications have no authUsername in this Prowlarr; it needs Prowlarr 2.4.0 or later`)
 }
 
 func TestProwlarrClientSaysWhyItCantConnect(t *testing.T) {

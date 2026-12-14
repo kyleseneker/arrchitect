@@ -153,7 +153,7 @@ func (r *BazarrReconciler) bazarrDesired(ctx context.Context, config *subtitlesv
 	if spec.General != nil {
 		general := *spec.General
 		general.RemoveProfileTags = engine.TagLabels(general.RemoveProfileTags)
-		merge(bazarrclient.StructToFormData("general", &general))
+		merge(bazarrclient.StructToFormData(bazarrGeneral, &general))
 		merge(bazarrPathMappings(spec.General))
 	}
 	if spec.SubSync != nil {
@@ -194,7 +194,7 @@ func (r *BazarrReconciler) bazarrDesired(ctx context.Context, config *subtitlesv
 	if len(spec.Providers) > 0 {
 		providers, err := r.bazarrProviderForm(ctx, config.Namespace, spec.Providers)
 		if err != nil {
-			problems = append(problems, fmt.Errorf("providers: %w", err))
+			problems = append(problems, err)
 		} else {
 			merge(providers)
 		}
@@ -383,7 +383,7 @@ func bazarrPathMappings(g *subtitlesv1alpha1.BazarrGeneral) url.Values {
 		for _, m := range mappings {
 			values = append(values, m.RemotePath+","+m.LocalPath)
 		}
-		form["settings-general-"+bazarrclient.SettingName("general", name)] = values
+		form["settings-general-"+bazarrclient.SettingName(bazarrGeneral, name)] = values
 	}
 	return form
 }
@@ -410,7 +410,7 @@ func resolveBazarrDefaultProfiles(ctx context.Context, bc *bazarrclient.Client, 
 		if d.name == "" {
 			continue
 		}
-		key := "settings-general-" + bazarrclient.SettingName("general", d.field)
+		key := "settings-general-" + bazarrclient.SettingName(bazarrGeneral, d.field)
 		id, found, err := declared.Find(d.name)
 		if err == nil && !found {
 			if stored == nil {
@@ -453,9 +453,9 @@ func (r *BazarrReconciler) bazarrProviderForm(ctx context.Context, namespace str
 		if p.Enabled == nil || *p.Enabled {
 			form.Add("settings-general-enabled_providers", p.Name)
 		}
-		values, err := secretref.FieldValues(ctx, r.Client, namespace, "provider "+p.Name, p.Settings)
+		values, err := secretref.FieldValues(ctx, r.Client, namespace, "settings", p.Settings)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("providers(%s): %w", p.Name, err)
 		}
 		for k, v := range values {
 			text, ok := v.(string)
@@ -541,15 +541,17 @@ func bazarrChanges(desired url.Values, settings map[string]any, profiles []map[s
 	return changes
 }
 
-// bazarrChangeList names each change by section and setting.
+// bazarrChangeList names each change by the spec field it comes from and the
+// setting Bazarr keeps it in.
 func bazarrChangeList(changes url.Values) []engine.Change {
 	out := make([]engine.Change, 0, len(changes))
 	for key := range changes {
-		_, name, _ := strings.Cut(strings.TrimPrefix(key, "settings-"), "-")
-		if key == profilesField {
-			name = "profiles"
+		section, name, _ := strings.Cut(strings.TrimPrefix(key, "settings-"), "-")
+		kind := bazarrSpecField(section, name)
+		if kind == bazarrProviders && section != bazarrGeneral {
+			name = section + "." + name
 		}
-		out = append(out, engine.Change{Kind: bazarrSettingSection(key), Name: name})
+		out = append(out, engine.Change{Kind: kind, Name: name})
 	}
 	slices.SortFunc(out, func(a, b engine.Change) int {
 		return strings.Compare(a.Kind+"("+a.Name+")", b.Kind+"("+b.Name+")")
@@ -557,15 +559,30 @@ func bazarrChangeList(changes url.Values) []engine.Change {
 	return out
 }
 
-func bazarrSettingSection(key string) string {
-	switch key {
-	case profilesField:
-		return "languages"
-	case notificationsField:
-		return "notifications"
+const (
+	// bazarrGeneral is Bazarr's section for its general settings.
+	bazarrGeneral = "general"
+	// bazarrProviders is the spec field of subtitle providers.
+	bazarrProviders = "providers"
+)
+
+// bazarrSpecField is the spec field a Bazarr setting comes from. Two general
+// settings come from other fields, and any section Bazarr doesn't have for
+// itself is a provider's.
+func bazarrSpecField(section, name string) string {
+	switch {
+	case section == bazarrGeneral && name == "enabled_providers":
+		return bazarrProviders
+	case section == bazarrGeneral && name == "use_jellyfin":
+		return "jellyfin"
 	}
-	section, _, _ := strings.Cut(strings.TrimPrefix(key, "settings-"), "-")
-	return section
+	switch section {
+	case "subsync":
+		return "subSync"
+	case bazarrGeneral, "sonarr", "radarr", "jellyfin", "languages", "notifications":
+		return section
+	}
+	return bazarrProviders
 }
 
 // bazarrSettingMatches compares a stored setting with its form value(s). Lists

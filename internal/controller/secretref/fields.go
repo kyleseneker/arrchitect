@@ -29,15 +29,15 @@ func ResolveConfigFields(ctx context.Context, c client.Reader, namespace, owner 
 			continue
 		}
 		if out[i].Value != nil {
-			return nil, failure.InvalidConfig.Errorf("%s field %q: value and valueFrom are mutually exclusive", owner, out[i].Name)
+			return nil, failure.InvalidConfig.Errorf("%s %q: value and valueFrom are mutually exclusive", owner, out[i].Name)
 		}
 		val, err := secrets.ResolveSecretKeyRef(ctx, c, namespace, out[i].ValueFrom.SecretKeyRef)
 		if err != nil {
-			return nil, fmt.Errorf("%s field %q: %w", owner, out[i].Name, err)
+			return nil, fmt.Errorf("%s %q: %w", owner, out[i].Name, err)
 		}
 		raw, err := json.Marshal(val)
 		if err != nil {
-			return nil, fmt.Errorf("%s field %q: encoding secret value: %w", owner, out[i].Name, err)
+			return nil, fmt.Errorf("%s %q: encoding secret value: %w", owner, out[i].Name, err)
 		}
 		out[i].Value = &commonv1alpha1.FieldValue{Raw: raw}
 		out[i].ValueFrom = commonv1alpha1.ValueSource{}
@@ -57,7 +57,7 @@ func ResolveTextFields(ctx context.Context, c client.Reader, namespace, owner st
 			continue
 		}
 		if _, ok := Text(f.Value.ToInterface()); !ok {
-			return nil, failure.InvalidConfig.Errorf("%s field %q: give text, a number or a boolean, not a list", owner, f.Name)
+			return nil, failure.InvalidConfig.Errorf("%s %q: give text, a number or a boolean, not a list", owner, f.Name)
 		}
 	}
 	return resolved, nil
@@ -103,9 +103,9 @@ func ResolveItemFields[T any](
 	out := slices.Clone(items)
 	for i := range out {
 		name, f := fields(&out[i])
-		resolved, err := ResolveConfigFields(ctx, c, namespace, what+" "+name, *f)
+		resolved, err := ResolveConfigFields(ctx, c, namespace, "fields", *f)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s(%s): %w", what, name, err)
 		}
 		*f = resolved
 	}

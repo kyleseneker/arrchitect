@@ -458,6 +458,22 @@ func TestJellyfinReportsARefusedAPIKeyAsUnauthorized(t *testing.T) {
 	assert.False(t, app.saw("GET", "/System/Configuration"), "carried on with a refused key")
 }
 
+func TestJellyfinNamesSettingsDriftByGroup(t *testing.T) {
+	app := &fakeJellyfin{setupComplete: true}
+	cfg := jellyfinConfig(app.serve(t))
+	cfg.Spec.Encoding = &mediaserversv1alpha1.JellyfinEncoding{HardwareAccelerationType: "vaapi"}
+	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "Observe"}
+
+	c := runJellyfin(t, cfg, adminSecret())
+
+	var got mediaserversv1alpha1.Jellyfin
+	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "jellyfin", Namespace: "media"}, &got))
+	drifted := meta.FindStatusCondition(got.Status.Conditions, "Drifted")
+	require.NotNil(t, drifted)
+	assert.Contains(t, drifted.Message, "settings(encoding)")
+	assert.NotContains(t, drifted.Message, "/System/Configuration")
+}
+
 func TestJellyfinLeavesOutSettingsItsVersionLacks(t *testing.T) {
 	for _, tt := range []struct {
 		version string

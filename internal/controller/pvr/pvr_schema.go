@@ -136,21 +136,21 @@ func validateOptionFields(ctx context.Context, client *httpapi.HTTPClient, apiVe
 	if len(opts.DownloadClients) > 0 {
 		schema := opts.schema(ctx, client, apiVersion, "downloadclient")
 		for _, dc := range opts.DownloadClients {
-			check("downloadClient", dc.Name, dc.Implementation, dc.Fields, schema)
+			check("downloadClients", dc.Name, dc.Implementation, dc.Fields, schema)
 		}
 	}
 	if len(opts.Indexers) > 0 {
 		schema := opts.schema(ctx, client, apiVersion, "indexer")
 		for _, idx := range opts.Indexers {
-			check("indexer", idx.Name, idx.Implementation, idx.Fields, schema)
+			check("indexers", idx.Name, idx.Implementation, idx.Fields, schema)
 		}
 	}
 	if len(opts.Notifications) > 0 {
 		schema := opts.schema(ctx, client, apiVersion, "notification")
 		for _, n := range opts.Notifications {
-			check("notification", n.Name, n.Implementation, n.Fields, schema)
+			check("notifications", n.Name, n.Implementation, n.Fields, schema)
 			if events := unsupportedEvents(schema, n.Implementation, provider.NotificationPayload(n, nil)); len(events) > 0 {
-				problems = append(problems, failure.InvalidConfig.Errorf("notification(%s): %s has no %s event; it was not sent",
+				problems = append(problems, failure.InvalidConfig.Errorf("notifications(%s): %s has no %s event; it was not sent",
 					n.Name, n.Implementation, strings.Join(events, ", ")))
 			}
 		}
@@ -158,7 +158,7 @@ func validateOptionFields(ctx context.Context, client *httpapi.HTTPClient, apiVe
 	if len(opts.ImportLists) > 0 {
 		schema := opts.schema(ctx, client, apiVersion, "importlist")
 		for _, il := range opts.ImportLists {
-			check("importList", il.Name, il.Implementation, il.Fields, schema)
+			check("importLists", il.Name, il.Implementation, il.Fields, schema)
 		}
 	}
 

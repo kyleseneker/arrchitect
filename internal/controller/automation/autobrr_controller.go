@@ -4,6 +4,7 @@ package automation
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -131,53 +132,49 @@ func (s *autobrrSync) run(ctx context.Context, spec *automationv1alpha1.AutobrrS
 	}
 	var syncErrors []error
 	failed := map[string]bool{}
-	fail := func(section, name string, err error) {
-		logger.Error(err, "failed to reconcile", "section", section, "name", name)
-		syncErrors = append(syncErrors, fmt.Errorf("%s(%s): %w", section, name, err))
-		kind := section + "s"
-		if section == "proxy" {
-			kind = "proxies"
-		}
+	fail := func(kind, name string, err error) {
+		logger.Error(err, "failed to reconcile", "kind", kind, "name", name)
+		syncErrors = append(syncErrors, fmt.Errorf("%s(%s): %w", kind, name, err))
 		failed[kind] = true
 	}
 	for _, p := range spec.Proxies {
 		if err := s.proxy(ctx, p); err != nil {
-			fail("proxy", p.Name, err)
+			fail("proxies", p.Name, err)
 		}
 	}
 	for _, dc := range spec.DownloadClients {
 		if err := s.downloadClient(ctx, dc); err != nil {
-			fail("downloadClient", dc.Name, err)
+			fail("downloadClients", dc.Name, err)
 		}
 	}
 	for _, idx := range spec.Indexers {
 		if err := s.indexer(ctx, idx); err != nil {
-			fail("indexer", idx.Name, err)
+			fail("indexers", idx.Name, err)
 		}
 	}
 	for _, irc := range spec.IRCNetworks {
 		if err := s.ircNetwork(ctx, irc); err != nil {
-			fail("ircNetwork", irc.Name, err)
+			fail("ircNetworks", irc.Name, err)
 		}
 	}
 	for _, feed := range spec.Feeds {
 		if err := s.feed(ctx, feed); err != nil {
-			fail("feed", feed.Name, err)
+			fail("feeds", feed.Name, err)
 		}
 	}
 	for _, filter := range spec.Filters {
 		if err := s.filter(ctx, filter); err != nil {
-			fail("filter", filter.Name, err)
+			fail("filters", filter.Name, err)
 		}
 	}
 	for _, n := range spec.Notifications {
 		if err := s.notification(ctx, n); err != nil {
-			fail("notification", n.Name, err)
+			fail("notifications", n.Name, err)
 		}
 	}
 	for _, l := range spec.Lists {
 		if err := s.titleList(ctx, l); err != nil {
-			fail("list", l.Name, err)
+			fail("lists", l.Name, err)
 		}
 	}
 	if s.PruneEnabled {
@@ -256,7 +253,7 @@ func (s *autobrrSync) downloadClient(ctx context.Context, dc automationv1alpha1.
 		obj["settings"] = settings
 	}
 
-	return s.upsert(ctx, "download client", "downloadClients", dc.Name, existing, obj,
+	return s.upsert(ctx, "downloadClients", dc.Name, existing, obj,
 		func() error {
 			return s.ac.CreateDownloadClient(ctx, createBody(obj, map[string]any{"enabled": true}))
 		},
@@ -358,7 +355,7 @@ func (s *autobrrSync) indexer(ctx context.Context, idx automationv1alpha1.Autobr
 	case err != nil:
 		return err
 	case !ok:
-		s.RecordDrift("indexer", idx.Name)
+		s.RecordDrift("indexers", idx.Name)
 		return nil
 	}
 
@@ -369,7 +366,7 @@ func (s *autobrrSync) indexer(ctx context.Context, idx automationv1alpha1.Autobr
 	if found {
 		id, ok := e["id"].(float64)
 		if !ok {
-			return fmt.Errorf("indexer %q has no valid id", idx.Name)
+			return errors.New("Autobrr returned it without a valid id")
 		}
 		current, err := s.ac.GetIndexer(ctx, int(id))
 		if err != nil {
@@ -383,11 +380,11 @@ func (s *autobrrSync) indexer(ctx context.Context, idx automationv1alpha1.Autobr
 		if err != nil {
 			return err
 		}
-		key := s.secretKey("indexer", idx.Name)
+		key := s.secretKey("indexers", idx.Name)
 		if autobrrCovers(current, desired) && !s.SecretsDiffer(key, out.SecretDigest) {
 			return nil
 		}
-		return s.Apply("indexer", idx.Name, func() error {
+		return s.Apply("indexers", idx.Name, func() error {
 			// An update must carry every stored secret setting, redacted or not.
 			if err := s.ac.UpdateIndexer(ctx, int(id), out.Merged); err != nil {
 				return err
@@ -396,13 +393,13 @@ func (s *autobrrSync) indexer(ctx context.Context, idx automationv1alpha1.Autobr
 			return nil
 		})
 	}
-	return s.Apply("indexer", idx.Name, s.created("indexers", idx.Name, func() error {
+	return s.Apply("indexers", idx.Name, s.created("indexers", idx.Name, func() error {
 		body := createBody(obj, map[string]any{"enabled": true})
 		body["identifier"] = idx.Identifier
 		if err := s.ac.CreateIndexer(ctx, body); err != nil {
 			return err
 		}
-		s.rememberCreated(ctx, s.secretKey("indexer", idx.Name), idx.Name, obj, func(ctx context.Context) ([]map[string]any, error) {
+		s.rememberCreated(ctx, s.secretKey("indexers", idx.Name), idx.Name, obj, func(ctx context.Context) ([]map[string]any, error) {
 			ids, err := s.indexerIDs(ctx)
 			if err != nil {
 				return nil, err
@@ -439,7 +436,7 @@ func (s *autobrrSync) definition(ctx context.Context, identifier string) (map[st
 }
 
 func (s *autobrrSync) indexerSettings(ctx context.Context, idx automationv1alpha1.AutobrrIndexer) (map[string]any, error) {
-	fields, err := secretref.ResolveConfigFields(ctx, s.c, s.namespace, "indexer "+idx.Name, idx.Settings)
+	fields, err := secretref.ResolveConfigFields(ctx, s.c, s.namespace, "settings", idx.Settings)
 	if err != nil {
 		return nil, err
 	}
@@ -499,7 +496,7 @@ func (s *autobrrSync) ircNetwork(ctx context.Context, irc automationv1alpha1.Aut
 	case err != nil:
 		return err
 	case !ok:
-		s.RecordDrift("IRC network", irc.Name)
+		s.RecordDrift("ircNetworks", irc.Name)
 		return nil
 	}
 
@@ -548,7 +545,7 @@ func (s *autobrrSync) ircNetwork(ctx context.Context, irc automationv1alpha1.Aut
 		}
 		return s.ac.UpdateIRCNetwork(ctx, id, body)
 	}
-	return s.upsert(ctx, "IRC network", "ircNetworks", irc.Name, existing, obj,
+	return s.upsert(ctx, "ircNetworks", irc.Name, existing, obj,
 		func() error {
 			body := createBody(obj, map[string]any{"enabled": true})
 			auth, _ := body["auth"].(map[string]any)
@@ -615,7 +612,7 @@ func (s *autobrrSync) feed(ctx context.Context, feed automationv1alpha1.AutobrrF
 	case err != nil:
 		return fmt.Errorf("indexer: %w", err)
 	case !found && s.planned("indexers", feed.IndexerName):
-		s.RecordDrift("feed", feed.Name)
+		s.RecordDrift("feeds", feed.Name)
 		return nil
 	case !found:
 		return failure.ReferenceNotFound.Errorf("references indexer %q, which does not exist", feed.IndexerName)
@@ -669,7 +666,7 @@ func (s *autobrrSync) feed(ctx context.Context, feed automationv1alpha1.AutobrrF
 		}
 		return s.ac.UpdateFeed(ctx, id, withIndexer(body))
 	}
-	return s.upsert(ctx, "feed", "feeds", feed.Name, existing, obj,
+	return s.upsert(ctx, "feeds", feed.Name, existing, obj,
 		func() error {
 			body := withIndexer(createBody(obj, map[string]any{
 				"enabled": true, "interval": defaultFeedInterval, "timeout": defaultFeedTimeout,
@@ -729,7 +726,7 @@ func (s *autobrrSync) proxy(ctx context.Context, p automationv1alpha1.AutobrrPro
 		}
 		obj[key] = val
 	}
-	return s.upsert(ctx, "proxy", "proxies", p.Name, existing, obj,
+	return s.upsert(ctx, "proxies", p.Name, existing, obj,
 		func() error {
 			return s.ac.CreateProxy(ctx, createBody(obj, map[string]any{"enabled": true}))
 		},
@@ -778,7 +775,7 @@ func (s *autobrrSync) titleList(ctx context.Context, l automationv1alpha1.Autobr
 		case err != nil:
 			return fmt.Errorf("download client: %w", err)
 		case !found && s.planned("downloadClients", l.DownloadClientName):
-			s.RecordDrift("list", l.Name)
+			s.RecordDrift("lists", l.Name)
 			return nil
 		case !found:
 			return failure.ReferenceNotFound.Errorf("references download client %q, which does not exist", l.DownloadClientName)
@@ -800,7 +797,7 @@ func (s *autobrrSync) titleList(ctx context.Context, l automationv1alpha1.Autobr
 			case err != nil:
 				return fmt.Errorf("filter: %w", err)
 			case !found && s.planned("filters", name):
-				s.RecordDrift("list", l.Name)
+				s.RecordDrift("lists", l.Name)
 				return nil
 			case !found:
 				return failure.ReferenceNotFound.Errorf("references filter %q, which does not exist", name)
@@ -809,7 +806,7 @@ func (s *autobrrSync) titleList(ctx context.Context, l automationv1alpha1.Autobr
 		}
 		obj["filters"] = refs
 	}
-	return s.upsert(ctx, "list", "lists", l.Name, existing, obj,
+	return s.upsert(ctx, "lists", l.Name, existing, obj,
 		func() error {
 			return s.ac.CreateList(ctx, createBody(obj, map[string]any{
 				"enabled": true, "tags_included": []any{}, "tags_excluded": []any{}, "headers": []any{},
@@ -825,7 +822,7 @@ func (s *autobrrSync) titleList(ctx context.Context, l automationv1alpha1.Autobr
 }
 
 func (s *autobrrSync) notification(ctx context.Context, n automationv1alpha1.AutobrrNotification) error {
-	options, err := secretref.FieldValues(ctx, s.c, s.namespace, "notification "+n.Name, n.Options)
+	options, err := secretref.FieldValues(ctx, s.c, s.namespace, "options", n.Options)
 	if err != nil {
 		return err
 	}
@@ -848,7 +845,7 @@ func (s *autobrrSync) notification(ctx context.Context, n automationv1alpha1.Aut
 		}
 		obj[key] = value
 	}
-	return s.upsert(ctx, "notification", "notifications", n.Name, existing, obj,
+	return s.upsert(ctx, "notifications", n.Name, existing, obj,
 		func() error {
 			return s.ac.CreateNotification(ctx, createBody(obj, map[string]any{"enabled": true, "events": []any{}}))
 		},
@@ -900,7 +897,7 @@ func (s *autobrrSync) filter(ctx context.Context, filter automationv1alpha1.Auto
 		case err != nil:
 			return err
 		case missing != "" && s.planned("indexers", missing):
-			s.RecordDrift("filter", filter.Name)
+			s.RecordDrift("filters", filter.Name)
 			return nil
 		case missing != "":
 			return failure.ReferenceNotFound.Errorf("references indexer %q, which does not exist", missing)
@@ -962,13 +959,13 @@ func (s *autobrrSync) actions(
 	for i, a := range filter.Actions {
 		webhooks[i] = map[string]any{}
 		if err := s.actionWebhook(ctx, a, webhooks[i]); err != nil {
-			return fmt.Errorf("action %q: %w", a.Name, err)
+			return fmt.Errorf("%s(%s): %w", actionsKind, a.Name, err)
 		}
 	}
 	for i, a := range filter.Actions {
 		aObj, err := autobrrFields(a, autobrrclient.ActionFields)
 		if err != nil {
-			return fmt.Errorf("action %q: %w", a.Name, err)
+			return fmt.Errorf("%s(%s): %w", actionsKind, a.Name, err)
 		}
 		aObj["name"] = a.Name
 		aObj["type"] = autobrrType(a.Type)
@@ -979,12 +976,12 @@ func (s *autobrrSync) actions(
 			id, found, err := clientIDs.Find(a.DownloadClientName)
 			switch {
 			case err != nil:
-				return fmt.Errorf("action %q download client: %w", a.Name, err)
+				return fmt.Errorf("%s(%s): downloadClientName: %w", actionsKind, a.Name, err)
 			case !found && s.planned("downloadClients", a.DownloadClientName):
-				s.RecordDrift("action", a.Name)
+				s.RecordDrift(actionsKind, a.Name)
 				continue
 			case !found:
-				return failure.ReferenceNotFound.Errorf("action %q references download client %q, which does not exist", a.Name, a.DownloadClientName)
+				return failure.ReferenceNotFound.Errorf("%s(%s): Autobrr has no download client named %q", actionsKind, a.Name, a.DownloadClientName)
 			}
 			aObj["client_id"] = id
 		}
@@ -993,7 +990,7 @@ func (s *autobrrSync) actions(
 			body["filter_id"] = filterID
 			return body
 		}
-		if err := s.upsert(ctx, "action", actionsKind, filter.Name+"/"+a.Name, existing, aObj,
+		if err := s.upsert(ctx, actionsKind, filter.Name+"/"+a.Name, existing, aObj,
 			func() error {
 				return s.ac.CreateAction(ctx, withFilter(createBody(aObj, map[string]any{"enabled": true})))
 			},
@@ -1005,7 +1002,7 @@ func (s *autobrrSync) actions(
 				return s.ac.UpdateAction(ctx, id, withFilter(body))
 			},
 			func(ctx context.Context) ([]map[string]any, error) { return s.ac.ListActions(ctx, filterID) }); err != nil {
-			return fmt.Errorf("action %q: %w", a.Name, err)
+			return fmt.Errorf("%s(%s): %w", actionsKind, a.Name, err)
 		}
 	}
 	return nil
@@ -1081,13 +1078,13 @@ func autobrrType(name string) string {
 // value. Autobrr reads secrets back redacted, so a rotated one is noticed
 // through the digest of what was last written; list rereads the items once one
 // is created to record it.
-func (s *autobrrSync) upsert(ctx context.Context, kind, owned, key string, existing []map[string]any, obj map[string]any,
+func (s *autobrrSync) upsert(ctx context.Context, kind, key string, existing []map[string]any, obj map[string]any,
 	create func() error, update func(id int, current map[string]any) error,
 	list func(context.Context) ([]map[string]any, error),
 ) error {
 	name, _ := obj["name"].(string)
 	secretKey := s.secretKey(kind, key)
-	e, found, err := engine.One(existing, engine.Field("name"), name, "autobrr", owned)
+	e, found, err := engine.One(existing, engine.Field("name"), name, "autobrr", kind)
 	if err != nil {
 		return err
 	}
@@ -1116,7 +1113,7 @@ func (s *autobrrSync) upsert(ctx context.Context, kind, owned, key string, exist
 			return nil
 		})
 	}
-	return s.Apply(kind, name, s.created(owned, key, func() error {
+	return s.Apply(kind, name, s.created(kind, key, func() error {
 		if err := create(); err != nil {
 			return err
 		}
@@ -1265,10 +1262,10 @@ func (s *autobrrSync) upsertFilter(
 		}
 		delete(merged, "actions")
 		addRequiredFilterLists(merged)
-		return id, s.Apply("filter", name, func() error { return s.ac.UpdateFilter(ctx, id, merged) })
+		return id, s.Apply("filters", name, func() error { return s.ac.UpdateFilter(ctx, id, merged) })
 	}
 	var id int
-	err = s.Apply("filter", name, func() error {
+	err = s.Apply("filters", name, func() error {
 		created, err := s.ac.CreateFilter(ctx, create)
 		if err != nil {
 			return err

@@ -45,16 +45,16 @@ func pvrIntegration[T reconciler.ConfigResource](
 			var unresolved []error
 			var err error
 			if opts.Notifications, err = resolveNotifications(ctx, c, apps, namespace, opts.Notifications); err != nil {
-				unresolved = append(unresolved, fmt.Errorf("notifications: %w", err))
-			} else if opts.Notifications, err = secretref.ResolveItemFields(ctx, c, namespace, "notification", opts.Notifications,
+				unresolved = append(unresolved, err)
+			} else if opts.Notifications, err = secretref.ResolveItemFields(ctx, c, namespace, "notifications", opts.Notifications,
 				func(n *commonv1alpha1.Notification) (string, *[]commonv1alpha1.ConfigField) { return n.Name, &n.Fields }); err != nil {
-				unresolved = append(unresolved, fmt.Errorf("notifications: %w", err))
+				unresolved = append(unresolved, err)
 			}
-			if opts.ImportLists, err = secretref.ResolveItemFields(ctx, c, namespace, "import list", opts.ImportLists,
+			if opts.ImportLists, err = secretref.ResolveItemFields(ctx, c, namespace, "importLists", opts.ImportLists,
 				func(il *commonv1alpha1.ImportList) (string, *[]commonv1alpha1.ConfigField) {
 					return il.Name, &il.Fields
 				}); err != nil {
-				unresolved = append(unresolved, fmt.Errorf("importLists: %w", err))
+				unresolved = append(unresolved, err)
 			}
 			return append(unresolved, Reconcile(ctx, hc, cfg.spec, opts, pass)...)
 		},
@@ -92,24 +92,24 @@ func resolveNotifications(
 		}
 		for _, f := range n.Fields {
 			if slices.Contains(notificationAddressFields, f.Name) {
-				return nil, failure.InvalidConfig.Errorf("notification %q: appRef fills in %s, so leave that field out", n.Name, f.Name)
+				return nil, failure.InvalidConfig.Errorf("notifications(%s): appRef fills in %s, so leave that field out", n.Name, f.Name)
 			}
 		}
 		app, addr, err := appref.ResolveAddress(ctx, c, apps, namespace, n.AppRef)
 		if err != nil {
-			return nil, fmt.Errorf("notification %q appRef: %w", n.Name, err)
+			return nil, fmt.Errorf("notifications(%s): appRef: %w", n.Name, err)
 		}
 		key := commonv1alpha1.ConfigField{Name: "authToken"}
 		switch app.Kind {
 		case "Jellyfin":
 			if app.APIKeySecretRef == nil {
-				return nil, failure.InvalidConfig.Errorf("notification %q appRef: Jellyfin %q sets no API key Secret", n.Name, n.AppRef.Name)
+				return nil, failure.InvalidConfig.Errorf("notifications(%s): appRef: Jellyfin %q sets no API key Secret", n.Name, n.AppRef.Name)
 			}
 			n.Implementation, key.Name, key.ValueFrom.SecretKeyRef = "MediaBrowser", "apiKey", *app.APIKeySecretRef
 		case "Plex":
 			n.Implementation, key.ValueFrom.SecretKeyRef = "PlexServer", *app.TokenSecretRef
 		default:
-			return nil, failure.InvalidConfig.Errorf("notification %q appRef: %s isn't a media server", n.Name, app.Kind)
+			return nil, failure.InvalidConfig.Errorf("notifications(%s): appRef: %s isn't a media server", n.Name, app.Kind)
 		}
 		n.Fields = append(slices.Clone(n.Fields),
 			fieldValue("host", addr.Host), fieldValue("port", addr.Port), fieldValue("useSsl", addr.TLS), key)

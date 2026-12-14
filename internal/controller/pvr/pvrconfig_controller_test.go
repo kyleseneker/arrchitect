@@ -370,7 +370,7 @@ func TestReconcileMissingItemSecretSkipsOnlyItsKind(t *testing.T) {
 			ready := apimeta.FindStatusCondition(obj.GetConfigStatus().Conditions, "Ready")
 			require.NotNil(t, ready)
 			assert.Equal(t, "SecretNotFound", ready.Reason)
-			assert.Contains(t, ready.Message, `notifications: notification Webhook field "url": secret "missing" not found`)
+			assert.Contains(t, ready.Message, `notifications(Webhook): fields "url": secret "missing" not found`)
 		})
 	}
 }
@@ -569,13 +569,13 @@ func TestResolveNotificationsFillsInTheMediaServer(t *testing.T) {
 	}{
 		{commonv1alpha1.Notification{Name: "Jellyfin", AppRef: commonv1alpha1.AppRef{Kind: "Jellyfin", Name: "jellyfin"},
 			Fields: []commonv1alpha1.ConfigField{{Name: "host", Value: &commonv1alpha1.FieldValue{Raw: []byte(`"x"`)}}}},
-			`notification "Jellyfin": appRef fills in host, so leave that field out`, true},
+			`notifications(Jellyfin): appRef fills in host, so leave that field out`, true},
 		{commonv1alpha1.Notification{Name: "NoKey", AppRef: commonv1alpha1.AppRef{Kind: "Jellyfin", Name: "nokey"}},
-			`notification "NoKey" appRef: Jellyfin "nokey" sets no API key Secret`, true},
+			`notifications(NoKey): appRef: Jellyfin "nokey" sets no API key Secret`, true},
 		{commonv1alpha1.Notification{Name: "Sonarr", AppRef: commonv1alpha1.AppRef{Kind: "Sonarr", Name: "sonarr"}},
-			`notification "Sonarr" appRef: Sonarr isn't a media server`, true},
+			`notifications(Sonarr): appRef: Sonarr isn't a media server`, true},
 		{commonv1alpha1.Notification{Name: "Gone", AppRef: commonv1alpha1.AppRef{Kind: "Plex", Name: "gone"}},
-			`notification "Gone" appRef: Plex "gone" not found`, false},
+			`notifications(Gone): appRef: Plex "gone" not found`, false},
 	} {
 		_, err := resolveNotifications(context.Background(), c, nil, "media", []commonv1alpha1.Notification{tt.n})
 		require.EqualError(t, err, tt.want)

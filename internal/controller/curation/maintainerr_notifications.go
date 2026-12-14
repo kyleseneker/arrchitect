@@ -29,7 +29,7 @@ func (s *maintainerrSync) notifications(ctx context.Context, declared []curation
 	var errs []error
 	for i := range declared {
 		if err := s.notification(ctx, &declared[i], stored); err != nil {
-			errs = append(errs, fmt.Errorf("notification(%s): %w", declared[i].Name, err))
+			errs = append(errs, fmt.Errorf("%s(%s): %w", notificationsKind, declared[i].Name, err))
 		}
 	}
 	if len(declared) > 0 && !s.Observe {
@@ -41,7 +41,7 @@ func (s *maintainerrSync) notifications(ctx context.Context, declared []curation
 }
 
 func (s *maintainerrSync) notification(ctx context.Context, n *curationv1alpha1.MaintainerrNotification, stored []map[string]any) error {
-	values, err := secretref.FieldValues(ctx, s.c, s.namespace, "notification "+n.Name, n.Options)
+	values, err := secretref.FieldValues(ctx, s.c, s.namespace, "options", n.Options)
 	if err != nil {
 		return err
 	}
@@ -55,13 +55,13 @@ func (s *maintainerrSync) notification(ctx context.Context, n *curationv1alpha1.
 		return err
 	}
 	if current == nil {
-		return s.Apply("notification", n.Name, s.created(notificationsKind, n.Name, func() error { return s.mc.SaveNotification(ctx, body) }))
+		return s.Apply(notificationsKind, n.Name, s.created(notificationsKind, n.Name, func() error { return s.mc.SaveNotification(ctx, body) }))
 	}
 	if jsondiff.Covers(current, mustJSON(body)) {
 		return nil
 	}
 	body["id"] = current["id"]
-	return s.Apply("notification", n.Name, func() error { return s.mc.SaveNotification(ctx, body) })
+	return s.Apply(notificationsKind, n.Name, func() error { return s.mc.SaveNotification(ctx, body) })
 }
 
 // notificationBody is the whole notification Maintainerr saves, since a save

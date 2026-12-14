@@ -293,7 +293,7 @@ func TestUpsertAutobrrComparesRedactedSecretsByWhatWasWritten(t *testing.T) {
 	ab := &autobrrSync{Pass: &engine.Pass{Owner: forgottenOwner(t, "")}}
 	upsert := func() {
 		t.Helper()
-		require.NoError(t, ab.upsert(context.Background(), "download client", "downloadClients", "qBittorrent", existing, obj,
+		require.NoError(t, ab.upsert(context.Background(), "downloadClients", "qBittorrent", existing, obj,
 			func() error { require.Fail(t, "must not create"); return nil },
 			func(int, map[string]any) error { writes++; return nil }, nil))
 	}
@@ -310,7 +310,7 @@ func TestUpsertAutobrrComparesRedactedSecretsByWhatWasWritten(t *testing.T) {
 	assert.Equal(t, 3, writes, "a real change must be written")
 
 	observer := &autobrrSync{Pass: &engine.Pass{Observe: true, Owner: forgottenOwner(t, "-observe")}}
-	require.NoError(t, observer.upsert(context.Background(), "download client", "downloadClients", "qBittorrent", existing,
+	require.NoError(t, observer.upsert(context.Background(), "downloadClients", "qBittorrent", existing,
 		map[string]any{"name": "qBittorrent", "type": "QBITTORRENT", "password": "s3cret"}, nil, nil, nil))
 	assert.Empty(t, observer.Drift(), "observe mode can't know a secret it never wrote")
 }
@@ -329,13 +329,13 @@ func TestUpsertAutobrrRemembersTheSecretsItCreatedWith(t *testing.T) {
 	obj := map[string]any{"name": "qBittorrent", "type": "QBITTORRENT", "password": "s3cret"}
 	ab := &autobrrSync{Pass: &engine.Pass{Owner: forgottenOwner(t, ""), Owned: engine.NewOwnership("autobrr", nil)}}
 	list := func(context.Context) ([]map[string]any, error) { return stored, nil }
-	require.NoError(t, ab.upsert(context.Background(), "download client", "downloadClients", "qBittorrent", stored, obj,
+	require.NoError(t, ab.upsert(context.Background(), "downloadClients", "qBittorrent", stored, obj,
 		func() error {
 			stored = append(stored, map[string]any{"id": float64(1), "name": "qBittorrent", "type": "QBITTORRENT", "password": "<redacted>"})
 			return nil
 		}, nil, list))
 
-	require.NoError(t, ab.upsert(context.Background(), "download client", "downloadClients", "qBittorrent", stored, obj, nil,
+	require.NoError(t, ab.upsert(context.Background(), "downloadClients", "qBittorrent", stored, obj, nil,
 		func(int, map[string]any) error {
 			require.Fail(t, "a new client was rewritten on the next pass")
 			return nil
@@ -349,7 +349,7 @@ func TestUpsertAutobrrRefusesANameAutobrrHoldsTwice(t *testing.T) {
 		{"id": float64(2), "name": "qBittorrent", "type": "QBITTORRENT"},
 	}
 	ab := &autobrrSync{Pass: &engine.Pass{Owner: forgottenOwner(t, "")}}
-	err := ab.upsert(context.Background(), "download client", "downloadClients", "qBittorrent", existing,
+	err := ab.upsert(context.Background(), "downloadClients", "qBittorrent", existing,
 		map[string]any{"name": "qBittorrent", "type": "DELUGE_V2"},
 		func() error { require.Fail(t, "must not create"); return nil },
 		func(int, map[string]any) error { require.Fail(t, "must not update either one"); return nil }, nil)
@@ -792,7 +792,7 @@ func TestAutobrrMissingDownloadClientAppRefIsReported(t *testing.T) {
 	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "autobrr", Namespace: "media"}, &got))
 	ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
 	require.NotNil(t, ready)
-	assert.Contains(t, ready.Message, `downloadClient(qBittorrent): appRef: QBittorrent "qbittorrent" not found`)
+	assert.Contains(t, ready.Message, `downloadClients(qBittorrent): appRef: QBittorrent "qbittorrent" not found`)
 }
 
 func TestAutobrrNotificationTakesItsEventsAndOptions(t *testing.T) {

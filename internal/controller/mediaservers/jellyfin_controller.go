@@ -133,7 +133,7 @@ func (r *JellyfinReconciler) sync(ctx context.Context, conn *jellyfinConn, confi
 	for _, lib := range config.Spec.Libraries {
 		if err := reconcileJellyfinLibrary(ctx, jf, &pass.Writes, lib); err != nil {
 			logger.Error(err, "failed to reconcile library", "name", lib.Name)
-			problems = append(problems, fmt.Errorf("library(%s): %w", lib.Name, err))
+			problems = append(problems, fmt.Errorf("libraries(%s): %w", lib.Name, err))
 		}
 	}
 	return problems
@@ -237,7 +237,7 @@ func reconcileJellyfinSection(ctx context.Context, jf *jellyfinclient.Client, w 
 		return fmt.Errorf("merging config: %w", err)
 	}
 	if changed {
-		if err := w.Apply("settings", section.path, func() error { return jf.PostConfig(ctx, section.path, merged) }); err != nil {
+		if err := w.Apply("settings", section.name, func() error { return jf.PostConfig(ctx, section.path, merged) }); err != nil {
 			return err
 		}
 	}

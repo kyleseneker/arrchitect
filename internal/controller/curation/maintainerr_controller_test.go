@@ -591,6 +591,28 @@ func TestMaintainerrObserveReportsUnresolvableGroupsOnceTheRestMatches(t *testin
 	assert.Contains(t, ready.Message, `Maintainerr has no Jellyfin property named "nope"`)
 }
 
+// A notification observe mode would create is a difference a rule group
+// depends on, so the group that names it is reported as differing too.
+func TestMaintainerrObserveCountsAGroupNamingANewNotificationAsDiffering(t *testing.T) {
+	app := newFakeMaintainerr()
+	url := app.serve(t)
+	newMaintainerrRun(t, jellyfinSpec(url)).reconcile(t)
+	app.resetRequests()
+
+	spec := observeSpec(jellyfinSpec(url))
+	spec.Notifications = []curationv1alpha1.MaintainerrNotification{discordNotification()}
+	spec.RuleGroups[0].NotificationNames = []string{"Discord"}
+	run := newMaintainerrRun(t, spec)
+	run.reconcile(t)
+
+	assert.Empty(t, app.writes())
+	ready := run.condition(t, "Ready")
+	assert.Equal(t, "Observed", ready.Reason, ready.Message)
+	drifted := run.condition(t, "Drifted")
+	assert.Contains(t, drifted.Message, "notifications(Discord)")
+	assert.Contains(t, drifted.Message, "ruleGroups(Stale movies)")
+}
+
 // A difference rule groups don't depend on, here the jobs schedule, doesn't
 // excuse a rule group that can't be resolved.
 func TestMaintainerrObserveDoesNotExcuseABrokenGroupForAnUnrelatedDifference(t *testing.T) {
