@@ -159,7 +159,7 @@ func qbPreferencePayload(prefs *downloadsv1alpha1.QBittorrentPreferences, secret
 	if prefs.MaxRatio != nil {
 		ratio, err := strconv.ParseFloat(string(*prefs.MaxRatio), 64)
 		if err != nil {
-			return nil, fmt.Errorf("parsing maxRatio %q: %w", *prefs.MaxRatio, err)
+			return nil, failure.InvalidConfig.Errorf("parsing maxRatio %q: %w", *prefs.MaxRatio, err)
 		}
 		out["max_ratio"] = ratio
 	}

@@ -154,6 +154,7 @@ func (e *pvrExport) metadataConsumers(spec map[string]any) error {
 			}
 		}
 		consumer := pick(item, "implementation")
+		consumer["enable"] = true
 		if fields := e.fields(item, defaults, nil, "metadata consumer", false); len(fields) > 0 {
 			consumer["fields"] = fields
 		}

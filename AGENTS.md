@@ -189,7 +189,8 @@ targets, plus compat and e2e.
 | `api/` | `make manifests generate sync-crds api-docs` and commit the output. The verify targets compare against git, so they fail until it's committed. |
 | A controller, client or `internal/export/` | The package's tests with `go test`. A new or changed field also needs a compat fixture value (see below), and `make test-compat COMPAT_RUN=Test<App>` if you can run containers. |
 | `chart/` | `make test-chart` and `helm lint chart/arrchitect`. A new value goes in `values.yaml` and `values.schema.json`. |
-| `config/samples/`, `examples/` or YAML in docs | `make test`. envtest applies every sample and example to a real API server. |
+| `config/samples/` or `examples/` | `make test`. envtest creates every resource in them on a real API server, which rejects unknown fields. |
+| YAML in docs | Nothing tests it. Check each field against `docs/api.md`. |
 | `test/compat/` | `make test-compat COMPAT_RUN=Test<App>` for the case you changed, or at least `go vet -tags compat ./test/compat/` |
 | `README.md` | `go test ./test/consistency/...`, which checks the supported-apps table. Keep links relative. |
 
@@ -304,7 +305,8 @@ Never edit these by hand. Change the source, then regenerate.
   `media`, Secrets named `<thing>-credentials` with kebab-case keys such as
   `api-key`, media under `/data/media/<tv|movies|music|books>`, download
   categories `tv`, `movies`, `music` and `books`, and placeholders on
-  `example.com`. Don't name real indexers, trackers or piracy sites.
+  `example.com`. Don't name trackers or piracy sites; for a real indexer, use
+  Internet Archive.
 - Keep links in `README.md` relative. The release copies it into the chart and
   points them at the tag.
 

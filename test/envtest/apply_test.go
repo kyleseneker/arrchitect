@@ -66,7 +66,8 @@ func TestSamplesApply(t *testing.T) {
 				}
 				obj.SetNamespace(ns)
 				name := obj.GetKind() + "/" + obj.GetName()
-				if !assert.NoError(t, c.Create(ctx, obj), "%s: applying %s", filepath.Base(path), name) {
+				err := c.Create(ctx, obj, client.FieldValidation("Strict"))
+				if !assert.NoError(t, err, "%s: applying %s", filepath.Base(path), name) {
 					continue
 				}
 				applied++

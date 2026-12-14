@@ -895,6 +895,7 @@ func (r *SeerrReconciler) establishSession(ctx context.Context, sc *seerrclient.
 	if err != nil {
 		return fmt.Errorf("get api key: %w", err)
 	}
+	secrets.RememberSecretAs("seerr:"+config.Namespace+"/"+config.Name, apiKey)
 	sc.SetAPIKey(apiKey)
 	return nil
 }

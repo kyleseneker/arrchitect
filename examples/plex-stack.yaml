@@ -6,7 +6,7 @@
 #   - Apps deployed and accessible at the URLs below (see docs/example-stack.md)
 #   - Secrets created (see secrets.yaml)
 #   - Arrchitect installed:
-#     helm install arrchitect oci://ghcr.io/kyleseneker/charts/arrchitect --namespace media --create-namespace
+#     helm install arrchitect oci://ghcr.io/kyleseneker/charts/arrchitect --namespace arrchitect --create-namespace
 ---
 apiVersion: arrchitect.dev/v1alpha1
 kind: Sonarr

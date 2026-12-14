@@ -9,7 +9,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-// ReconcileConfig holds common reconciliation settings shared across all config CRDs.
+// ReconcileConfig holds the reconcile settings every resource shares.
 // +kubebuilder:validation:XValidation:rule="!has(self.deletionPolicy) || self.deletionPolicy.lowerAscii() != 'delete' || !has(self.driftPolicy) || self.driftPolicy.lowerAscii() != 'observe'",message="deletionPolicy Delete conflicts with driftPolicy Observe"
 type ReconcileConfig struct {
 	// intervalSeconds is how often the operator reconciles, in seconds.
@@ -18,29 +18,29 @@ type ReconcileConfig struct {
 	// +kubebuilder:validation:Minimum=30
 	IntervalSeconds int32 `json:"intervalSeconds,omitempty"`
 
-	// prune deletes resources the operator created, tracked in
-	// status.managedResources, once they are removed from this spec. Resources
-	// it did not create are never deleted, and a resource type with nothing
-	// declared is left alone. Root folders and tags are never pruned.
-	// Not every integration supports prune; one that does not rejects it with
-	// InvalidConfig rather than ignoring it.
-	// Default: false (only create/update, never delete).
+	// prune deletes the items the operator created in the app, as
+	// status.managedResources records them, once they leave the spec. Items it
+	// didn't create are never deleted, and a kind of item with none declared is
+	// left alone. Settings and some kinds of item, such as root folders and
+	// tags, are never pruned. Jellyfin and Plex don't support prune, and the API
+	// server rejects it there.
+	// Default: false.
 	// +optional
 	Prune *bool `json:"prune,omitempty"`
 
-	// driftPolicy controls whether drift is corrected or only recorded.
-	// "Enforce" rewrites a resource whose live state differs from this CR.
-	// "Observe" leaves the app untouched and only counts the difference, which
-	// makes drift measurable before handing the operator write authority.
+	// driftPolicy is whether the operator corrects drift or only reports it.
+	// "Enforce" writes the spec over whatever differs in the app. "Observe"
+	// leaves the app untouched and reports each difference, so drift can be
+	// measured before the operator is trusted to write.
 	// The lowercase spellings from before 0.12 are still accepted.
 	// Default: Enforce.
 	// +kubebuilder:validation:Enum=Enforce;Observe;enforce;observe
 	// +optional
 	DriftPolicy string `json:"driftPolicy,omitempty"`
 
-	// deletionPolicy controls what happens to resources in the app when this CR
-	// is deleted. "Orphan" leaves them in place, "Delete" removes the resources
-	// the operator created. The lowercase spellings from before 0.12 are still
+	// deletionPolicy is what happens to the items the operator created in the
+	// app when this resource is deleted. "Orphan" leaves them in place, and
+	// "Delete" deletes them. The lowercase spellings from before 0.12 are still
 	// accepted.
 	// Default: Orphan.
 	// +kubebuilder:validation:Enum=Orphan;Delete;orphan;delete

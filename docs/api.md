@@ -4027,7 +4027,7 @@ _Appears in:_
 
 
 
-ReconcileConfig holds common reconciliation settings shared across all config CRDs.
+ReconcileConfig holds the reconcile settings every resource shares.
 
 
 
@@ -4051,9 +4051,9 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `intervalSeconds` _integer_ | intervalSeconds is how often the operator reconciles, in seconds.<br />Defaults to 300, and is at least 30. |  | Minimum: 30 <br />Optional: \{\} <br /> |
-| `prune` _boolean_ | prune deletes resources the operator created, tracked in<br />status.managedResources, once they are removed from this spec. Resources<br />it did not create are never deleted, and a resource type with nothing<br />declared is left alone. Root folders and tags are never pruned.<br />Not every integration supports prune; one that does not rejects it with<br />InvalidConfig rather than ignoring it.<br />Default: false (only create/update, never delete). |  | Optional: \{\} <br /> |
-| `driftPolicy` _string_ | driftPolicy controls whether drift is corrected or only recorded.<br />"Enforce" rewrites a resource whose live state differs from this CR.<br />"Observe" leaves the app untouched and only counts the difference, which<br />makes drift measurable before handing the operator write authority.<br />The lowercase spellings from before 0.12 are still accepted.<br />Default: Enforce. |  | Enum: [Enforce Observe enforce observe] <br />Optional: \{\} <br /> |
-| `deletionPolicy` _string_ | deletionPolicy controls what happens to resources in the app when this CR<br />is deleted. "Orphan" leaves them in place, "Delete" removes the resources<br />the operator created. The lowercase spellings from before 0.12 are still<br />accepted.<br />Default: Orphan. |  | Enum: [Orphan Delete orphan delete] <br />Optional: \{\} <br /> |
+| `prune` _boolean_ | prune deletes the items the operator created in the app, as<br />status.managedResources records them, once they leave the spec. Items it<br />didn't create are never deleted, and a kind of item with none declared is<br />left alone. Settings and some kinds of item, such as root folders and<br />tags, are never pruned. Jellyfin and Plex don't support prune, and the API<br />server rejects it there.<br />Default: false. |  | Optional: \{\} <br /> |
+| `driftPolicy` _string_ | driftPolicy is whether the operator corrects drift or only reports it.<br />"Enforce" writes the spec over whatever differs in the app. "Observe"<br />leaves the app untouched and reports each difference, so drift can be<br />measured before the operator is trusted to write.<br />The lowercase spellings from before 0.12 are still accepted.<br />Default: Enforce. |  | Enum: [Enforce Observe enforce observe] <br />Optional: \{\} <br /> |
+| `deletionPolicy` _string_ | deletionPolicy is what happens to the items the operator created in the<br />app when this resource is deleted. "Orphan" leaves them in place, and<br />"Delete" deletes them. The lowercase spellings from before 0.12 are still<br />accepted.<br />Default: Orphan. |  | Enum: [Orphan Delete orphan delete] <br />Optional: \{\} <br /> |
 
 
 #### ReleaseProfile
