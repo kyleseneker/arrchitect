@@ -89,7 +89,7 @@ func TestExportPrintsTheSecretAndConfig(t *testing.T) {
 	assert.Contains(t, stdout, "api-key: from-env")
 	assert.Contains(t, stdout, "kind: Sonarr")
 	assert.Contains(t, stdout, "namespace: media")
-	assert.Contains(t, stdout, "driftPolicy: observe", "a first apply must not write to the app")
+	assert.Contains(t, stdout, "driftPolicy: Observe", "a first apply must not write to the app")
 	assert.Empty(t, stderr, "nothing to fill in when the app has no credentials")
 
 	stdout, stderr, err = runCLI(t, "export", "sonarr", "--url", srv.URL, "--enforce")

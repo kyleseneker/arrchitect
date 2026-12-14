@@ -40,7 +40,7 @@ import (
 
 func observeSeerr(t *testing.T, cfg *requestsv1alpha1.Seerr, conditionType string) metav1.Condition {
 	t.Helper()
-	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "observe"}
+	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "Observe"}
 	scheme := runtime.NewScheme()
 	require.NoError(t, clientgoscheme.AddToScheme(scheme))
 	require.NoError(t, requestsv1alpha1.AddToScheme(scheme))
@@ -912,7 +912,7 @@ func TestSeerrObserveReportsAConnectionPruneWouldDelete(t *testing.T) {
 		Name: "New", Hostname: "sonarr", Port: &port,
 		APIKeySecretRef: &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "api-key"},
 	}}
-	observe := "observe"
+	observe := "Observe"
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true), DriftPolicy: observe}
 	cfg.Status.SetManagedResources(map[string][]string{"sonarr": {"ObserveOld"}})
 	observed := metrics.DriftObservedTotal.WithLabelValues("seerr", "sonarr", "ObserveOld")

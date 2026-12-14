@@ -276,7 +276,7 @@ func (s *tdarrSync) pruneLibraryVariables(ctx context.Context, lib transcodev1al
 }
 
 // cleanupTdarr deletes the library variables the operator created, for
-// deletionPolicy delete. Libraries are kept.
+// deletionPolicy Delete. Libraries are kept.
 func cleanupTdarr(ctx context.Context, tc *tdarrclient.Client, owned *engine.Ownership) error {
 	docs, err := tc.GetAll(ctx, variablesCollection)
 	if err != nil {

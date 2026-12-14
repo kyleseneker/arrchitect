@@ -194,7 +194,7 @@ func TestSabnzbdObservePlanDoesNotCountAnUnseenPassword(t *testing.T) {
 		"categories": []any{map[string]any{"name": "tv", "dir": "tv", "priority": float64(0), "order": float64(2)}},
 	}
 	spec := sabnzbdSpec()
-	spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "observe"}
+	spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "Observe"}
 	assert.Empty(t, planSabnzbd(current, spec, map[string]map[string]string{"Primary": vals}, "observe-unseen"))
 }
 
@@ -202,7 +202,7 @@ func TestSabnzbdObserveReportsDriftWithoutWriting(t *testing.T) {
 	app := &fakeSabnzbd{}
 	cfg := sabnzbdConfig(app.serve(t))
 	cfg.Spec.Categories = []downloadsv1alpha1.SabnzbdCategory{{Name: "tv", Dir: "tv"}}
-	policy := "observe"
+	policy := "Observe"
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: policy}
 
 	scheme := runtime.NewScheme()
@@ -410,7 +410,7 @@ func TestSabnzbdObserveReportsWhatPruneWouldDelete(t *testing.T) {
 	app := &fakeSabnzbd{config: map[string]any{"servers": sabnzbdEntries("observe-old")}}
 	cfg := sabnzbdConfig(app.serve(t))
 	cfg.Spec.Servers = []downloadsv1alpha1.SabnzbdServer{{Name: "kept", Host: "news", Port: 563}}
-	observe := "observe"
+	observe := "Observe"
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true), DriftPolicy: observe}
 	cfg.Status.SetManagedResources(map[string][]string{"servers": {"observe-old"}})
 	observed := metrics.DriftObservedTotal.WithLabelValues("sabnzbd", "servers", "observe-old")

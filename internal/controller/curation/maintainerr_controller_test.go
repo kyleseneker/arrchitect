@@ -511,7 +511,7 @@ func TestMaintainerrMarksUnhealthyAppNotReady(t *testing.T) {
 }
 
 func observeSpec(spec curationv1alpha1.MaintainerrSpec) curationv1alpha1.MaintainerrSpec {
-	spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "observe"}
+	spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "Observe"}
 	return spec
 }
 

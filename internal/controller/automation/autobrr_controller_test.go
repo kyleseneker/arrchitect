@@ -200,7 +200,7 @@ func TestAutobrrMissingSecretDoesNotContactApp(t *testing.T) {
 
 func observedAutobrr(url string) *automationv1alpha1.Autobrr {
 	cfg := autobrrConfig(url)
-	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "observe"}
+	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "Observe"}
 	cfg.Spec.Indexers = []automationv1alpha1.AutobrrIndexer{{Name: "torznab-a", Identifier: "torznab"}}
 	return cfg
 }

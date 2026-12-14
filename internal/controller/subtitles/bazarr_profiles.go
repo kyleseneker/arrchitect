@@ -94,7 +94,7 @@ func (p *bazarrProfiles) saved(owned *engine.Ownership) {
 }
 
 // cleanupBazarr deletes the language profiles the operator created, for
-// deletionPolicy delete.
+// deletionPolicy Delete.
 func cleanupBazarr(ctx context.Context, bc *bazarrclient.Client, owned *engine.Ownership) error {
 	existing, err := bc.GetLanguageProfiles(ctx)
 	if err != nil {

@@ -146,7 +146,7 @@ func TestObjectWithAMissingSecretWritesNothing(t *testing.T) {
 
 func TestObjectFollowsItsInstancesObservePolicy(t *testing.T) {
 	fa, url := newFakeArr(t, "v3", nil)
-	observe := "observe"
+	observe := "Observe"
 	got := reconcileDownloadClient(t, apiKeySecret(),
 		sonarrInstanceAt(url, &commonv1alpha1.ReconcileConfig{DriftPolicy: observe}), sonarrDownloadClient())
 
@@ -160,7 +160,7 @@ func TestObjectDropsItsFinalizerWhileItsInstanceObserves(t *testing.T) {
 	dc.Spec.DeletionPolicy = reconciler.DeletionPolicyDelete
 	dc.Finalizers = []string{reconciler.Finalizer}
 	got := reconcileDownloadClient(t, apiKeySecret(),
-		sonarrInstanceAt(url, &commonv1alpha1.ReconcileConfig{DriftPolicy: "observe"}), dc)
+		sonarrInstanceAt(url, &commonv1alpha1.ReconcileConfig{DriftPolicy: "Observe"}), dc)
 
 	assert.NotContains(t, got.Finalizers, reconciler.Finalizer, "observe forbids the cleanup the finalizer waits for")
 	assert.Equal(t, "DriftDetected", statusCondition(t, got.Status.Conditions, reconciler.ConditionDrifted).Reason, "the object is still observed")
@@ -190,10 +190,10 @@ func TestObjectDeletion(t *testing.T) {
 	}{
 		"deletes the item it created":             {policy: reconciler.DeletionPolicyDelete, managed: []string{"qBittorrent"}, deletes: true},
 		"leaves an item it adopted":               {policy: reconciler.DeletionPolicyDelete},
-		"leaves the item under the orphan policy": {policy: "orphan", managed: []string{"qBittorrent"}},
+		"leaves the item under the orphan policy": {policy: "Orphan", managed: []string{"qBittorrent"}},
 		"leaves the item while its instance observes": {
 			policy: reconciler.DeletionPolicyDelete, managed: []string{"qBittorrent"},
-			instance: &commonv1alpha1.ReconcileConfig{DriftPolicy: "observe"},
+			instance: &commonv1alpha1.ReconcileConfig{DriftPolicy: "Observe"},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

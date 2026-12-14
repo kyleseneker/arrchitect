@@ -164,7 +164,7 @@ func TestFlareSolverrPruneLeavesSessionsWhenNoneAreDeclared(t *testing.T) {
 func TestFlareSolverrObserveDoesNotCreatePruneOrClaimSessions(t *testing.T) {
 	app := &fakeFlareSolverr{sessions: []string{"owned", "foreign"}}
 	cfg := flareConfig(app.serve(t), true, []string{"owned"}, "missing")
-	policy := "observe"
+	policy := "Observe"
 	cfg.Spec.Reconcile.DriftPolicy = policy
 	c := runFlare(t, cfg)
 	require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: cfg.Name, Namespace: cfg.Namespace}, cfg))
@@ -183,7 +183,7 @@ func TestFlareSolverrObserveDoesNotCreatePruneOrClaimSessions(t *testing.T) {
 func TestFlareSolverrDeletePolicyAndOwnership(t *testing.T) {
 	app := &fakeFlareSolverr{sessions: []string{"owned", "foreign"}}
 	cfg := flareConfig(app.serve(t), false, []string{"owned"})
-	policy := "delete"
+	policy := "Delete"
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DeletionPolicy: policy}
 	cfg.Finalizers = []string{reconciler.Finalizer}
 	now := metav1.Now()

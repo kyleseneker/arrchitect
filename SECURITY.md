@@ -23,9 +23,9 @@ The latest release only. There are no backport branches.
   Secrets. It does hold the current value of each key it has read, so it can
   strip them from status messages, events and logs.
 - **It can delete things in those apps.** Only items the operator created, and
-  only when you ask: `prune`, `deletionPolicy: delete` on an app's resource, or
+  only when you ask: `prune`, `deletionPolicy: Delete` on an app's resource, or
   deleting an indexer or download client resource, whose `deletionPolicy`
-  defaults to `delete`. They are real delete calls.
+  defaults to `Delete`. They are real delete calls.
 - **`insecureSkipVerify` turns off certificate checks** for that app's
   connection. Use it only on a network you trust, and prefer `caSecretRef` with
   your own CA.

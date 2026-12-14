@@ -290,7 +290,7 @@ func TestDeletionWithNothingDeletableNeedsNoConnection(t *testing.T) {
 	assert.True(t, apierrors.IsNotFound(err), "the finalizer is released without reading credentials, so the resource is gone")
 }
 
-// deletingSonarr is a Sonarr with deletionPolicy delete, deleted a minute ago
+// deletingSonarr is a Sonarr with deletionPolicy Delete, deleted a minute ago
 // and still holding the operator's finalizer, in a fake API server.
 // A pass records the address it reached beside what it created there.
 func TestAPassRecordsTheAddressItReached(t *testing.T) {

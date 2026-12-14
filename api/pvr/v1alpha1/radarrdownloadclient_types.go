@@ -13,11 +13,12 @@ type RadarrDownloadClientSpec struct {
 	RadarrRef commonv1alpha1.LocalObjectReference `json:"radarrRef,omitempty"`
 
 	// deletionPolicy controls what deleting this resource does in Radarr:
-	// "delete" removes the download client, "orphan" leaves it. One that existed before
-	// the operator adopted it is never deleted.
+	// "Delete" removes the download client, "Orphan" leaves it. One that existed before
+	// the operator adopted it is never deleted. The lowercase spellings from
+	// before 0.12 are still accepted.
 	// +optional
-	// +kubebuilder:default=delete
-	// +kubebuilder:validation:Enum=delete;orphan
+	// +kubebuilder:default=Delete
+	// +kubebuilder:validation:Enum=Delete;Orphan;delete;orphan
 	DeletionPolicy string `json:"deletionPolicy,omitempty"`
 
 	commonv1alpha1.DownloadClient `json:",inline"`

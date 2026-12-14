@@ -3,6 +3,7 @@ package reconciler
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -17,7 +18,7 @@ import (
 	"github.com/kyleseneker/arrchitect/internal/failure"
 )
 
-// Finalizer holds a resource with deletionPolicy delete until the operator has
+// Finalizer holds a resource with deletionPolicy Delete until the operator has
 // removed what it created. Other resources don't carry it, so they never wait
 // on the operator to be deleted.
 const Finalizer = "arrchitect.dev/finalizer"
@@ -28,19 +29,19 @@ const Finalizer = "arrchitect.dev/finalizer"
 const deletionGiveUpAfter = 10 * time.Minute
 
 // DeletionPolicyDelete removes the resources the operator created.
-const DeletionPolicyDelete = "delete"
+const DeletionPolicyDelete = "Delete"
 
 // lifecycle is which of the spec's lifecycle settings an integration
 // implements. A spec that asks for one the integration lacks is refused, so
 // the zero value refuses both rather than silently ignoring them.
 type lifecycle struct {
 	// remove deletes the resources the operator created, for
-	// deletionPolicy: delete.
+	// deletionPolicy: Delete.
 	remove func(context.Context) error
 	// prune is set when the integration implements spec.reconcile.prune:
 	// deleting resources it created once they leave the spec.
 	prune bool
-	// observe is set when another resource's driftPolicy observe governs this
+	// observe is set when another resource's driftPolicy Observe governs this
 	// one's writes, as an app's resource does for its indexers and download
 	// clients. The finalizer is then dropped, and deleting the resource
 	// removes nothing from the app.
@@ -74,7 +75,7 @@ func handleLifecycle(ctx context.Context, c client.Client, recorder events.Event
 }
 
 func deletes(rc *commonv1alpha1.ReconcileConfig) bool {
-	return rc != nil && rc.DeletionPolicy == DeletionPolicyDelete
+	return rc != nil && strings.EqualFold(rc.DeletionPolicy, DeletionPolicyDelete)
 }
 
 // refusal is a lifecycle setting the spec asks for and lc lacks, which no
@@ -94,9 +95,9 @@ func deletionRefused(rc *commonv1alpha1.ReconcileConfig, lc lifecycle) error {
 	case !deletes(rc):
 		return nil
 	case ObserveOnly(rc):
-		return failure.InvalidConfig.Errorf("deletionPolicy delete conflicts with driftPolicy observe; use orphan")
+		return failure.InvalidConfig.Errorf("deletionPolicy Delete conflicts with driftPolicy Observe; use Orphan")
 	case lc.remove == nil:
-		return failure.InvalidConfig.Errorf("deletionPolicy delete is not supported by this integration; use orphan")
+		return failure.InvalidConfig.Errorf("deletionPolicy Delete is not supported by this integration; use Orphan")
 	}
 	return nil
 }
@@ -129,9 +130,9 @@ func handleDeletion(ctx context.Context, c client.Client, recorder events.EventR
 		var cleanupErr error
 		switch {
 		case ObserveOnly(obj.GetReconcileConfig()):
-			cleanupErr = fmt.Errorf("deletionPolicy delete conflicts with driftPolicy observe")
+			cleanupErr = fmt.Errorf("deletionPolicy Delete conflicts with driftPolicy Observe")
 		case remove == nil:
-			cleanupErr = fmt.Errorf("deletionPolicy delete is not supported by this integration")
+			cleanupErr = fmt.Errorf("deletionPolicy Delete is not supported by this integration")
 		case ownsNothing(obj):
 		default:
 			var kept []*engine.KeptError

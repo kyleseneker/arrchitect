@@ -145,7 +145,7 @@ type compatCase struct {
 	proxy      *recordingProxy
 	// read classifies requests the application treats as reads; nil means GET only.
 	read isRead
-	// observe is true when the integration supports driftPolicy: observe.
+	// observe is true when the integration supports driftPolicy: Observe.
 	observe bool
 	// verify reads the application directly after the first reconcile.
 	verify func(t *testing.T)
@@ -164,7 +164,7 @@ type compatCase struct {
 	// exportAPIKey supplies the API key export reads with, where the fixture
 	// signs in another way.
 	exportAPIKey func(t *testing.T) string
-	// cleanup, for an integration that supports deletionPolicy: delete, checks
+	// cleanup, for an integration that supports deletionPolicy: Delete, checks
 	// the application after the resources are deleted with that policy. owned
 	// is what they recorded creating, read just before the delete.
 	cleanup func(t *testing.T, owned map[string][]string)
@@ -292,7 +292,7 @@ func checkCompat(t *testing.T, tc compatCase) {
 	if !tc.observe {
 		return
 	}
-	patch := client.RawPatch(types.MergePatchType, []byte(`{"spec":{"reconcile":{"driftPolicy":"observe"}}}`))
+	patch := client.RawPatch(types.MergePatchType, []byte(`{"spec":{"reconcile":{"driftPolicy":"Observe"}}}`))
 	require.NoError(t, k8s.Patch(ctx, instance.newObjAt(t), patch), "switching to observe")
 	tc.proxy.reset()
 	require.True(t, reconcileAll(t, resources, "observe reconcile", true))
@@ -349,7 +349,7 @@ func reconcileAll(t *testing.T, resources []resource, stage string, observe bool
 	return ok
 }
 
-// checkCleanup deletes the resources with deletionPolicy: delete, objects
+// checkCleanup deletes the resources with deletionPolicy: Delete, objects
 // before their instance, then lets the case check that what the operator
 // created is gone from the application.
 func checkCleanup(t *testing.T, tc compatCase, resources []resource) {
@@ -357,9 +357,9 @@ func checkCleanup(t *testing.T, tc compatCase, resources []resource) {
 	ctx := context.Background()
 	instance := resources[0]
 	patch := client.RawPatch(types.MergePatchType,
-		[]byte(`{"spec":{"reconcile":{"driftPolicy":"enforce","deletionPolicy":"delete"}}}`))
-	require.NoError(t, k8s.Patch(ctx, instance.newObjAt(t), patch), "setting deletionPolicy: delete")
-	require.True(t, reconcileAll(t, resources, "reconcile with deletionPolicy: delete", false))
+		[]byte(`{"spec":{"reconcile":{"driftPolicy":"Enforce","deletionPolicy":"Delete"}}}`))
+	require.NoError(t, k8s.Patch(ctx, instance.newObjAt(t), patch), "setting deletionPolicy: Delete")
+	require.True(t, reconcileAll(t, resources, "reconcile with deletionPolicy: Delete", false))
 	owned := map[string][]string{}
 	for _, r := range resources {
 		for kind, names := range r.newObjAt(t).GetConfigStatus().GetManagedResources() {
@@ -447,7 +447,7 @@ func checkExport(t *testing.T, tc compatCase, fixture []client.Object, read isRe
 	require.True(t, ok)
 	resources := make([]resource, 0, 1+len(res.Objects))
 	resources = append(resources, tc.create(t, obj))
-	patch := client.RawPatch(types.MergePatchType, []byte(`{"spec":{"reconcile":{"driftPolicy":"observe"}}}`))
+	patch := client.RawPatch(types.MergePatchType, []byte(`{"spec":{"reconcile":{"driftPolicy":"Observe"}}}`))
 	require.NoError(t, k8s.Patch(ctx, obj, patch), "switching the exported config to observe")
 	for _, o := range res.Objects {
 		cr, ok := o.(reconciler.ConfigResource)

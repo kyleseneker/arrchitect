@@ -54,7 +54,7 @@ func (s *maintainerrSync) pruneUndeclared(ctx context.Context, spec *curationv1a
 	return s.PruneKinds(ctx, s.kinds(), maintainerrDeclared(spec), failed)
 }
 
-// cleanup deletes everything the operator created, for deletionPolicy delete.
+// cleanup deletes everything the operator created, for deletionPolicy Delete.
 func (s *maintainerrSync) cleanup(ctx context.Context) error {
 	return s.Owned.CleanupKinds(ctx, s.kinds())
 }

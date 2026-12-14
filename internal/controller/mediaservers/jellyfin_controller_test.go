@@ -340,7 +340,7 @@ func TestJellyfinObserveNeverRunsSetupOrWritesConfiguration(t *testing.T) {
 			if tt.name == "encoding failure" {
 				cfg.Spec.Encoding = &mediaserversv1alpha1.JellyfinEncoding{}
 			}
-			policy := "observe"
+			policy := "Observe"
 			cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: policy}
 			c := runJellyfin(t, adminSecret(), cfg)
 			require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: cfg.Name, Namespace: cfg.Namespace}, cfg))

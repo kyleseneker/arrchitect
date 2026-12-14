@@ -225,7 +225,7 @@ func TestQBObserveReadsWithoutChangingPreferencesOrCategories(t *testing.T) {
 			scheme := runtime.NewScheme()
 			require.NoError(t, downloadsv1alpha1.AddToScheme(scheme))
 			require.NoError(t, corev1.AddToScheme(scheme))
-			policy := "observe"
+			policy := "Observe"
 			cfg := &downloadsv1alpha1.QBittorrent{Name: "qbit", Namespace: "media"}
 			cfg.Spec.Connection = downloadsv1alpha1.QBittorrentConnection{URL: srv.URL,
 				UsernameSecretRef: commonv1alpha1.SecretKeyRef{Name: "creds", Key: "user"}, PasswordSecretRef: commonv1alpha1.SecretKeyRef{Name: "creds", Key: "password"}}
@@ -414,7 +414,7 @@ func TestQBLeavesAnUndeclaredCategorySavePathAlone(t *testing.T) {
 	runQB(t, cfg)
 	assert.Empty(t, app.writes)
 
-	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "observe"}
+	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "Observe"}
 	got := runQB(t, cfg)
 	assertObserved(t, got.Status.Conditions, "Observed", metav1.ConditionFalse)
 }
@@ -437,7 +437,7 @@ func assertObserved(t *testing.T, conditions []metav1.Condition, reason string, 
 func TestQBObserveReportsACategoryPruneWouldDelete(t *testing.T) {
 	app := &fakeQB{categories: qbCategories("tv", "old")}
 	cfg := qbConfig(app.serve(t), "tv")
-	observe := "observe"
+	observe := "Observe"
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true), DriftPolicy: observe}
 	cfg.Status.SetManagedResources(map[string][]string{"categories": {"old"}})
 

@@ -120,12 +120,15 @@ spec:
                 minLength: 1
                 type: string
               deletionPolicy:
-                default: delete
+                default: Delete
                 description: |-
                   deletionPolicy controls what deleting this resource does in Lidarr:
-                  "delete" removes the download client, "orphan" leaves it. One that existed before
-                  the operator adopted it is never deleted.
+                  "Delete" removes the download client, "Orphan" leaves it. One that existed before
+                  the operator adopted it is never deleted. The lowercase spellings from
+                  before 0.12 are still accepted.
                 enum:
+                - Delete
+                - Orphan
                 - delete
                 - orphan
                 type: string

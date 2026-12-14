@@ -304,7 +304,7 @@ func emitOwnershipReset(recorder events.EventRecorder, obj ConfigResource, recor
 }
 
 // emitPruneEvents emits a Warning event for each resource the operator
-// deleted from the app, by prune or by deletionPolicy delete. Either only ever
+// deleted from the app, by prune or by deletionPolicy Delete. Either only ever
 // deletes resources the operator created.
 func emitPruneEvents(recorder events.EventRecorder, obj client.Object, pruned []engine.PrunedResource) {
 	if recorder == nil {

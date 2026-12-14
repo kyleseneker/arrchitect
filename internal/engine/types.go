@@ -74,7 +74,7 @@ func (r ResourceEndpoint) resourceKey(item map[string]any) string {
 }
 
 // Deletable reports whether owned holds an item of a prunable resource, which
-// deletionPolicy delete removes.
+// deletionPolicy Delete removes.
 func (d AppDefinition) Deletable(owned *Ownership) bool {
 	for _, r := range d.Resources {
 		if r.Prunable && owned.Owns(r.Name) {

@@ -92,7 +92,7 @@ func (s *autobrrSync) pruneActions(ctx context.Context, filter automationv1alpha
 	return s.PruneItems(actionsKind, declared, existing, func(id int) error { return s.ac.DeleteAction(ctx, id) })
 }
 
-// cleanup deletes everything the operator created, for deletionPolicy delete.
+// cleanup deletes everything the operator created, for deletionPolicy Delete.
 func (s *autobrrSync) cleanup(ctx context.Context) error {
 	var errs []error
 	if s.Owned.Owns(actionsKind) {
