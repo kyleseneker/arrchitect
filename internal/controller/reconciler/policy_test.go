@@ -53,8 +53,8 @@ func TestNextSyncStretchesTheIntervalALittle(t *testing.T) {
 	}
 }
 
-// Resources stored before 0.12 may keep the lowercase policies, which
-// validation ratcheting lets them re-apply unchanged.
+// The API still accepts the lowercase policies from before 0.12, so a
+// manifest works with the operator before and after it.
 func TestPoliciesReadEitherSpelling(t *testing.T) {
 	for _, policy := range []string{"Observe", "observe"} {
 		assert.True(t, ObserveOnly(&commonv1alpha1.ReconcileConfig{DriftPolicy: policy}), policy)

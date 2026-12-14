@@ -181,12 +181,11 @@ func TestAdmissionRules(t *testing.T) {
 		{name: "delete in observe mode", kind: "Sonarr", spec: conn + `
   reconcile: {deletionPolicy: Delete, driftPolicy: Observe}`,
 			rejected: "deletionPolicy Delete conflicts with driftPolicy Observe"},
-		{name: "a lowercase drift policy", kind: "Sonarr", spec: conn + `
-  reconcile: {driftPolicy: observe}`,
-			rejected: "Unsupported value"},
-		{name: "a lowercase deletion policy", kind: "Sonarr", spec: conn + `
-  reconcile: {deletionPolicy: delete}`,
-			rejected: "Unsupported value"},
+		{name: "the policies' spelling from before 0.12", kind: "Sonarr", spec: conn + `
+  reconcile: {driftPolicy: observe, deletionPolicy: orphan}`},
+		{name: "delete in observe mode, spelled as before 0.12", kind: "Sonarr", spec: conn + `
+  reconcile: {deletionPolicy: delete, driftPolicy: Observe}`,
+			rejected: "deletionPolicy Delete conflicts with driftPolicy Observe"},
 		{name: "a URL without a scheme", kind: "Sonarr", spec: `
   connection:
     url: sonarr:8989
@@ -413,6 +412,12 @@ func TestAdmissionRules(t *testing.T) {
     url: http://plex:32400
     tokenSecretRef: {name: app, key: token}
   reconcile: {deletionPolicy: Delete}`,
+			rejected: "Plex doesn't support deletionPolicy Delete"},
+		{name: "deletionPolicy delete on Plex, spelled as before 0.12", kind: "Plex", spec: `
+  connection:
+    url: http://plex:32400
+    tokenSecretRef: {name: app, key: token}
+  reconcile: {deletionPolicy: delete}`,
 			rejected: "Plex doesn't support deletionPolicy Delete"},
 		{name: "Seerr with both auths", kind: "Seerr", spec: `
   connection:

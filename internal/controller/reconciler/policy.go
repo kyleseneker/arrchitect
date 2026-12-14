@@ -11,8 +11,8 @@ import (
 )
 
 // driftPolicyObserve records drift without writing to the app. Policies are
-// compared ignoring case, since resources stored before 0.12 may hold the
-// lowercase values that validation ratcheting still lets them keep.
+// compared ignoring case, since the API still accepts the lowercase spellings
+// from before 0.12.
 const driftPolicyObserve = "Observe"
 
 // jitter is the fraction an interval is stretched by at random, so resources

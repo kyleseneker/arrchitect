@@ -66,10 +66,13 @@ spec:
                 description: |-
                   deletionPolicy controls what deleting this resource does in Readarr:
                   "Delete" removes the indexer, "Orphan" leaves it. One that existed before
-                  the operator adopted it is never deleted.
+                  the operator adopted it is never deleted. The lowercase spellings from
+                  before 0.12 are still accepted.
                 enum:
                 - Delete
                 - Orphan
+                - delete
+                - orphan
                 type: string
               downloadClientName:
                 description: |-

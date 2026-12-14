@@ -907,11 +907,14 @@ spec:
                     description: |-
                       deletionPolicy controls what happens to resources in the app when this CR
                       is deleted. "Orphan" leaves them in place, "Delete" removes the resources
-                      the operator created.
+                      the operator created. The lowercase spellings from before 0.12 are still
+                      accepted.
                       Default: Orphan.
                     enum:
                     - Orphan
                     - Delete
+                    - orphan
+                    - delete
                     type: string
                   driftPolicy:
                     description: |-
@@ -919,10 +922,13 @@ spec:
                       "Enforce" rewrites a resource whose live state differs from this CR.
                       "Observe" leaves the app untouched and only counts the difference, which
                       makes drift measurable before handing the operator write authority.
+                      The lowercase spellings from before 0.12 are still accepted.
                       Default: Enforce.
                     enum:
                     - Enforce
                     - Observe
+                    - enforce
+                    - observe
                     type: string
                   intervalSeconds:
                     description: |-
@@ -944,8 +950,9 @@ spec:
                 type: object
                 x-kubernetes-validations:
                 - message: deletionPolicy Delete conflicts with driftPolicy Observe
-                  rule: '!has(self.deletionPolicy) || self.deletionPolicy != ''Delete''
-                    || !has(self.driftPolicy) || self.driftPolicy != ''Observe'''
+                  rule: '!has(self.deletionPolicy) || self.deletionPolicy.lowerAscii()
+                    != ''delete'' || !has(self.driftPolicy) || self.driftPolicy.lowerAscii()
+                    != ''observe'''
               tags:
                 description: tags defines tags for linking resources together.
                 items:
