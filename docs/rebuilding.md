@@ -78,7 +78,8 @@ and 6 aren't covered.
 - Bazarr language profiles are identified by an explicit `profileId`, not
   looked up by name. After a rebuild, check existing media assignments.
 - Maintainerr's `mediaServer.jellyfin.userId` is a Jellyfin user ID, and a
-  rebuilt Jellyfin gives its users new ones. Update it after a rebuild, or
-  leave it out so Maintainerr picks the first administrator.
+  rebuilt Jellyfin gives its users new ones. Set it to the new ID after
+  rebuilding Jellyfin. Leaving it out doesn't clear the ID Maintainerr already
+  has.
 - Users, history, media assignments and settings the resources don't cover
   need backups or separate provisioning.
