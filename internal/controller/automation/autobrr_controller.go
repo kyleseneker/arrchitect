@@ -203,7 +203,7 @@ func (s *autobrrSync) resolveDownloadClient(
 	if err != nil {
 		return dc, fmt.Errorf("appRef: %w", err)
 	}
-	dc.Type, dc.Host, dc.Port, dc.TLS = autobrrClientTypes[app.Kind], strings.TrimRight(app.URL, "/"), 0, &addr.TLS
+	dc.Type, dc.Host, dc.Port, dc.TLS = autobrrClientTypes[app.Kind], strings.TrimRight(app.URL, "/"), new(int32(0)), &addr.TLS
 	dc.UsernameSecretRef, dc.PasswordSecretRef, dc.APIKeySecretRef = app.UsernameSecretRef, app.PasswordSecretRef, app.APIKeySecretRef
 	return dc, nil
 }
@@ -224,8 +224,8 @@ func (s *autobrrSync) downloadClient(ctx context.Context, dc automationv1alpha1.
 		"host": dc.Host,
 	}
 	setEnabled(obj, dc.Enabled)
-	if dc.Port != 0 || dc.AppRef != nil {
-		obj["port"] = dc.Port
+	if dc.Port != nil {
+		obj["port"] = *dc.Port
 	}
 	if dc.TLS != nil {
 		obj["tls"] = *dc.TLS

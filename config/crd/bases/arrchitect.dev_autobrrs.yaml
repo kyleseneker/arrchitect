@@ -264,10 +264,13 @@ spec:
                       - name
                       type: object
                     port:
-                      description: port is the port of the download client.
+                      description: |-
+                        port is the port of the download client. 0 means none: Autobrr uses
+                        host as it is, so a URL in host can carry its own port. Unset leaves
+                        Autobrr's port as it is.
                       format: int32
                       maximum: 65535
-                      minimum: 1
+                      minimum: 0
                       type: integer
                     rules:
                       description: rules make Autobrr skip a release while the client

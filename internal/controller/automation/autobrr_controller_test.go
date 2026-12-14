@@ -716,6 +716,25 @@ func TestAutobrrDownloadClientRulesApplyUnlessDisabled(t *testing.T) {
 	}}, body["settings"])
 }
 
+func TestAutobrrDownloadClientPortZeroIsWrittenAndUnsetIsLeftOut(t *testing.T) {
+	for _, tc := range []struct {
+		port *int32
+		want any
+	}{{new(int32(0)), float64(0)}, {nil, nil}} {
+		app := &fakeAutobrr{}
+		cfg := autobrrConfig(app.serve(t))
+		cfg.Spec.DownloadClients = []automationv1alpha1.AutobrrDownloadClient{{
+			Name: "qBit", Type: "qBittorrent", Host: "https://qbit.example.com:8443", Port: tc.port,
+		}}
+
+		runAutobrr(t, cfg, true)
+
+		body := app.posted("/api/downloaders")
+		require.NotNil(t, body)
+		assert.Equal(t, tc.want, body["port"])
+	}
+}
+
 func TestAutobrrDownloadClientNamesTheArrsDownloadClient(t *testing.T) {
 	app := &fakeAutobrr{}
 	cfg := autobrrConfig(app.serve(t))
