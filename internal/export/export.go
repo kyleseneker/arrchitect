@@ -613,10 +613,21 @@ func (r *reader) resources(spec map[string]any, resources []resource) error {
 
 // downloadClientConnection moves a download client's connection out of its
 // fields into dc: host, port, useSsl, urlBase and category as they are, and
-// the credentials as Secret references. It returns the fields it moved.
+// the credentials as Secret references, holding the value when the app shows
+// it. It returns the fields it moved.
 func (r *reader) downloadClientConnection(dc, item map[string]any, categoryField string) map[string]bool {
 	name, _ := item["name"].(string)
 	values := fieldValues(item)
+	credential := func(field, ref, key string) {
+		value, _ := values[field].(string)
+		if value == "" {
+			return
+		}
+		if secrets.IsMasked(value) {
+			value = ""
+		}
+		dc[ref] = r.creds.ref(value, "download-client", name, key)
+	}
 	for _, key := range []string{"host", "port", "useSsl"} {
 		if v, ok := values[key]; ok {
 			dc[key] = v
@@ -628,15 +639,9 @@ func (r *reader) downloadClientConnection(dc, item map[string]any, categoryField
 	if v, _ := values[categoryField].(string); v != "" {
 		dc["category"] = v
 	}
-	if v, _ := values["username"].(string); v != "" {
-		dc["usernameSecretRef"] = r.creds.ref(v, "download-client", name, "username")
-	}
-	if secrets.IsMasked(values["password"]) {
-		dc["passwordSecretRef"] = r.creds.ref("", "download-client", name, "password")
-	}
-	if secrets.IsMasked(values["apiKey"]) {
-		dc["apiKeySecretRef"] = r.creds.ref("", "download-client", name, "api-key")
-	}
+	credential("username", "usernameSecretRef", "username")
+	credential("password", "passwordSecretRef", "password")
+	credential("apiKey", "apiKeySecretRef", "api-key")
 	return map[string]bool{
 		"host": true, "port": true, "useSsl": true, "urlBase": true,
 		"username": true, "password": true, "apiKey": true, categoryField: true,

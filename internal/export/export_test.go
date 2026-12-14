@@ -162,3 +162,17 @@ func TestIsCredential(t *testing.T) {
 		assert.False(t, isCredential(name), name)
 	}
 }
+
+func TestDownloadClientConnectionKeepsReadableCredentialsInTheSecret(t *testing.T) {
+	r := &reader{creds: &credentials{secret: "prowlarr-credentials", values: map[string]string{}}}
+	dc := map[string]any{}
+	r.downloadClientConnection(dc, map[string]any{"name": "SAB", "fields": []any{
+		map[string]any{"name": "apiKey", "value": "abc123"},
+		map[string]any{"name": "password", "value": "********"},
+	}}, "category")
+
+	assert.Equal(t, map[string]any{"name": "prowlarr-credentials", "key": "download-client-sab-api-key"}, dc["apiKeySecretRef"])
+	assert.Equal(t, map[string]any{"name": "prowlarr-credentials", "key": "download-client-sab-password"}, dc["passwordSecretRef"])
+	assert.NotContains(t, dc, "usernameSecretRef")
+	assert.Equal(t, map[string]string{"download-client-sab-api-key": "abc123", "download-client-sab-password": ""}, r.creds.values)
+}
