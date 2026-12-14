@@ -404,7 +404,7 @@ type AutobrrProxy struct {
 	// +kubebuilder:validation:MinLength=1
 	Name string `json:"name,omitempty"`
 
-	// type is the proxy protocol. HTTP needs Autobrr 1.70.0 or later.
+	// type is the proxy protocol.
 	// +required
 	// +kubebuilder:validation:Enum=Socks5;HTTP
 	Type string `json:"type,omitempty"`

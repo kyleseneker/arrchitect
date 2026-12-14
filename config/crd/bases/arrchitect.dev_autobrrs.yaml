@@ -1571,8 +1571,7 @@ spec:
                       minimum: 1
                       type: integer
                     type:
-                      description: type is the proxy protocol. HTTP needs Autobrr
-                        1.70.0 or later.
+                      description: type is the proxy protocol.
                       enum:
                       - Socks5
                       - HTTP

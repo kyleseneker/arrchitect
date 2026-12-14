@@ -486,7 +486,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `name` _string_ | name identifies the proxy. |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `type` _string_ | type is the proxy protocol. HTTP needs Autobrr 1.70.0 or later. |  | Enum: [Socks5 HTTP] <br />Required: \{\} <br /> |
+| `type` _string_ | type is the proxy protocol. |  | Enum: [Socks5 HTTP] <br />Required: \{\} <br /> |
 | `addr` _string_ | addr is the proxy's address, such as socks5://proxy:1080. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `enabled` _boolean_ | enabled turns the proxy on. A new proxy is enabled unless this is false. |  | Optional: \{\} <br /> |
 | `usernameSecretRef` _[SecretKeyRef](#secretkeyref)_ | usernameSecretRef references a Secret containing the proxy's username. |  | Optional: \{\} <br /> |
