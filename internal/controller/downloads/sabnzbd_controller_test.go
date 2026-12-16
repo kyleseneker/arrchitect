@@ -27,6 +27,7 @@ import (
 	downloadsv1alpha1 "github.com/kyleseneker/arrchitect/api/downloads/v1alpha1"
 	"github.com/kyleseneker/arrchitect/internal/controller/internal/contract"
 	"github.com/kyleseneker/arrchitect/internal/controller/reconciler"
+	"github.com/kyleseneker/arrchitect/internal/engine"
 	"github.com/kyleseneker/arrchitect/internal/metrics"
 	"github.com/kyleseneker/arrchitect/internal/secrets"
 	"github.com/kyleseneker/arrchitect/internal/testnet"
@@ -451,6 +452,25 @@ func TestSabnzbdAutoSortWritesASortOrder(t *testing.T) {
 	assert.Empty(t, planSabnzbd(map[string]any{"misc": map[string]any{"auto_sort": "avg_age asc"}}, spec, nil, "sort"))
 	assert.Len(t, planSabnzbd(map[string]any{"misc": map[string]any{"auto_sort": "1"}}, spec, nil, "sort"), 1,
 		"the value earlier versions wrote must be corrected")
+}
+
+func TestSabnzbdApprisePlanNeverReportsTheOldURL(t *testing.T) {
+	current := map[string]any{"apprise": map[string]any{"apprise_urls": "https://example.com/old-credential"}}
+	writes := planKeywords(current, "apprise", map[string]string{"apprise_urls": ""})
+	require.Len(t, writes, 1)
+	w := engine.Writes{Observe: true}
+	require.NoError(t, w.ApplyChange(writes[0].report, func() error { t.Fatal("unexpected write"); return nil }))
+	plan, _ := w.Differences()
+	require.Len(t, plan, 1)
+	assert.Equal(t, new(true), plan[0].Sensitive)
+	assert.Empty(t, plan[0].Current)
+	assert.Empty(t, plan[0].Desired)
+	var report engine.Mutation
+	w.Observe = false
+	w.OnMutation = func(m engine.Mutation) { report = m }
+	require.NoError(t, w.ApplyChange(writes[0].report, func() error { return nil }))
+	assert.Empty(t, report.ChangedPaths)
+	assert.True(t, report.DetailsOmitted)
 }
 
 func TestSabnzbdAppriseTurnsOnOnlyTheListedEvents(t *testing.T) {

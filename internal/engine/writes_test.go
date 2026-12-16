@@ -12,6 +12,53 @@ import (
 	"github.com/kyleseneker/arrchitect/internal/metrics"
 )
 
+func TestSyncReportsCreateWithoutWritingInObserve(t *testing.T) {
+	var mutations []Mutation
+	w := Writes{Observe: true, OnMutation: func(m Mutation) { mutations = append(mutations, m) }}
+	desired := map[string]any{"name": "example"}
+	require.NoError(t, w.Sync("resources", "example", nil, desired, func(map[string]any) error {
+		return errors.New("observe must not write")
+	}))
+	plan, _ := w.Differences()
+	require.Len(t, plan, 1)
+	assert.Equal(t, Create, plan[0].Operation)
+	assert.Empty(t, mutations)
+
+	w.Observe = false
+	require.Error(t, w.Sync("resources", "example", nil, desired, func(map[string]any) error {
+		return errors.New("write failed")
+	}))
+	assert.Empty(t, mutations)
+	require.NoError(t, w.Sync("resources", "example", nil, desired, func(map[string]any) error { return nil }))
+	require.Len(t, mutations, 1)
+	assert.Equal(t, Create, mutations[0].Operation)
+}
+
+func TestApplyPatchComparesOnlyDeclaredNestedFieldsAndJSONValues(t *testing.T) {
+	current := map[string]any{
+		"enabled": false, "types": []any{16.0}, "aboutScale": 3.0,
+		"options": map[string]any{"discord": map[string]any{"botUsername": "old", "botAvatarUrl": "https://example.com/avatar"}},
+	}
+	patch := map[string]any{
+		"enabled": true, "types": []int{16}, "aboutScale": 3,
+		"options": map[string]any{"discord": map[string]any{"botUsername": "new"}},
+	}
+	w := Writes{Observe: true}
+	require.NoError(t, w.ApplyPatch("notifications", "discord", current, patch, func() error {
+		return errors.New("observe must not write")
+	}))
+	plan, _ := w.Differences()
+	require.Len(t, plan, 2)
+	assert.Equal(t, "enabled", plan[0].Path)
+	assert.Equal(t, "options.discord.botUsername", plan[1].Path)
+	w.Observe = false
+	var got Mutation
+	w.OnMutation = func(m Mutation) { got = m }
+	require.NoError(t, w.ApplyPatch("notifications", "discord", current, patch, func() error { return nil }))
+	assert.Equal(t, []string{"enabled", "options.discord.botUsername"}, got.ChangedPaths)
+	assert.False(t, got.DetailsOmitted)
+}
+
 func TestWritesApplyEnforceWritesAndCountsTheCorrection(t *testing.T) {
 	corrected := metrics.DriftCorrectedTotal.WithLabelValues("writes-enforce", "settings", "main")
 	before := testutil.ToFloat64(corrected)

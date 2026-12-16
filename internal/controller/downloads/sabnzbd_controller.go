@@ -104,7 +104,7 @@ func (r *SabnzbdReconciler) sync(ctx context.Context, sc *sabnzbdclient.Client, 
 	}
 	plan := func(current map[string]any) []sabWrite {
 		writes := planSabnzbd(current, config.Spec, servers, pass.Owner)
-		writes = append(writes, planKeywords(current, "apprise", apprise)...)
+		writes = append(writes, planKeywords(current, sabnzbdAppriseSection, apprise)...)
 		return append(writes, planLogin(current, login, pass.Owner, pass.Observe)...)
 	}
 	writes := plan(current)
@@ -259,7 +259,7 @@ func sabnzbdQuotaValues(q downloadsv1alpha1.SabnzbdQuota) map[string]string {
 func sabnzbdRefused(first, again []sabWrite) ([]sabWrite, []error) {
 	written := map[string]string{}
 	for _, w := range first {
-		if w.section == "misc" || w.section == "apprise" {
+		if w.section == "misc" || w.section == sabnzbdAppriseSection {
 			written[w.section+"."+w.name] = w.values["value"]
 		}
 	}
@@ -276,13 +276,18 @@ func sabnzbdRefused(first, again []sabWrite) ([]sabWrite, []error) {
 }
 
 // applySabnzbd performs the planned writes and returns the failures, marking
-// the section of each in failed.
+// the section of each in failed. Reports acknowledge accepted writes; readback
+// in sync separately detects settings SABnzbd did not keep.
 func applySabnzbd(ctx context.Context, sc *sabnzbdclient.Client, pass *engine.Pass, writes []sabWrite, failed map[string]bool) []error {
 	var problems []error
 	for _, w := range writes {
-		err := pass.Apply(w.resourceType, w.name, func() error {
+		change := w.report
+		if change.Kind == "" {
+			change = engine.Change{Kind: w.resourceType, Name: w.name}
+		}
+		err := pass.ApplyChange(change, func() error {
 			var err error
-			if w.section == "misc" || w.section == "apprise" {
+			if w.section == "misc" || w.section == sabnzbdAppriseSection {
 				err = sc.SetConfig(ctx, w.section, w.name, w.values["value"])
 			} else {
 				err = sc.SetNamed(ctx, w.section, w.name, w.values)
@@ -370,6 +375,7 @@ type sabWrite struct {
 	resourceType string
 	secretKey    string
 	secretDigest string
+	report       engine.Change
 }
 
 // resolveSabnzbdServers reads each server's credentials. A server whose Secret
@@ -424,10 +430,23 @@ func planKeywords(current map[string]any, section string, values map[string]stri
 		if err == nil && !out.Changed {
 			continue
 		}
-		writes = append(writes, sabWrite{section: section, name: key, values: map[string]string{"value": values[key]}, resourceType: "settings"})
+		var report engine.Change
+		if section == sabnzbdAppriseSection && key == sabnzbdAppriseURLsField {
+			report = engine.DescribeSensitiveSetting("settings", key)
+		} else {
+			report = engine.DescribeSetting("settings", key, stored[key], engine.ReportFormValue(key, values[key]))
+		}
+		writes = append(writes, sabWrite{
+			section: section, name: key, values: map[string]string{"value": values[key]}, resourceType: "settings", report: report,
+		})
 	}
 	return writes
 }
+
+const (
+	sabnzbdAppriseSection   = "apprise"
+	sabnzbdAppriseURLsField = "apprise_urls"
+)
 
 // sabnzbdAppriseValues is the apprise section's declared keywords, with the
 // URLs read from their Secret.
@@ -453,7 +472,7 @@ func (r *SabnzbdReconciler) sabnzbdAppriseValues(ctx context.Context, config *do
 		if err != nil {
 			return nil, fmt.Errorf("urls: %w", err)
 		}
-		values["apprise_urls"] = urls
+		values[sabnzbdAppriseURLsField] = urls
 	}
 	return values, nil
 }
@@ -569,9 +588,16 @@ func planNamed(current map[string]any, section, name string, vals map[string]str
 			return w, true
 		}
 		w.secretDigest = out.SecretDigest
-		return w, out.Changed || secrets.SecretsDiffer(owner, secretKey, out.SecretDigest, observe)
+		secretChanged := secrets.SecretsDiffer(owner, secretKey, out.SecretDigest, observe)
+		w.report = engine.Describe(section, name, engine.Update, entry, out.Merged, secretChanged)
+		return w, out.Changed || secretChanged
 	}
 	w.create = true
+	desired := make(map[string]any, len(vals))
+	for field, value := range vals {
+		desired[field] = value
+	}
+	w.report = engine.Describe(section, name, engine.Create, nil, desired, false)
 	// A new entry reads back with its password masked; remember what is
 	// written now, or the next pass rewrites it once.
 	if password, ok := vals["password"]; ok {

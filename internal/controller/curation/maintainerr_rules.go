@@ -161,8 +161,9 @@ func (s *maintainerrSync) ruleGroup(
 		return err
 	}
 	if match == nil {
-		create := s.created(ruleGroupsKind, g.Name, func() error { return s.mc.CreateRuleGroup(ctx, newRuleGroupBody(send)) })
-		return s.Apply(ruleGroupsKind, g.Name, create)
+		body := newRuleGroupBody(send)
+		create := s.created(ruleGroupsKind, g.Name, func() error { return s.mc.CreateRuleGroup(ctx, body) })
+		return s.ApplyChange(engine.Describe(ruleGroupsKind, g.Name, engine.Create, nil, body, false), create)
 	}
 
 	current := storedRuleGroup(match)
@@ -171,7 +172,8 @@ func (s *maintainerrSync) ruleGroup(
 	}
 	// An update deletes and recreates every rule and writes a collection log
 	// entry, so it is sent only when something differs.
-	return s.Apply(ruleGroupsKind, g.Name, func() error { return s.mc.UpdateRuleGroup(ctx, overlayRuleGroup(current, send)) })
+	updated := overlayRuleGroup(current, send)
+	return s.ApplyPatch(ruleGroupsKind, g.Name, current, updated, func() error { return s.mc.UpdateRuleGroup(ctx, updated) })
 }
 
 // qualityProfile resolves the profile changeQualityProfile switches to, in the

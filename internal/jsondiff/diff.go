@@ -111,6 +111,9 @@ func differs(current, merged any, masked *[]string) bool {
 	return !sameScalar(current, merged)
 }
 
+// Equal compares JSON values for reporting using the same scalar normalization as merging.
+func Equal(a, b any) bool { return sameScalar(a, b) }
+
 func sameScalar(a, b any) bool {
 	return reflect.DeepEqual(a, b) || sameFloat(a, b) || sameScalarText(a, b)
 }

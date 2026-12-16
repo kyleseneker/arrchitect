@@ -3,6 +3,8 @@ package reconciler
 import (
 	"context"
 	"errors"
+	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -24,6 +26,7 @@ import (
 	pvrv1alpha1 "github.com/kyleseneker/arrchitect/api/pvr/v1alpha1"
 	"github.com/kyleseneker/arrchitect/internal/engine"
 	"github.com/kyleseneker/arrchitect/internal/failure"
+	"github.com/kyleseneker/arrchitect/internal/httpapi"
 	"github.com/kyleseneker/arrchitect/internal/secrets"
 )
 
@@ -78,6 +81,88 @@ func assertInterval(t *testing.T, result ctrl.Result) {
 	t.Helper()
 	assert.GreaterOrEqual(t, result.RequeueAfter, DefaultReconcileInterval)
 	assert.LessOrEqual(t, result.RequeueAfter, DefaultReconcileInterval+time.Duration(float64(DefaultReconcileInterval)*jitter))
+}
+
+func TestCleanupReportsAcceptedDeleteButNotAnAlreadyAbsentItem(t *testing.T) {
+	obj := &pvrv1alpha1.Sonarr{Name: "sonarr", Namespace: "media"}
+	obj.Status.SetManagedResources(map[string][]string{"indexers": {"absent", "present"}})
+	in := sonarrs()
+	in.Cleanup = func(ctx context.Context, _ testConn, owned *engine.Ownership) error {
+		return owned.CleanupKinds(ctx, []engine.Kind{{
+			Name: "indexers",
+			List: func(context.Context) ([]map[string]any, error) {
+				return []map[string]any{{"id": 1.0, "name": "absent"}, {"id": 2.0, "name": "present"}}, nil
+			},
+			Remove: func(_ context.Context, id int) error {
+				if id == 1 {
+					return &httpapi.APIError{StatusCode: http.StatusNotFound}
+				}
+				return nil
+			},
+		}})
+	}
+	recorder := events.NewFakeRecorder(5)
+	require.NoError(t, in.lifecycle(recorder, obj, settings{}).remove(t.Context()))
+	close(recorder.Events)
+	var recorded []string
+	for note := range recorder.Events {
+		recorded = append(recorded, note)
+	}
+	assert.Equal(t, []string{
+		"Normal AppConfigurationChanged App accepted configuration delete for generation 0.",
+		`Warning ResourcePruned indexers "absent" was already absent; removed it from ownership`,
+		`Warning ResourcePruned Deleted indexers "present", which the operator created`,
+	}, recorded)
+}
+
+func TestMutationNoteBoundsPathsByCountAndBytes(t *testing.T) {
+	note := mutationNote(engine.Mutation{Operation: engine.Update,
+		ChangedPaths: []string{"ServerName", strings.Repeat("é", 600), "port", "other"}}, 2)
+	assert.LessOrEqual(t, len(note), maxMutationNoteBytes)
+	assert.Equal(t, "App accepted configuration update for generation 2. Paths: ServerName."+
+		" Some details omitted; see operator logs for reported paths.", note)
+}
+
+func TestObservePlanAndEnforceMutationEvent(t *testing.T) {
+	obj := &pvrv1alpha1.Sonarr{Name: "sonarr", Namespace: "media", Generation: 2}
+	obj.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "observe"}
+	c := stored(t, obj)
+	in := sonarrs()
+	var writes int
+	in.Sync = func(_ context.Context, _ testConn, _ *pvrv1alpha1.Sonarr, pass *engine.Pass) []error {
+		change := engine.Describe("downloadClients", "Transmission", engine.Update,
+			map[string]any{"category": "music", "password": "prior-private"}, map[string]any{"category": "Music", "password": "next-private"}, false)
+		if err := pass.ApplyChange(change, func() error { writes++; return nil }); err != nil {
+			return []error{err}
+		}
+		return nil
+	}
+	recorder := events.NewFakeRecorder(20)
+	run := func() []string {
+		t.Helper()
+		_, err := in.Reconcile(t.Context(), c, nil, recorder, ctrl.Request{Namespace: "media", Name: "sonarr"})
+		require.NoError(t, err)
+		var recorded []string
+		for len(recorder.Events) > 0 {
+			recorded = append(recorded, <-recorder.Events)
+		}
+		return recorded
+	}
+	for _, recorded := range run() {
+		assert.NotContains(t, recorded, "AppConfigurationChanged")
+	}
+	assert.Zero(t, writes)
+	got := readSonarr(t, c)
+	require.Len(t, got.Status.Differences, 2)
+	assert.Equal(t, `"Music"`, got.Status.Differences[0].Desired)
+	assert.Equal(t, new(true), got.Status.Differences[1].Sensitive)
+	assert.Empty(t, got.Status.Differences[1].Desired)
+	got.Spec.Reconcile.DriftPolicy = "enforce"
+	require.NoError(t, c.Update(t.Context(), got))
+	assert.Contains(t, run(), "Normal AppConfigurationChanged App accepted configuration update for generation 2. Paths: category."+
+		" Some details omitted; see operator logs for reported paths.")
+	assert.Equal(t, 1, writes)
+	assert.Empty(t, readSonarr(t, c).Status.Differences)
 }
 
 // A failure to connect sets the reason the table gives it. One that backs off

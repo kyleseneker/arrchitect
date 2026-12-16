@@ -17,7 +17,7 @@ import (
 func runCLI(t *testing.T, args ...string) (string, string, error) {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
-	err := run(context.Background(), args, &stdout, &stderr)
+	err := run(context.Background(), args, nil, &stdout, &stderr)
 	return stdout.String(), stderr.String(), err
 }
 

@@ -315,6 +315,11 @@ func emitPruneEvents(recorder events.EventRecorder, obj client.Object, pruned []
 		if p.ID != 0 {
 			id = fmt.Sprintf(" (id=%d)", p.ID)
 		}
+		if p.AlreadyAbsent {
+			recorder.Eventf(obj, nil, corev1.EventTypeWarning, ReasonResourcePruned, "Prune",
+				"%s %q%s was already absent; removed it from ownership", p.Type, p.Name, id)
+			continue
+		}
 		recorder.Eventf(obj, nil, corev1.EventTypeWarning, ReasonResourcePruned, "Prune",
 			"Deleted %s %q%s, which the operator created", p.Type, p.Name, id)
 	}

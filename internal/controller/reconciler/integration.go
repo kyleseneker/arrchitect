@@ -128,6 +128,12 @@ func (in Integration[T, C]) lifecycle(recorder events.EventRecorder, obj T, s se
 				return nil
 			}
 			err = in.Cleanup(ctx, conn, owned)
+			report := mutationReporter(ctx, recorder, obj)
+			for _, item := range owned.Pruned() {
+				if !item.AlreadyAbsent {
+					report(engine.Mutation{Operation: engine.Delete})
+				}
+			}
 			emitPruneEvents(recorder, obj, owned.Pruned())
 			return err
 		}
@@ -170,6 +176,8 @@ func (in Integration[T, C]) Reconcile(
 	}
 
 	pass := engine.NewPass(in.App, ownerKey(obj), s.policy, in.ownedAt(recorder, obj, appAddress(conn.BaseURL())))
+	pass.OmitSecretFields(obj)
+	pass.OnMutation = mutationReporter(ctx, recorder, obj)
 	problems := in.Sync(ctx, conn, obj, pass)
 	if managed := pass.Owned.Managed(); managed != nil {
 		obj.GetConfigStatus().SetManagedResources(managed)
@@ -210,6 +218,15 @@ func (in Integration[T, C]) finish(
 		st = failedState(out, errs, pass != nil && s.policy.Observe)
 	} else {
 		st = passState(s.policy.Observe, pass.SyncedItems(), pass.Drift())
+	}
+	status := obj.GetConfigStatus()
+	status.Differences, status.DifferencesTruncated = nil, nil
+	if s.policy.Observe && pass != nil {
+		differences, truncated := pass.Differences()
+		status.Differences = differences
+		if truncated {
+			status.DifferencesTruncated = new(true)
+		}
 	}
 	err := record(ctx, c, recorder, obj, st, s.policy.Observe)
 	if pass != nil {

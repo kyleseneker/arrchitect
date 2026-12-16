@@ -31,9 +31,10 @@ func logAPIErrorDetail(ctx context.Context, err error) {
 
 // PrunedResource describes a resource that was deleted during pruning.
 type PrunedResource struct {
-	Type string
-	Name string
-	ID   int
+	Type          string
+	Name          string
+	ID            int
+	AlreadyAbsent bool
 }
 
 // ReconcileApp brings an app's settings and list resources in line through
@@ -140,10 +141,11 @@ func reconcileSetting(ctx context.Context, client *httpapi.HTTPClient, pass *Pas
 		return fmt.Errorf("merging: %w", err)
 	}
 	key := secretKey(client, "setting", s.Path)
-	if !out.Changed && !pass.SecretsDiffer(key, out.SecretDigest) {
+	secretChanged := pass.SecretsDiffer(key, out.SecretDigest)
+	if !out.Changed && !secretChanged {
 		return nil
 	}
-	return pass.Apply("settings", s.Name, func() error {
+	return pass.ApplyChange(Describe("settings", s.Name, Update, current, out.Merged, secretChanged), func() error {
 		if err := client.PutJSON(ctx, fmt.Sprintf("%s/%d", s.Path, int(id)), out.Merged); err != nil {
 			return err
 		}
@@ -204,7 +206,7 @@ func reconcileItem(ctx context.Context, client *httpapi.HTTPClient, pass *Pass, 
 				return err
 			}
 		}
-		return pass.Apply(endpoint.Name, desiredMatch, func() error {
+		return pass.ApplyChange(Describe(endpoint.Name, desiredMatch, Update, current, update.Merged, update.secretChanged), func() error {
 			if err := client.PutJSON(ctx, fmt.Sprintf("%s/%d", endpoint.Path, update.id), update.Merged); err != nil {
 				return err
 			}
@@ -223,7 +225,7 @@ func reconcileItem(ctx context.Context, client *httpapi.HTTPClient, pass *Pass, 
 			return err
 		}
 	}
-	return pass.Apply(endpoint.Name, desiredMatch, func() error {
+	return pass.ApplyChange(Describe(endpoint.Name, desiredMatch, Create, nil, create, false), func() error {
 		body, err := client.Do(ctx, http.MethodPost, endpoint.Path, create)
 		if err != nil {
 			return err
@@ -246,7 +248,8 @@ func reconcileItem(ctx context.Context, client *httpapi.HTTPClient, pass *Pass, 
 // itemUpdate is the body to PUT to an item to bring it in line.
 type itemUpdate struct {
 	jsondiff.MergeOutcome
-	id int
+	id            int
+	secretChanged bool
 }
 
 // planUpdate merges desired over current and returns the update to send, or
@@ -274,10 +277,11 @@ func planUpdate(current, desired map[string]any, endpoint ResourceEndpoint, key 
 	if err != nil {
 		return nil, err
 	}
-	if !trimmed && !out.Changed && !pass.SecretsDiffer(key, out.SecretDigest) {
+	secretChanged := pass.SecretsDiffer(key, out.SecretDigest)
+	if !trimmed && !out.Changed && !secretChanged {
 		return nil, nil
 	}
-	return &itemUpdate{MergeOutcome: out, id: int(id)}, nil
+	return &itemUpdate{MergeOutcome: out, id: int(id), secretChanged: secretChanged}, nil
 }
 
 // movedImplementation reports whether desired gives an item another

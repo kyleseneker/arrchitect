@@ -55,13 +55,14 @@ func (s *maintainerrSync) notification(ctx context.Context, n *curationv1alpha1.
 		return err
 	}
 	if current == nil {
-		return s.Apply(notificationsKind, n.Name, s.created(notificationsKind, n.Name, func() error { return s.mc.SaveNotification(ctx, body) }))
+		change := engine.Describe(notificationsKind, n.Name, engine.Create, nil, body, false)
+		return s.ApplyChange(change, s.created(notificationsKind, n.Name, func() error { return s.mc.SaveNotification(ctx, body) }))
 	}
 	if jsondiff.Covers(current, mustJSON(body)) {
 		return nil
 	}
 	body["id"] = current["id"]
-	return s.Apply(notificationsKind, n.Name, func() error { return s.mc.SaveNotification(ctx, body) })
+	return s.ApplyPatch(notificationsKind, n.Name, current, body, func() error { return s.mc.SaveNotification(ctx, body) })
 }
 
 // notificationBody is the whole notification Maintainerr saves, since a save

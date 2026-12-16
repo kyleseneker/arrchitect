@@ -125,7 +125,7 @@ func (r *BazarrReconciler) sync(ctx context.Context, bc *bazarrclient.Client, co
 	// One request with only what differs: every save reconnects Bazarr to
 	// Sonarr and Radarr, and enabling useSonarr in a request before the one
 	// carrying the connection hangs while Bazarr retries 127.0.0.1.
-	err = pass.ApplyBatch(bazarrChangeList(changes), func() error {
+	err = pass.ApplyBatch(bazarrChangeList(changes, settings, enabled), func() error {
 		if err := bc.PostForm(ctx, "/api/system/settings", changes); err != nil {
 			return err
 		}
@@ -543,15 +543,24 @@ func bazarrChanges(desired url.Values, settings map[string]any, profiles []map[s
 
 // bazarrChangeList names each change by the spec field it comes from and the
 // setting Bazarr keeps it in.
-func bazarrChangeList(changes url.Values) []engine.Change {
+func bazarrChangeList(changes url.Values, settings map[string]any, enabled []string) []engine.Change {
 	out := make([]engine.Change, 0, len(changes))
-	for key := range changes {
-		section, name, _ := strings.Cut(strings.TrimPrefix(key, "settings-"), "-")
-		kind := bazarrSpecField(section, name)
+	for key, values := range changes {
+		section, field, _ := strings.Cut(strings.TrimPrefix(key, "settings-"), "-")
+		kind, name := bazarrSpecField(section, field), field
 		if kind == bazarrProviders && section != bazarrGeneral {
-			name = section + "." + name
+			name = section + "." + field
 		}
-		out = append(out, engine.Change{Kind: kind, Name: name})
+		switch key {
+		case bazarrclient.EnabledLanguagesField:
+			out = append(out, engine.DescribeSetting(kind, name, enabled, values))
+		case profilesField, notificationsField:
+			out = append(out, engine.Change{Kind: kind, Name: name})
+		default:
+			live, _ := settings[section].(map[string]any)
+			before, after := bazarrReportValues(section, field, live[field], values)
+			out = append(out, engine.DescribeSetting(kind, name, before, after))
+		}
 	}
 	slices.SortFunc(out, func(a, b engine.Change) int {
 		return strings.Compare(a.Kind+"("+a.Name+")", b.Kind+"("+b.Name+")")
@@ -583,6 +592,34 @@ func bazarrSpecField(section, name string) string {
 		return section
 	}
 	return bazarrProviders
+}
+
+func bazarrReportValues(section, field string, live any, values []string) (any, any) {
+	// These settings use repeated form parameters, even when the list has one element.
+	switch field {
+	case "enabled_providers", "remove_profile_tags", "excluded_tags", "excluded_series_types",
+		"movie_library", "series_library", "movie_library_ids", "series_library_ids":
+		if len(values) == 1 && values[0] == "" {
+			return live, []string{}
+		}
+		return live, values
+	}
+	if len(values) != 1 {
+		return live, values
+	}
+	if section == bazarrGeneral && (field == "minimum_score" || field == "minimum_score_movie") {
+		return bazarrReportScore(bazarrScalarText(live)), bazarrReportScore(values[0])
+	}
+	return live, engine.ReportFormValue(field, values[0])
+}
+
+// Only valid numeric scores can enter a report, even if the app returns unexpected data.
+func bazarrReportScore(value string) any {
+	score, err := strconv.Atoi(value)
+	if err != nil || score < 0 || score > 100 {
+		return nil
+	}
+	return score
 }
 
 // bazarrSettingMatches compares a stored setting with its form value(s). Lists

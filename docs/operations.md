@@ -71,6 +71,39 @@ spec:
 
 `kubectl wait --for=condition=Ready sonarr/sonarr` waits until the app matches
 the resource, or in observe mode until the operator has compared them.
+In observe mode, `kubectl get sonarr sonarr -o yaml` also shows `status.differences`.
+Entries identify the section, item and planned operation. Changes can also
+include before and after values for known-safe fields, such as a switch,
+category, or list of category IDs. Values are encoded as JSON text. The plan
+omits known credential fields, fields backed by Secret references, and
+fields the app marks private. It also omits values that appear to contain
+credentials, such as a URL with a query. Opaque payloads and large values
+are not displayed. If a write has no reportable details, the plan still
+identifies the item. A new credential field with no recognizable name or
+privacy metadata can be missed; don't put credentials in ordinary values. An app that masks credentials cannot prove drift for a value
+the operator has not previously written. A failed pass can report a partial
+plan. `differencesTruncated` marks a plan capped at 100 entries.
+
+Pipe Kubernetes JSON to `arrchitect diff` for a unified diff of the plan:
+
+```sh
+kubectl -n media get sonarr sonarr -o json | arrchitect diff
+kubectl get arrchitect -A -o json | arrchitect diff
+```
+
+This reads status only. It does not connect to the app or produce a manifest
+you can apply. It reports partial, truncated and stale plans on stderr. An empty
+diff does not prove masked credentials match.
+
+When the app accepts a write, the operator logs the operation, resource,
+generation and any safe changed paths. It also records a short
+`AppConfigurationChanged` Kubernetes Event. Neither includes before/after
+values or sensitive paths. The Event lists only a few paths; see the logs for
+all reported paths. In the logs, `detailsOmitted` means some details were
+withheld or unavailable. An accepted write is not proof that the app kept the
+change. An item already absent during cleanup is not reported as a mutation.
+Observe mode never emits mutation events.
+
 `kubectl wait --for=condition=Drifted=false sonarr/sonarr` waits for observe mode
 to find no differences. `Drifted` describes the last pass that compared them,
 and a pass that fails leaves it as it was, so check `Ready` as well.

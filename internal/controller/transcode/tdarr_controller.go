@@ -486,7 +486,9 @@ func (s *tdarrSync) upsertDoc(ctx context.Context, kind, collection, id string, 
 	if len(existing) == 0 {
 		doc := maps.Clone(obj)
 		maps.Copy(doc, onCreate)
-		return s.Apply(kind, id, func() error { return s.tc.Insert(ctx, collection, id, doc) })
+		return s.ApplyChange(engine.Describe(kind, id, engine.Create, nil, doc, false), func() error {
+			return s.tc.Insert(ctx, collection, id, doc)
+		})
 	}
 	// Compare in JSON terms: the stored document decodes to float64s and []any.
 	raw, err := json.Marshal(obj)
@@ -500,7 +502,7 @@ func (s *tdarrSync) upsertDoc(ctx context.Context, kind, collection, id string, 
 	if jsondiff.Covers(existing, desired) {
 		return nil
 	}
-	return s.Apply(kind, id, func() error { return s.tc.Update(ctx, collection, id, obj) })
+	return s.ApplyPatch(kind, id, existing, obj, func() error { return s.tc.Update(ctx, collection, id, obj) })
 }
 
 // decodeRawList turns a list of raw JSON nodes into plain values. Tdarr stores

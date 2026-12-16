@@ -144,6 +144,11 @@ func bazarrConfig(addr string) *subtitlesv1alpha1.Bazarr {
 
 func runBazarr(t *testing.T, cfg *subtitlesv1alpha1.Bazarr, objs ...client.Object) client.Client {
 	t.Helper()
+	return runBazarrWithRecorder(t, events.NewFakeRecorder(50), cfg, objs...)
+}
+
+func runBazarrWithRecorder(t *testing.T, recorder events.EventRecorder, cfg *subtitlesv1alpha1.Bazarr, objs ...client.Object) client.Client {
+	t.Helper()
 	scheme := runtime.NewScheme()
 	require.NoError(t, clientgoscheme.AddToScheme(scheme), "adding client-go scheme")
 	require.NoError(t, subtitlesv1alpha1.AddToScheme(scheme), "adding subtitles scheme")
@@ -155,7 +160,7 @@ func runBazarr(t *testing.T, cfg *subtitlesv1alpha1.Bazarr, objs ...client.Objec
 		b = b.WithObjects(o)
 	}
 	c := b.Build()
-	r := &BazarrReconciler{Client: c, Recorder: events.NewFakeRecorder(50)}
+	r := &BazarrReconciler{Client: c, Recorder: recorder}
 	_, err := r.Reconcile(context.Background(), ctrl.Request{
 		Name: "bazarr", Namespace: "media",
 	})
@@ -255,17 +260,84 @@ func TestBazarrMissingSecretDoesNotContactApp(t *testing.T) {
 	assert.NotEqual(t, conditionTrue, bazarrCondition(t, c, "Ready"), "Ready = True despite a missing secret")
 }
 
+func TestBazarrSingleFormValueKeepsListShape(t *testing.T) {
+	live, want := bazarrReportValues("sonarr", "excluded_tags", nil, []string{"anime"})
+	assert.Nil(t, live)
+	assert.Equal(t, []string{"anime"}, want)
+	_, want = bazarrReportValues("sonarr", "excluded_tags", []any{"anime"}, []string{""})
+	assert.Equal(t, []string{}, want)
+}
+
 func TestBazarrObserveReportsDriftWithoutWriting(t *testing.T) {
 	app := &fakeBazarr{}
 	cfg := bazarrConfig(app.serve(t))
 	cfg.Spec.General = &subtitlesv1alpha1.BazarrGeneral{UseSonarr: new(true)}
 	policy := "Observe"
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: policy}
-	c := runBazarr(t, cfg, bazarrSecrets())
+	recorder := events.NewFakeRecorder(50)
+	c := runBazarrWithRecorder(t, recorder, cfg, bazarrSecrets())
 
 	assert.True(t, app.sawPath("/api/system/settings"), "observe must read the settings")
 	assert.Empty(t, app.forms, "observe must not write")
 	assert.Equal(t, string(metav1.ConditionTrue), bazarrCondition(t, c, "Drifted"))
+	got := &subtitlesv1alpha1.Bazarr{}
+	require.NoError(t, c.Get(t.Context(), client.ObjectKeyFromObject(cfg), got))
+	assert.Equal(t, []commonv1alpha1.Difference{
+		{Section: "general", Operation: "update", Path: "use_sonarr", Desired: "true"},
+	}, got.Status.Differences)
+	assert.False(t, bazarrSawMutationEvent(recorder))
+}
+
+func TestBazarrRecordsSuccessfulMutation(t *testing.T) {
+	app := &fakeBazarr{}
+	cfg := bazarrConfig(app.serve(t))
+	cfg.Spec.General = &subtitlesv1alpha1.BazarrGeneral{UseSonarr: new(true)}
+	recorder := events.NewFakeRecorder(50)
+	_ = runBazarrWithRecorder(t, recorder, cfg, bazarrSecrets())
+
+	assert.Len(t, app.forms, 1)
+	assert.True(t, bazarrSawMutationEvent(recorder))
+}
+
+func bazarrSawMutationEvent(recorder *events.FakeRecorder) bool {
+	for len(recorder.Events) != 0 {
+		if strings.Contains(<-recorder.Events, "AppConfigurationChanged") {
+			return true
+		}
+	}
+	return false
+}
+
+func TestBazarrReportsNumericScoreChangesWithoutReportingOtherValues(t *testing.T) {
+	settings := map[string]any{"general": map[string]any{
+		"minimum_score_movie": 80.0, "minimum_score": "not a numeric score", "api_key": "dummy-old-secret",
+		"embedded_subtitles_parser": "ffprobe", "multithreading": false,
+	}}
+	desired := url.Values{
+		"settings-general-minimum_score_movie":       {"85"},
+		"settings-general-minimum_score":             {"0"},
+		"settings-general-api_key":                   {"dummy-new-secret"},
+		"settings-general-embedded_subtitles_parser": {"mediainfo"},
+		"settings-general-multithreading":            {"true"},
+	}
+	changes := bazarrChangeList(bazarrChanges(desired, settings, nil, nil), settings, nil)
+	pass := engine.NewPass("bazarr", t.Name(), engine.SyncPolicy{Observe: true}, nil)
+	require.NoError(t, pass.ApplyBatch(changes, func() error {
+		assert.Fail(t, "observe mode must not write")
+		return nil
+	}))
+	plan, _ := pass.Differences()
+	assert.ElementsMatch(t, []commonv1alpha1.Difference{
+		{Section: "general", Operation: "update", Path: "minimum_score_movie", Current: "80", Desired: "85"},
+		{Section: "general", Operation: "update", Path: "minimum_score", Desired: "0"},
+		{Section: "general", Operation: "update", Item: "api_key", Sensitive: new(true)},
+		{Section: "general", Operation: "update", Path: "multithreading", Current: "false", Desired: "true"},
+		{
+			Section: "general", Operation: "update", Path: "embedded_subtitles_parser",
+			Current: `"ffprobe"`, Desired: `"mediainfo"`,
+		},
+	}, plan)
+	assert.Contains(t, pass.Drift(), "general(minimum_score_movie)")
 }
 
 // Writing every section on every pass reconnected Bazarr to Sonarr and Radarr
@@ -598,9 +670,13 @@ func TestBazarrChangesAreNamedByTheSpecFieldTheyComeFrom(t *testing.T) {
 		"settings-opensubtitlescom-username": {"me"}, "languages-profiles": {"[]"}, "settings-sonarr-ip": {"sonarr"},
 		"settings-general-enabled_providers": {"opensubtitlescom"}, "settings-general-use_jellyfin": {"true"},
 	}
-	assert.Equal(t, []engine.Change{
-		{Kind: "general", Name: "adaptive_searching"}, {Kind: "jellyfin", Name: "use_jellyfin"}, {Kind: "languages", Name: "profiles"},
-		{Kind: "providers", Name: "enabled_providers"}, {Kind: "providers", Name: "opensubtitlescom.username"}, {Kind: "sonarr", Name: "ip"},
-		{Kind: "subSync", Name: "use_subsync"},
-	}, bazarrChangeList(changes))
+	pass := engine.NewPass("bazarr", t.Name(), engine.SyncPolicy{Observe: true}, nil)
+	require.NoError(t, pass.ApplyBatch(bazarrChangeList(changes, nil, nil), func() error {
+		assert.Fail(t, "observe mode must not write")
+		return nil
+	}))
+	assert.Equal(t, []string{
+		"general(adaptive_searching)", "jellyfin(use_jellyfin)", "languages(profiles)",
+		"providers(enabled_providers)", "providers(opensubtitlescom.username)", "sonarr(ip)", "subSync(use_subsync)",
+	}, pass.Drift())
 }
