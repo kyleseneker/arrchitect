@@ -95,11 +95,14 @@ This reads status only. It does not connect to the app or produce a manifest
 you can apply. It reports partial, truncated and stale plans on stderr. An empty
 diff does not prove masked credentials match.
 
-After a successful app mutation, the operator logs the operation, resource,
-generation and any safe changed paths. It also records an
+When the app accepts a write, the operator logs the operation, resource,
+generation and any safe changed paths. It also records a short
 `AppConfigurationChanged` Kubernetes Event. Neither includes before/after
-values or sensitive paths. `detailsOmitted` means some details were withheld
-or the integration did not supply them. Observe mode never emits mutation events.
+values or sensitive paths. The Event lists only a few paths; see the logs for
+all reported paths. In the logs, `detailsOmitted` means some details were
+withheld or unavailable. An accepted write is not proof that the app kept the
+change. An item already absent during cleanup is not reported as a mutation.
+Observe mode never emits mutation events.
 
 `kubectl wait --for=condition=Drifted=false sonarr/sonarr` waits for observe mode
 to find no differences. `Drifted` describes the last pass that compared them,

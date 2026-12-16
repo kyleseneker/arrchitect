@@ -31,9 +31,10 @@ func logAPIErrorDetail(ctx context.Context, err error) {
 
 // PrunedResource describes a resource that was deleted during pruning.
 type PrunedResource struct {
-	Type string
-	Name string
-	ID   int
+	Type          string
+	Name          string
+	ID            int
+	AlreadyAbsent bool
 }
 
 // ReconcileApp brings an app's settings and list resources in line through

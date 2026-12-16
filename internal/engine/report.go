@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"bytes"
 	"encoding/json"
 	"maps"
 	"regexp"
@@ -27,6 +28,7 @@ type Change struct {
 	Operation  string
 	fields     []fieldChange
 	setting    bool
+	truncated  bool
 }
 
 type fieldChange struct {
@@ -50,6 +52,20 @@ func DescribeSetting(section, name string, current, desired any) Change {
 	return change
 }
 
+// DescribeSensitiveSetting reports a write without inspecting either value.
+func DescribeSensitiveSetting(section, name string) Change {
+	return Change{Kind: section, Name: name, Operation: Update, setting: true,
+		fields: []fieldChange{{path: name, sensitive: true}}}
+}
+
+func (c *Change) addField(field fieldChange) {
+	if len(c.fields) == maxDifferences {
+		c.truncated = true
+		return
+	}
+	c.fields = append(c.fields, field)
+}
+
 func collectFields(change *Change, current, next map[string]any, includeMasked bool, prefix string) {
 	keys := make(map[string]struct{}, len(current)+len(next))
 	for k := range current {
@@ -59,7 +75,7 @@ func collectFields(change *Change, current, next map[string]any, includeMasked b
 		keys[k] = struct{}{}
 	}
 	for _, k := range slices.Sorted(maps.Keys(keys)) {
-		if len(change.fields) > maxDifferences {
+		if change.truncated {
 			return
 		}
 		old, before := current[k]
@@ -85,7 +101,7 @@ func collectFields(change *Change, current, next map[string]any, includeMasked b
 			want = value.value
 		}
 		masked := secrets.IsMasked(old)
-		if before == after && jsondiff.Equal(old, want) || masked && !includeMasked {
+		if before == after && equalReportValues(old, want) || masked && !includeMasked {
 			continue
 		}
 		if masked || secrets.IsCredentialField(k, nil) || oldField.private || newField.private {
@@ -93,19 +109,32 @@ func collectFields(change *Change, current, next map[string]any, includeMasked b
 			if prefix == "" && reportableCredentialLabel(k) {
 				field.path = k
 			}
-			change.fields = append(change.fields, field)
+			change.addField(field)
 			continue
 		}
 		if !reportablePath(prefix + k) {
-			change.fields = append(change.fields, fieldChange{sensitive: true})
+			change.addField(fieldChange{sensitive: true})
 			continue
 		}
 		field := fieldChange{path: prefix + k, current: old, desired: want}
 		if !reportableValue(old) || !reportableValue(want) {
 			field.current, field.desired, field.sensitive = nil, nil, true
 		}
-		change.fields = append(change.fields, field)
+		change.addField(field)
 	}
+}
+
+// JSON-equivalent values can have different Go types in the app's response and the write payload.
+func equalReportValues(current, desired any) bool {
+	if jsondiff.Equal(current, desired) {
+		return true
+	}
+	before, err := json.Marshal(current)
+	if err != nil {
+		return false
+	}
+	after, err := json.Marshal(desired)
+	return err == nil && bytes.Equal(before, after)
 }
 
 type providerValue struct {
@@ -187,9 +216,12 @@ func (w *Writes) protect(c Change) Change {
 	}
 	c.fields = slices.Clone(c.fields)
 	for i, field := range c.fields {
-		backed := w.secretFields[secrets.FieldKey(c.Name)] || slices.ContainsFunc(strings.Split(field.path, "."), func(part string) bool {
-			return w.secretFields[secrets.FieldKey(part)]
-		})
+		backed := w.secretFields[secrets.FieldKey(c.Name)] || w.secretFields[secrets.FieldKey(field.path)]
+		if !backed {
+			backed = slices.ContainsFunc(strings.Split(field.path, "."), func(part string) bool {
+				return w.secretFields[secrets.FieldKey(part)]
+			})
+		}
 		if backed {
 			c.fields[i] = fieldChange{path: field.path, sensitive: true}
 		}
@@ -280,6 +312,7 @@ func (c Change) operation() string {
 }
 
 func (w *Writes) plan(c Change) {
+	w.truncated = w.truncated || c.truncated
 	base := common.Difference{Section: summaryName(c.Kind), Item: summaryName(c.Name), Operation: c.operation()}
 	if len(c.fields) == 0 {
 		w.addDifference(base)
@@ -332,7 +365,7 @@ type Mutation struct {
 }
 
 func (c Change) mutation() Mutation {
-	m := Mutation{Operation: c.operation(), DetailsOmitted: len(c.fields) == 0 && c.operation() == Update}
+	m := Mutation{Operation: c.operation(), DetailsOmitted: c.truncated || len(c.fields) == 0 && c.operation() == Update}
 	for _, f := range c.fields {
 		if f.sensitive {
 			m.DetailsOmitted = true

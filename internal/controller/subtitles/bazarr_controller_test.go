@@ -260,6 +260,14 @@ func TestBazarrMissingSecretDoesNotContactApp(t *testing.T) {
 	assert.NotEqual(t, conditionTrue, bazarrCondition(t, c, "Ready"), "Ready = True despite a missing secret")
 }
 
+func TestBazarrSingleFormValueKeepsListShape(t *testing.T) {
+	live, want := bazarrReportValues("sonarr", "excluded_tags", nil, []string{"anime"})
+	assert.Nil(t, live)
+	assert.Equal(t, []string{"anime"}, want)
+	_, want = bazarrReportValues("sonarr", "excluded_tags", []any{"anime"}, []string{""})
+	assert.Equal(t, []string{}, want)
+}
+
 func TestBazarrObserveReportsDriftWithoutWriting(t *testing.T) {
 	app := &fakeBazarr{}
 	cfg := bazarrConfig(app.serve(t))

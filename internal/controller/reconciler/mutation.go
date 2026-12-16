@@ -2,7 +2,8 @@ package reconciler
 
 import (
 	"context"
-	"encoding/json"
+	"fmt"
+	"strings"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/client-go/tools/events"
@@ -15,16 +16,32 @@ func mutationReporter(ctx context.Context, recorder events.EventRecorder, obj Co
 	resource := obj.GetNamespace() + "/" + obj.GetName()
 	generation := obj.GetGeneration()
 	return func(m engine.Mutation) {
-		log.FromContext(ctx).Info("Application configuration changed", "resource", resource,
+		log.FromContext(ctx).Info("Application configuration write accepted", "resource", resource,
 			"operation", m.Operation, "changedPaths", m.ChangedPaths, "generation", generation, "detailsOmitted", m.DetailsOmitted)
 		if recorder != nil {
-			note, _ := json.Marshal(struct {
-				Operation      string   `json:"operation"`
-				ChangedPaths   []string `json:"changedPaths,omitempty"`
-				Generation     int64    `json:"generation"`
-				DetailsOmitted bool     `json:"detailsOmitted,omitempty"`
-			}{m.Operation, m.ChangedPaths, generation, m.DetailsOmitted})
-			recorder.Eventf(obj, nil, corev1.EventTypeNormal, "AppConfigurationChanged", "Apply", "%s", note)
+			recorder.Eventf(obj, nil, corev1.EventTypeNormal, "AppConfigurationChanged", "Apply", "%s", mutationNote(m, generation))
 		}
 	}
+}
+
+const maxMutationNoteBytes = 1024
+
+func mutationNote(m engine.Mutation, generation int64) string {
+	const omitted = " Some details omitted; see operator logs for reported paths."
+	note := fmt.Sprintf("App accepted configuration %s for generation %d.", m.Operation, generation)
+	paths := m.ChangedPaths[:min(3, len(m.ChangedPaths))]
+	for i := len(paths); i > 0; i-- {
+		fields := " Paths: " + strings.Join(paths[:i], ", ") + "."
+		if len(note)+len(fields)+len(omitted) <= maxMutationNoteBytes {
+			note += fields
+			if m.DetailsOmitted || i < len(m.ChangedPaths) {
+				note += omitted
+			}
+			return note
+		}
+	}
+	if m.DetailsOmitted || len(m.ChangedPaths) > 0 {
+		note += omitted
+	}
+	return note
 }

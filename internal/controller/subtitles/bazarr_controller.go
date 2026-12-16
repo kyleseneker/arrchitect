@@ -595,6 +595,15 @@ func bazarrSpecField(section, name string) string {
 }
 
 func bazarrReportValues(section, field string, live any, values []string) (any, any) {
+	// These settings use repeated form parameters, even when the list has one element.
+	switch field {
+	case "enabled_providers", "remove_profile_tags", "excluded_tags", "excluded_series_types",
+		"movie_library", "series_library", "movie_library_ids", "series_library_ids":
+		if len(values) == 1 && values[0] == "" {
+			return live, []string{}
+		}
+		return live, values
+	}
 	if len(values) != 1 {
 		return live, values
 	}

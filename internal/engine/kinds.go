@@ -126,10 +126,11 @@ func removeByID(ctx context.Context, k Kind, items Items) func(string) error {
 		if err != nil {
 			return err
 		}
-		if err := k.Remove(ctx, id); err != nil && !isNotFound(err) {
-			return err
+		err = k.Remove(ctx, id)
+		if isNotFound(err) {
+			return errAlreadyAbsent
 		}
-		return nil
+		return err
 	}
 }
 

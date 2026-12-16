@@ -2,6 +2,7 @@ package engine
 
 import (
 	"errors"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -9,6 +10,33 @@ import (
 
 	common "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 )
+
+func TestPlanMarksCollectionTruncationEvenWhenRedactedFieldsDeduplicate(t *testing.T) {
+	current := map[string]any{}
+	patch := map[string]any{}
+	for i := range maxDifferences + 1 {
+		key := "[opaque]" + strconv.Itoa(i)
+		current[key], patch[key] = "before", "after"
+	}
+	w := Writes{Observe: true}
+	require.NoError(t, w.ApplyPatch("settings", "main", current, patch, func() error { return errors.New("unexpected write") }))
+	plan, truncated := w.Differences()
+	require.Len(t, plan, 1)
+	assert.True(t, truncated)
+	assert.Equal(t, new(true), plan[0].Sensitive)
+}
+
+func TestReportRedactsLiteralDottedSecretField(t *testing.T) {
+	w := Writes{Observe: true, secretFields: map[string]bool{"providercustom": true}}
+	change := Describe("providers", "example", Update,
+		map[string]any{"provider.custom": "old-value"}, map[string]any{"provider.custom": "new-value"}, false)
+	require.NoError(t, w.ApplyChange(change, func() error { return errors.New("unexpected write") }))
+	plan, _ := w.Differences()
+	require.Len(t, plan, 1)
+	assert.Equal(t, new(true), plan[0].Sensitive)
+	assert.Empty(t, plan[0].Current)
+	assert.Empty(t, plan[0].Desired)
+}
 
 func TestChangePlanAndSuccessfulMutation(t *testing.T) {
 	fields := func(category, password, unknown string) []any {

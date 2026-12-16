@@ -90,13 +90,18 @@ func (o *Ownership) owned(kind string, declared, existing []string) []string {
 	return out
 }
 
+// errAlreadyAbsent is a successful cleanup outcome, but not a mutation.
+var errAlreadyAbsent = errors.New("item was already absent")
+
 // delete removes the given items, keeping ownership of any it fails to delete so
 // a later pass retries them. With keepRefused, an item the app refuses to
 // delete is passed over and returned in a *KeptError.
 func (o *Ownership) delete(kind string, names []string, remove func(name string) error, keepRefused bool) error {
 	kept := &KeptError{App: o.app}
 	for _, name := range names {
-		if err := remove(name); err != nil {
+		err := remove(name)
+		absent := errors.Is(err, errAlreadyAbsent)
+		if err != nil && !absent {
 			if reason, keep := o.keep(err); keep && keepRefused {
 				kept.Kept = append(kept.Kept, KeptResource{Type: kind, Name: name, Reason: reason})
 				continue
@@ -112,7 +117,7 @@ func (o *Ownership) delete(kind string, names []string, remove func(name string)
 			delete(o.managed, kind)
 		}
 		metrics.ResourcesPrunedTotal.WithLabelValues(o.app, kind).Inc()
-		o.pruned = append(o.pruned, PrunedResource{Type: kind, Name: name})
+		o.pruned = append(o.pruned, PrunedResource{Type: kind, Name: name, AlreadyAbsent: absent})
 	}
 	if len(kept.Kept) > 0 {
 		return kept

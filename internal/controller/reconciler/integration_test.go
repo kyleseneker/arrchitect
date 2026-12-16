@@ -3,6 +3,8 @@ package reconciler
 import (
 	"context"
 	"errors"
+	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -24,6 +26,7 @@ import (
 	pvrv1alpha1 "github.com/kyleseneker/arrchitect/api/pvr/v1alpha1"
 	"github.com/kyleseneker/arrchitect/internal/engine"
 	"github.com/kyleseneker/arrchitect/internal/failure"
+	"github.com/kyleseneker/arrchitect/internal/httpapi"
 	"github.com/kyleseneker/arrchitect/internal/secrets"
 )
 
@@ -80,6 +83,46 @@ func assertInterval(t *testing.T, result ctrl.Result) {
 	assert.LessOrEqual(t, result.RequeueAfter, DefaultReconcileInterval+time.Duration(float64(DefaultReconcileInterval)*jitter))
 }
 
+func TestCleanupReportsAcceptedDeleteButNotAnAlreadyAbsentItem(t *testing.T) {
+	obj := &pvrv1alpha1.Sonarr{Name: "sonarr", Namespace: "media"}
+	obj.Status.SetManagedResources(map[string][]string{"indexers": {"absent", "present"}})
+	in := sonarrs()
+	in.Cleanup = func(ctx context.Context, _ testConn, owned *engine.Ownership) error {
+		return owned.CleanupKinds(ctx, []engine.Kind{{
+			Name: "indexers",
+			List: func(context.Context) ([]map[string]any, error) {
+				return []map[string]any{{"id": 1.0, "name": "absent"}, {"id": 2.0, "name": "present"}}, nil
+			},
+			Remove: func(_ context.Context, id int) error {
+				if id == 1 {
+					return &httpapi.APIError{StatusCode: http.StatusNotFound}
+				}
+				return nil
+			},
+		}})
+	}
+	recorder := events.NewFakeRecorder(5)
+	require.NoError(t, in.lifecycle(recorder, obj, settings{}).remove(t.Context()))
+	close(recorder.Events)
+	var recorded []string
+	for note := range recorder.Events {
+		recorded = append(recorded, note)
+	}
+	assert.Equal(t, []string{
+		"Normal AppConfigurationChanged App accepted configuration delete for generation 0.",
+		`Warning ResourcePruned indexers "absent" was already absent; removed it from ownership`,
+		`Warning ResourcePruned Deleted indexers "present", which the operator created`,
+	}, recorded)
+}
+
+func TestMutationNoteBoundsPathsByCountAndBytes(t *testing.T) {
+	note := mutationNote(engine.Mutation{Operation: engine.Update,
+		ChangedPaths: []string{"ServerName", strings.Repeat("é", 600), "port", "other"}}, 2)
+	assert.LessOrEqual(t, len(note), maxMutationNoteBytes)
+	assert.Equal(t, "App accepted configuration update for generation 2. Paths: ServerName."+
+		" Some details omitted; see operator logs for reported paths.", note)
+}
+
 func TestObservePlanAndEnforceMutationEvent(t *testing.T) {
 	obj := &pvrv1alpha1.Sonarr{Name: "sonarr", Namespace: "media", Generation: 2}
 	obj.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "observe"}
@@ -116,8 +159,8 @@ func TestObservePlanAndEnforceMutationEvent(t *testing.T) {
 	assert.Empty(t, got.Status.Differences[1].Desired)
 	got.Spec.Reconcile.DriftPolicy = "enforce"
 	require.NoError(t, c.Update(t.Context(), got))
-	assert.Contains(t, run(), `Normal AppConfigurationChanged {"operation":"update","changedPaths":["category"],`+
-		`"generation":2,"detailsOmitted":true}`)
+	assert.Contains(t, run(), "Normal AppConfigurationChanged App accepted configuration update for generation 2. Paths: category."+
+		" Some details omitted; see operator logs for reported paths.")
 	assert.Equal(t, 1, writes)
 	assert.Empty(t, readSonarr(t, c).Status.Differences)
 }
