@@ -137,8 +137,10 @@ func (in Integration[T, C]) lifecycle(recorder events.EventRecorder, obj T, s se
 			}
 			err = in.Cleanup(ctx, conn, owned)
 			report := mutationReporter(ctx, recorder, obj)
-			for range owned.Pruned() {
-				report(engine.Mutation{Operation: engine.Delete})
+			for _, item := range owned.Pruned() {
+				if !item.AlreadyAbsent {
+					report(engine.Mutation{Operation: engine.Delete})
+				}
 			}
 			emitPruned(recorder, obj, owned.Pruned())
 			emitReplaced(recorder, obj, owned.Replaced(), "Delete")

@@ -39,13 +39,24 @@ func (w *Writes) ApplyChange(change Change, write func() error) error {
 // ApplyPatch describes only the fields present in a partial-update payload.
 // Its caller has already decided to write, even if no fields are reportable.
 func (w *Writes) ApplyPatch(kind, name string, current, patch map[string]any, write func() error) error {
+	return w.ApplyChange(Describe(kind, name, Update, projectCurrent(current, patch), patch, false), write)
+}
+
+func projectCurrent(current, patch map[string]any) map[string]any {
 	before := make(map[string]any, len(patch))
-	for key := range patch {
-		if val, ok := current[key]; ok {
-			before[key] = val
+	for key, desired := range patch {
+		live, ok := current[key]
+		if !ok {
+			continue
 		}
+		if nested, ok := desired.(map[string]any); ok {
+			if liveMap, ok := live.(map[string]any); ok {
+				live = projectCurrent(liveMap, nested)
+			}
+		}
+		before[key] = live
 	}
-	return w.ApplyChange(Describe(kind, name, Update, before, patch, false), write)
+	return before
 }
 
 // Prune deletes what owned.Prune would, or in observe mode records each item it

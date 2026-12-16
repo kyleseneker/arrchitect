@@ -112,7 +112,7 @@ func (r *SabnzbdReconciler) sync(ctx context.Context, sc *sabnzbdclient.Client, 
 	}
 	plan := func(current map[string]any) []sabWrite {
 		writes := planSabnzbd(current, spec, servers, pass.Owner)
-		writes = append(writes, planKeywords(current, "apprise", apprise)...)
+		writes = append(writes, planKeywords(current, sabnzbdAppriseSection, apprise)...)
 		return append(writes, planLogin(current, login, pass.Owner, pass.Observe)...)
 	}
 	writes := plan(current)
@@ -267,7 +267,7 @@ func sabnzbdQuotaValues(q downloadsv1alpha1.SabnzbdQuota) map[string]string {
 func sabnzbdRefused(first, again []sabWrite) ([]sabWrite, []error) {
 	written := map[string]string{}
 	for _, w := range first {
-		if w.section == "misc" || w.section == "apprise" {
+		if w.section == "misc" || w.section == sabnzbdAppriseSection {
 			written[w.section+"."+w.name] = w.values["value"]
 		}
 	}
@@ -284,7 +284,8 @@ func sabnzbdRefused(first, again []sabWrite) ([]sabWrite, []error) {
 }
 
 // applySabnzbd performs the planned writes and returns the failures, marking
-// the section of each in failed.
+// the section of each in failed. Reports acknowledge accepted writes; readback
+// in sync separately detects settings SABnzbd did not keep.
 //
 // SABnzbd creates and updates an item with the same call and doesn't say which
 // it did. The config is read again right before the first create, so an item
@@ -306,7 +307,7 @@ func applySabnzbd(ctx context.Context, sc *sabnzbdclient.Client, pass *engine.Pa
 					return fmt.Errorf("reading config: %w", err)
 				}
 			}
-			if w.section == "misc" || w.section == "apprise" {
+			if w.section == "misc" || w.section == sabnzbdAppriseSection {
 				err = sc.SetConfig(ctx, w.section, w.name, w.values["value"])
 			} else {
 				err = sc.SetNamed(ctx, w.section, w.name, w.values)
@@ -449,13 +450,23 @@ func planKeywords(current map[string]any, section string, values map[string]stri
 		if err == nil && !out.Changed {
 			continue
 		}
-		report := engine.DescribeSetting("settings", key, stored[key], engine.ReportFormValue(key, values[key]))
+		var report engine.Change
+		if section == sabnzbdAppriseSection && key == sabnzbdAppriseURLsField {
+			report = engine.DescribeSensitiveSetting("settings", key)
+		} else {
+			report = engine.DescribeSetting("settings", key, stored[key], engine.ReportFormValue(key, values[key]))
+		}
 		writes = append(writes, sabWrite{
 			section: section, name: key, values: map[string]string{"value": values[key]}, resourceType: "settings", report: report,
 		})
 	}
 	return writes
 }
+
+const (
+	sabnzbdAppriseSection   = "apprise"
+	sabnzbdAppriseURLsField = "apprise_urls"
+)
 
 // sabnzbdAppriseValues is the apprise section's declared keywords, with the
 // URLs read from their Secret.
@@ -481,7 +492,7 @@ func (r *SabnzbdReconciler) sabnzbdAppriseValues(ctx context.Context, config *do
 		if err != nil {
 			return nil, fmt.Errorf("urls: %w", err)
 		}
-		values["apprise_urls"] = urls
+		values[sabnzbdAppriseURLsField] = urls
 	}
 	return values, nil
 }

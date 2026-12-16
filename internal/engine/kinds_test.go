@@ -95,7 +95,7 @@ func TestCleanupKindsStopsAtAFailureARetryMayFix(t *testing.T) {
 	assert.Equal(t, map[string][]string{"filters": {"tv"}, "downloadClients": {"qbit"}}, owned.Managed())
 }
 
-func TestCleanupKindsCountsAnItemAlreadyGoneAsDeleted(t *testing.T) {
+func TestCleanupKindsReleasesOwnershipOfAnAlreadyAbsentItem(t *testing.T) {
 	feeds := &fakeKind{items: []map[string]any{{"id": float64(5), "name": "old"}}}
 	feedKind := feeds.kind("feeds")
 	feedKind.Remove = func(context.Context, int) error { return &httpapi.APIError{StatusCode: http.StatusNotFound} }
@@ -103,7 +103,7 @@ func TestCleanupKindsCountsAnItemAlreadyGoneAsDeleted(t *testing.T) {
 
 	require.NoError(t, owned.CleanupKinds(context.Background(), []Kind{feedKind}))
 	assert.Empty(t, owned.Managed())
-	assert.Equal(t, []PrunedResource{{Type: "feeds", Name: "old"}}, owned.Pruned())
+	assert.Equal(t, []PrunedResource{{Type: "feeds", Name: "old", AlreadyAbsent: true}}, owned.Pruned())
 }
 
 func TestPruneItemsSetsAnAmbiguousNameAsideInBothModes(t *testing.T) {

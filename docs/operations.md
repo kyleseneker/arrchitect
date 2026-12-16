@@ -10,11 +10,14 @@ kubectl -n media describe sonarrdownloadclient/sonarr-qbittorrent
 kubectl -n arrchitect logs deployment/arrchitect --since=10m
 ```
 
-After a successful app mutation, the operator logs the operation, resource,
-generation and any safe changed paths. It also records an
+When the app accepts a write, the operator logs the operation, resource,
+generation and any safe changed paths. It also records a short
 `AppConfigurationChanged` Kubernetes Event. Neither includes before/after
-values or sensitive paths. `detailsOmitted` means some details were withheld
-or the integration did not supply them. Observe mode never emits mutation events.
+values or sensitive paths. The Event lists only a few paths; see the logs for
+all reported paths. In the logs, `detailsOmitted` means some details were
+withheld or unavailable. An accepted write is not proof that the app kept the
+change. An item already absent during cleanup is not reported as a mutation.
+Observe mode never emits mutation events.
 
 ## Troubleshooting
 
