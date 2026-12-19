@@ -34,7 +34,7 @@ const (
 	// renovate: datasource=docker
 	autobrrImage = "ghcr.io/autobrr/autobrr:v1.92.0"
 	// renovate: datasource=docker
-	bazarrImage = "lscr.io/linuxserver/bazarr:v1.6.2-ls371"
+	bazarrImage = "lscr.io/linuxserver/bazarr:v1.6.3-ls377"
 	// renovate: datasource=docker
 	jellyfinImage = "docker.io/jellyfin/jellyfin:12.4"
 	// renovate: datasource=docker
