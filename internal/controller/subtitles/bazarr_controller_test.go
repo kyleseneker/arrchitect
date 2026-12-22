@@ -592,6 +592,33 @@ func TestJellyfinLibraryIDsRefusesANameJellyfinHoldsTwice(t *testing.T) {
 	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
 }
 
+func TestBazarrBasePathIgnoresTheSlashesBazarrRewrites(t *testing.T) {
+	for _, tc := range []struct {
+		name, declared, stored string
+		changed                bool
+	}{
+		{name: "root while Bazarr builds a URL", declared: "", stored: "/"},
+		{name: "declared as a slash", declared: "/", stored: ""},
+		{name: "no leading slash", declared: "sonarr", stored: "/sonarr"},
+		{name: "trailing slash", declared: "/sonarr/", stored: "/sonarr"},
+		{name: "root replaces a path", declared: "", stored: "/sonarr", changed: true},
+		{name: "another path", declared: "/tv", stored: "/sonarr", changed: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			desired := url.Values{"settings-sonarr-base_url": {tc.declared}}
+			settings := map[string]any{"sonarr": map[string]any{"base_url": tc.stored}}
+
+			changes := bazarrChanges(desired, settings, nil, nil)
+
+			if tc.changed {
+				assert.Equal(t, desired, changes)
+			} else {
+				assert.Empty(t, changes)
+			}
+		})
+	}
+}
+
 func TestBazarrChangesAreNamedByTheSpecFieldTheyComeFrom(t *testing.T) {
 	changes := url.Values{
 		"settings-general-adaptive_searching": {"True"}, "settings-subsync-use_subsync": {"True"},
