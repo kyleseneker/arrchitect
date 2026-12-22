@@ -33,7 +33,6 @@ func logAPIErrorDetail(ctx context.Context, err error) {
 type PrunedResource struct {
 	Type string
 	Name string
-	ID   int
 }
 
 // ReconcileApp brings an app's settings and list resources in line through

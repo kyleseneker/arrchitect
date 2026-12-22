@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
+	"unicode/utf8"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/testutil"
@@ -18,6 +20,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
+	kubefake "k8s.io/client-go/kubernetes/fake"
 	"k8s.io/client-go/tools/events"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
@@ -44,15 +47,65 @@ func failedWith(err error) state {
 	return failedState(outcomeOf([]error{err}), []error{err}, false)
 }
 
-func TestEmitPruneEvents(t *testing.T) {
-	recorder := events.NewFakeRecorder(2)
-	emitPruneEvents(recorder, &pvrv1alpha1.Sonarr{Name: "s", Namespace: "arr"}, []engine.PrunedResource{
-		{Type: "indexers", Name: "old", ID: 7},
-		{Type: "libraryVariables", Name: "movies/stale"},
+// publishedNotes is the notes of the events the API server holds after emit,
+// recorded by the recorder the operator uses, which merges alike events.
+func publishedNotes(t *testing.T, emit func(events.EventRecorder)) []string {
+	t.Helper()
+	s := runtime.NewScheme()
+	require.NoError(t, pvrv1alpha1.AddToScheme(s))
+	clientset := kubefake.NewClientset()
+	broadcaster := events.NewBroadcaster(&events.EventSinkImpl{Interface: clientset.EventsV1()})
+	t.Cleanup(broadcaster.Shutdown)
+	require.NoError(t, broadcaster.StartRecordingToSinkWithContext(t.Context()))
+	emit(broadcaster.NewRecorder(s, "sonarr-controller"))
+
+	var notes []string
+	require.Eventually(t, func() bool {
+		list, err := clientset.EventsV1().Events("arr").List(t.Context(), metav1.ListOptions{})
+		if err != nil {
+			return false
+		}
+		notes = nil
+		for _, e := range list.Items {
+			notes = append(notes, e.Note)
+		}
+		return len(notes) > 0
+	}, 5*time.Second, 10*time.Millisecond)
+	return notes
+}
+
+func TestEmitPrunedNamesEveryItemInOneEvent(t *testing.T) {
+	notes := publishedNotes(t, func(recorder events.EventRecorder) {
+		emitPruned(recorder, &pvrv1alpha1.Sonarr{Name: "s", Namespace: "arr"}, []engine.PrunedResource{
+			{Type: "indexers", Name: "old"},
+			{Type: "indexers", Name: "older"},
+			{Type: "libraryVariables", Name: "movies/stale"},
+		})
 	})
-	assert.Equal(t, `Warning ResourcePruned Deleted indexers "old" (id=7), which the operator created`, <-recorder.Events)
-	assert.Equal(t, `Warning ResourcePruned Deleted libraryVariables "movies/stale", which the operator created`, <-recorder.Events,
-		"a resource without a numeric id reported one")
+	assert.Equal(t, []string{
+		"Deleted items the operator created: indexers(old), indexers(older), libraryVariables(movies/stale)",
+	}, notes)
+}
+
+func TestEmitPrunedWithNothingPrunedRecordsNothing(t *testing.T) {
+	recorder := events.NewFakeRecorder(1)
+	emitPruned(recorder, &pvrv1alpha1.Sonarr{Name: "s", Namespace: "arr"}, nil)
+	assert.Empty(t, recorder.Events)
+}
+
+func TestItemsNoteStaysWithinWhatTheAPIServerAccepts(t *testing.T) {
+	items := make([]string, 100)
+	for i := range items {
+		items[i] = fmt.Sprintf("customFormats(format %02d)", i)
+	}
+	note := itemsNote("Deleted: ", items, ", ")
+	assert.LessOrEqual(t, len(note), maxEventNote)
+	assert.Regexp(t, `^Deleted: customFormats\(format 00\), .*customFormats\(format 37\) and 62 more$`, note)
+
+	note = itemsNote("Kept: ", []string{strings.Repeat("é", maxEventNote)}, "; ")
+	assert.LessOrEqual(t, len(note), maxEventNote)
+	assert.True(t, utf8.ValidString(note), "cutting the note split a character")
+	assert.True(t, strings.HasSuffix(note, "é..."))
 }
 
 func TestPassStateMessages(t *testing.T) {
