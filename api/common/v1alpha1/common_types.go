@@ -4,7 +4,9 @@ package v1alpha1
 import (
 	"encoding/json"
 	"maps"
+	"math"
 	"slices"
+	"strconv"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -506,18 +508,35 @@ type QualityDefinition struct {
 // +kubebuilder:validation:Minimum=0
 type Decimal string
 
-// MarshalJSON writes the number as a JSON number.
+// MarshalJSON writes the number as a JSON number, and text that isn't one as a
+// string.
 func (d Decimal) MarshalJSON() ([]byte, error) {
-	return json.Marshal(json.Number(d))
+	if d != "" {
+		if out, err := json.Marshal(json.Number(d)); err == nil {
+			return out, nil
+		}
+	}
+	return json.Marshal(string(d))
 }
 
-// UnmarshalJSON reads a JSON number.
+// UnmarshalJSON reads a JSON number, or the text a resource may be stored with
+// from before its field was a number. Text that isn't a number is kept for the
+// controller to report, since an error here fails the list of every resource
+// of the kind.
 func (d *Decimal) UnmarshalJSON(data []byte) error {
 	var n json.Number
-	if err := json.Unmarshal(data, &n); err != nil {
+	if json.Unmarshal(data, &n) == nil {
+		*d = Decimal(n)
+		return nil
+	}
+	var s string
+	if err := json.Unmarshal(data, &s); err != nil {
 		return err
 	}
-	*d = Decimal(n)
+	if f, err := strconv.ParseFloat(s, 64); err == nil && !math.IsInf(f, 0) && !math.IsNaN(f) {
+		s = strconv.FormatFloat(f, 'f', -1, 64)
+	}
+	*d = Decimal(s)
 	return nil
 }
 
