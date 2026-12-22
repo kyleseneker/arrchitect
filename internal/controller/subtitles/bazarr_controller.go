@@ -534,11 +534,20 @@ func bazarrChanges(desired url.Values, settings map[string]any, profiles []map[s
 		}
 		section, name, _ := strings.Cut(strings.TrimPrefix(key, "settings-"), "-")
 		current, _ := settings[section].(map[string]any)
+		if (section == "sonarr" || section == "radarr") && name == "base_url" && sameBazarrBasePath(current[name], values[0]) {
+			continue
+		}
 		if !bazarrSettingMatches(current[name], values) {
 			changes[key] = values
 		}
 	}
 	return changes
+}
+
+// sameBazarrBasePath compares base paths without their outer slashes, which
+// Bazarr adds and trims in its own settings each time it builds an app's URL.
+func sameBazarrBasePath(current any, want string) bool {
+	return strings.Trim(bazarrScalarText(current), "/") == strings.Trim(want, "/")
 }
 
 // bazarrChangeList names each change by the spec field it comes from and the
