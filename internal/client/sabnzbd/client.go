@@ -13,7 +13,7 @@ import (
 
 // Folders maps SabnzbdFolders fields to their misc keys.
 var Folders = map[string]string{
-	"completeDir": "complete_dir", "incompleteDir": "download_dir", "tempDownloadDir": "tmp_dir",
+	"completeDir": "complete_dir", "incompleteDir": "download_dir",
 	"nzbBackupDir": "nzb_backup_dir", "scriptDir": "script_dir",
 }
 

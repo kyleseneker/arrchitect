@@ -34,7 +34,7 @@ func exportFakeSabnzbd(t *testing.T, config string) (Result, *downloadsv1alpha1.
 
 func TestSabnzbdExportsMiscServersAndCategories(t *testing.T) {
 	res, cfg := exportFakeSabnzbd(t, `{
-			"misc":{"complete_dir":"/done","download_dir":"/incomplete","tmp_dir":"","script_dir":"/scripts",
+			"misc":{"complete_dir":"/done","download_dir":"/incomplete","script_dir":"/scripts",
 				"bandwidth_max":"50M","pre_check":1,"pause_on_post_processing":false,"auto_sort":"avg_age asc",
 				"fail_hopeless_jobs":1,"pause_on_pwrar":2,"action_on_unwanted_extensions":7,"unwanted_extensions_mode":0,
 				"unwanted_extensions":["exe","lnk"],"cleanup_list":[],"host_whitelist":["sabnzbd.media"],

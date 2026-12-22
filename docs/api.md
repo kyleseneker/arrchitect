@@ -4232,7 +4232,6 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `completeDir` _string_ | completeDir is the path for completed downloads. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `incompleteDir` _string_ | incompleteDir is the path for incomplete downloads. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `tempDownloadDir` _string_ | tempDownloadDir is the temporary download path. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `nzbBackupDir` _string_ | nzbBackupDir is the path for NZB backups. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `scriptDir` _string_ | scriptDir is the path for scripts. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 
@@ -4373,7 +4372,7 @@ _Appears in:_
 | `general` _[SabnzbdGeneral](#sabnzbdgeneral)_ | general configures general SABnzbd settings. |  | Optional: \{\} <br /> |
 | `servers` _[SabnzbdServer](#sabnzbdserver) array_ | servers defines Usenet server connections. |  | Optional: \{\} <br /> |
 | `categories` _[SabnzbdCategory](#sabnzbdcategory) array_ | categories defines download categories. |  | Optional: \{\} <br /> |
-| `folders` _[SabnzbdFolders](#sabnzbdfolders)_ | folders configures download and temp folder paths. |  | Optional: \{\} <br /> |
+| `folders` _[SabnzbdFolders](#sabnzbdfolders)_ | folders configures folder paths. |  | Optional: \{\} <br /> |
 | `apprise` _[SabnzbdApprise](#sabnzbdapprise)_ | apprise sends SABnzbd's notifications through Apprise, to services such<br />as Discord or Telegram. |  | Optional: \{\} <br /> |
 | `login` _[SabnzbdLogin](#sabnzbdlogin)_ | login is the username and password SABnzbd's web interface asks for.<br />The operator connects with the API key, so the login doesn't affect it. |  | Optional: \{\} <br /> |
 | `quota` _[SabnzbdQuota](#sabnzbdquota)_ | quota limits how much SABnzbd downloads in a period; it pauses when the<br />quota is used up. |  | MinProperties: 1 <br />Optional: \{\} <br /> |
