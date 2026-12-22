@@ -148,7 +148,7 @@ exceptions.
 | Bazarr | `Bazarr` | 1.5.3 to 1.6.3 |
 | qBittorrent | `QBittorrent` | 5.1.4 to 5.3.1 |
 | SABnzbd | `Sabnzbd` | 4.5.5 to 5.2.0 |
-| Jellyfin | `Jellyfin` | 10.11.4 to 12.4 |
+| Jellyfin | `Jellyfin` | 10.11.5 to 12.4 |
 | Plex | `Plex` | 1.42.2 to 1.43.6 |
 | Seerr | `Seerr` | 3.5.0 to 3.5.2 |
 | Maintainerr | `Maintainerr` | 3.30.0 to 3.34.0 |

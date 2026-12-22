@@ -64,7 +64,7 @@ var oldestImages = map[string]string{
 	flaresolverrImage: "ghcr.io/flaresolverr/flaresolverr:v3.4.6",
 	autobrrImage:      "ghcr.io/autobrr/autobrr:v1.71.0",
 	bazarrImage:       "lscr.io/linuxserver/bazarr:v1.5.3-ls329",
-	jellyfinImage:     "docker.io/jellyfin/jellyfin:10.11.4",
+	jellyfinImage:     "docker.io/jellyfin/jellyfin:10.11.5",
 	// Seerr's first-time setup needs 3.5.0 or later.
 	seerrImage:       "ghcr.io/seerr-team/seerr:v3.5.0",
 	maintainerrImage: "ghcr.io/maintainerr/maintainerr:3.30.0",
