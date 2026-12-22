@@ -21,7 +21,9 @@ const (
 // bazarrProfiles is the language profile list to save. Bazarr deletes every
 // stored profile a save leaves out, so the list carries the profiles the spec
 // doesn't declare and leaves out only those prune deletes. A declared profile
-// that exists keeps the settings the spec leaves unset.
+// that exists keeps the settings the spec leaves unset. The spec describes a
+// basic profile, so a declared profile made enhanced in Bazarr is made basic
+// again, without its cutoff if that names a group.
 type bazarrProfiles struct {
 	existing []map[string]any
 	declared []string
@@ -57,6 +59,12 @@ func planBazarrProfiles(declaredJSON string, existing []map[string]any, prune bo
 			base = e
 		}
 		profile := maps.Clone(base)
+		if profile["profileType"] == bazarrclient.EnhancedProfile {
+			profile["profileType"] = bazarrclient.BasicProfile
+			if profile["cutoff"] != float64(bazarrclient.AnyCutoff) {
+				profile["cutoff"] = nil
+			}
+		}
 		maps.Copy(profile, d)
 		send = append(send, profile)
 	}

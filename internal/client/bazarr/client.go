@@ -150,9 +150,28 @@ func (c *Client) EnabledLanguages(ctx context.Context) ([]string, error) {
 	return enabled, nil
 }
 
-// GetLanguageProfiles returns the stored language profiles.
+// A profile's profileType. Bazarr before 1.6.3 has only basic profiles and
+// reports no type.
+const (
+	BasicProfile    = "basic"
+	EnhancedProfile = "enhanced"
+)
+
+// GetLanguageProfiles returns the stored language profiles in the shape a save
+// takes. Bazarr lists an enhanced profile's groups beside a flat item list, and
+// accepts them only inside items.
 func (c *Client) GetLanguageProfiles(ctx context.Context) ([]map[string]any, error) {
-	return c.hc.GetJSONList(ctx, "/api/system/languages/profiles")
+	profiles, err := c.hc.GetJSONList(ctx, "/api/system/languages/profiles")
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range profiles {
+		if groups, ok := p["groups"]; ok {
+			p["items"] = map[string]any{"groups": groups}
+			delete(p, "groups")
+		}
+	}
+	return profiles, nil
 }
 
 // JellyfinLibrary is a movie or TV library Bazarr finds on a Jellyfin server.
