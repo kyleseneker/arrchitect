@@ -31,7 +31,7 @@ type SabnzbdSpec struct {
 	// +listMapKey=name
 	Categories []SabnzbdCategory `json:"categories,omitempty"`
 
-	// folders configures download and temp folder paths.
+	// folders configures folder paths.
 	// +optional
 	Folders *SabnzbdFolders `json:"folders,omitempty"`
 
@@ -418,11 +418,6 @@ type SabnzbdFolders struct {
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	IncompleteDir string `json:"incompleteDir,omitempty"`
-
-	// tempDownloadDir is the temporary download path.
-	// +optional
-	// +kubebuilder:validation:MinLength=1
-	TempDownloadDir string `json:"tempDownloadDir,omitempty"`
 
 	// nzbBackupDir is the path for NZB backups.
 	// +optional

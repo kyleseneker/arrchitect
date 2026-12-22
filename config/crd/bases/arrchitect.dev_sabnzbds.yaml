@@ -218,7 +218,7 @@ spec:
                 - url
                 type: object
               folders:
-                description: folders configures download and temp folder paths.
+                description: folders configures folder paths.
                 properties:
                   completeDir:
                     description: completeDir is the path for completed downloads.
@@ -234,10 +234,6 @@ spec:
                     type: string
                   scriptDir:
                     description: scriptDir is the path for scripts.
-                    minLength: 1
-                    type: string
-                  tempDownloadDir:
-                    description: tempDownloadDir is the temporary download path.
                     minLength: 1
                     type: string
                 type: object
