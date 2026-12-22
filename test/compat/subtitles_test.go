@@ -50,6 +50,16 @@ func TestBazarr(t *testing.T) {
 			`"audio_only_include":"False"}]}]`,
 	}})
 	require.NoError(t, err, "creating a hand-made language profile")
+	// Enhanced profiles arrived in 1.6.3.
+	enhanced := bazarrProfile(t, hc, "Hand-made")["profileType"] != nil
+	if enhanced {
+		_, err := hc.DoForm(context.Background(), "/api/system/settings", url.Values{"languages-profiles": {
+			`[{"profileId":99,"name":"Hand-made","profileType":"enhanced","cutoff":1,"mustContain":[],"mustNotContain":[],` +
+				`"originalFormat":false,"items":{"groups":[{"id":1,"operator":"AND","items":[{"id":1,"language":"en",` +
+				`"hi":"True","forced":"False","audio_exclude":"False","audio_only_include":"False"}]}]}}]`,
+		}})
+		require.NoError(t, err, "making the hand-made language profile an enhanced one")
+	}
 	proxy := newRecordingProxy(t, bazarr.url())
 
 	checkCompat(t, compatCase{
@@ -98,6 +108,11 @@ func TestBazarr(t *testing.T) {
 			assert.Equal(t, []any{"daily"}, sonarrSettings["excluded_series_types"])
 			assert.Equal(t, []string{"English", "Hand-made"}, bazarrProfileNames(t, hc),
 				"saving the declared profile lost the hand-made one")
+			if enhanced {
+				handMade := bazarrProfile(t, hc, "Hand-made")
+				assert.Equal(t, "enhanced", handMade["profileType"])
+				assert.Len(t, handMade["groups"], 1)
+			}
 			assert.Equal(t, "2w", general["adaptive_searching_delay"])
 			assert.Equal(t, float64(14), general["days_to_upgrade_subs"])
 			assert.Equal(t, true, general["serie_tag_enabled"])

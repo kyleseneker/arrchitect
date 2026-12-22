@@ -24,12 +24,39 @@ func storedProfile(id int, name string) map[string]any {
 	}
 }
 
-func sentProfileIDs(t *testing.T, app *fakeBazarr) []float64 {
+func bazarrItem(id int, language string) map[string]any {
+	return map[string]any{
+		"id": float64(id), "language": language, "hi": "False", "forced": "False", "audio_exclude": "False",
+		"audio_only_include": "False",
+	}
+}
+
+// enhancedProfile is a profile of two groups, as Bazarr lists it.
+func enhancedProfile(id int, name string) map[string]any {
+	profile := storedProfile(id, name)
+	en, es := bazarrItem(1, "en"), bazarrItem(2, "es")
+	profile["profileType"] = "enhanced"
+	profile["cutoff"] = float64(2)
+	profile["items"] = []any{en, es}
+	profile["groups"] = []any{
+		map[string]any{"id": float64(1), "operator": "AND", "items": []any{en}},
+		map[string]any{"id": float64(2), "operator": "OR", "items": []any{es}},
+	}
+	return profile
+}
+
+func sentProfiles(t *testing.T, app *fakeBazarr) []map[string]any {
 	t.Helper()
 	raw, ok := app.formValue(profilesField)
 	require.True(t, ok, "no language profiles were saved")
 	var sent []map[string]any
 	require.NoError(t, json.Unmarshal([]byte(raw), &sent))
+	return sent
+}
+
+func sentProfileIDs(t *testing.T, app *fakeBazarr) []float64 {
+	t.Helper()
+	sent := sentProfiles(t, app)
 	ids := make([]float64, 0, len(sent))
 	for _, p := range sent {
 		ids = append(ids, p["profileId"].(float64))
@@ -63,6 +90,57 @@ func TestBazarrKeepsProfilesItDoesNotDeclare(t *testing.T) {
 
 	assert.ElementsMatch(t, []float64{1, 2}, sentProfileIDs(t, app), "saving the declared profile deleted a hand-made one")
 	assert.Equal(t, []string{"1"}, managed[profilesKind])
+}
+
+func TestBazarrSavesAnEnhancedProfileAsBazarrTakesIt(t *testing.T) {
+	enhanced := enhancedProfile(2, "hand-made")
+	app := &fakeBazarr{profiles: []map[string]any{enhanced}}
+
+	runBazarr(t, profilesConfig(app.serve(t), 1), bazarrSecrets())
+
+	sent := sentProfiles(t, app)
+	require.Len(t, sent, 2)
+	assert.Equal(t, "enhanced", sent[1]["profileType"])
+	assert.Equal(t, map[string]any{"groups": enhanced["groups"]}, sent[1]["items"])
+	assert.NotContains(t, sent[1], "groups")
+	assert.Equal(t, float64(2), sent[1]["cutoff"])
+}
+
+func TestBazarrLeavesProfilesAloneWhenOnlyTheirListedShapeDiffers(t *testing.T) {
+	declared := storedProfile(1, "declared")
+	declared["profileType"] = "basic"
+	declared["items"] = []any{bazarrItem(1, "en")}
+	app := &fakeBazarr{profiles: []map[string]any{declared, enhancedProfile(2, "hand-made")}}
+
+	runBazarr(t, profilesConfig(app.serve(t), 1), bazarrSecrets())
+
+	_, wrote := app.formValue(profilesField)
+	assert.False(t, wrote)
+}
+
+func TestBazarrMakesADeclaredProfileBasicAgain(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		cutoff any
+		want   any
+	}{
+		{"cutoff at a group", float64(2), nil},
+		{"any cutoff", float64(bazarrclient.AnyCutoff), float64(bazarrclient.AnyCutoff)},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			stored := enhancedProfile(1, "declared")
+			stored["cutoff"] = tt.cutoff
+			app := &fakeBazarr{profiles: []map[string]any{stored}}
+
+			runBazarr(t, profilesConfig(app.serve(t), 1), bazarrSecrets())
+
+			sent := sentProfiles(t, app)
+			require.Len(t, sent, 1)
+			assert.Equal(t, "basic", sent[0]["profileType"])
+			assert.Equal(t, []any{bazarrItem(1, "en")}, sent[0]["items"])
+			assert.Equal(t, tt.want, sent[0]["cutoff"])
+		})
+	}
 }
 
 func TestBazarrKeepsWhatADeclaredProfileLeavesOut(t *testing.T) {
@@ -140,10 +218,7 @@ func TestBazarrObserveReportsAProfilePruneWouldDelete(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			app := &fakeBazarr{profiles: []map[string]any{storedProfile(1, "declared"), storedProfile(2, "old")}}
-			app.profiles[0]["items"] = []any{map[string]any{
-				"id": float64(1), "language": "en", "hi": "False", "forced": "False", "audio_exclude": "False",
-				"audio_only_include": "False",
-			}}
+			app.profiles[0]["items"] = []any{bazarrItem(1, "en")}
 			cfg := profilesConfig(app.serve(t), 1)
 			observe := "Observe"
 			cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true), DriftPolicy: observe}
@@ -163,7 +238,8 @@ func TestBazarrObserveReportsAProfilePruneWouldDelete(t *testing.T) {
 }
 
 func TestBazarrDeletionPolicyRemovesTheProfilesItCreated(t *testing.T) {
-	app := &fakeBazarr{profiles: []map[string]any{storedProfile(1, "created"), storedProfile(2, "hand-made")}}
+	enhanced := enhancedProfile(2, "hand-made")
+	app := &fakeBazarr{profiles: []map[string]any{storedProfile(1, "created"), enhanced}}
 	cfg := profilesConfig(app.serve(t), 1)
 	policy := reconciler.DeletionPolicyDelete
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DeletionPolicy: policy}
@@ -175,6 +251,7 @@ func TestBazarrDeletionPolicyRemovesTheProfilesItCreated(t *testing.T) {
 	runBazarr(t, cfg, bazarrSecrets())
 
 	assert.Equal(t, []float64{2}, sentProfileIDs(t, app))
+	assert.Equal(t, map[string]any{"groups": enhanced["groups"]}, sentProfiles(t, app)[0]["items"])
 }
 
 func metaCondition(conditions []metav1.Condition, condType string) metav1.Condition {

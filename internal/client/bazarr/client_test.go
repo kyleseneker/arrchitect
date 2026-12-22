@@ -50,6 +50,27 @@ func TestPostForm(t *testing.T) {
 	assert.NoError(t, err)
 }
 
+func TestGetLanguageProfilesReturnsTheShapeASaveTakes(t *testing.T) {
+	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/api/system/languages/profiles", r.URL.Path)
+		_, _ = w.Write([]byte(`[
+			{"profileId": 1, "profileType": "basic", "items": [{"id": 1, "language": "en"}]},
+			{"profileId": 2, "profileType": "enhanced", "items": [{"id": 1, "language": "es"}],
+				"groups": [{"id": 1, "operator": "AND", "items": [{"id": 1, "language": "es"}]}]}
+		]`))
+	})
+
+	profiles, err := c.GetLanguageProfiles(context.Background())
+
+	require.NoError(t, err)
+	require.Len(t, profiles, 2)
+	assert.Equal(t, []any{map[string]any{"id": float64(1), "language": "en"}}, profiles[0]["items"])
+	assert.Equal(t, map[string]any{"groups": []any{map[string]any{
+		"id": float64(1), "operator": "AND", "items": []any{map[string]any{"id": float64(1), "language": "es"}},
+	}}}, profiles[1]["items"])
+	assert.NotContains(t, profiles[1], "groups")
+}
+
 func TestJellyfinLibrariesAsksBazarrWithTheGivenServer(t *testing.T) {
 	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "/api/jellyfin/libraries", r.URL.Path)

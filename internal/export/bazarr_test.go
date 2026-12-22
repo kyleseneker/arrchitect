@@ -38,7 +38,10 @@ const fakeBazarrProfiles = `[
 		"tag": null, "items": [{"id": 1, "language": "en", "hi": "False", "forced": "True", "audio_exclude": "False"}]},
 	{"profileId": 2, "name": "Picky", "cutoff": 3, "mustContain": ["x"], "mustNotContain": ["CAM"], "originalFormat": 1,
 		"tag": "spanish", "items": [{"id": 3, "language": "es", "hi": "False", "forced": "False", "audio_exclude": "False",
-		"audio_only_include": "True"}]}
+		"audio_only_include": "True"}]},
+	{"profileId": 3, "name": "Grouped", "profileType": "enhanced", "cutoff": 1, "mustContain": [], "mustNotContain": [],
+		"originalFormat": 0, "tag": null, "items": [{"id": 1, "language": "en", "hi": "False", "forced": "False"}],
+		"groups": [{"id": 1, "operator": "OR", "items": [{"id": 1, "language": "en", "hi": "False", "forced": "False"}]}]}
 ]`
 
 func exportBazarrFrom(t *testing.T) (*subtitlesv1alpha1.Bazarr, Result) {
@@ -153,6 +156,8 @@ func TestBazarrExportsProfileCutoffFiltersAndTag(t *testing.T) {
 	assert.True(t, *picky.Items[0].AudioOnlyInclude)
 	assert.Contains(t, res.Warnings, `language profile "Picky": Bazarr numbers its items differently than the config, `+
 		`so applying the config would renumber them`)
+	assert.Contains(t, res.Warnings, `language profile "Grouped" is an enhanced one, which the config can't express, `+
+		`so it stays as set in Bazarr`)
 }
 
 func TestBazarrCutoffExportsOnlyWhatTheConfigCanName(t *testing.T) {

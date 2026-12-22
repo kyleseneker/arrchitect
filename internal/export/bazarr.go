@@ -224,6 +224,10 @@ func (r *reader) bazarrProfiles(profiles []map[string]any) []any {
 	out := make([]any, 0, len(profiles))
 	for _, p := range profiles {
 		name, _ := p["name"].(string)
+		if p["profileType"] == bazarrclient.EnhancedProfile {
+			r.warn("language profile %q is an enhanced one, which the config can't express, so it stays as set in Bazarr", name)
+			continue
+		}
 		var items []any
 		for j, it := range list(p["items"]) {
 			if num(it["id"]) != float64(j+1) {
