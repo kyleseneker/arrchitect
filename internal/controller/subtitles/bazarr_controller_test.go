@@ -617,6 +617,11 @@ func TestBazarrBasePathIgnoresTheSlashesBazarrRewrites(t *testing.T) {
 			}
 		})
 	}
+
+	provider := url.Values{"settings-whisperai-base_url": {"http://whisper/"}}
+	assert.Equal(t, provider, bazarrChanges(provider, map[string]any{
+		"whisperai": map[string]any{"base_url": "http://whisper"},
+	}, nil, nil), "Bazarr leaves a provider's setting as it is, so its slashes count")
 }
 
 func TestBazarrChangesAreNamedByTheSpecFieldTheyComeFrom(t *testing.T) {

@@ -534,7 +534,7 @@ func bazarrChanges(desired url.Values, settings map[string]any, profiles []map[s
 		}
 		section, name, _ := strings.Cut(strings.TrimPrefix(key, "settings-"), "-")
 		current, _ := settings[section].(map[string]any)
-		if name == "base_url" && sameBazarrBasePath(current[name], values[0]) {
+		if (section == "sonarr" || section == "radarr") && name == "base_url" && sameBazarrBasePath(current[name], values[0]) {
 			continue
 		}
 		if !bazarrSettingMatches(current[name], values) {
