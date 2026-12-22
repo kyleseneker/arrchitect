@@ -99,8 +99,25 @@ func TestDecimalKeepsTheNumberAsWritten(t *testing.T) {
 		assert.JSONEq(t, `{"quality":"DVD","minSize":`+n+`}`, string(out))
 	}
 
-	var def QualityDefinition
-	assert.Error(t, json.Unmarshal([]byte(`{"quality":"DVD","minSize":"large"}`), &def))
-	_, err := json.Marshal(Decimal("large"))
-	assert.Error(t, err)
+	assert.Error(t, json.Unmarshal([]byte(`{"quality":"DVD","minSize":true}`), &QualityDefinition{}))
+}
+
+func TestDecimalReadsTheTextItUsedToBeStoredAs(t *testing.T) {
+	for _, tc := range []struct{ stored, want, written string }{
+		{`"1.5"`, "1.5", `1.5`},
+		{`"-1"`, "-1", `-1`},
+		{`".5"`, "0.5", `0.5`},
+		{`"2."`, "2", `2`},
+		{`"+2"`, "2", `2`},
+		{`""`, "", `""`},
+		{`"large"`, "large", `"large"`},
+		{`"Inf"`, "Inf", `"Inf"`},
+	} {
+		var d Decimal
+		require.NoError(t, json.Unmarshal([]byte(tc.stored), &d), "%s would fail the list of every resource of its kind", tc.stored)
+		assert.Equal(t, Decimal(tc.want), d, tc.stored)
+		out, err := json.Marshal(d)
+		require.NoError(t, err, tc.stored)
+		assert.Equal(t, tc.written, string(out), tc.stored)
+	}
 }
