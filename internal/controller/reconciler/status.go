@@ -303,19 +303,39 @@ func emitOwnershipReset(recorder events.EventRecorder, obj ConfigResource, recor
 	recorder.Eventf(obj, nil, corev1.EventTypeWarning, ReasonOwnershipReset, action, note, recorded.appURL, items)
 }
 
-// emitPruneEvents emits a Warning event for each resource the operator
-// deleted from the app, by prune or by deletionPolicy Delete. Either only ever
-// deletes resources the operator created.
-func emitPruneEvents(recorder events.EventRecorder, obj client.Object, pruned []engine.PrunedResource) {
-	if recorder == nil {
+// emitPruned records one Warning naming everything the operator deleted from
+// the app in a pass or a cleanup. Events that differ only in their note are
+// merged, so an event for each item would leave one naming a single item.
+func emitPruned(recorder events.EventRecorder, obj ConfigResource, pruned []engine.PrunedResource) {
+	if recorder == nil || len(pruned) == 0 {
 		return
 	}
+	items := make([]string, 0, len(pruned))
 	for _, p := range pruned {
-		id := ""
-		if p.ID != 0 {
-			id = fmt.Sprintf(" (id=%d)", p.ID)
+		items = append(items, p.Type+"("+p.Name+")")
+	}
+	recorder.Eventf(obj, nil, corev1.EventTypeWarning, ReasonResourcePruned, "Prune", "%s",
+		itemsNote("Deleted items the operator created: ", items, ", "))
+}
+
+// maxEventNote is the longest note, in bytes, the API server accepts on an
+// event; it rejects an event with a longer one.
+const maxEventNote = 1024
+
+// itemsNote is an event note of lead and the items joined with sep, naming as
+// many as fit in maxEventNote and counting the rest.
+func itemsNote(lead string, items []string, sep string) string {
+	more := ""
+	for n := len(items); ; n-- {
+		if n < len(items) {
+			more = fmt.Sprintf(" and %d more", len(items)-n)
 		}
-		recorder.Eventf(obj, nil, corev1.EventTypeWarning, ReasonResourcePruned, "Prune",
-			"Deleted %s %q%s, which the operator created", p.Type, p.Name, id)
+		note := lead + strings.Join(items[:n], sep)
+		if len(note)+len(more) <= maxEventNote {
+			return note + more
+		}
+		if n == 1 {
+			return strings.ToValidUTF8(note[:maxEventNote-len(more)-3], "") + "..." + more
+		}
 	}
 }

@@ -119,14 +119,24 @@ func TestDeletionReportsWhatTheAppRefusesAndReleases(t *testing.T) {
 	recorder := events.NewFakeRecorder(1)
 
 	err := handleDeletion(context.Background(), cl, recorder, c, func(context.Context) error {
-		return &engine.KeptError{App: "seerr", Kept: []engine.KeptResource{{
-			Type: "sonarr", Name: "Sonarr", Reason: "Seerr refused to delete it: in use",
-		}}}
+		return errors.Join(
+			&engine.KeptError{App: "seerr", Kept: []engine.KeptResource{
+				{Type: "sonarr", Name: "Sonarr", Reason: "Seerr refused to delete it: in use"},
+				{Type: "sonarr", Name: "4K", Reason: "Seerr refused to delete it: in use"},
+			}},
+			&engine.KeptError{App: "seerr", Kept: []engine.KeptResource{
+				{Type: "radarr", Name: "Radarr", Reason: "Seerr refused to delete it: status 409"},
+			}},
+		)
 	})
 
 	require.NoError(t, err)
 	assert.False(t, controllerutil.ContainsFinalizer(c, Finalizer))
-	assert.Equal(t, `Warning ResourceKept Kept sonarr "Sonarr", which the operator created: Seerr refused to delete it: in use`, <-recorder.Events)
+	assert.Equal(t, "Warning ResourceKept Kept items the operator created. "+
+		"sonarr(Sonarr): Seerr refused to delete it: in use; "+
+		"sonarr(4K): Seerr refused to delete it: in use; "+
+		"radarr(Radarr): Seerr refused to delete it: status 409", <-recorder.Events)
+	assert.Empty(t, recorder.Events)
 }
 
 func TestUnsupportedOrObserveDeletionDoesNotSilentlySucceed(t *testing.T) {

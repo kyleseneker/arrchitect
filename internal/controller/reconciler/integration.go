@@ -128,7 +128,7 @@ func (in Integration[T, C]) lifecycle(recorder events.EventRecorder, obj T, s se
 				return nil
 			}
 			err = in.Cleanup(ctx, conn, owned)
-			emitPruneEvents(recorder, obj, owned.Pruned())
+			emitPruned(recorder, obj, owned.Pruned())
 			return err
 		}
 	}
@@ -174,7 +174,7 @@ func (in Integration[T, C]) Reconcile(
 	if managed := pass.Owned.Managed(); managed != nil {
 		obj.GetConfigStatus().SetManagedResources(managed)
 	}
-	emitPruneEvents(recorder, obj, pass.Owned.Pruned())
+	emitPruned(recorder, obj, pass.Owned.Pruned())
 	return in.finish(ctx, c, recorder, obj, s, pass, problems)
 }
 

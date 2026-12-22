@@ -137,9 +137,7 @@ func handleDeletion(ctx context.Context, c client.Client, recorder events.EventR
 		default:
 			var kept []*engine.KeptError
 			kept, cleanupErr = engine.SplitKept(remove(ctx))
-			for _, k := range kept {
-				emitKeptEvents(recorder, obj, k.Kept)
-			}
+			emitKept(recorder, obj, kept)
 		}
 		if err := cleanupErr; err != nil {
 			if !expired(obj) {
@@ -177,16 +175,20 @@ func expired(obj ConfigResource) bool {
 	return metav1.Now().Sub(ts.Time) > deletionGiveUpAfter
 }
 
-// emitKeptEvents emits a ResourceKept warning for each item the app refused to
-// delete during cleanup.
-func emitKeptEvents(recorder events.EventRecorder, obj ConfigResource, kept []engine.KeptResource) {
-	if recorder == nil {
+// emitKept records one Warning naming every item a cleanup couldn't delete,
+// with the reason.
+func emitKept(recorder events.EventRecorder, obj ConfigResource, kept []*engine.KeptError) {
+	var items []string
+	for _, app := range kept {
+		for _, k := range app.Kept {
+			items = append(items, k.Type+"("+k.Name+"): "+k.Reason)
+		}
+	}
+	if recorder == nil || len(items) == 0 {
 		return
 	}
-	for _, k := range kept {
-		recorder.Eventf(obj, nil, corev1.EventTypeWarning, ReasonResourceKept, "Cleanup",
-			"Kept %s %q, which the operator created: %s", k.Type, k.Name, k.Reason)
-	}
+	recorder.Eventf(obj, nil, corev1.EventTypeWarning, ReasonResourceKept, "Cleanup", "%s",
+		itemsNote("Kept items the operator created. ", items, "; "))
 }
 
 // ownsNothing reports whether obj owns nothing, so deletion has nothing to
