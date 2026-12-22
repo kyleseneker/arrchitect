@@ -145,7 +145,7 @@ exceptions.
 | Readarr | `Readarr`, `ReadarrIndexer`, `ReadarrDownloadClient` | 0.4.17 to 0.4.18 |
 | Prowlarr | `Prowlarr` | 2.3.0 to 3.2.1 |
 | FlareSolverr | `FlareSolverr` | 3.4.6 to 3.5.2 |
-| Bazarr | `Bazarr` | 1.5.3 to 1.6.2 |
+| Bazarr | `Bazarr` | 1.5.3 to 1.6.3 |
 | qBittorrent | `QBittorrent` | 5.1.4 to 5.3.1 |
 | SABnzbd | `Sabnzbd` | 4.5.5 to 5.2.0 |
 | Jellyfin | `Jellyfin` | 10.11.4 to 12.4 |
