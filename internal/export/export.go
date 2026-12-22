@@ -669,6 +669,8 @@ func (r *reader) fields(item map[string]any, defaults map[string]map[string]any,
 			out = append(out, map[string]any{"name": key, "valueFrom": map[string]any{"secretKeyRef": r.creds.ref(text, kind, name, key)}})
 		case text != "" && isCredential(key):
 			r.warn("%s %q: %s is a credential and the config can't read it from a Secret; set it in the app", kind, name, key)
+		case holdsCredential(value):
+			r.warn("%s %q: %s holds a credential and the config can't read a list from a Secret; set it in the app", kind, name, key)
 		case reflect.DeepEqual(value, defaults[impl][key]):
 		default:
 			out = append(out, map[string]any{"name": key, "value": value})
@@ -693,6 +695,16 @@ func isCredential(name string) bool {
 		return -1
 	}, strings.ToLower(name))
 	return slices.Contains(credentialNames, n) || slices.ContainsFunc(credentialSuffixes, func(s string) bool { return strings.HasSuffix(n, s) })
+}
+
+// holdsCredential reports whether value is a list of keys and values, such as
+// a webhook's headers, with an entry whose key marks it as a credential.
+func holdsCredential(value any) bool {
+	return slices.ContainsFunc(list(value), func(entry map[string]any) bool {
+		key, _ := entry["key"].(string)
+		text, _ := entry["value"].(string)
+		return text != "" && isCredential(key)
+	})
 }
 
 func (r *reader) tagLabels(item map[string]any) []any {

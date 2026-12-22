@@ -66,6 +66,10 @@ Secret and listed on stderr; add them before applying. Until then the resource
 reports the missing key. Use `--secret-file` to keep the Secret out of a file
 you commit.
 
+A list can't be read from a Secret. When one of a notification's `headers` in
+Sonarr, Radarr or Lidarr looks like a credential, export leaves `headers` out
+and prints a warning, and the operator leaves them as set in the app.
+
 Fields still at the app's defaults are omitted where the app reports its
 defaults. The command also prints a warning for anything the resource can't
 represent or the app doesn't report, such as a Plex preference Plex doesn't

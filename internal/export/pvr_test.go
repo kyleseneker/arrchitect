@@ -6,6 +6,7 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -270,6 +271,38 @@ func TestLidarrNotificationExportDoesNotInlineReadableCredentials(t *testing.T) 
 	hook := fieldNamed(t, discord, "webHookUrl")
 	assert.Nil(t, hook.Value)
 	assert.Equal(t, "https://discord.example/api/webhooks/1/dummy", res.Secret.StringData[hook.ValueFrom.SecretKeyRef.Key])
+}
+
+func TestPVRNotificationHeadersExportOnlyWithoutACredential(t *testing.T) {
+	const warning = `notification "Hook": headers holds a credential and the config can't read a list from a Secret; set it in the app`
+	for _, tc := range []struct {
+		name, headers string
+		exported      bool
+		warned        bool
+	}{
+		{"none", `[]`, false, false},
+		{"plain", `[{"key":"X-Source","value":"sonarr"}]`, true, false},
+		{"empty credential", `[{"key":"Authorization","value":""}]`, true, false},
+		{"credential", `[{"key":"X-Source","value":"sonarr"},{"key":"Authorization","value":"Bearer dummy-token"}]`, false, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg, res := exportSonarr(t, Options{}, map[string]string{
+				"/notification": `[{"name":"Hook","implementation":"Webhook","fields":[
+					{"name":"url","value":"http://hook"},{"name":"headers","value":` + tc.headers + `}]}]`,
+				"/notification/schema": `[{"implementation":"Webhook","fields":[{"name":"url"},{"name":"headers","value":[]}]}]`,
+			})
+			require.Len(t, cfg.Spec.Notifications, 1)
+			var names []string
+			for _, f := range cfg.Spec.Notifications[0].Fields {
+				names = append(names, f.Name)
+			}
+			assert.Equal(t, tc.exported, slices.Contains(names, "headers"))
+			assert.Equal(t, tc.warned, slices.Contains(res.Warnings, warning))
+			manifest, err := res.YAML()
+			require.NoError(t, err)
+			assert.NotContains(t, string(manifest), "dummy-token")
+		})
+	}
 }
 
 func TestPVRNotificationSkipsEventsTheImplementationLacks(t *testing.T) {
