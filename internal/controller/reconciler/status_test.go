@@ -106,6 +106,10 @@ func TestItemsNoteStaysWithinWhatTheAPIServerAccepts(t *testing.T) {
 	assert.LessOrEqual(t, len(note), maxEventNote)
 	assert.True(t, utf8.ValidString(note), "cutting the note split a character")
 	assert.True(t, strings.HasSuffix(note, "é..."))
+
+	note = itemsNote("Kept: ", []string{strings.Repeat("é", maxEventNote), "indexers(b): in use"}, "; ")
+	assert.LessOrEqual(t, len(note), maxEventNote)
+	assert.True(t, strings.HasSuffix(note, "é... and 1 more"), "a long first item hid that there were others")
 }
 
 func TestPassStateMessages(t *testing.T) {

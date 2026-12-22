@@ -323,14 +323,19 @@ func emitPruned(recorder events.EventRecorder, obj ConfigResource, pruned []engi
 const maxEventNote = 1024
 
 // itemsNote is an event note of lead and the items joined with sep, naming as
-// many as fit in maxEventNote.
+// many as fit in maxEventNote and counting the rest.
 func itemsNote(lead string, items []string, sep string) string {
-	note := lead + strings.Join(items, sep)
-	for n := len(items) - 1; n > 0 && len(note) > maxEventNote; n-- {
-		note = fmt.Sprintf("%s%s and %d more", lead, strings.Join(items[:n], sep), len(items)-n)
+	more := ""
+	for n := len(items); ; n-- {
+		if n < len(items) {
+			more = fmt.Sprintf(" and %d more", len(items)-n)
+		}
+		note := lead + strings.Join(items[:n], sep)
+		if len(note)+len(more) <= maxEventNote {
+			return note + more
+		}
+		if n == 1 {
+			return strings.ToValidUTF8(note[:maxEventNote-len(more)-3], "") + "..." + more
+		}
 	}
-	if len(note) > maxEventNote {
-		note = strings.ToValidUTF8(note[:maxEventNote-3], "") + "..."
-	}
-	return note
 }
