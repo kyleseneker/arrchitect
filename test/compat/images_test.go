@@ -44,7 +44,7 @@ const (
 	// renovate: datasource=docker
 	tdarrImage = "ghcr.io/haveagitgat/tdarr:3.14.00"
 	// renovate: datasource=docker
-	sabnzbdImage = "lscr.io/linuxserver/sabnzbd:5.1.3-ls280"
+	sabnzbdImage = "lscr.io/linuxserver/sabnzbd:5.2.0-ls288"
 	// renovate: datasource=docker
 	plexImage = "docker.io/plexinc/pms-docker:1.43.6.11212-fa660d0cd"
 	// renovate: datasource=docker
