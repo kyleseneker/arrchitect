@@ -17,7 +17,7 @@ way.
 Sonarr, Radarr, Lidarr, Readarr and Prowlarr read their API key from an
 environment variable, so one Secret can feed both the app and the operator.
 Generate each key the way the apps do, as 32 hex characters, in the Secrets
-the [examples](../examples/secrets.yaml) use:
+the [examples](https://github.com/kyleseneker/arrchitect/blob/main/examples/secrets.yaml) use:
 
 ```bash
 for app in sonarr prowlarr; do
@@ -220,8 +220,8 @@ spec:
 - Each resource reports `AppUnreachable` until its app answers, then syncs.
 - Indexers added to Prowlarr are synced to Sonarr by Prowlarr itself; see
   [Sharing apps with other tools](other-tools.md#prowlarr).
-- [jellyfin-stack.yaml](../examples/jellyfin-stack.yaml) and
-  [plex-stack.yaml](../examples/plex-stack.yaml) wire a fuller stack the same
+- [jellyfin-stack.yaml](https://github.com/kyleseneker/arrchitect/blob/main/examples/jellyfin-stack.yaml) and
+  [plex-stack.yaml](https://github.com/kyleseneker/arrchitect/blob/main/examples/plex-stack.yaml) wire a fuller stack the same
   way, with Radarr, a media server whose library Sonarr and Radarr refresh on
   import and, for Plex, Seerr.
 

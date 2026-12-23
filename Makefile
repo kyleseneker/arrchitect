@@ -102,6 +102,8 @@ verify-crds: sync-crds ## Fail if the chart's CRDs differ from the generated one
 .PHONY: api-docs
 api-docs: crd-ref-docs ## Generate the API reference in docs/api.md from the API types.
 	"$(CRD_REF_DOCS)" --source-path=./api --config=hack/api-docs.yaml --renderer=markdown --output-path=docs/api.md
+	@# MkDocs needs a blank line before a list, and drops placeholders such as <name> as HTML.
+	perl -0pi -e 's/^(_(?:Appears in|Validation):_\n)(?=-)/$$1\n/gm; s/<(\w+)>/&lt;$$1&gt;/g' docs/api.md
 
 .PHONY: verify-api-docs
 verify-api-docs: api-docs ## Fail if docs/api.md differs from the API types.
@@ -110,6 +112,14 @@ verify-api-docs: api-docs ## Fail if docs/api.md differs from the API types.
 		exit 1; \
 	fi
 	@echo "docs/api.md is up to date"
+
+.PHONY: docs
+docs: ## Build the docs site, failing on a broken link.
+	pip install -q -r docs-requirements.txt && mkdocs build --strict
+
+.PHONY: docs-serve
+docs-serve: ## Serve the docs site locally.
+	pip install -q -r docs-requirements.txt && mkdocs serve
 
 .PHONY: verify-crd-compat
 verify-crd-compat: manifests crdify ## Report CRD changes since the last release that existing resources could break on. PREVIOUS_REF= picks another release.

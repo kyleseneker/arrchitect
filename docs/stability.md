@@ -12,7 +12,7 @@ changes; a patch release (0.x.y) never does. Each breaking change is at the top
 of the release notes with the steps to move to it. That covers the API, the
 chart's values, the CLI's flags, metric names and status condition reasons.
 
-Only the latest release gets fixes. See [SECURITY.md](../SECURITY.md).
+Only the latest release gets fixes. See [SECURITY.md](https://github.com/kyleseneker/arrchitect/blob/main/SECURITY.md).
 
 ## API
 
@@ -37,7 +37,7 @@ The [API reference](api.md) lists every kind and field.
 
 An app is supported at every stable release that was its newest at some time
 in the 12 months before its range was last set, through its newest release.
-The README's [supported apps](../README.md#supported-apps) table lists each
+The README's [supported apps](https://github.com/kyleseneker/arrchitect/blob/main/README.md#supported-apps) table lists each
 range. Apps are harder to upgrade than Arrchitect, so Arrchitect supports a
 range of versions of each app.
 

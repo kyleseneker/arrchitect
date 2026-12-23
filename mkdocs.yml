@@ -1,0 +1,66 @@
+site_name: Arrchitect
+site_description: Configure and wire Sonarr, Radarr, Prowlarr, Jellyfin, Plex and other self-hosted media apps as Kubernetes resources
+site_url: https://kyle.seneker.io/arrchitect/
+
+theme:
+  name: material
+  custom_dir: overrides
+  font: false
+  logo: https://kyle.seneker.io/favicon.svg
+  favicon: https://kyle.seneker.io/favicon.svg
+  palette:
+    - scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+    - scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+  features:
+    - navigation.sections
+    - navigation.expand
+    - navigation.indexes
+    - navigation.top
+    - content.code.copy
+    - search.suggest
+    - search.highlight
+
+# Colors, fonts and header styles shared with kyle.seneker.io
+extra_css:
+  - https://kyle.seneker.io/shared/site.css
+  - https://kyle.seneker.io/shared/mkdocs.css
+
+extra:
+  homepage: https://kyle.seneker.io/
+  github: https://github.com/kyleseneker/arrchitect
+
+copyright: <a href="https://kyle.seneker.io/">Kyle Seneker</a> · <a href="https://kyle.seneker.io/projects/#arrchitect">Why I built it</a>
+
+markdown_extensions:
+  - pymdownx.superfences
+  - tables
+  - toc:
+      permalink: true
+
+validation:
+  links:
+    anchors: warn
+    unrecognized_links: warn
+
+nav:
+  - Home: index.md
+  - Guides:
+      - Example stack: example-stack.md
+      - User guide: guide.md
+      - Running the operator: operations.md
+      - Exporting an existing app: export.md
+      - Rebuilding apps: rebuilding.md
+      - Sharing apps with other tools: other-tools.md
+  - Reference:
+      - API reference: api.md
+      - Stability and support: stability.md

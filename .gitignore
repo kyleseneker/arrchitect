@@ -27,3 +27,6 @@ go.work
 
 # Kubeconfig might contain secrets
 *.kubeconfig
+
+# Docs site
+site/

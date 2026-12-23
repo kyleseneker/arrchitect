@@ -47,6 +47,7 @@ AppConnection defines how the operator connects to an app's API.
 
 
 _Appears in:_
+
 - [AutobrrSpec](#autobrrspec)
 - [BazarrSpec](#bazarrspec)
 - [LidarrSpec](#lidarrspec)
@@ -74,6 +75,7 @@ is used in place of an address and credentials.
 
 
 _Appears in:_
+
 - [AutobrrDownloadClient](#autobrrdownloadclient)
 - [BazarrAppConnection](#bazarrappconnection)
 - [BazarrJellyfin](#bazarrjellyfin)
@@ -109,6 +111,7 @@ AutoTag tags the series, movies or artists that match its conditions.
 
 
 _Appears in:_
+
 - [LidarrSpec](#lidarrspec)
 - [RadarrSpec](#radarrspec)
 - [SonarrSpec](#sonarrspec)
@@ -131,6 +134,7 @@ quality profile, metadata profile or tag names it rather than giving its id.
 
 
 _Appears in:_
+
 - [AutoTag](#autotag)
 
 | Field | Description | Default | Validation |
@@ -173,6 +177,7 @@ AutobrrDownloadClient defines a download client connection in Autobrr.
 
 
 _Appears in:_
+
 - [AutobrrSpec](#autobrrspec)
 
 | Field | Description | Default | Validation |
@@ -201,6 +206,7 @@ AutobrrDownloadClientRules limit what Autobrr sends a download client.
 
 
 _Appears in:_
+
 - [AutobrrDownloadClient](#autobrrdownloadclient)
 
 | Field | Description | Default | Validation |
@@ -222,6 +228,7 @@ AutobrrFeed defines an RSS or Torznab feed source.
 
 
 _Appears in:_
+
 - [AutobrrSpec](#autobrrspec)
 
 | Field | Description | Default | Validation |
@@ -248,6 +255,7 @@ AutobrrFilter defines a release filter with match criteria and actions.
 
 
 _Appears in:_
+
 - [AutobrrSpec](#autobrrspec)
 
 | Field | Description | Default | Validation |
@@ -329,6 +337,7 @@ AutobrrFilterAction defines an action to take when a filter matches.
 
 
 _Appears in:_
+
 - [AutobrrFilter](#autobrrfilter)
 
 | Field | Description | Default | Validation |
@@ -377,6 +386,7 @@ AutobrrHTTPAuth is HTTP authentication in front of a download client.
 
 
 _Appears in:_
+
 - [AutobrrDownloadClient](#autobrrdownloadclient)
 
 | Field | Description | Default | Validation |
@@ -395,6 +405,7 @@ AutobrrIRCChannel defines an IRC channel to monitor.
 
 
 _Appears in:_
+
 - [AutobrrIRCNetwork](#autobrrircnetwork)
 
 | Field | Description | Default | Validation |
@@ -412,6 +423,7 @@ AutobrrIRCNetwork defines an IRC network connection for announce monitoring.
 
 
 _Appears in:_
+
 - [AutobrrSpec](#autobrrspec)
 
 | Field | Description | Default | Validation |
@@ -442,6 +454,7 @@ AutobrrIndexer defines an indexer/tracker connection in Autobrr.
 
 
 _Appears in:_
+
 - [AutobrrSpec](#autobrrspec)
 
 | Field | Description | Default | Validation |
@@ -463,6 +476,7 @@ AutobrrNotification sends Autobrr's events to a service such as Discord.
 
 
 _Appears in:_
+
 - [AutobrrSpec](#autobrrspec)
 
 | Field | Description | Default | Validation |
@@ -483,6 +497,7 @@ AutobrrProxy is a proxy Autobrr can connect through.
 
 
 _Appears in:_
+
 - [AutobrrSpec](#autobrrspec)
 
 | Field | Description | Default | Validation |
@@ -505,6 +520,7 @@ AutobrrSpec defines the desired state of Autobrr.
 
 
 _Appears in:_
+
 - [Autobrr](#autobrr)
 
 | Field | Description | Default | Validation |
@@ -527,9 +543,11 @@ _Appears in:_
 AutobrrStatus defines the observed state of Autobrr.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [Autobrr](#autobrr)
 
 | Field | Description | Default | Validation |
@@ -550,9 +568,11 @@ Name=Value strings the field used to hold, so a resource stored that way
 still reconciles.
 
 _Validation:_
+
 - MaxProperties: 2
 
 _Appears in:_
+
 - [AutobrrFilterAction](#autobrrfilteraction)
 
 | Field | Description | Default | Validation |
@@ -588,9 +608,11 @@ Bazarr configures a Bazarr instance the operator connects to.
 BazarrAppConnection defines a connection to a Sonarr or Radarr instance from Bazarr.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [BazarrSpec](#bazarrspec)
 
 | Field | Description | Default | Validation |
@@ -619,6 +641,7 @@ BazarrGeneral configures general Bazarr settings.
 
 
 _Appears in:_
+
 - [BazarrSpec](#bazarrspec)
 
 | Field | Description | Default | Validation |
@@ -674,6 +697,7 @@ refreshes items in.
 
 
 _Appears in:_
+
 - [BazarrSpec](#bazarrspec)
 
 | Field | Description | Default | Validation |
@@ -695,6 +719,7 @@ BazarrLanguageItem defines a language entry within a language profile.
 
 
 _Appears in:_
+
 - [BazarrLanguageProfile](#bazarrlanguageprofile)
 
 | Field | Description | Default | Validation |
@@ -715,6 +740,7 @@ BazarrLanguageProfile defines a language profile for subtitle selection.
 
 
 _Appears in:_
+
 - [BazarrLanguages](#bazarrlanguages)
 
 | Field | Description | Default | Validation |
@@ -738,6 +764,7 @@ BazarrLanguages configures language settings and profiles.
 
 
 _Appears in:_
+
 - [BazarrSpec](#bazarrspec)
 
 | Field | Description | Default | Validation |
@@ -753,9 +780,11 @@ _Appears in:_
 BazarrNotification sets up one of Bazarr's notification providers.
 
 _Validation:_
+
 - MinProperties: 2
 
 _Appears in:_
+
 - [BazarrSpec](#bazarrspec)
 
 | Field | Description | Default | Validation |
@@ -775,6 +804,7 @@ Bazarr reads the same file at.
 
 
 _Appears in:_
+
 - [BazarrGeneral](#bazarrgeneral)
 
 | Field | Description | Default | Validation |
@@ -792,6 +822,7 @@ BazarrProvider defines a subtitle provider configuration.
 
 
 _Appears in:_
+
 - [BazarrSpec](#bazarrspec)
 
 | Field | Description | Default | Validation |
@@ -810,6 +841,7 @@ BazarrSpec defines the desired state of Bazarr.
 
 
 _Appears in:_
+
 - [Bazarr](#bazarr)
 
 | Field | Description | Default | Validation |
@@ -833,9 +865,11 @@ _Appears in:_
 BazarrStatus defines the observed state of Bazarr.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [Bazarr](#bazarr)
 
 | Field | Description | Default | Validation |
@@ -856,6 +890,7 @@ BazarrSubSync configures subtitle synchronization settings.
 
 
 _Appears in:_
+
 - [BazarrSpec](#bazarrspec)
 
 | Field | Description | Default | Validation |
@@ -875,9 +910,11 @@ ConfigField is a named field of a provider's configuration. It sets value
 or valueFrom, not both.
 
 _Validation:_
+
 - MaxProperties: 2
 
 _Appears in:_
+
 - [AutoTagSpecification](#autotagspecification)
 - [AutobrrIndexer](#autobrrindexer)
 - [AutobrrNotification](#autobrrnotification)
@@ -917,6 +954,7 @@ ConfigStatus holds the status fields every resource reports.
 
 
 _Appears in:_
+
 - [AutobrrStatus](#autobrrstatus)
 - [BazarrStatus](#bazarrstatus)
 - [FlareSolverrStatus](#flaresolverrstatus)
@@ -961,6 +999,7 @@ within quality profiles to guide upgrade decisions.
 
 
 _Appears in:_
+
 - [LidarrSpec](#lidarrspec)
 - [RadarrSpec](#radarrspec)
 - [ReadarrSpec](#readarrspec)
@@ -982,6 +1021,7 @@ CustomFormatSpecification defines a single matching condition within a custom fo
 
 
 _Appears in:_
+
 - [CustomFormat](#customformat)
 
 | Field | Description | Default | Validation |
@@ -1000,10 +1040,12 @@ _Underlying type:_ _string_
 Decimal is a number that may have a fractional part, such as 17.1.
 
 _Validation:_
+
 - Minimum: 0
 - Type: number
 
 _Appears in:_
+
 - [AutobrrFilterAction](#autobrrfilteraction)
 - [JellyfinEncoding](#jellyfinencoding)
 - [QBittorrentPreferences](#qbittorrentpreferences)
@@ -1022,6 +1064,7 @@ the app allows a tag in only one profile.
 
 
 _Appears in:_
+
 - [LidarrSpec](#lidarrspec)
 - [RadarrSpec](#radarrspec)
 - [ReadarrSpec](#readarrspec)
@@ -1049,6 +1092,7 @@ DownloadClient defines a download client connection.
 
 
 _Appears in:_
+
 - [LidarrDownloadClientSpec](#lidarrdownloadclientspec)
 - [RadarrDownloadClientSpec](#radarrdownloadclientspec)
 - [ReadarrDownloadClientSpec](#readarrdownloadclientspec)
@@ -1084,9 +1128,11 @@ _Appears in:_
 FieldValue wraps a value that can be a string, int, or bool.
 
 _Validation:_
+
 - Type: 
 
 _Appears in:_
+
 - [ConfigField](#configfield)
 - [MetadataConsumerField](#metadataconsumerfield)
 
@@ -1121,6 +1167,7 @@ FlareSolverr typically has no authentication; it is expected to be network-isola
 
 
 _Appears in:_
+
 - [FlareSolverrSpec](#flaresolverrspec)
 
 | Field | Description | Default | Validation |
@@ -1138,6 +1185,7 @@ FlareSolverrSession defines a named browser session to maintain in FlareSolverr.
 
 
 _Appears in:_
+
 - [FlareSolverrSpec](#flaresolverrspec)
 
 | Field | Description | Default | Validation |
@@ -1154,6 +1202,7 @@ FlareSolverrSpec defines the desired state of FlareSolverr.
 
 
 _Appears in:_
+
 - [FlareSolverr](#flaresolverr)
 
 | Field | Description | Default | Validation |
@@ -1170,9 +1219,11 @@ _Appears in:_
 FlareSolverrStatus defines the observed state of FlareSolverr.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [FlareSolverr](#flaresolverr)
 
 | Field | Description | Default | Validation |
@@ -1194,6 +1245,7 @@ Indexer defines an indexer in Sonarr, Radarr, Lidarr or Readarr.
 
 
 _Appears in:_
+
 - [LidarrIndexerSpec](#lidarrindexerspec)
 - [RadarrIndexerSpec](#radarrindexerspec)
 - [ReadarrIndexerSpec](#readarrindexerspec)
@@ -1243,6 +1295,7 @@ JellyfinAdminUser defines the admin user credentials for Jellyfin.
 
 
 _Appears in:_
+
 - [JellyfinSpec](#jellyfinspec)
 
 | Field | Description | Default | Validation |
@@ -1261,6 +1314,7 @@ uploaded in Jellyfin, so it stays out.
 
 
 _Appears in:_
+
 - [JellyfinSpec](#jellyfinspec)
 
 | Field | Description | Default | Validation |
@@ -1279,6 +1333,7 @@ JellyfinConnection defines how the operator connects to Jellyfin.
 
 
 _Appears in:_
+
 - [JellyfinSpec](#jellyfinspec)
 
 | Field | Description | Default | Validation |
@@ -1297,6 +1352,7 @@ JellyfinEncoding configures hardware-accelerated transcoding settings.
 
 
 _Appears in:_
+
 - [JellyfinSpec](#jellyfinspec)
 
 | Field | Description | Default | Validation |
@@ -1354,6 +1410,7 @@ JellyfinLibrary defines a media library in Jellyfin.
 
 
 _Appears in:_
+
 - [JellyfinSpec](#jellyfinspec)
 
 | Field | Description | Default | Validation |
@@ -1409,6 +1466,7 @@ to match the Service and connection.url.
 
 
 _Appears in:_
+
 - [JellyfinSpec](#jellyfinspec)
 
 | Field | Description | Default | Validation |
@@ -1435,6 +1493,7 @@ JellyfinScheduledTask sets when one of Jellyfin's scheduled tasks runs.
 
 
 _Appears in:_
+
 - [JellyfinSpec](#jellyfinspec)
 
 | Field | Description | Default | Validation |
@@ -1452,6 +1511,7 @@ JellyfinServer configures Jellyfin server settings.
 
 
 _Appears in:_
+
 - [JellyfinSpec](#jellyfinspec)
 
 | Field | Description | Default | Validation |
@@ -1493,6 +1553,7 @@ JellyfinSpec defines the desired state of Jellyfin.
 
 
 _Appears in:_
+
 - [Jellyfin](#jellyfin)
 
 | Field | Description | Default | Validation |
@@ -1515,9 +1576,11 @@ _Appears in:_
 JellyfinStatus defines the observed state of Jellyfin.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [Jellyfin](#jellyfin)
 
 | Field | Description | Default | Validation |
@@ -1539,6 +1602,7 @@ JellyfinTaskTrigger is one time a scheduled task runs.
 
 
 _Appears in:_
+
 - [JellyfinScheduledTask](#jellyfinscheduledtask)
 
 | Field | Description | Default | Validation |
@@ -1559,6 +1623,7 @@ JellyfinTrickplay configures how Jellyfin makes trickplay thumbnails.
 
 
 _Appears in:_
+
 - [JellyfinServer](#jellyfinserver)
 
 | Field | Description | Default | Validation |
@@ -1588,6 +1653,7 @@ has no options for yet, takes the fetchers Jellyfin enables by default.
 
 
 _Appears in:_
+
 - [JellyfinLibrary](#jellyfinlibrary)
 
 | Field | Description | Default | Validation |
@@ -1644,6 +1710,7 @@ LidarrDownloadClientConfig configures global download client behavior.
 
 
 _Appears in:_
+
 - [LidarrSpec](#lidarrspec)
 
 | Field | Description | Default | Validation |
@@ -1663,6 +1730,7 @@ LidarrDownloadClientSpec is one download client in a Lidarr instance.
 
 
 _Appears in:_
+
 - [LidarrDownloadClient](#lidarrdownloadclient)
 
 | Field | Description | Default | Validation |
@@ -1697,9 +1765,11 @@ _Appears in:_
 LidarrDownloadClientStatus is the observed state of a LidarrDownloadClient.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [LidarrDownloadClient](#lidarrdownloadclient)
 
 | Field | Description | Default | Validation |
@@ -1740,6 +1810,7 @@ LidarrIndexerConfig configures global indexer settings.
 
 
 _Appears in:_
+
 - [LidarrSpec](#lidarrspec)
 
 | Field | Description | Default | Validation |
@@ -1759,6 +1830,7 @@ LidarrIndexerSpec is one indexer in a Lidarr instance.
 
 
 _Appears in:_
+
 - [LidarrIndexer](#lidarrindexer)
 
 | Field | Description | Default | Validation |
@@ -1786,9 +1858,11 @@ _Appears in:_
 LidarrIndexerStatus is the observed state of a LidarrIndexer.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [LidarrIndexer](#lidarrindexer)
 
 | Field | Description | Default | Validation |
@@ -1810,6 +1884,7 @@ LidarrMediaManagement configures how Lidarr handles media files.
 
 
 _Appears in:_
+
 - [LidarrSpec](#lidarrspec)
 
 | Field | Description | Default | Validation |
@@ -1848,6 +1923,7 @@ profile has, or Lidarr's defaults for a new profile.
 
 
 _Appears in:_
+
 - [LidarrSpec](#lidarrspec)
 
 | Field | Description | Default | Validation |
@@ -1867,6 +1943,7 @@ LidarrMetadataProvider configures Lidarr's metadata settings.
 
 
 _Appears in:_
+
 - [LidarrSpec](#lidarrspec)
 
 | Field | Description | Default | Validation |
@@ -1886,6 +1963,7 @@ LidarrNaming configures artist and track naming conventions.
 
 
 _Appears in:_
+
 - [LidarrSpec](#lidarrspec)
 
 | Field | Description | Default | Validation |
@@ -1908,6 +1986,7 @@ and download clients are resources of their own that refer to it.
 
 
 _Appears in:_
+
 - [Lidarr](#lidarr)
 
 | Field | Description | Default | Validation |
@@ -1941,9 +2020,11 @@ _Appears in:_
 LidarrStatus defines the observed state of Lidarr.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [Lidarr](#lidarr)
 
 | Field | Description | Default | Validation |
@@ -1964,6 +2045,7 @@ LidarrUI configures UI display settings.
 
 
 _Appears in:_
+
 - [LidarrSpec](#lidarrspec)
 
 | Field | Description | Default | Validation |
@@ -1988,6 +2070,7 @@ namespace.
 
 
 _Appears in:_
+
 - [LidarrDownloadClientSpec](#lidarrdownloadclientspec)
 - [LidarrIndexerSpec](#lidarrindexerspec)
 - [RadarrDownloadClientSpec](#radarrdownloadclientspec)
@@ -2030,6 +2113,7 @@ MaintainerrArrServer is a Sonarr or Radarr server in Maintainerr.
 
 
 _Appears in:_
+
 - [MaintainerrSpec](#maintainerrspec)
 
 | Field | Description | Default | Validation |
@@ -2053,6 +2137,7 @@ has no API authentication; restrict access to it at the network level.
 
 
 _Appears in:_
+
 - [MaintainerrSpec](#maintainerrspec)
 
 | Field | Description | Default | Validation |
@@ -2070,6 +2155,7 @@ MaintainerrCustomValue is a literal rule value.
 
 
 _Appears in:_
+
 - [MaintainerrRule](#maintainerrrule)
 
 | Field | Description | Default | Validation |
@@ -2085,9 +2171,11 @@ _Appears in:_
 MaintainerrJellyfin connects Maintainerr to a Jellyfin server.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [MaintainerrMediaServer](#maintainerrmediaserver)
 
 | Field | Description | Default | Validation |
@@ -2107,6 +2195,7 @@ MaintainerrJobs sets Maintainerr's job schedules as cron expressions.
 
 
 _Appears in:_
+
 - [MaintainerrSpec](#maintainerrspec)
 
 | Field | Description | Default | Validation |
@@ -2124,6 +2213,7 @@ MaintainerrMediaServer selects the media server Maintainerr manages.
 
 
 _Appears in:_
+
 - [MaintainerrSpec](#maintainerrspec)
 
 | Field | Description | Default | Validation |
@@ -2141,6 +2231,7 @@ MaintainerrNotification is one place Maintainerr sends notifications to.
 
 
 _Appears in:_
+
 - [MaintainerrSpec](#maintainerrspec)
 
 | Field | Description | Default | Validation |
@@ -2162,9 +2253,11 @@ Maintainerr's manual mode, so Maintainerr does not replace these values with
 another address it discovers through plex.tv.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [MaintainerrMediaServer](#maintainerrmediaserver)
 
 | Field | Description | Default | Validation |
@@ -2186,6 +2279,7 @@ property. It uses the names Maintainerr's rule YAML export uses.
 
 
 _Appears in:_
+
 - [MaintainerrRuleSection](#maintainerrrulesection)
 
 | Field | Description | Default | Validation |
@@ -2209,6 +2303,7 @@ into and what Maintainerr does with it.
 
 
 _Appears in:_
+
 - [MaintainerrSpec](#maintainerrspec)
 
 | Field | Description | Default | Validation |
@@ -2244,6 +2339,7 @@ MaintainerrRuleSection is a group of rules evaluated together.
 
 
 _Appears in:_
+
 - [MaintainerrRuleGroup](#maintainerrrulegroup)
 
 | Field | Description | Default | Validation |
@@ -2259,9 +2355,11 @@ _Appears in:_
 MaintainerrSeerrConnection connects Maintainerr to Seerr.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [MaintainerrSpec](#maintainerrspec)
 
 | Field | Description | Default | Validation |
@@ -2280,6 +2378,7 @@ MaintainerrServiceConnection connects Maintainerr to a service by URL and API ke
 
 
 _Appears in:_
+
 - [MaintainerrSpec](#maintainerrspec)
 
 | Field | Description | Default | Validation |
@@ -2297,6 +2396,7 @@ MaintainerrSpec defines the desired state of Maintainerr.
 
 
 _Appears in:_
+
 - [Maintainerr](#maintainerr)
 
 | Field | Description | Default | Validation |
@@ -2320,9 +2420,11 @@ _Appears in:_
 MaintainerrStatus defines the observed state of Maintainerr.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [Maintainerr](#maintainerr)
 
 | Field | Description | Default | Validation |
@@ -2343,6 +2445,7 @@ ManagedResource lists the items of one type the operator created.
 
 
 _Appears in:_
+
 - [AutobrrStatus](#autobrrstatus)
 - [BazarrStatus](#bazarrstatus)
 - [ConfigStatus](#configstatus)
@@ -2385,6 +2488,7 @@ images beside the media.
 
 
 _Appears in:_
+
 - [LidarrSpec](#lidarrspec)
 - [RadarrSpec](#radarrspec)
 - [SonarrSpec](#sonarrspec)
@@ -2405,6 +2509,7 @@ MetadataConsumerField is one setting of a metadata consumer.
 
 
 _Appears in:_
+
 - [MetadataConsumer](#metadataconsumer)
 
 | Field | Description | Default | Validation |
@@ -2422,6 +2527,7 @@ Notification defines a notification (a "Connect" entry) in Sonarr, Radarr, Lidar
 
 
 _Appears in:_
+
 - [LidarrSpec](#lidarrspec)
 - [ProwlarrSpec](#prowlarrspec)
 - [RadarrSpec](#radarrspec)
@@ -2433,7 +2539,7 @@ _Appears in:_
 | `name` _string_ | name is the display name of the notification. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `appRef` _[AppRef](#appref)_ | appRef names the media server's resource, a Jellyfin or Plex, whose<br />connection is used in place of implementation, configContract and the<br />host, port, useSsl, urlBase and apiKey or authToken fields. That Jellyfin<br />must set its connection's apiKeySecretRef. |  | Optional: \{\} <br /> |
 | `implementation` _string_ | implementation is the notification type (e.g., Discord, Slack, Webhook, Email). |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation.<br />Prowlarr defaults to "<implementation>Settings". |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation.<br />Prowlarr defaults to "&lt;implementation&gt;Settings". |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 | `onGrab` _boolean_ | onGrab fires when a release is grabbed (sent to download client). |  | Optional: \{\} <br /> |
@@ -2498,6 +2604,7 @@ PlexConnection defines how the operator connects to Plex.
 
 
 _Appears in:_
+
 - [PlexSpec](#plexspec)
 
 | Field | Description | Default | Validation |
@@ -2516,6 +2623,7 @@ PlexLibrary defines a Plex media library.
 
 
 _Appears in:_
+
 - [PlexSpec](#plexspec)
 
 | Field | Description | Default | Validation |
@@ -2537,6 +2645,7 @@ PlexNetwork configures Plex network settings.
 
 
 _Appears in:_
+
 - [PlexSpec](#plexspec)
 
 | Field | Description | Default | Validation |
@@ -2562,6 +2671,7 @@ PlexServer configures Plex server settings.
 
 
 _Appears in:_
+
 - [PlexSpec](#plexspec)
 
 | Field | Description | Default | Validation |
@@ -2606,6 +2716,7 @@ PlexSpec defines the desired state of Plex.
 
 
 _Appears in:_
+
 - [Plex](#plex)
 
 | Field | Description | Default | Validation |
@@ -2625,9 +2736,11 @@ _Appears in:_
 PlexStatus defines the observed state of Plex.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [Plex](#plex)
 
 | Field | Description | Default | Validation |
@@ -2648,6 +2761,7 @@ PlexTranscoder configures transcoding settings.
 
 
 _Appears in:_
+
 - [PlexSpec](#plexspec)
 
 | Field | Description | Default | Validation |
@@ -2692,6 +2806,7 @@ ProwlarrAppProfile configures which searches an indexer supports.
 
 
 _Appears in:_
+
 - [ProwlarrSpec](#prowlarrspec)
 
 | Field | Description | Default | Validation |
@@ -2712,6 +2827,7 @@ ProwlarrApplication defines an application connection managed by Prowlarr.
 
 
 _Appears in:_
+
 - [ProwlarrSpec](#prowlarrspec)
 
 | Field | Description | Default | Validation |
@@ -2720,7 +2836,7 @@ _Appears in:_
 | `syncLevel` _string_ | syncLevel controls how indexers are synced to this application. |  | Enum: [disabled addOnly fullSync] <br />Optional: \{\} <br /> |
 | `appRef` _[AppRef](#appref)_ | appRef names the application's resource, a Sonarr, Radarr, Lidarr or<br />Readarr, whose kind and connection are used in place of implementation,<br />baseUrl and apiKeySecretRef. prowlarrUrl then defaults to this resource's<br />connection URL. |  | Optional: \{\} <br /> |
 | `implementation` _string_ | implementation is the application type (e.g., Sonarr, Radarr). |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to "<implementation>Settings" if not set. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to "&lt;implementation&gt;Settings" if not set. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `prowlarrUrl` _string_ | prowlarrUrl is the URL Prowlarr uses to reach itself (for callbacks). |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
 | `baseUrl` _string_ | baseUrl is the base URL of the application. |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the application's API key. |  | Optional: \{\} <br /> |
@@ -2742,6 +2858,7 @@ ProwlarrDownloadClient defines a download client for Prowlarr manual grabs.
 
 
 _Appears in:_
+
 - [ProwlarrSpec](#prowlarrspec)
 
 | Field | Description | Default | Validation |
@@ -2751,7 +2868,7 @@ _Appears in:_
 | `enable` _boolean_ | enable controls whether this download client is active. A new download<br />client is enabled unless this is false. |  | Optional: \{\} <br /> |
 | `protocol` _string_ | protocol is the download protocol. |  | Enum: [torrent usenet] <br />Optional: \{\} <br /> |
 | `implementation` _string_ | implementation is the download client type (e.g., QBittorrent, Sabnzbd). |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `configContract` _string_ | configContract is the configuration contract name.<br />Defaults to "<implementation>Settings" if not set. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `configContract` _string_ | configContract is the configuration contract name.<br />Defaults to "&lt;implementation&gt;Settings" if not set. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `host` _string_ | host is the hostname or IP of the download client. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `port` _integer_ | port is the port of the download client. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `useSsl` _boolean_ | useSsl enables SSL/TLS for the download client connection. |  | Optional: \{\} <br /> |
@@ -2775,6 +2892,7 @@ ProwlarrDownloadClientCategory maps Prowlarr categories to download client categ
 
 
 _Appears in:_
+
 - [ProwlarrDownloadClient](#prowlarrdownloadclient)
 
 | Field | Description | Default | Validation |
@@ -2792,13 +2910,14 @@ ProwlarrIndexer defines an indexer configuration in Prowlarr.
 
 
 _Appears in:_
+
 - [ProwlarrSpec](#prowlarrspec)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `name` _string_ | name is the display name of the indexer. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `implementation` _string_ | implementation is the indexer type (e.g., Newznab, Torznab). |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `configContract` _string_ | configContract is the configuration contract name.<br />Defaults to "<implementation>Settings" if not set. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `configContract` _string_ | configContract is the configuration contract name.<br />Defaults to "&lt;implementation&gt;Settings" if not set. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `enable` _boolean_ | enable controls whether this indexer is active. A new indexer is enabled<br />unless this is false. |  | Optional: \{\} <br /> |
 | `appProfileName` _string_ | appProfileName is the sync profile's name, resolved against Prowlarr on<br />each reconciliation. A missing or ambiguous name blocks writes. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `priority` _integer_ | priority is the indexer priority. Lower values are higher priority. |  | Optional: \{\} <br /> |
@@ -2815,13 +2934,14 @@ ProwlarrProxy defines a proxy configuration for Prowlarr.
 
 
 _Appears in:_
+
 - [ProwlarrSpec](#prowlarrspec)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `name` _string_ | name is the display name of the proxy. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `implementation` _string_ | implementation is the proxy type (e.g., Http, Socks4, Socks5). |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to "<implementation>Settings" if not set. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to "&lt;implementation&gt;Settings" if not set. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `host` _string_ | host is the hostname or IP of the proxy, or FlareSolverr's URL. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `port` _integer_ | port is the port of an Http, Socks4 or Socks5 proxy. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `usernameSecretRef` _[SecretKeyRef](#secretkeyref)_ | usernameSecretRef references a Secret containing an Http, Socks4 or<br />Socks5 proxy's username. |  | Optional: \{\} <br /> |
@@ -2839,6 +2959,7 @@ ProwlarrSpec defines the desired state of Prowlarr.
 
 
 _Appears in:_
+
 - [Prowlarr](#prowlarr)
 
 | Field | Description | Default | Validation |
@@ -2861,9 +2982,11 @@ _Appears in:_
 ProwlarrStatus defines the observed state of Prowlarr.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [Prowlarr](#prowlarr)
 
 | Field | Description | Default | Validation |
@@ -2903,6 +3026,7 @@ QBittorrentCategory defines a download category with its save path.
 
 
 _Appears in:_
+
 - [QBittorrentSpec](#qbittorrentspec)
 
 | Field | Description | Default | Validation |
@@ -2921,6 +3045,7 @@ Unlike AppConnection, qBittorrent uses username/password authentication.
 
 
 _Appears in:_
+
 - [QBittorrentSpec](#qbittorrentspec)
 
 | Field | Description | Default | Validation |
@@ -2940,6 +3065,7 @@ QBittorrentPreferences configures qBittorrent application preferences.
 
 
 _Appears in:_
+
 - [QBittorrentSpec](#qbittorrentspec)
 
 | Field | Description | Default | Validation |
@@ -3053,6 +3179,7 @@ QBittorrentRSSFeed is an RSS feed qBittorrent reads.
 
 
 _Appears in:_
+
 - [QBittorrentSpec](#qbittorrentspec)
 
 | Field | Description | Default | Validation |
@@ -3071,6 +3198,7 @@ feeds publish that the rule matches.
 
 
 _Appears in:_
+
 - [QBittorrentSpec](#qbittorrentspec)
 
 | Field | Description | Default | Validation |
@@ -3098,6 +3226,7 @@ qBittorrent's defaults apply.
 
 
 _Appears in:_
+
 - [QBittorrentRSSRule](#qbittorrentrssrule)
 
 | Field | Description | Default | Validation |
@@ -3120,6 +3249,7 @@ QBittorrentSpec defines the desired state of QBittorrent.
 
 
 _Appears in:_
+
 - [QBittorrent](#qbittorrent)
 
 | Field | Description | Default | Validation |
@@ -3139,9 +3269,11 @@ _Appears in:_
 QBittorrentStatus defines the observed state of QBittorrent.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [QBittorrent](#qbittorrent)
 
 | Field | Description | Default | Validation |
@@ -3164,6 +3296,7 @@ in Sonarr and Radarr, kilobits per second in Lidarr.
 
 
 _Appears in:_
+
 - [LidarrSpec](#lidarrspec)
 - [RadarrSpec](#radarrspec)
 - [ReadarrSpec](#readarrspec)
@@ -3188,6 +3321,7 @@ and when upgrades should occur.
 
 
 _Appears in:_
+
 - [LidarrSpec](#lidarrspec)
 - [RadarrSpec](#radarrspec)
 - [ReadarrSpec](#readarrspec)
@@ -3215,6 +3349,7 @@ QualityProfileFormatItem assigns a score to a custom format within a quality pro
 
 
 _Appears in:_
+
 - [QualityProfile](#qualityprofile)
 
 | Field | Description | Default | Validation |
@@ -3232,6 +3367,7 @@ QualityProfileGroupItem represents an individual quality within a quality group.
 
 
 _Appears in:_
+
 - [QualityProfileItem](#qualityprofileitem)
 
 | Field | Description | Default | Validation |
@@ -3248,9 +3384,11 @@ QualityProfileItem represents a quality or quality group in a profile.
 Set quality for an individual quality, or set name+items for a group.
 
 _Validation:_
+
 - ExactlyOneOf: [name quality]
 
 _Appears in:_
+
 - [QualityProfile](#qualityprofile)
 
 | Field | Description | Default | Validation |
@@ -3270,6 +3408,7 @@ QualityReference identifies a quality level by the name the app gives it.
 
 
 _Appears in:_
+
 - [QualityProfileGroupItem](#qualityprofilegroupitem)
 - [QualityProfileItem](#qualityprofileitem)
 
@@ -3326,6 +3465,7 @@ RadarrDownloadClientConfig configures global download client behavior.
 
 
 _Appears in:_
+
 - [RadarrSpec](#radarrspec)
 
 | Field | Description | Default | Validation |
@@ -3346,6 +3486,7 @@ RadarrDownloadClientSpec is one download client in a Radarr instance.
 
 
 _Appears in:_
+
 - [RadarrDownloadClient](#radarrdownloadclient)
 
 | Field | Description | Default | Validation |
@@ -3380,9 +3521,11 @@ _Appears in:_
 RadarrDownloadClientStatus is the observed state of a RadarrDownloadClient.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [RadarrDownloadClient](#radarrdownloadclient)
 
 | Field | Description | Default | Validation |
@@ -3404,6 +3547,7 @@ RadarrImportListConfig configures Radarr's import list sync.
 
 
 _Appears in:_
+
 - [RadarrSpec](#radarrspec)
 
 | Field | Description | Default | Validation |
@@ -3439,6 +3583,7 @@ RadarrIndexerConfig configures global indexer settings.
 
 
 _Appears in:_
+
 - [RadarrSpec](#radarrspec)
 
 | Field | Description | Default | Validation |
@@ -3462,6 +3607,7 @@ RadarrIndexerSpec is one indexer in a Radarr instance.
 
 
 _Appears in:_
+
 - [RadarrIndexer](#radarrindexer)
 
 | Field | Description | Default | Validation |
@@ -3489,9 +3635,11 @@ _Appears in:_
 RadarrIndexerStatus is the observed state of a RadarrIndexer.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [RadarrIndexer](#radarrindexer)
 
 | Field | Description | Default | Validation |
@@ -3513,6 +3661,7 @@ RadarrMediaManagement configures how Radarr handles media files.
 
 
 _Appears in:_
+
 - [RadarrSpec](#radarrspec)
 
 | Field | Description | Default | Validation |
@@ -3549,6 +3698,7 @@ RadarrMetadataConfig configures Radarr's metadata options.
 
 
 _Appears in:_
+
 - [RadarrSpec](#radarrspec)
 
 | Field | Description | Default | Validation |
@@ -3565,6 +3715,7 @@ RadarrNaming configures movie and folder naming conventions.
 
 
 _Appears in:_
+
 - [RadarrSpec](#radarrspec)
 
 | Field | Description | Default | Validation |
@@ -3586,6 +3737,7 @@ and download clients are resources of their own that refer to it.
 
 
 _Appears in:_
+
 - [Radarr](#radarr)
 
 | Field | Description | Default | Validation |
@@ -3619,9 +3771,11 @@ _Appears in:_
 RadarrStatus defines the observed state of Radarr.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [Radarr](#radarr)
 
 | Field | Description | Default | Validation |
@@ -3642,6 +3796,7 @@ RadarrUI configures UI display settings.
 
 
 _Appears in:_
+
 - [RadarrSpec](#radarrspec)
 
 | Field | Description | Default | Validation |
@@ -3687,6 +3842,7 @@ page.
 
 
 _Appears in:_
+
 - [ReadarrSpec](#readarrspec)
 
 | Field | Description | Default | Validation |
@@ -3722,6 +3878,7 @@ ReadarrDownloadClientConfig configures global download client behavior.
 
 
 _Appears in:_
+
 - [ReadarrSpec](#readarrspec)
 
 | Field | Description | Default | Validation |
@@ -3741,6 +3898,7 @@ ReadarrDownloadClientSpec is one download client in a Readarr instance.
 
 
 _Appears in:_
+
 - [ReadarrDownloadClient](#readarrdownloadclient)
 
 | Field | Description | Default | Validation |
@@ -3775,9 +3933,11 @@ _Appears in:_
 ReadarrDownloadClientStatus is the observed state of a ReadarrDownloadClient.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [ReadarrDownloadClient](#readarrdownloadclient)
 
 | Field | Description | Default | Validation |
@@ -3818,6 +3978,7 @@ ReadarrIndexerConfig configures global indexer settings.
 
 
 _Appears in:_
+
 - [ReadarrSpec](#readarrspec)
 
 | Field | Description | Default | Validation |
@@ -3837,6 +3998,7 @@ ReadarrIndexerSpec is one indexer in a Readarr instance.
 
 
 _Appears in:_
+
 - [ReadarrIndexer](#readarrindexer)
 
 | Field | Description | Default | Validation |
@@ -3864,9 +4026,11 @@ _Appears in:_
 ReadarrIndexerStatus is the observed state of a ReadarrIndexer.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [ReadarrIndexer](#readarrindexer)
 
 | Field | Description | Default | Validation |
@@ -3888,6 +4052,7 @@ ReadarrMediaManagement configures how Readarr handles media files.
 
 
 _Appears in:_
+
 - [ReadarrSpec](#readarrspec)
 
 | Field | Description | Default | Validation |
@@ -3922,6 +4087,7 @@ out keeps what the profile has, or Readarr's default for a new profile.
 
 
 _Appears in:_
+
 - [ReadarrSpec](#readarrspec)
 
 | Field | Description | Default | Validation |
@@ -3946,6 +4112,7 @@ ReadarrMetadataProvider configures Readarr's metadata settings.
 
 
 _Appears in:_
+
 - [ReadarrSpec](#readarrspec)
 
 | Field | Description | Default | Validation |
@@ -3966,6 +4133,7 @@ ReadarrNaming configures author and book naming conventions.
 
 
 _Appears in:_
+
 - [ReadarrSpec](#readarrspec)
 
 | Field | Description | Default | Validation |
@@ -3987,6 +4155,7 @@ and download clients are resources of their own that refer to it.
 
 
 _Appears in:_
+
 - [Readarr](#readarr)
 
 | Field | Description | Default | Validation |
@@ -4019,9 +4188,11 @@ _Appears in:_
 ReadarrStatus defines the observed state of Readarr.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [Readarr](#readarr)
 
 | Field | Description | Default | Validation |
@@ -4042,6 +4213,7 @@ ReadarrUI configures UI display settings.
 
 
 _Appears in:_
+
 - [ReadarrSpec](#readarrspec)
 
 | Field | Description | Default | Validation |
@@ -4065,6 +4237,7 @@ ReconcileConfig holds the reconcile settings every resource shares.
 
 
 _Appears in:_
+
 - [AutobrrSpec](#autobrrspec)
 - [BazarrSpec](#bazarrspec)
 - [FlareSolverrSpec](#flaresolverrspec)
@@ -4099,6 +4272,7 @@ release must or must not contain.
 
 
 _Appears in:_
+
 - [RadarrSpec](#radarrspec)
 - [SonarrSpec](#sonarrspec)
 
@@ -4122,6 +4296,7 @@ Identity is the pair (host, remotePath); localPath can be updated in place.
 
 
 _Appears in:_
+
 - [LidarrSpec](#lidarrspec)
 - [RadarrSpec](#radarrspec)
 - [ReadarrSpec](#readarrspec)
@@ -4143,6 +4318,7 @@ RootFolder defines a media root folder path.
 
 
 _Appears in:_
+
 - [LidarrSpec](#lidarrspec)
 - [RadarrSpec](#radarrspec)
 - [ReadarrSpec](#readarrspec)
@@ -4187,6 +4363,7 @@ SabnzbdApprise configures SABnzbd's Apprise notifications.
 
 
 _Appears in:_
+
 - [SabnzbdSpec](#sabnzbdspec)
 
 | Field | Description | Default | Validation |
@@ -4206,6 +4383,7 @@ SabnzbdCategory defines a download category.
 
 
 _Appears in:_
+
 - [SabnzbdSpec](#sabnzbdspec)
 
 | Field | Description | Default | Validation |
@@ -4226,6 +4404,7 @@ SabnzbdFolders configures folder paths.
 
 
 _Appears in:_
+
 - [SabnzbdSpec](#sabnzbdspec)
 
 | Field | Description | Default | Validation |
@@ -4245,6 +4424,7 @@ SabnzbdGeneral configures general SABnzbd settings.
 
 
 _Appears in:_
+
 - [SabnzbdSpec](#sabnzbdspec)
 
 | Field | Description | Default | Validation |
@@ -4294,6 +4474,7 @@ turn the login off.
 
 
 _Appears in:_
+
 - [SabnzbdSpec](#sabnzbdspec)
 
 | Field | Description | Default | Validation |
@@ -4309,9 +4490,11 @@ _Appears in:_
 SabnzbdQuota limits how much SABnzbd downloads in a period.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [SabnzbdSpec](#sabnzbdspec)
 
 | Field | Description | Default | Validation |
@@ -4333,6 +4516,7 @@ SabnzbdServer defines a Usenet server connection.
 
 
 _Appears in:_
+
 - [SabnzbdSpec](#sabnzbdspec)
 
 | Field | Description | Default | Validation |
@@ -4363,6 +4547,7 @@ SabnzbdSpec defines the desired state of Sabnzbd.
 
 
 _Appears in:_
+
 - [Sabnzbd](#sabnzbd)
 
 | Field | Description | Default | Validation |
@@ -4385,9 +4570,11 @@ _Appears in:_
 SabnzbdStatus defines the observed state of Sabnzbd.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [Sabnzbd](#sabnzbd)
 
 | Field | Description | Default | Validation |
@@ -4408,6 +4595,7 @@ SecretKeyRef references a key within a Kubernetes Secret.
 
 
 _Appears in:_
+
 - [AppConnection](#appconnection)
 - [AutobrrDownloadClient](#autobrrdownloadclient)
 - [AutobrrFeed](#autobrrfeed)
@@ -4482,6 +4670,7 @@ SeerrConnection defines how the operator connects to Seerr.
 
 
 _Appears in:_
+
 - [SeerrSpec](#seerrspec)
 
 | Field | Description | Default | Validation |
@@ -4500,6 +4689,7 @@ SeerrDefaultQuotas sets the request quotas users get unless they have their own.
 
 
 _Appears in:_
+
 - [SeerrMain](#seerrmain)
 
 | Field | Description | Default | Validation |
@@ -4515,9 +4705,11 @@ _Appears in:_
 SeerrJellyfinAuth defines the Jellyfin authentication configuration for Seerr.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [SeerrSpec](#seerrspec)
 
 | Field | Description | Default | Validation |
@@ -4540,6 +4732,7 @@ SeerrJobSchedule sets when Seerr runs one of its jobs.
 
 
 _Appears in:_
+
 - [SeerrSpec](#seerrspec)
 
 | Field | Description | Default | Validation |
@@ -4557,6 +4750,7 @@ SeerrMain configures general Seerr application settings.
 
 
 _Appears in:_
+
 - [SeerrSpec](#seerrspec)
 
 | Field | Description | Default | Validation |
@@ -4595,6 +4789,7 @@ SeerrMetadataProviders chooses Seerr's metadata providers.
 
 
 _Appears in:_
+
 - [SeerrSpec](#seerrspec)
 
 | Field | Description | Default | Validation |
@@ -4614,6 +4809,7 @@ included, and requires HTTPS.
 
 
 _Appears in:_
+
 - [SeerrSpec](#seerrspec)
 
 | Field | Description | Default | Validation |
@@ -4630,6 +4826,7 @@ SeerrNotificationAgent configures a single notification agent in Seerr.
 
 
 _Appears in:_
+
 - [SeerrSpec](#seerrspec)
 
 | Field | Description | Default | Validation |
@@ -4647,9 +4844,11 @@ _Appears in:_
 SeerrPlexAuth defines Plex authentication for Seerr setup.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [SeerrSpec](#seerrspec)
 
 | Field | Description | Default | Validation |
@@ -4670,6 +4869,7 @@ SeerrQuota limits requests over a rolling window.
 
 
 _Appears in:_
+
 - [SeerrDefaultQuotas](#seerrdefaultquotas)
 
 | Field | Description | Default | Validation |
@@ -4687,6 +4887,7 @@ SeerrServiceConnection defines a connection to a Sonarr or Radarr instance.
 
 
 _Appears in:_
+
 - [SeerrSpec](#seerrspec)
 
 | Field | Description | Default | Validation |
@@ -4724,6 +4925,7 @@ SeerrSpec defines the desired state of Seerr.
 
 
 _Appears in:_
+
 - [Seerr](#seerr)
 
 | Field | Description | Default | Validation |
@@ -4749,9 +4951,11 @@ _Appears in:_
 SeerrStatus defines the observed state of Seerr.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [Seerr](#seerr)
 
 | Field | Description | Default | Validation |
@@ -4811,6 +5015,7 @@ SonarrDownloadClientConfig configures global download client behavior.
 
 
 _Appears in:_
+
 - [SonarrSpec](#sonarrspec)
 
 | Field | Description | Default | Validation |
@@ -4830,6 +5035,7 @@ SonarrDownloadClientSpec is one download client in a Sonarr instance.
 
 
 _Appears in:_
+
 - [SonarrDownloadClient](#sonarrdownloadclient)
 
 | Field | Description | Default | Validation |
@@ -4864,9 +5070,11 @@ _Appears in:_
 SonarrDownloadClientStatus is the observed state of a SonarrDownloadClient.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [SonarrDownloadClient](#sonarrdownloadclient)
 
 | Field | Description | Default | Validation |
@@ -4888,6 +5096,7 @@ SonarrImportListConfig configures Sonarr's import list sync.
 
 
 _Appears in:_
+
 - [SonarrSpec](#sonarrspec)
 
 | Field | Description | Default | Validation |
@@ -4924,6 +5133,7 @@ SonarrIndexerConfig configures global indexer settings.
 
 
 _Appears in:_
+
 - [SonarrSpec](#sonarrspec)
 
 | Field | Description | Default | Validation |
@@ -4943,6 +5153,7 @@ SonarrIndexerSpec is one indexer in a Sonarr instance.
 
 
 _Appears in:_
+
 - [SonarrIndexer](#sonarrindexer)
 
 | Field | Description | Default | Validation |
@@ -4970,9 +5181,11 @@ _Appears in:_
 SonarrIndexerStatus is the observed state of a SonarrIndexer.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [SonarrIndexer](#sonarrindexer)
 
 | Field | Description | Default | Validation |
@@ -4994,6 +5207,7 @@ SonarrMediaManagement configures how Sonarr handles media files.
 
 
 _Appears in:_
+
 - [SonarrSpec](#sonarrspec)
 
 | Field | Description | Default | Validation |
@@ -5029,6 +5243,7 @@ SonarrNaming configures episode and folder naming conventions.
 
 
 _Appears in:_
+
 - [SonarrSpec](#sonarrspec)
 
 | Field | Description | Default | Validation |
@@ -5056,6 +5271,7 @@ and download clients are resources of their own that refer to it.
 
 
 _Appears in:_
+
 - [Sonarr](#sonarr)
 
 | Field | Description | Default | Validation |
@@ -5088,9 +5304,11 @@ _Appears in:_
 SonarrStatus defines the observed state of Sonarr.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [Sonarr](#sonarr)
 
 | Field | Description | Default | Validation |
@@ -5111,6 +5329,7 @@ SonarrUI configures UI display settings.
 
 
 _Appears in:_
+
 - [SonarrSpec](#sonarrspec)
 
 | Field | Description | Default | Validation |
@@ -5135,6 +5354,7 @@ Use this when the target app uses HTTPS with a self-signed certificate or a priv
 
 
 _Appears in:_
+
 - [AppConnection](#appconnection)
 - [FlareSolverrConnection](#flaresolverrconnection)
 - [JellyfinConnection](#jellyfinconnection)
@@ -5159,6 +5379,7 @@ Tag defines a tag that can be used to link resources together
 
 
 _Appears in:_
+
 - [LidarrSpec](#lidarrspec)
 - [ProwlarrSpec](#prowlarrspec)
 - [RadarrSpec](#radarrspec)
@@ -5198,6 +5419,7 @@ TdarrFlow defines a transcoding flow with plugins and edges.
 
 
 _Appears in:_
+
 - [TdarrSpec](#tdarrspec)
 
 | Field | Description | Default | Validation |
@@ -5218,6 +5440,7 @@ TdarrLibrary defines a media library in Tdarr.
 
 
 _Appears in:_
+
 - [TdarrSpec](#tdarrspec)
 
 | Field | Description | Default | Validation |
@@ -5249,7 +5472,7 @@ _Appears in:_
 | `priority` _integer_ | priority is the processing priority for this library. Lower values are higher priority. |  | Optional: \{\} <br /> |
 | `flowId` _string_ | flowId is the Tdarr flow this library processes files with. Flows are the<br />current mechanism; classic plugin stacks are the older alternative. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `pluginStack` _string array_ | pluginStack lists the community plugin IDs to run, in order, for libraries<br />not using a flow. |  | Optional: \{\} <br /> |
-| `variables` _[TdarrVariables](#tdarrvariables)_ | variables are user-defined library variables. Flows read them as<br />\{\{\{args.variables.user.<name>\}\}\}, which is how community flows are<br />configured without editing the flow itself. Take secrets from a Secret<br />with valueFrom. A variable removed from this list is deleted from Tdarr<br />only with spec.reconcile.prune, and only if the operator created it. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `variables` _[TdarrVariables](#tdarrvariables)_ | variables are user-defined library variables. Flows read them as<br />\{\{\{args.variables.user.&lt;name&gt;\}\}\}, which is how community flows are<br />configured without editing the flow itself. Take secrets from a Secret<br />with valueFrom. A variable removed from this list is deleted from Tdarr<br />only with spec.reconcile.prune, and only if the operator created it. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### TdarrSettings
@@ -5261,6 +5484,7 @@ TdarrSettings configures Tdarr's server-wide options.
 
 
 _Appears in:_
+
 - [TdarrSpec](#tdarrspec)
 
 | Field | Description | Default | Validation |
@@ -5304,6 +5528,7 @@ TdarrSpec defines the desired state of Tdarr.
 
 
 _Appears in:_
+
 - [Tdarr](#tdarr)
 
 | Field | Description | Default | Validation |
@@ -5323,9 +5548,11 @@ _Appears in:_
 TdarrStatus defines the observed state of Tdarr.
 
 _Validation:_
+
 - MinProperties: 1
 
 _Appears in:_
+
 - [Tdarr](#tdarr)
 
 | Field | Description | Default | Validation |
@@ -5345,9 +5572,11 @@ TdarrVariables are a library's variables. It also reads the map of names to
 values the field used to be, so a resource stored that way still reconciles.
 
 _Validation:_
+
 - MaxProperties: 2
 
 _Appears in:_
+
 - [TdarrLibrary](#tdarrlibrary)
 
 | Field | Description | Default | Validation |
@@ -5366,6 +5595,7 @@ TdarrWorkers configures the number of worker threads on one Tdarr node.
 
 
 _Appears in:_
+
 - [TdarrSpec](#tdarrspec)
 
 | Field | Description | Default | Validation |
@@ -5387,6 +5617,7 @@ give release profiles no name: terms a release must or must not contain.
 
 
 _Appears in:_
+
 - [LidarrSpec](#lidarrspec)
 - [ReadarrSpec](#readarrspec)
 
@@ -5408,6 +5639,7 @@ ValueSource names where a value is read from.
 
 
 _Appears in:_
+
 - [ConfigField](#configfield)
 
 | Field | Description | Default | Validation |

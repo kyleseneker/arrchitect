@@ -166,6 +166,8 @@ what.
 
 ## Documentation
 
+These pages are also at [kyle.seneker.io/arrchitect](https://kyle.seneker.io/arrchitect/).
+
 - [Example stack](docs/example-stack.md): deploying the apps and wiring them together
 - [User guide](docs/guide.md): how resources reconcile, connect apps and report status
 - [Running the operator](docs/operations.md): health checks for Argo CD and Flux, troubleshooting, retries, alerts and tuning
