@@ -62,12 +62,20 @@ func TestTdarr(t *testing.T) {
 		update: `[
 			{"op": "replace", "path": "/spec/workers/0/transcodeCpu", "value": 2},
 			{"op": "replace", "path": "/spec/flows/0/description", "value": "Checks the container"},
-			{"op": "replace", "path": "/spec/libraries/0/folderWatchScanInterval", "value": 90}
+			{"op": "replace", "path": "/spec/libraries/0/folderWatchScanInterval", "value": 90},
+			{"op": "replace", "path": "/spec/libraries/0/variables/1/valueFrom/secretKeyRef/key", "value": "new-variable"}
 		]`,
-		export:  "tdarr",
-		vars:    map[string]string{"URL": proxy.url()},
-		secrets: map[string]string{"api-key": key, "discord-webhook": "http://discord.invalid/hook"},
-		newObj:  func() reconciler.ConfigResource { return &transcodev1alpha1.Tdarr{} },
+		verifyUpdate: func(t *testing.T) {
+			assert.Equal(t, map[string]any{"targetCodec": "hevc", "api_key": "compat-new-variable"},
+				compatMoviesVariables(t, tc))
+		},
+		export: "tdarr",
+		vars:   map[string]string{"URL": proxy.url()},
+		secrets: map[string]string{
+			"api-key": key, "discord-webhook": "http://discord.invalid/hook",
+			"variable": "compat-variable", "new-variable": "compat-new-variable",
+		},
+		newObj: func() reconciler.ConfigResource { return &transcodev1alpha1.Tdarr{} },
 		reconciler: func(c client.Client) reconcile.Reconciler {
 			return &transcode.TdarrReconciler{Client: c, Recorder: events.NewFakeRecorder(100)}
 		},
@@ -95,7 +103,8 @@ func TestTdarr(t *testing.T) {
 			flow, err := tc.GetByID(context.Background(), "FlowsJSONDB", "compatFlow1")
 			require.NoError(t, err)
 			assert.Equal(t, "Compat - remux check", flow["name"])
-			assert.Len(t, compatMoviesVariables(t, tc), 1)
+			assert.Equal(t, map[string]any{"targetCodec": "hevc", "api_key": "compat-variable"},
+				compatMoviesVariables(t, tc))
 			assert.Equal(t, "hevc,av1", lib["filterCodecsSkip"])
 			assert.Equal(t, true, lib["filterHardlinked"])
 			globals, err := tc.GetByID(context.Background(), "SettingsGlobalJSONDB", "globalsettings")
@@ -106,20 +115,20 @@ func TestTdarr(t *testing.T) {
 			assert.Equal(t, "compat", globals["notificationsCustomText"])
 		},
 		cleanup: func(t *testing.T, _ map[string][]string) {
-			assert.Empty(t, compatMoviesVariables(t, tc), "the library variable the operator created is still there")
+			assert.Empty(t, compatMoviesVariables(t, tc), "the library variables the operator created are still there")
 		},
 	})
 }
 
-func compatMoviesVariables(t *testing.T, tc *tdarrclient.Client) []map[string]any {
+func compatMoviesVariables(t *testing.T, tc *tdarrclient.Client) map[string]any {
 	t.Helper()
 	docs, err := tc.GetAll(context.Background(), "VariablesJSONDB")
 	require.NoError(t, err)
-	var out []map[string]any
+	vars := map[string]any{}
 	for _, doc := range docs {
 		if doc["type"] == "library:compatMovies" {
-			out = append(out, doc)
+			vars[fmt.Sprint(doc["key"])] = doc["value"]
 		}
 	}
-	return out
+	return vars
 }
