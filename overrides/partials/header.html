@@ -1,0 +1,18 @@
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="{{ lang.t('header') }}">
+    <label class="md-header__button md-icon" for="__drawer">
+      {% include ".icons/material/menu.svg" %}
+    </label>
+    <div class="site-bar">
+      <a href="{{ config.extra.homepage }}" aria-label="Kyle Seneker home"><img src="{{ config.theme.logo }}" width="40" height="36" alt=""><span class="name">Kyle Seneker</span></a>
+      <a class="here" href="{{ nav.homepage.url | url }}">{{ config.site_name }}</a>
+    </div>
+    <a class="github" href="{{ config.extra.github }}">GitHub ↗</a>
+    {% include "partials/palette.html" %}
+    {% include "partials/javascripts/palette.html" %}
+    <label class="md-header__button md-icon" for="__search">
+      {% include ".icons/material/magnify.svg" %}
+    </label>
+    {% include "partials/search.html" %}
+  </nav>
+</header>

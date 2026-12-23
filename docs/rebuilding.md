@@ -10,7 +10,7 @@ in its database.
 Apps link items by ID, and a rebuilt app hands out new IDs. Resources can
 refer to those items by name instead, and the names are looked up on every
 reconcile. [References by name](guide.md#references-by-name) lists each one.
-[portable-references.yaml](../examples/portable-references.yaml) is a starting
+[portable-references.yaml](https://github.com/kyleseneker/arrchitect/blob/main/examples/portable-references.yaml) is a starting
 point; replace its endpoints, paths and Secret references before applying it.
 
 Declared items are created before references to them are looked up. Tags in
@@ -68,7 +68,7 @@ never a production database.
 
 CI covers part of this on every change. `make test-compat` starts every app
 with empty configuration and a known API key, at the oldest and newest
-versions pinned in [test/compat/images_test.go](../test/compat/images_test.go).
+versions pinned in [test/compat/images_test.go](https://github.com/kyleseneker/arrchitect/blob/main/test/compat/images_test.go).
 It reconciles each one, reads the settings back and checks that a second pass
 writes nothing. It doesn't recreate the apps or break references, so steps 5
 and 6 aren't covered.
