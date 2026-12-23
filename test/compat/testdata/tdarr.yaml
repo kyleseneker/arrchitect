@@ -111,3 +111,8 @@ spec:
       variables:
         - name: targetCodec
           value: hevc
+        - name: api_key
+          valueFrom:
+            secretKeyRef:
+              name: compat-credentials
+              key: variable
