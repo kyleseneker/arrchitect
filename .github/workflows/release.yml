@@ -95,7 +95,12 @@ jobs:
       - name: Package, push and sign Helm chart
         run: |
           helm package chart/arrchitect
-          pushed=$(helm push arrchitect-*.tgz oci://ghcr.io/kyleseneker/charts 2>&1) || { echo "$pushed"; exit 1; }
+          for attempt in 1 2 3 4 5; do
+            pushed=$(helm push arrchitect-*.tgz oci://ghcr.io/kyleseneker/charts 2>&1) && break
+            echo "$pushed"
+            if [ "$attempt" = 5 ]; then exit 1; fi
+            sleep 15
+          done
           echo "$pushed"
           digest=$(echo "$pushed" | awk '/^Digest:/ {print $2}')
           test -n "$digest"
