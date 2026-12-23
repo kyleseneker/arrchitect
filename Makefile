@@ -114,12 +114,12 @@ verify-api-docs: api-docs ## Fail if docs/api.md differs from the API types.
 	@echo "docs/api.md is up to date"
 
 .PHONY: docs
-docs: ## Build the docs site, failing on a broken link.
-	pip install -q -r docs-requirements.txt && mkdocs build --strict
+docs: mkdocs ## Build the docs site, failing on a broken link.
+	"$(MKDOCS)" build --strict
 
 .PHONY: docs-serve
-docs-serve: ## Serve the docs site locally.
-	pip install -q -r docs-requirements.txt && mkdocs serve
+docs-serve: mkdocs ## Serve the docs site locally.
+	"$(MKDOCS)" serve
 
 .PHONY: verify-crd-compat
 verify-crd-compat: manifests crdify ## Report CRD changes since the last release that existing resources could break on. PREVIOUS_REF= picks another release.
@@ -172,6 +172,7 @@ KIND_CLUSTER ?= arrchitect-e2e
 CHAINSAW ?= $(LOCALBIN)/chainsaw
 CRDIFY ?= $(LOCALBIN)/crdify
 CRD_REF_DOCS ?= $(LOCALBIN)/crd-ref-docs
+MKDOCS ?= $(LOCALBIN)/docs-venv/bin/mkdocs
 HELM_PLUGINS ?= $(LOCALBIN)/helm-plugins
 CONTROLLER_GEN ?= $(LOCALBIN)/controller-gen
 ENVTEST ?= $(LOCALBIN)/setup-envtest
@@ -250,6 +251,13 @@ $(CRDIFY): $(LOCALBIN)
 crd-ref-docs: $(CRD_REF_DOCS) ## Download crd-ref-docs locally if necessary.
 $(CRD_REF_DOCS): $(LOCALBIN)
 	$(call go-install-tool,$(CRD_REF_DOCS),github.com/elastic/crd-ref-docs,$(CRD_REF_DOCS_VERSION))
+
+.PHONY: mkdocs
+mkdocs: $(MKDOCS) ## Install MkDocs into bin if necessary.
+$(MKDOCS): docs-requirements.txt | $(LOCALBIN)
+	python3 -m venv --clear "$(LOCALBIN)/docs-venv"
+	"$(LOCALBIN)/docs-venv/bin/pip" install -q --disable-pip-version-check -r docs-requirements.txt
+	@touch "$(MKDOCS)"
 
 .PHONY: kind
 kind: $(KIND) ## Download kind locally if necessary.
