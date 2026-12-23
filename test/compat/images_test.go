@@ -133,15 +133,26 @@ func pullImages(ctx context.Context) error {
 	}
 	for _, image := range slices.Sorted(maps.Keys(images)) {
 		for attempt := 1; ; attempt++ {
-			err := provider.PullImage(ctx, image)
+			err := pullImage(ctx, provider, image)
 			if err == nil {
 				break
 			}
-			if attempt == 3 {
+			if attempt == 6 {
 				return fmt.Errorf("pulling %s: %w", image, err)
 			}
 			time.Sleep(time.Duration(attempt) * 15 * time.Second)
 		}
+	}
+	return nil
+}
+
+func pullImage(ctx context.Context, provider *testcontainers.DockerProvider, image string) error {
+	if err := provider.PullImage(ctx, image); err != nil {
+		return err
+	}
+	// PullImage returns nil even when the pull fails partway.
+	if _, err := provider.Client().ImageInspect(ctx, image); err != nil {
+		return fmt.Errorf("the pull ended without the image: %w", err)
 	}
 	return nil
 }
