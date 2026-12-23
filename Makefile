@@ -63,7 +63,7 @@ test-e2e: kind chainsaw docker-build ## Run the Chainsaw tests in a throwaway ki
 	export PREVIOUS_RELEASE="$$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null)"; \
 	for image in "$$SONARR_IMAGE" "$$PROWLARR_IMAGE" $${PREVIOUS_RELEASE:+ghcr.io/kyleseneker/arrchitect:$${PREVIOUS_RELEASE#v}}; do \
 		for node in $$("$(KIND)" get nodes --name $(KIND_CLUSTER)); do \
-			for attempt in 1 2 3; do $(CONTAINER_TOOL) exec "$$node" crictl pull "$$image" >/dev/null && break; [ $$attempt = 3 ] && exit 1; sleep 15; done; \
+			for attempt in 1 2 3 4 5 6; do $(CONTAINER_TOOL) exec "$$node" crictl pull "$$image" >/dev/null && break; [ $$attempt = 6 ] && exit 1; sleep $$((attempt * 15)); done; \
 		done; \
 	done; \
 	"$(CHAINSAW)" test --config test/e2e/.chainsaw.yaml --test-dir test/e2e
