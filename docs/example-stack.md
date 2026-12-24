@@ -1,151 +1,103 @@
-# Example stack
+# Example Stack
 
-Arrchitect configures apps however you deploy them. From each app it needs the
-same three things:
+This example builds a small stack in `media`. Sonarr sends TV downloads to
+qBittorrent. Prowlarr syncs its indexers to Sonarr. Arrchitect configures
+these connections once the three apps are running.
 
-- a Service it can reach
-- a known API key or credentials, in a Secret it can read
-- for apps that share files, the same paths in each
+Already have the apps? Keep your deployments and Secrets. Adapt the
+[connection manifests](#wiring-them-up) to your Service names or
+[export the existing settings](export.md) first.
 
-This page deploys Sonarr, Prowlarr and qBittorrent in a `media` namespace with
-plain manifests, the objects any chart renders, then wires them together with
-Arrchitect resources. The end-to-end tests deploy Sonarr and Prowlarr the same
-way.
+## Prepare storage
+
+For a fresh stack, [install Arrchitect](install.md) and prepare these
+prerequisites before applying the example.
+
+- A `media` namespace and a default StorageClass for three 5 GiB
+  configuration volumes.
+- An existing PersistentVolumeClaim named `data` in `media` that Sonarr and
+  qBittorrent can mount at the same time. Use `ReadWriteMany` storage if
+  the pods can run on different nodes.
+- Directories `media/tv` and `torrents/tv` on that claim, writable by
+  UID and GID 1000. Adjust `PUID` and `PGID` in the workloads if needed.
+
+Both apps mount the same filesystem at `/data`. They can agree on a path
+without a [remote path mapping](rebuilding.md#remote-download-paths) and
+use hardlinks for imports when the filesystem supports them.
 
 ## API keys
 
-Sonarr, Radarr, Lidarr, Readarr and Prowlarr read their API key from an
-environment variable, so one Secret can feed both the app and the operator.
-Generate each key the way the apps do, as 32 hex characters, in the Secrets
-the [examples](https://github.com/kyleseneker/arrchitect/blob/main/examples/secrets.yaml) use:
+For **new** instances, create a random API key for each app. The same
+Secret supplies the app's environment variable and Arrchitect's
+`apiKeySecretRef`. Use Bash with OpenSSL.
 
 ```bash
 for app in sonarr prowlarr; do
-  kubectl -n media create secret generic "$app-credentials" --from-literal=api-key="$(openssl rand -hex 16)"
+  openssl rand -hex 16 | tr -d '\n' |
+    kubectl -n media create secret generic "$app-credentials" \
+      --from-file=api-key=/dev/stdin
 done
 ```
 
-The app reads the variable at startup, so restart it after changing the
-Secret.
+Sonarr reads `SONARR__AUTH__APIKEY` and Prowlarr reads `PROWLARR__AUTH__APIKEY`
+at startup. Restart the affected app after rotating its Secret. Configure
+the web UI login separately. Keep these Services private.
 
 ## Deploying the apps
 
-```yaml
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: sonarr-config
-  namespace: media
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 5Gi
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: sonarr
-  namespace: media
-spec:
-  strategy:
-    type: Recreate
-  selector:
-    matchLabels:
-      app: sonarr
-  template:
-    metadata:
-      labels:
-        app: sonarr
-    spec:
-      containers:
-        - name: sonarr
-          image: lscr.io/linuxserver/sonarr:4.0.20.3014-ls10
-          env:
-            - name: SONARR__AUTH__APIKEY
-              valueFrom:
-                secretKeyRef:
-                  name: sonarr-credentials
-                  key: api-key
-          ports:
-            - name: http
-              containerPort: 8989
-          readinessProbe:
-            httpGet:
-              path: /ping
-              port: http
-          volumeMounts:
-            - name: config
-              mountPath: /config
-            - name: data
-              mountPath: /data
-      volumes:
-        - name: config
-          persistentVolumeClaim:
-            claimName: sonarr-config
-        - name: data
-          persistentVolumeClaim:
-            claimName: data
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: sonarr
-  namespace: media
-spec:
-  selector:
-    app: sonarr
-  ports:
-    - name: http
-      port: 8989
-      targetPort: http
-```
-
-- Sonarr is then at `http://sonarr.media.svc.cluster.local:8989`.
-- Prowlarr takes the same manifests with `prowlarr` in place of `sonarr`, port
-  9696, the `PROWLARR__` prefix and no `data` volume. Radarr uses port 7878,
-  Lidarr 8686 and Readarr 8787, each with its own prefix.
-- `Recreate` keeps two pods from opening the app's database at once during a
-  rollout.
-- Mount one shared volume at `/data` in every app that handles files, with
-  downloads under `/data/torrents` and the library under `/data/media`. A path
-  then means the same thing to qBittorrent and Sonarr, no remote path mapping
-  is needed, and imports can hardlink rather than copy, which needs both on
-  one mount.
-- Create the `data` claim yourself. Pods share it, so it needs storage that
-  allows `ReadWriteMany`, such as NFS.
-- The API key is all the operator needs. Set the login for the web UI with the
-  app's other variables; see Sonarr's
-  [environment variables](https://wiki.servarr.com/sonarr/environment-variables).
-- To run the linuxserver images as non-root or with a read-only root
-  filesystem, see their [non-root](https://docs.linuxserver.io/misc/non-root/)
-  and [read-only](https://docs.linuxserver.io/misc/read-only/) notes.
-
-qBittorrent can't take its credentials from the environment. Deploy it with
-the shared volume at `/data` and its web UI on port 8080, read the temporary
-password it logs on first start, set your own in the web UI, and store it:
+Save [stack-apps.yaml](https://github.com/kyleseneker/arrchitect/blob/main/examples/stack-apps.yaml)
+locally and review the images, storage and user IDs. This file contains
+plain Kubernetes workloads, Services and configuration claims. Each
+Deployment uses `Recreate` to avoid two pods opening one database during
+an update. Applying this file to an existing stack could replace its settings.
 
 ```bash
-kubectl -n media create secret generic qbittorrent-credentials \
-  --from-literal=username=admin --from-literal=password='<the password you set>'
+kubectl apply -f stack-apps.yaml
+for app in sonarr prowlarr qbittorrent; do
+  kubectl -n media rollout status deployment/"$app" --timeout=5m
+done
+```
+
+On first startup qBittorrent logs a temporary Web UI password. Read it in
+a private terminal and forward the Web UI on its own port.
+
+```bash
+kubectl -n media logs deployment/qbittorrent
+kubectl -n media port-forward svc/qbittorrent 8080:8080
+```
+
+Open `http://localhost:8080`, sign in as `admin` and set a permanent
+password under **Tools → Options → Web UI**. Stop the port-forward with
+Ctrl+C. Give Arrchitect the new login.
+
+```bash
+(
+  set +x
+  read -r -s -p 'qBittorrent password: ' password || exit 1
+  printf '\n'
+  [[ -n "$password" ]] || exit 1
+  printf '%s' "$password" | kubectl -n media create secret generic qbittorrent-credentials \
+    --from-literal=username=admin --from-file=password=/dev/stdin
+)
 ```
 
 ## Using a chart
 
-A chart renders the same objects. Set the API key variable from the Secret, and
-use the Service name the chart gives the app in the resource's URL.
-
-- Jellyfin, Plex and Seerr publish their own charts:
-  [jellyfin-helm](https://github.com/jellyfin/jellyfin-helm),
-  [plex-media-server](https://github.com/plexinc/pms-docker/tree/HEAD/charts/plex-media-server)
-  and [seerr-chart](https://github.com/seerr-team/seerr/tree/HEAD/charts/seerr-chart).
-- The other apps have no chart of their own. A generic chart, such as
-  [app-template](https://bjw-s-labs.github.io/helm-charts/docs/app-template/),
-  deploys any of them; with one Service, it names the Service after the
-  release.
+If a Helm chart already deploys an app, set the API key variable from
+its Secret and use the actual Service name in the resources below.
+Jellyfin, Plex and Seerr publish
+[jellyfin-helm](https://github.com/jellyfin/jellyfin-helm),
+[plex-media-server](https://github.com/plexinc/pms-docker/tree/HEAD/charts/plex-media-server)
+and [seerr-chart](https://github.com/seerr-team/seerr/tree/HEAD/charts/seerr-chart).
+You can also use a generic chart like
+[app-template](https://bjw-s-labs.github.io/helm-charts/docs/app-template/).
 
 ## Wiring them up
+
+Save these four resources as `media-config.yaml`. This example **enforces**
+the settings. For a preview, set `spec.reconcile.driftPolicy: Observe` on
+each of the three app resources. The download client follows Sonarr's
+policy.
 
 ```yaml
 apiVersion: arrchitect.dev/v1alpha1
@@ -189,6 +141,7 @@ spec:
   sonarrRef:
     name: sonarr
   name: qBittorrent
+  deletionPolicy: Orphan
   appRef:
     kind: QBittorrent
     name: qbittorrent
@@ -213,21 +166,38 @@ spec:
       syncLevel: fullSync
 ```
 
-- The download client and Prowlarr's application name the other app's resource
-  with `appRef`, so its address and credentials are written once; see
-  [Connecting apps](guide.md#connecting-apps).
-- `/data/media/tv` must exist before Sonarr accepts it as a root folder.
-- Each resource reports `AppUnreachable` until its app answers, then syncs.
-- Indexers added to Prowlarr are synced to Sonarr by Prowlarr itself; see
-  [Sharing apps with other tools](other-tools.md#prowlarr).
-- [jellyfin-stack.yaml](https://github.com/kyleseneker/arrchitect/blob/main/examples/jellyfin-stack.yaml) and
-  [plex-stack.yaml](https://github.com/kyleseneker/arrchitect/blob/main/examples/plex-stack.yaml) wire a fuller stack the same
-  way, with Radarr, a media server whose library Sonarr and Radarr refresh on
-  import and, for Plex, Seerr.
+## Verify the connections
+
+```bash
+kubectl apply -f media-config.yaml
+kubectl wait --for=condition=Ready --timeout=3m -f media-config.yaml
+kubectl -n media get arrchitect
+```
+
+In Enforce mode, expect `Synced` on all four resources. Check the settings
+in the apps as well.
+
+| App | Where to look | Expected result |
+| --- | --- | --- |
+| qBittorrent | Categories | `tv` saves to `/data/torrents/tv`. |
+| Sonarr | Settings → Media Management | The root folder is `/data/media/tv`. |
+| Sonarr | Settings → Download Clients | qBittorrent uses category `tv` and passes the connection test. |
+| Prowlarr | Settings → Apps | Sonarr passes the connection test with full sync enabled. |
+
+This creates the Prowlarr connection. Add the indexers you use in
+Prowlarr and [let it sync them](other-tools.md#prowlarr). If a connection
+fails, [describe the failing resource](operations.md#troubleshooting) and
+check network access from the source app as well as the operator.
+
+For a larger setup, see the
+[Jellyfin stack](https://github.com/kyleseneker/arrchitect/blob/main/examples/jellyfin-stack.yaml)
+or [Plex and Seerr stack](https://github.com/kyleseneker/arrchitect/blob/main/examples/plex-stack.yaml).
+These examples also configure naming, notifications and library paths.
+Review those settings before applying them.
 
 ## Other apps
 
-How each app's credentials get into a Secret:
+Use the following sources to populate your [Secrets](connections.md#credentials).
 
 | App | Known at deploy time | Otherwise |
 | --- | --- | --- |
@@ -239,5 +209,5 @@ How each app's credentials get into a Secret:
 | SABnzbd | | The key under Config, General |
 | Autobrr | | A key created under Settings, API keys. From 1.91 it needs `config:read` and write access to `downloaders`, `indexers`, `irc`, `feeds`, `filters`, `notifications`, `lists` and `proxies`. Export needs only read access, and leaves out what the key can't read |
 | qBittorrent | | The password you set after first start |
-| Plex | | The token Plex stores after `PLEX_CLAIM`; see [finding a token](https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/) |
+| Plex | | The token Plex stores after `PLEX_CLAIM`. See [finding a token](https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/) |
 | FlareSolverr, Maintainerr | No key needed | |

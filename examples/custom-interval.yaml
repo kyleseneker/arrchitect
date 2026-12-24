@@ -1,12 +1,7 @@
-# Example: per-resource reconcile interval and pruning.
-# Useful when some apps change config more often than others,
-# or when you want to reduce API calls to a slow or overloaded app.
-#
-# prune: true deletes items the operator created once you remove them from the resource.
-# For example, remove a notification the operator added and it is deleted from the app.
-# Anything created by hand is never deleted, root folders and tags are never pruned,
-# and a section left out isn't managed. The API server rejects prune: true on apps
-# that can't prune; see docs/guide.md for which ones can.
+# Check Sonarr every 10 minutes and Jellyfin every 30 minutes.
+# Sonarr's root folders are never pruned. If you add notifications later,
+# dropping one from a nonempty list can delete it in Sonarr. Check for
+# reused names in status.managedResources first. See docs/guide.md#prune.
 ---
 apiVersion: arrchitect.dev/v1alpha1
 kind: Sonarr
@@ -19,7 +14,6 @@ spec:
     apiKeySecretRef:
       name: sonarr-credentials
       key: api-key
-  # Check every 10 minutes instead of the default 5, enable pruning
   reconcile:
     intervalSeconds: 600
     prune: true
@@ -41,7 +35,6 @@ spec:
     passwordSecretRef:
       name: jellyfin-credentials
       key: password
-  # Jellyfin config rarely changes, check every 30 minutes
   reconcile:
     intervalSeconds: 1800
   server:

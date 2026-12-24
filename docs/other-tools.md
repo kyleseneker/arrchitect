@@ -1,29 +1,29 @@
-# Sharing apps with other tools
+# Sharing Apps with Other Tools
 
-Recyclarr, Configarr, Profilarr and Prowlarr also write configuration into
-Sonarr, Radarr and the other apps. Each of them can run beside Arrchitect, as
-long as every setting has one owner. Two tools that both manage a setting
-rewrite each other's value on every pass.
+Start with one owner for each setting. A common split is to let Prowlarr
+sync indexers, Recyclarr manage quality and naming, and Arrchitect configure
+root folders, download clients, notifications and links between apps.
 
 ## What Arrchitect touches
 
-- Only what a resource declares. A field left out keeps whatever value it has,
-  whoever set it.
-- List items are matched by name. An item another tool created is adopted if a
-  resource declares the same name, and from then on matches the resource.
-- Prune and `deletionPolicy: Delete` remove only items the operator created,
-  recorded in `status.managedResources`. Another tool's items are never deleted.
-- On an existing quality profile, only the format scores the resource lists are
-  set, and other formats keep their scores. A profile the operator creates
-  scores every unlisted format 0, since the app requires a score for each.
+An omitted field keeps its current value. An item already in the app can
+still be updated if you declare its name. [Prune and cleanup](guide.md#prune)
+use the recorded ownership keys, so check for reused names when transferring
+an item between tools.
 
-So leave out of the resource whatever another tool owns. `arrchitect export
---exclude` writes a resource without those sections; see
-[Exporting an existing app](export.md).
+For an existing quality profile, only the format scores you declare change.
+A newly created profile needs a score for every format, so unlisted scores
+start at zero.
+
+Use [`arrchitect export --exclude`](export.md#usage) to omit entire
+sections. Then remove any individual fields managed elsewhere. For example,
+if Recyclarr handles propers and repacks, remove
+`mediaManagement.downloadPropersAndRepacks` but keep
+`mediaManagement.deleteEmptyFolders` if you want Arrchitect to set it.
 
 ## Who writes what
 
-| | Recyclarr | Configarr | Profilarr | Prowlarr |
+| Section | Recyclarr | Configarr | Profilarr | Prowlarr |
 | --- | --- | --- | --- | --- |
 | Custom formats | Yes | Yes | Yes | |
 | Quality profiles | Yes | Yes | Yes | |
@@ -34,7 +34,7 @@ So leave out of the resource whatever another tool owns. `arrchitect export
 | Root folders, remote path mappings, release profiles | | Yes | | |
 | Download clients, import lists, notifications, tags | | Yes | | |
 | Indexers | | Edits existing ones | | Yes |
-| Apps | Sonarr, Radarr | Sonarr, Radarr; others experimental | Sonarr, Radarr | Sonarr, Radarr, Lidarr, Readarr |
+| Apps | Sonarr, Radarr | Sonarr, Radarr. Others experimental | Sonarr, Radarr | Sonarr, Radarr, Lidarr, Readarr |
 
 ## Recyclarr
 
@@ -63,14 +63,12 @@ plus the propers and repacks setting under media management.
 things as Recyclarr and can also manage most other settings, matching items by
 name without tracking what it created.
 
-- Some of its keys describe the whole list once they're present: `root_folders`,
-  `delay_profiles`, `release_profiles` and `remote_paths`. Items they don't
-  list are deleted, including ones Arrchitect created. Give each of those kinds
-  wholly to one tool.
-- Its `delete_unmanaged_*` options, and `delete_unmanaged` on download clients,
-  import lists and notifications, delete every item of that kind Configarr
-  doesn't manage, whoever created it. Leave them off for any kind Arrchitect
-  manages items of.
+- Configarr treats `root_folders`, `delay_profiles`, `release_profiles` and
+  `remote_paths` as complete lists. It deletes unlisted items, including
+  ones Arrchitect created. Give each list to one tool.
+- Leave `delete_unmanaged_*` off for any kind of item Arrchitect manages.
+  The same applies to `delete_unmanaged` on download clients, import lists
+  and notifications. These options remove every item Configarr doesn't manage.
 - Its Prowlarr support, still experimental, overlaps the `Prowlarr` resource.
   Pick one.
 
@@ -100,7 +98,6 @@ Prowlarr sync them.
 - Prowlarr also takes over any Newznab or Torznab indexer in the app whose URL
   starts with Prowlarr's URL or whose API key is Prowlarr's. Point indexer
   resources at the indexer itself, not at Prowlarr.
-- Synced indexers are never pruned, since the operator didn't create them.
 - `syncLevel: addOnly` adds and removes indexers but never updates them, so an
   edit made in the app stays. `fullSync` also overwrites the
   [settings Prowlarr compares](https://wiki.servarr.com/prowlarr/faq#what-arr-indexer-settings-are-compared-for-app-full-sync).
@@ -109,8 +106,14 @@ Prowlarr sync them.
 
 ## Finding overlaps
 
-When two tools manage the same setting, `arrchitect_drift_corrected_total`
-keeps rising for that resource, since every pass corrects the other tool's
-write. To see what overlaps, set `spec.reconcile.driftPolicy: Observe` after
-the other tool has run. `Drifted` turns `True` with reason `DriftDetected`, and
-its message lists what differs. Remove those settings from one of the two.
+Repeated corrections are a clue. They can also mean an app rejected or
+ignored a write. Check the resource's [conditions](guide.md#status) first.
+
+1. Check which fields each tool declares. Before changing ownership, review
+   each tool's cleanup options. Dropping an item from a list can delete it.
+2. On the app resource, switch to `driftPolicy: Observe` with
+   `deletionPolicy: Orphan`. Wait for `Ready=True` and `Observed`.
+3. Let the other tool run. [Request a comparison](operations.md#request-another-pass)
+   and check `Drifted` on both the app and its separate resources.
+4. Remove the overlap in the source configurations. Repeat the comparison,
+   enable enforcement and check the app after both tools run again.

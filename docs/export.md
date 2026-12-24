@@ -1,41 +1,147 @@
-# Exporting an existing app
+# Adopt an Existing App
 
-`arrchitect export` reads a running app and prints a config resource that
-matches it, plus a Secret for its credentials. Sonarr, Radarr, Lidarr and
-Readarr indexers and download clients come out as resources of their own, such
-as `SonarrIndexer` and `SonarrDownloadClient`, each named after the config and
-the item.
+<a id="exporting-an-existing-app"></a>Use `arrchitect export` to turn a running app's settings into Kubernetes
+resources. You can keep just one download client or manage most of an app.
+The export starts in [Observe mode](guide.md#observe-mode), so you can
+compare the result before allowing writes.
+
+!!! warning "Keep plaintext credentials out of Git"
+    By default, stdout includes a Secret with plaintext credentials. Use
+    `--secret-file` to separate it from the manifest. Review both files
+    outside your repository.
 
 ## Install
 
 Download the `arrchitect-cli` archive for your platform from the
-[releases page](https://github.com/kyleseneker/arrchitect/releases), or run
-the `ghcr.io/kyleseneker/arrchitect-cli` image. Both are signed; see
-[Verifying a release](guide.md#verifying-a-release).
+[release matching your operator](https://github.com/kyleseneker/arrchitect/releases).
+[Verify the archive](install.md#verifying-a-release), extract the
+`arrchitect` binary and put it on your `PATH`. The CLI also ships as
+`ghcr.io/kyleseneker/arrchitect-cli` with the same version tag.
+
+```bash
+arrchitect version
+arrchitect export -h
+```
+
+Export needs access to the app's API. The [operator](install.md) only
+needs to be running when you apply the resources.
 
 ## Usage
 
+This walkthrough reads Sonarr through a local port-forward. Prowlarr
+already manages its indexers and Recyclarr manages its quality profiles,
+custom formats, sizes and naming. Adjust the exclusions for
+[your other tools](other-tools.md).
+
+In one terminal, leave the port-forward running until the export finishes.
+
 ```bash
-arrchitect export <app> --url <url> [flags] > config.yaml
+kubectl -n media port-forward svc/sonarr 8989:8989
 ```
 
-From a workstation, through a port-forward:
+In a second terminal, run the following in Bash. Paste Sonarr's key from
+**Settings → General → Security**. Run the remaining steps in this same
+terminal so `$work` still points to your private directory.
 
 ```bash
-kubectl -n media port-forward svc/sonarr 8989 &
-arrchitect export sonarr \
-  --url http://localhost:8989 \
-  --connection-url http://sonarr.media.svc.cluster.local:8989 \
-  --api-key "$SONARR_API_KEY" --namespace media > sonarr.yaml
+work=$(mktemp -d) && (
+  set +x
+  read -r -s -p 'Sonarr API key: ' key || exit 1
+  printf '\n'
+  [[ -n "$key" ]] || exit 1
+  ARRCHITECT_API_KEY="$key" arrchitect export sonarr \
+    --url http://localhost:8989 \
+    --connection-url http://sonarr.media.svc.cluster.local:8989 \
+    --namespace media \
+    --exclude indexers,customFormats,qualityProfiles,qualityDefinitions,naming \
+    --secret-file "$work/sonarr-secret.yaml" > "$work/sonarr.yaml"
+) && printf 'Review files in %s\n' "$work"
 ```
 
-From inside the cluster:
+`--url` is where the CLI reads Sonarr. `--connection-url` is where the
+operator will reach it. If both can use the same address, omit the second
+flag. Stop the port-forward with Ctrl+C. Resolve any export errors before
+using the files.
+
+## Output
+
+| File | What to review |
+| --- | --- |
+| `sonarr.yaml` | One `Sonarr` document, followed by separate resources for the included download clients and indexers. |
+| `sonarr-secret.yaml` | A Secret containing the API key and other readable credentials. Fill in masked values listed on stderr. |
+
+Radarr, Lidarr and Readarr split out clients and indexers the same way.
+The CLI omits defaults when an app reports them and warns about settings
+it can't represent. Read the warnings before assuming you have a complete
+copy. Export doesn't back up databases, media or history.
+
+If a Sonarr, Radarr or Lidarr notification has a header that looks like
+a credential, export skips the whole `headers` list and warns. The operator
+leaves the live headers alone. A missing required Secret key instead
+produces `SecretNotFound` on the resource that needs it.
+
+### Keep just one download client
+
+1. In `sonarr.yaml`, keep the `Sonarr` document with its metadata,
+   `spec.connection` and `spec.reconcile.driftPolicy: Observe`. Remove
+   other settings you don't want managed. Keep any dependencies the
+   client needs, such as tag labels, or ensure they exist in Sonarr.
+2. Keep the `SonarrDownloadClient` document for the client you want.
+   Remove the other documents from this **unapplied export**. Preserve
+   `spec.name` exactly as it appears in Sonarr so the operator adopts it.
+   Set `spec.deletionPolicy: Orphan` to keep the client if you later
+   delete the resource.
+3. If qBittorrent already has a Kubernetes resource, replace the explicit
+   connection fields with [an `appRef`](connections.md#add-a-download-client).
+   The CLI can't infer resource names from URLs. Keep client-specific
+   settings such as `category`.
+4. Remove unused Secret keys. If you already manage the Secret elsewhere,
+   add any missing keys there and point the references at it. Check for
+   credentials in both files before copying the reviewed manifest into Git.
+
+If you keep several items, check that each resource has a unique
+`kind`, `metadata.namespace` and `metadata.name` combination. Names like
+`Seed Box` and `Seed-Box` can produce the same Kubernetes name. Change
+`metadata.name` on one client while keeping its `spec.name` intact.
+
+## Applying the result
+
+Check for an existing resource that already manages this app. Merge changes
+into its source manifest if one exists. Applying an export over it can
+remove fields you manage today.
+
+For a new installation, create the Secret first. Skip the first command
+if another controller supplies it.
 
 ```bash
-kubectl -n media run export --rm -i --quiet --restart=Never \
-  --image ghcr.io/kyleseneker/arrchitect-cli:<version> \
-  -- export sonarr --url http://sonarr.media.svc.cluster.local:8989 \
-  --api-key "$SONARR_API_KEY" --namespace media > sonarr.yaml
+kubectl create -f "$work/sonarr-secret.yaml"
+kubectl apply --dry-run=server --validate=strict -f "$work/sonarr.yaml"
+kubectl apply -f "$work/sonarr.yaml"
+kubectl get -f "$work/sonarr.yaml"
+kubectl describe -f "$work/sonarr.yaml"
+```
+
+The dry run checks Kubernetes admission. The live Observe pass compares
+the configuration inside Sonarr. Check **every resource** in the file.
+
+- `Ready=False` means the comparison failed. [Resolve the reason](operations.md#troubleshooting)
+  before trusting any prior drift result.
+- `Ready=True` with reason `Observed` means the comparison ran. Inspect
+  `Drifted=True` for unexpected differences. A missing item you intend
+  to create is an expected difference.
+- `Drifted=False` means the observable settings match. A masked password
+  may still be [written once](guide.md#what-a-comparison-cant-tell-you).
+
+When you're ready, change the parent Sonarr's `driftPolicy` to `Enforce`
+in the manifest and apply it again through kubectl or GitOps. This enables
+writes for its separate clients and indexers too. Wait for `Synced`, then
+verify the client's category and connection in Sonarr. Remove the local
+plaintext Secret file once you've stored its values securely.
+
+## CLI flags
+
+```text
+arrchitect export <app> --url <url> [flags]
 ```
 
 | Flag | Description |
@@ -45,43 +151,16 @@ kubectl -n media run export --rm -i --quiet --restart=Never \
 | `--api-key` | API key, or `$ARRCHITECT_API_KEY` |
 | `--username`, `--password` | Login for qBittorrent and Jellyfin, or `$ARRCHITECT_USERNAME` and `$ARRCHITECT_PASSWORD`. Jellyfin also takes `--api-key` instead, leaving the admin user's values to fill in |
 | `--token` | Plex token, or `$ARRCHITECT_TOKEN` |
-| `--name` | Name of the resource; defaults to the app |
+| `--name` | Name of the resource. Defaults to the app |
 | `--namespace` | Namespace of the resource and Secret |
-| `--secret` | Name of the Secret; defaults to `<name>-credentials` |
-| `--exclude` | Comma-separated spec fields to leave out |
+| `--secret` | Name of the Secret. Defaults to `<name>-credentials` |
+| `--exclude` | Comma-separated top-level sections to omit, including PVR `indexers` or `downloadClients` |
 | `--secret-file` | Write the Secret to this file instead of with the config |
-| `--enforce` | Leave out observe mode |
-| `--insecure-skip-verify` | Skip TLS certificate verification |
+| `--enforce` | Omit Observe and allow writes as soon as the result is applied |
+| `--insecure-skip-verify` | Skip TLS verification for the export request only |
 
 FlareSolverr and Maintainerr need no credentials. Every other app takes
 `--api-key`, except as listed above.
 
-## Output
-
-Credentials the app returns are written to the Secret. Some apps return a few
-in clear, such as Prowlarr's tracker logins, so export also treats a setting as
-a credential when its name marks it as one, such as a username, password, key,
-token, secret, cookie or webhook URL. Ones the app masks are left out of the
-Secret and listed on stderr; add them before applying. Until then the resource
-reports the missing key. Use `--secret-file` to keep the Secret out of a file
-you commit.
-
-A list can't be read from a Secret. When one of a notification's `headers` in
-Sonarr, Radarr or Lidarr looks like a credential, export leaves `headers` out
-and prints a warning, and the operator leaves them as set in the app.
-
-Fields still at the app's defaults are omitted where the app reports its
-defaults. The command also prints a warning for anything the resource can't
-represent or the app doesn't report, such as a Plex preference Plex doesn't
-list.
-
-Use `--exclude` for parts managed by another tool, for example `indexers` when
-Prowlarr syncs them, or `customFormats,qualityProfiles,qualityDefinitions` when
-Recyclarr does; see [Sharing apps with other tools](other-tools.md).
-
-## Applying the result
-
-The resource is written in observe mode, `spec.reconcile.driftPolicy: Observe`,
-so applying it changes nothing in the app. It should report `Ready` with
-reason `Observed` and `Drifted` set to `False`. If `Drifted` is `True` instead,
-its message lists what differs; resolve those before removing observe mode.
+For qBittorrent, forward the Web UI's port to the same local port. A
+mismatched Host header can look like a bad password.

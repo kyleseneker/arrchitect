@@ -1,37 +1,56 @@
 # Arrchitect
 
-Configure and wire Sonarr, Radarr, Prowlarr, Jellyfin, Plex and other
-self-hosted media apps as Kubernetes resources. Arrchitect doesn't deploy the
-apps. It configures the ones you already run, however you deploy them, and
-connects them to each other.
+Arrchitect is a Kubernetes operator that configures self-hosted media apps
+through their HTTP APIs. Deploy the apps with your existing charts or
+manifests. Declare the settings you want to manage in Kubernetes, then
+compare them with the live apps or let Arrchitect apply them.
 
-Arrchitect is alpha. The API is `v1alpha1` and can change in any minor release.
-See [stability and support](stability.md) for details.
+## Getting Started
 
-## Getting started
+| Task | Guide |
+|------|-------|
+| Try one setting without changing Sonarr | [Quick Start](quickstart.md) |
+| Install the operator and choose which namespaces it watches | [Install with Helm](install.md) |
+| Bring an existing app's settings into Git | [Adopt an Existing App](export.md) |
+| Deploy and connect Sonarr, qBittorrent and Prowlarr | [Example Stack](example-stack.md) |
+| Find a manifest and credentials for any of the 15 apps | [Apps and Samples](apps.md) |
 
-Install the chart in a namespace of its own:
+## How Apps Connect
 
-```bash
-helm install arrchitect oci://ghcr.io/kyleseneker/charts/arrchitect \
-  --namespace arrchitect --create-namespace
+In the [example stack](example-stack.md), Arrchitect reads resources and
+Secrets in the `media` namespace. It configures each app through its API.
+The apps then communicate directly.
+
+```mermaid
+flowchart LR
+    Resources["Resources and Secrets"] -->|read by| Operator["Arrchitect"]
+    Operator -->|configures| Prowlarr
+    Operator -->|configures| Sonarr
+    Operator -->|configures| qBittorrent
+    Prowlarr -->|syncs indexers| Sonarr
+    Sonarr -->|sends downloads| qBittorrent
 ```
 
-The [README](https://github.com/kyleseneker/arrchitect#getting-started) has a
-first resource to try and the
-[supported versions](https://github.com/kyleseneker/arrchitect#supported-apps)
-of each app. To start from the apps you already run, see
-[Exporting an existing app](export.md).
+For example, a `SonarrDownloadClient` resource connects two apps by name.
+`sonarrRef` selects the Sonarr instance to configure. `appRef` points to
+the qBittorrent resource that supplies the address and login.
+[Connect Apps](connections.md) shows the manifest and how to test the
+connection.
 
 ## Documentation
 
-| Page | What it covers |
-| --- | --- |
-| [Example stack](example-stack.md) | Deploying the apps and wiring them together |
-| [User guide](guide.md) | How resources reconcile, connect apps and report status |
-| [Running the operator](operations.md) | Health checks for Argo CD and Flux, troubleshooting, retries, alerts and tuning |
-| [Exporting an existing app](export.md) | Generating resources from apps you already run |
-| [Rebuilding apps](rebuilding.md) | Getting a rebuilt app configured again |
-| [Sharing apps with other tools](other-tools.md) | Recyclarr, Configarr, Profilarr and Prowlarr |
-| [API reference](api.md) | Every kind and field |
-| [Stability and support](stability.md) | Versioning, and the app and Kubernetes versions supported |
+| Topic | What You'll Find |
+|-------|------------------|
+| [Reconciliation and Ownership](guide.md) | Observe and Enforce modes, status, pruning and deletion |
+| [Sharing Apps with Other Tools](other-tools.md) | Which settings to leave to Recyclarr, Configarr, Profilarr or Prowlarr |
+| [Troubleshooting and Monitoring](operations.md) | Conditions, retries, metrics and alerts |
+| [Argo CD and Flux](gitops.md) | Sync order and health checks |
+| [Upgrade or Uninstall](lifecycle.md) | Migrations, rollback and finalizers |
+| [Rebuilding Apps](rebuilding.md) | What manifests can restore and what needs a backup |
+| [API Reference](api.md#resource-types) | Resource types, fields, defaults and validation |
+| [Stability and Support](stability.md) | Supported app and Kubernetes versions, API changes and release policy |
+
+These docs follow [main](https://github.com/kyleseneker/arrchitect).
+The `arrchitect.dev/v1alpha1` API can change in a minor release. Check the
+[release notes](https://github.com/kyleseneker/arrchitect/releases)
+for your installed version.

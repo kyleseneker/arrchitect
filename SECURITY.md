@@ -14,25 +14,26 @@ The latest release only. There are no backport branches.
 
 ## What this operator has access to
 
-- **It can read every credential in your media stack.** Any credential a
-  resource references, such as a Sonarr API key, a Plex token or a download
-  client password, is read from a Secret and sent to that app. Its
-  ServiceAccount can read Secrets in whatever namespaces it watches. Set
-  `watchNamespace` to one or more namespaces, comma-separated, to narrow that
-  down. It reads a Secret only when a resource uses it and doesn't cache
-  Secrets. It does hold the current value of each key it has read, so it can
-  strip them from status messages, events and logs.
-- **It can delete things in those apps.** Only items the operator created, and
-  only when you ask: `prune`, `deletionPolicy: Delete` on an app's resource, or
-  deleting an indexer or download client resource, whose `deletionPolicy`
-  defaults to `Delete`. They are real delete calls.
+- **Secret access follows the watched namespaces.** By default the operator
+  can read Secrets cluster-wide. Set `watchNamespace` to one namespace or a
+  comma-separated list. It watches Secret metadata and reads values when a
+  resource needs them. It keeps values in memory to redact messages.
+- **Restrict who can edit Arrchitect resources.** A writer can choose both a
+  Secret in the namespace and the app URL that receives its credentials.
+  Review [RBAC and network access](docs/install.md#permissions-and-networking).
+  [Export](docs/export.md) includes a plaintext Secret by default. Keep it
+  out of Git and CI logs.
+- **Pruning and cleanup can delete app configuration.** App resources default
+  to `Orphan`. Separate indexers and download clients default to `Delete`.
+  Renaming one can remove the previous item even with `Orphan`. A replacement
+  with the same name at the same address can match a previous ownership
+  record. [Check ownership](docs/guide.md#prune) before allowing cleanup.
 - **`insecureSkipVerify` turns off certificate checks** for that app's
   connection. Use it only on a network you trust, and prefer `caSecretRef` with
   your own CA.
 - **Metrics are authenticated.** The `:8443/metrics` endpoint requires a
   TokenReview-validated bearer token, served over HTTPS with a self-signed cert.
-  Resource names appear in `arrchitect_resource_ready` labels; no credentials
-  do.
+  Resource names appear in `arrchitect_resource_ready` labels.
 
 Credentials are never written to resource specs or status. A status message
 carries the reason an app gives for refusing a change, with every Secret value

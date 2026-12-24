@@ -42,8 +42,20 @@ extra:
 copyright: <a href="https://kyle.seneker.io/">Kyle Seneker</a> · <a href="https://kyle.seneker.io/projects/#arrchitect">Why I built it</a>
 
 markdown_extensions:
-  - pymdownx.superfences
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
   - tables
+  - attr_list
+  - md_in_html
   - toc:
       permalink: true
 
@@ -52,15 +64,26 @@ validation:
     anchors: warn
     unrecognized_links: warn
 
+exclude_docs: |
+  proposals/
+
 nav:
   - Home: index.md
-  - Guides:
-      - Example stack: example-stack.md
-      - User guide: guide.md
-      - Running the operator: operations.md
-      - Exporting an existing app: export.md
-      - Rebuilding apps: rebuilding.md
-      - Sharing apps with other tools: other-tools.md
+  - Getting Started:
+      - Quick Start: quickstart.md
+      - Install with Helm: install.md
+      - Adopt an Existing App: export.md
+      - Example Stack: example-stack.md
+  - Configuration:
+      - Apps and Samples: apps.md
+      - Connect Apps: connections.md
+      - Reconciliation and Ownership: guide.md
+      - Sharing Apps with Other Tools: other-tools.md
+  - Operations:
+      - Troubleshooting and Monitoring: operations.md
+      - Argo CD and Flux: gitops.md
+      - Upgrade or Uninstall: lifecycle.md
+      - Rebuilding Apps: rebuilding.md
   - Reference:
-      - API reference: api.md
-      - Stability and support: stability.md
+      - API Reference: api.md
+      - Stability and Support: stability.md

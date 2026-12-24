@@ -126,7 +126,7 @@ func TestRenovateTracksTheExampleStackImages(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, json.Unmarshal(raw, &config))
 
-	const compat, file = "test/compat/images_test.go", "docs/example-stack.md"
+	const compat, file = "test/compat/images_test.go", "examples/stack-apps.yaml"
 	var manager *regexp.Regexp
 	for _, m := range config.CustomManagers {
 		for _, p := range m.ManagerFilePatterns {

@@ -1,6 +1,8 @@
 processor:
   ignoreTypes:
-    - "List$"
+    # Exclude Kubernetes list wrappers, keeping ImportList and AutobrrTitleList.
+    - '\.(Sonarr|Radarr|Lidarr|Readarr)(Indexer|DownloadClient)?List$'
+    - '\.(Autobrr|Bazarr|FlareSolverr|Jellyfin|Maintainerr|Plex|Prowlarr|QBittorrent|Sabnzbd|Seerr|Tdarr)List$'
   ignoreFields:
     - "TypeMeta$"
 render:

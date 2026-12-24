@@ -1,82 +1,100 @@
-# Rebuilding apps
+# Rebuilding Apps
 
-Arrchitect configures apps that are already running. Deploy their containers,
-storage, networking and credentials separately. A reconcile doesn't restore
-media, watch history, requests, download queues or anything else an app keeps
-in its database.
+A fresh app can have all its settings back and still have an empty library
+database. Decide which state you need before replacing a configuration
+volume.
+
+| What you want back | Source |
+| --- | --- |
+| Declared settings, connections, profiles and libraries | Arrchitect manifests and any other configuration tools |
+| Login credentials and API keys | Your Secret manager or separately backed-up Secrets |
+| Users, watch history, requests, download queues and unmodeled settings | App database or configuration backup |
+| Media, downloads and directories | Your storage and its backups |
+
+For a database restore, keep writers paused until the restored credentials
+and endpoints match the Secrets and resources. For a fresh database, prepare
+the paths and credentials as you would for a [new stack](example-stack.md).
 
 ## References by name
 
-Apps link items by ID, and a rebuilt app hands out new IDs. Resources can
-refer to those items by name instead, and the names are looked up on every
-reconcile. [References by name](guide.md#references-by-name) lists each one.
-[portable-references.yaml](https://github.com/kyleseneker/arrchitect/blob/main/examples/portable-references.yaml) is a starting
-point; replace its endpoints, paths and Secret references before applying it.
+Apps assign new IDs when you recreate them. Use the
+[supported name fields](connections.md#references-by-name) to look up
+the current IDs on each pass. For example, Seerr can use
+`activeProfileName` to select a Sonarr profile even when its ID changes.
 
-Declared items are created before references to them are looked up. Tags in
-`spec.tags` come first. Prowlarr sync profiles come before indexers, custom
-formats before quality profiles, and quality profiles before import lists.
-Sync profiles are never pruned or deleted, since indexers the operator doesn't
-manage may use them. Seerr's `activeProfileName` is looked up from the Sonarr
-or Radarr it connects to. When another tool, such as Recyclarr, owns those
-profiles, run it first.
+Arrchitect creates tags before items using them, Prowlarr sync profiles
+before indexers, custom formats before quality profiles, and quality profiles
+before import lists. It keeps Prowlarr sync profiles because unmanaged
+indexers may still use them. If another tool owns a dependency, run that
+tool first. For example, let Recyclarr create the profiles Seerr needs.
 
-When a name matches nothing, or more than one item, the items already created
-stay recorded in `status.managedResources`. Observe mode creates nothing, so
-it reports references to things that don't exist yet.
+If a name matches nothing or several items, the dependent write waits.
+Items created earlier in the pass remain in `status.managedResources`.
+Observe mode creates nothing, so references to items you plan to create can
+still show differences.
+
+**Reusing a Service address preserves the previous ownership record.**
+After a database replacement, review [recorded items](guide.md#prune)
+against the new app before enabling prune, renaming clients or deleting
+resources. A [different address](guide.md#pointing-a-resource-at-another-app)
+resets ownership when a pass reaches it.
 
 ## Remote download paths
 
-Sonarr, Radarr, Lidarr and Readarr take `remotePathMappings` with `host`,
-`remotePath` and `localPath`. The host must match the download client's
-configured hostname, and the local directory must already exist inside the
-app's container.
+If your download client and Sonarr see the same files at different paths,
+add a mapping under Sonarr's `spec`. Radarr, Lidarr and Readarr support
+the same fields.
 
-A mapping is identified by `host` and `remotePath`. Changing `localPath`
-updates it in place, and changing either of the others makes a new one.
-Directory paths get the trailing separator these apps store, Windows paths
-included. To remove a mapping the operator created, use prune with at least
-one mapping still declared; leaving the list out, or empty, leaves existing
-mappings alone. Mappings made in the app are never deleted, and
-`deletionPolicy: Delete` removes the ones the operator created.
+```yaml
+remotePathMappings:
+  - host: seedbox.example.com
+    remotePath: /downloads/tv
+    localPath: /data/seedbox/tv
+```
+
+The host must match the hostname configured on the download client in
+Sonarr. Sonarr must already have access to the files at the local path.
+A mapping translates a path. It doesn't mount storage or transfer files.
+
+The key is `host` plus `remotePath`. Changing `localPath` updates a mapping.
+Changing either key creates a new one. The operator adds the trailing
+separator the app stores, including on Windows paths. To prune an owned
+mapping, keep at least one other mapping declared. An empty or omitted
+list leaves all mappings alone.
+
+See [portable-references.yaml](https://github.com/kyleseneker/arrchitect/blob/main/examples/portable-references.yaml)
+for a download client, tag and mapping together.
 
 ## Rehearsing a rebuild
 
-Use disposable apps with empty configuration volumes and test media paths,
-never a production database.
+Use disposable instances, empty configuration volumes and test paths.
+Choose distinct endpoints and Secrets so the rehearsal can't change your
+running apps.
 
-1. Note each app's image and version. Start the apps with empty configuration,
-   then install the chart and create the Secrets the apps and the operator
-   need.
-2. Set up authentication. Either give each app a known API key through its
-   deployment, or copy the key it generates into a Secret; see
-   [Example stack](example-stack.md#other-apps) for which apps take one. The
-   operator doesn't discover keys, and runs only the Jellyfin and Seerr setup
-   wizards.
-3. Apply the resources, with one owner per setting. For example, let Recyclarr
-   own quality profiles, custom formats, quality definitions and naming, and
-   Prowlarr the indexers it syncs, and leave those out of Arrchitect's
-   resources; see [Sharing apps with other tools](other-tools.md).
-4. Check each resource's status and read the settings back in each app.
-   Associations should use the new IDs, and a second reconcile should write
-   nothing.
-5. Recreate the apps so they hand out different IDs, apply the same manifests
-   again, and repeat the checks without editing any IDs.
-6. Break one reference and stop one dependency. The failure should show in
-   status, existing associations should stay, and the first reconcile after the
-   fix should succeed.
+1. Record app versions and the intended links between apps. Provision the
+   directories, Services and [credentials](example-stack.md#other-apps).
+   Only Jellyfin and Seerr have setup wizards the operator can run.
+2. Restore any settings supplied by [other tools](other-tools.md). Apply
+   the app resources in Observe mode. Review the current generation, `Ready` and
+   [drift](guide.md#observe-mode) before allowing writes.
+3. Enforce the reviewed configuration. Check connections in each app and
+   [request another pass](operations.md#request-another-pass). A settled
+   stack should need no more configuration writes.
+4. Recreate the test apps with different IDs. Repeat with the same
+   manifests. Check that Seerr selects the right profile and Prowlarr
+   still reaches Sonarr.
+5. Remove one test dependency or stop one app. Look for `ReferenceNotFound`
+   or `AppUnreachable` and verify existing links survive. Restore the
+   dependency and check that the next pass recovers without manifest edits.
 
-CI covers part of this on every change. `make test-compat` starts every app
-with empty configuration and a known API key, at the oldest and newest
-versions pinned in [test/compat/images_test.go](https://github.com/kyleseneker/arrchitect/blob/main/test/compat/images_test.go).
-It reconciles each one, reads the settings back and checks that a second pass
-writes nothing. It doesn't recreate the apps or break references, so steps 5
-and 6 aren't covered.
+The [compatibility suite](https://github.com/kyleseneker/arrchitect/tree/main/test/compat)
+covers initial setup, readback and repeat reconciliation against real app
+containers. It doesn't recreate the apps or interrupt dependencies. Keep
+those checks in your own recovery rehearsal.
 
 ## Limits
 
-- Bazarr language profiles are identified by an explicit `profileId`, not
-  looked up by name. After a rebuild, check existing media assignments.
+- Bazarr language profiles are identified by an explicit `profileId`. After a rebuild, check existing media assignments.
 - Maintainerr's `mediaServer.jellyfin.userId` is a Jellyfin user ID, and a
   rebuilt Jellyfin gives its users new ones. Set it to the new ID after
   rebuilding Jellyfin. Leaving it out doesn't clear the ID Maintainerr already

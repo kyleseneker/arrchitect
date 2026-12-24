@@ -1,0 +1,149 @@
+# Upgrade or Uninstall
+
+The chart installs the operator and the custom resource definitions (CRDs)
+for its enabled apps. It keeps those CRDs on uninstall. Your resources and
+the settings inside your apps have separate lifecycles.
+
+## Upgrading
+
+**Read the [release notes](https://github.com/kyleseneker/arrchitect/releases)
+for every minor version you cross.** The `v1alpha1` API can change in a
+minor release. Follow version-specific steps before a generic Helm upgrade.
+
+### Before changing the chart
+
+1. Check your release, installed values and resources. Use the release name
+   and namespaces from your installation.
+2. Keep the previous manifests, chart values and app backups available.
+   An export can't reconstruct all of an app's state.
+3. Check [support ranges](stability.md). Before disabling an app, resolve
+   its [finalizers](#uninstalling) while the controller still runs.
+4. Prepare any required manifest edits. If GitOps manages the chart, make
+   changes through it and follow the required sync order.
+
+```bash
+helm -n arrchitect list
+helm -n arrchitect get values arrchitect
+kubectl get arrchitect -A
+```
+
+### Apply and verify
+
+For a compatible upgrade, use the chart and image from the same release.
+With `crds.enabled: false`, update the CRDs from the release assets yourself
+first. Set `VERSION` to the target version without `v` and use your complete
+values file.
+
+```bash
+helm upgrade arrchitect oci://ghcr.io/kyleseneker/charts/arrchitect \
+  --namespace arrchitect --version "$VERSION" \
+  --values arrchitect-values.yaml --wait
+kubectl -n media get arrchitect
+```
+
+Validate the updated manifests against the new CRDs before applying them.
+This example checks one file without saving changes.
+
+```bash
+kubectl apply --server-side --dry-run=server --validate=strict -f sonarr.yaml
+```
+
+After syncing, compare the stored spec with the intended manifest. Check
+the [current generation and conditions](guide.md#status), then read the
+settings back in the app. A field the API server dropped may be absent even
+when `Ready=True`.
+
+If a release stops shipping a CRD, its existing resources can remain in
+the cluster without a controller. Migrate them before considering CRD
+removal. Deleting a CRD deletes **all** resources of that kind cluster-wide.
+
+### Moving from 0.11 to 0.12
+
+Follow the [0.12.0 migration instructions](https://github.com/kyleseneker/arrchitect/releases/tag/v0.12.0#upgrading)
+for the complete field list and order of operations.
+
+- Review exported Sonarr, Radarr and Lidarr notification headers for
+  exposed credentials. Rotate any token that was committed.
+- Apply the new CRDs before the renamed fields. Check Bazarr connections,
+  Seerr libraries and Tdarr variables even if those resources stay ready.
+- qBittorrent's `preferences.maxRatio`, Autobrr's `webhookHeaders` and
+  Tdarr's library `variables` changed shape. Existing objects can fail
+  server-side apply with `failed to create typed live object`. The release
+  notes cover the one-time migration, large Tdarr resources and extra
+  field ownership steps on Kubernetes 1.35 and 1.36.
+
+## Rolling back
+
+Check the rollback instructions for the specific release **before**
+starting an older controller. Restoring just the image can leave the
+operator with unsupported chart flags. Restoring the chart alone can leave
+incompatible resources in storage.
+
+In particular, 0.11 can treat `Observe` as permission to write. It can also
+stop reconciling when it reads objects saved in the 0.12 format. Pause
+GitOps reconciliation and follow the
+[0.12 rollback procedure](https://github.com/kyleseneker/arrchitect/releases/tag/v0.12.0#rolling-back)
+to stop the operator and restore compatible manifests in order.
+
+Releases before 0.10 don't manage the `Stalled` condition. After a rollback
+to one of those versions, a stale `Stalled=True` can keep Flux reporting a
+failure. Check the app first and remove only that stale condition from the
+affected resource's status.
+
+## Uninstalling
+
+Keep the operator running while you decide what should happen to the app
+configuration. Keep the relevant Secrets and app resources available too.
+Review each watched namespace.
+
+```bash
+kubectl -n media get arrchitect \
+  -o custom-columns='KIND:.kind,NAME:.metadata.name,APP:.spec.reconcile.deletionPolicy,ITEM:.spec.deletionPolicy,FINALIZERS:.metadata.finalizers'
+```
+
+The app policy defaults to `Orphan`. Separate indexers and download clients
+default to `Delete`. Review [ownership and reused names](guide.md#prune)
+before allowing deletions.
+
+### Keep the settings in the apps
+
+Set `spec.reconcile.deletionPolicy: Orphan` on app resources and
+`spec.deletionPolicy: Orphan` on separate indexers and download clients.
+Apply those edits while the operator is running. Repeat the inventory
+until `arrchitect.dev/finalizer` is gone from every affected resource.
+
+You can now remove the resources or leave them in Kubernetes. If you keep
+them, reinstalling the controller can resume writes. To keep them read-only,
+set the app resources to `Observe` before uninstalling.
+
+### Remove the items Arrchitect created
+
+For resources that support cleanup, set the appropriate policy to `Delete`
+and confirm that `arrchitect.dev/finalizer` appears. The app must be
+enforcing. Switching to Enforce can apply pending changes, so review them
+first. Delete indexer and download client resources before their parent.
+Then delete the app resources you selected. Verify the result in each app.
+
+| Event | Meaning |
+| --- | --- |
+| `ResourcePruned` | The operator removed the listed items. |
+| `ResourceKept` | The app refused removal, the name was ambiguous or the parent was observing. Read the event for details. |
+| `InstanceMissing` | The owning app resource was gone, so cleanup couldn't reach the app. |
+| `CleanupFailed` | Cleanup will retry with backoff. Restore connectivity or the missing credentials. |
+| `FinalizerReleased` | A retry still failed after the ten-minute cleanup window. Check for items left behind. |
+
+### Remove the chart last
+
+After cleanup has finished or all remaining resources have released their
+Arrchitect finalizers, remove the chart through your GitOps tool or Helm.
+
+```bash
+helm uninstall arrchitect --namespace arrchitect
+```
+
+If a resource is already stuck terminating because you removed the operator
+first, restore the matching operator with the same controllers and namespace
+scope to complete cleanup. If you deliberately want to abandon cleanup,
+inspect the individual resource with `kubectl edit` and remove only
+`arrchitect.dev/finalizer` from `metadata.finalizers`. Preserve all other
+finalizers. That decision can leave configuration in the app.

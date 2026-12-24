@@ -5,8 +5,8 @@
 # Prerequisites:
 #   - Apps deployed and accessible at the URLs below (see docs/example-stack.md)
 #   - Secrets created (see secrets.yaml)
-#   - Arrchitect installed:
-#     helm install arrchitect oci://ghcr.io/kyleseneker/charts/arrchitect --namespace arrchitect --create-namespace
+#   - Arrchitect watching media with all five apps enabled (see docs/install.md)
+# This example enforces the declared settings. Review them before applying.
 ---
 apiVersion: arrchitect.dev/v1alpha1
 kind: Sonarr

@@ -1,14 +1,5 @@
-# Adds a root folder to Sonarr. Apply it to check that the operator works.
----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: sonarr-credentials
-  namespace: media
-type: Opaque
-stringData:
-  api-key: "your-sonarr-api-key"
----
+# Compare one root folder without writing to Sonarr.
+# Create sonarr-credentials first. See docs/quickstart.md.
 apiVersion: arrchitect.dev/v1alpha1
 kind: Sonarr
 metadata:
@@ -20,5 +11,7 @@ spec:
     apiKeySecretRef:
       name: sonarr-credentials
       key: api-key
+  reconcile:
+    driftPolicy: Observe
   rootFolders:
     - path: /data/media/tv

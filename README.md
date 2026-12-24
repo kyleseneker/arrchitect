@@ -12,25 +12,30 @@
   <a href="https://artifacthub.io/packages/helm/arrchitect/arrchitect"><img src="https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/arrchitect" alt="Artifact Hub"></a>
 </p>
 
-Configure and wire Sonarr, Radarr, Prowlarr, Jellyfin, Plex and other
-self-hosted media apps as Kubernetes resources. Arrchitect doesn't deploy the
-apps. It configures the ones you already run, however you deploy them, and
-connects them to each other.
+Arrchitect is a Kubernetes operator that configures Sonarr, Radarr,
+Prowlarr, Jellyfin, Plex and other self-hosted media apps through their
+HTTP APIs. Keep deploying your apps with the charts or manifests you use
+today. Put the settings you want Arrchitect to manage in Git.
 
-Your app settings live in git with the rest of your cluster, instead of in a
-dozen web UIs. Apps find each other by reference, so an address or API key is
-written once. A rebuilt app is configured again on the next reconcile, and a
-change made in an app's web UI is put back or reported.
+- **Adopt an existing app.** Export its configuration and compare it with
+  the live app before enabling writes.
+- **Connect apps by name.** Store each address and credential once. When you
+  rotate a Secret, Arrchitect updates the connections that use it.
+- **Rebuild from the same manifests.** Refer to profiles, tags and libraries
+  by name so the operator can look up their new IDs.
 
-Arrchitect is alpha. The API is `v1alpha1` and can change in any minor release.
-See [stability and support](docs/stability.md) for details.
+[Documentation](https://kyle.seneker.io/arrchitect/) ·
+[Quickstart](docs/quickstart.md) · [Supported apps](#supported-apps) ·
+[API reference](docs/api.md)
+
+The API is `v1alpha1`. Minor releases can require manifest changes.
+Read the [upgrade guide](docs/lifecycle.md) before changing versions.
 
 ## What it looks like
 
-Each app is a resource. To connect two apps, point `appRef` at the other app's
-resource instead of repeating its address and credentials. This sets up Sonarr
-with a root folder and qBittorrent as its download client, and has Prowlarr
-sync its indexers to Sonarr:
+Here Sonarr uses qBittorrent for TV downloads. Both apps already run in
+`media` and their credentials are in [Secrets](examples/secrets.yaml).
+The example starts in Observe mode.
 
 ```yaml
 apiVersion: arrchitect.dev/v1alpha1
@@ -44,8 +49,25 @@ spec:
     apiKeySecretRef:
       name: sonarr-credentials
       key: api-key
-  rootFolders:
-    - path: /data/media/tv
+  reconcile:
+    driftPolicy: Observe
+---
+apiVersion: arrchitect.dev/v1alpha1
+kind: QBittorrent
+metadata:
+  name: qbittorrent
+  namespace: media
+spec:
+  connection:
+    url: http://qbittorrent.media.svc.cluster.local:8080
+    usernameSecretRef:
+      name: qbittorrent-credentials
+      key: username
+    passwordSecretRef:
+      name: qbittorrent-credentials
+      key: password
+  reconcile:
+    driftPolicy: Observe
 ---
 apiVersion: arrchitect.dev/v1alpha1
 kind: SonarrDownloadClient
@@ -60,82 +82,48 @@ spec:
     kind: QBittorrent
     name: qbittorrent
   category: tv
----
-apiVersion: arrchitect.dev/v1alpha1
-kind: Prowlarr
-metadata:
-  name: prowlarr
-  namespace: media
-spec:
-  connection:
-    url: http://prowlarr.media.svc.cluster.local:9696
-    apiKeySecretRef:
-      name: prowlarr-credentials
-      key: api-key
-  applications:
-    - name: Sonarr
-      appRef:
-        kind: Sonarr
-        name: sonarr
 ```
 
-If an app's address or credentials change, you only update its own resource.
-See [examples/jellyfin-stack.yaml](examples/jellyfin-stack.yaml) for a full
-stack, and [connecting apps](docs/guide.md#connecting-apps) for every
-connection that supports `appRef`.
+`sonarrRef` selects the Sonarr instance. `appRef` tells Arrchitect where
+to get the download client's address and login. The download client follows
+**Sonarr's** drift policy. To configure the connection, change Sonarr to
+`Enforce` after [reviewing the differences](docs/guide.md#observe-mode).
 
 ## Getting started
 
-Install the chart in a namespace of its own. It runs a controller for every
-supported app unless you turn some off under `apps`:
+With Helm, kubectl and an existing `media` namespace, install the operator
+in its own namespace. This limits its access to app resources and Secrets
+to `media`.
 
 ```bash
 helm install arrchitect oci://ghcr.io/kyleseneker/charts/arrchitect \
-  --namespace arrchitect --create-namespace \
-  --set apps.plex=false --set apps.autobrr=false
+  --namespace arrchitect --create-namespace --wait \
+  --set watchNamespace=media
 ```
 
-Then try it on one app. Download
-[examples/minimal-sonarr.yaml](examples/minimal-sonarr.yaml), which adds a root
-folder to Sonarr, and change three things to match your Sonarr:
-
-- the API key in the Secret, which Sonarr shows under Settings, General
-- the URL, if Sonarr isn't at `sonarr.media.svc.cluster.local:8989`
-- the root folder, to a path Sonarr can see
-
-```bash
-kubectl apply -f minimal-sonarr.yaml
-kubectl get sonarr -n media
-```
-
-```text
-NAME     READY   REASON   LAST SYNC   AGE
-sonarr   True    Synced   12s         15s
-```
-
-`kubectl get arrchitect -A` lists every Arrchitect resource in the cluster. To
-start from the apps you already run, see
-[Exporting an existing app](docs/export.md).
+| I want to… | Start here |
+| --- | --- |
+| Try one setting without changing the app | [Compare a Sonarr root folder](docs/quickstart.md) |
+| Move my existing configuration into Git | [Export an app and review the result](docs/export.md) |
+| Set up a new stack | [Deploy and connect Sonarr, qBittorrent and Prowlarr](docs/example-stack.md) |
+| Find a complete manifest for my app | [Apps and samples](docs/apps.md) |
 
 ## Features
 
-- Settings, download clients, indexers, quality profiles, notifications and other app configuration as YAML
-- Connections between apps by reference, with `appRef`
-- References to other items by name instead of ID, so a rebuilt app gets the same configuration
-- Drift correction on every reconcile, or an observe mode that only reports differences
-- Credentials read from Kubernetes Secrets
-- Optional pruning, limited to what the operator created
-- `arrchitect export` to generate config from an app you already run
-- Status conditions on every resource, and Prometheus metrics
-- Tested in CI against real app containers, at the oldest and newest supported version of each app
+Arrchitect checks each resource when it changes, when a referenced Secret
+changes and every five minutes by default. It reports differences in
+`Observe` mode and corrects them in `Enforce` mode. Check all resources
+with `kubectl -n media get arrchitect`.
+
+You can [opt into pruning](docs/guide.md#prune), use [health checks in
+Argo CD and Flux](docs/gitops.md) and [monitor the operator with
+Prometheus](docs/operations.md#alerting). CI tests real app containers
+at both ends of each supported version range.
 
 ## Supported apps
 
-Each app is supported at every release from the oldest to the newest in its
-range, and every Arrchitect release is tested against both ends. A range
-starts at the release that was newest 12 months before the range was last set;
-see the [stability policy](docs/stability.md#apps) for how it moves and the
-exceptions.
+See [stability and support](docs/stability.md) for how the version ranges
+move and which Kubernetes versions are tested.
 
 | App | Resource | Supported versions |
 | --- | --- | --- |
@@ -157,26 +145,19 @@ exceptions.
 
 ## Other tools
 
-Recyclarr, Configarr and Profilarr sync quality profiles and custom formats,
-often from the TRaSH Guides, and Prowlarr syncs indexers into the apps. Each one
-can run beside Arrchitect as long as every setting has one owner. Arrchitect
-only touches what a resource declares, so leave out whatever another tool
-manages. [Sharing apps with other tools](docs/other-tools.md) lists who writes
-what.
+Keep one owner per setting. For example, let Prowlarr sync indexers and
+Recyclarr manage quality profiles while Arrchitect configures download
+clients, root folders and notifications. See [sharing apps with other
+tools](docs/other-tools.md) for the settings each tool writes.
 
 ## Documentation
 
-These pages are also at [kyle.seneker.io/arrchitect](https://kyle.seneker.io/arrchitect/).
-
-- [Example stack](docs/example-stack.md): deploying the apps and wiring them together
-- [User guide](docs/guide.md): how resources reconcile, connect apps and report status
-- [Running the operator](docs/operations.md): health checks for Argo CD and Flux, troubleshooting, retries, alerts and tuning
-- [Exporting an existing app](docs/export.md): generating resources from apps you already run
-- [Rebuilding apps](docs/rebuilding.md): getting a rebuilt app configured again
-- [Sharing apps with other tools](docs/other-tools.md): Recyclarr, Configarr, Profilarr and Prowlarr
-- [API reference](docs/api.md): every kind and field
-- [Stability and support](docs/stability.md): versioning, and the app and Kubernetes versions supported
-- [Examples](examples/) and [one sample per resource](config/samples/)
+- [Install with Helm](docs/install.md) and [upgrade or uninstall](docs/lifecycle.md)
+- [Connect apps](docs/connections.md) and [understand reconciliation and ownership](docs/guide.md)
+- [Troubleshoot and monitor the operator](docs/operations.md)
+- [Rebuild apps](docs/rebuilding.md)
+- [Jellyfin stack](examples/jellyfin-stack.yaml) and [Plex stack](examples/plex-stack.yaml)
+- [All examples](examples/) and [one sample per kind](config/samples/)
 
 ## Contributing
 

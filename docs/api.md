@@ -533,6 +533,7 @@ _Appears in:_
 | `feeds` _[AutobrrFeed](#autobrrfeed) array_ | feeds defines RSS/Torznab feed sources. |  | Optional: \{\} <br /> |
 | `filters` _[AutobrrFilter](#autobrrfilter) array_ | filters defines release filters with match criteria and actions. |  | Optional: \{\} <br /> |
 | `notifications` _[AutobrrNotification](#autobrrnotification) array_ | notifications defines where Autobrr sends its events, matched by name. |  | Optional: \{\} <br /> |
+| `lists` _[AutobrrTitleList](#autobrrtitlelist) array_ | lists feed titles into filters from Sonarr, Radarr, Trakt, MDBList and<br />other sources, matched by name. Changing a list that has never refreshed<br />needs Autobrr 1.84.0 or later. |  | Optional: \{\} <br /> |
 | `proxies` _[AutobrrProxy](#autobrrproxy) array_ | proxies defines proxies, matched by name. |  | Optional: \{\} <br /> |
 
 
@@ -557,6 +558,36 @@ _Appears in:_
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+
+
+#### AutobrrTitleList
+
+
+
+AutobrrTitleList feeds the titles from a source into filters.
+
+
+
+_Appears in:_
+
+- [AutobrrSpec](#autobrrspec)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `name` _string_ | name identifies the list. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `type` _string_ | type is the source. |  | Enum: [Sonarr Radarr Lidarr Readarr Whisparr MDBList Metacritic Plaintext Trakt Steam AniList] <br />Required: \{\} <br /> |
+| `enabled` _boolean_ | enabled turns the list on. A new list is enabled unless this is false. |  | Optional: \{\} <br /> |
+| `downloadClientName` _string_ | downloadClientName names the download client a Sonarr, Radarr, Lidarr,<br />Readarr or Whisparr list reads from. Those types need it. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `url` _string_ | url is the list's address. The MDBList, Metacritic, Plaintext, Trakt,<br />Steam and AniList types need it. |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
+| `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the list's API key, for<br />the types that take one. |  | Optional: \{\} <br /> |
+| `filterNames` _string array_ | filterNames names the filters the list's titles go into. |  | MinItems: 1 <br />items:MinLength: 1 <br />Required: \{\} <br /> |
+| `matchRelease` _boolean_ | matchRelease matches the titles against release names rather than show<br />or movie names. |  | Optional: \{\} <br /> |
+| `tagsIncluded` _string array_ | tagsIncluded keeps only the items with one of these tags. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
+| `tagsExcluded` _string array_ | tagsExcluded leaves out the items with one of these tags. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
+| `includeUnmonitored` _boolean_ | includeUnmonitored includes items that aren't monitored. |  | Optional: \{\} <br /> |
+| `includeAlternateTitles` _boolean_ | includeAlternateTitles includes each item's alternate titles. |  | Optional: \{\} <br /> |
+| `includeYear` _boolean_ | includeYear adds the year to each title. |  | Optional: \{\} <br /> |
+| `skipCleanSanitize` _boolean_ | skipCleanSanitize keeps the titles as the source gives them. |  | Optional: \{\} <br /> |
 
 
 #### AutobrrWebhookHeaders
@@ -922,6 +953,7 @@ _Appears in:_
 - [BazarrProvider](#bazarrprovider)
 - [CustomFormatSpecification](#customformatspecification)
 - [DownloadClient](#downloadclient)
+- [ImportList](#importlist)
 - [Indexer](#indexer)
 - [LidarrDownloadClientSpec](#lidarrdownloadclientspec)
 - [LidarrIndexerSpec](#lidarrindexerspec)
@@ -1234,6 +1266,43 @@ _Appears in:_
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `activeSessions` _integer_ | activeSessions is the number of active sessions managed by this resource. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+
+
+#### ImportList
+
+
+
+ImportList defines an import list that adds content to Sonarr, Radarr, Lidarr or Readarr.
+
+
+
+_Appears in:_
+
+- [LidarrSpec](#lidarrspec)
+- [RadarrSpec](#radarrspec)
+- [ReadarrSpec](#readarrspec)
+- [SonarrSpec](#sonarrspec)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `name` _string_ | name is the display name of the import list. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `enabled` _boolean_ | enabled controls whether this import list is active. A new import list is<br />enabled unless this is false. Only Radarr can turn an import list off:<br />Sonarr, Lidarr and Readarr reject false, and enableAutomaticAdd set to<br />false keeps a list there from adding anything. |  | Optional: \{\} <br /> |
+| `enableAutomaticAdd` _boolean_ | enableAutomaticAdd automatically adds items from this list. |  | Optional: \{\} <br /> |
+| `implementation` _string_ | implementation is the import list type (e.g., TraktListImport, IMDbListImport, SonarrImport). |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `monitor` _string_ | monitor controls how imported items are monitored.<br />Values vary by app (Sonarr: all, future, missing, existing, firstSeason, lastSeason, latestSeason,<br />pilot, recent, monitorSpecials, unmonitorSpecials, none; Radarr: movieOnly, movieAndCollection, none;<br />Lidarr: entireArtist, specificAlbum, none; Readarr: entireAuthor, specificBook, none). |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `qualityProfileName` _string_ | qualityProfileName is the quality profile for imported items, resolved<br />against the app on each reconciliation. It must match an existing quality<br />profile. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `metadataProfileName` _string_ | metadataProfileName is the metadata profile for imported items (Lidarr,<br />Readarr), resolved against the app on each reconciliation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `rootFolderPath` _string_ | rootFolderPath is the root folder path for imported items. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `seriesType` _string_ | seriesType is the series type for imported items (Sonarr: standard, daily, anime). |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `seasonFolder` _boolean_ | seasonFolder enables season folders for imported items (Sonarr). |  | Optional: \{\} <br /> |
+| `minimumAvailability` _string_ | minimumAvailability controls when imported movies are considered available (Radarr: announced, inCinemas, released). |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `searchOnAdd` _boolean_ | searchOnAdd searches for what the list adds (Sonarr's<br />searchForMissingEpisodes, Lidarr's and Readarr's shouldSearch). |  | Optional: \{\} <br /> |
+| `monitorNewItems` _string_ | monitorNewItems monitors seasons, albums or books added later to what the<br />list added: all or none, or in Lidarr and Readarr new. Sonarr, Lidarr and<br />Readarr only. |  | Enum: [all none new] <br />Optional: \{\} <br /> |
+| `monitorExisting` _boolean_ | monitorExisting also applies monitor to artists or authors already in the<br />library (Lidarr's and Readarr's shouldMonitorExisting). |  | Optional: \{\} <br /> |
+| `listOrder` _integer_ | listOrder controls the display order of this list. |  | Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### Indexer
@@ -2011,6 +2080,7 @@ _Appears in:_
 | `releaseProfiles` _[UnnamedReleaseProfile](#unnamedreleaseprofile) array_ | releaseProfiles defines release profiles: terms a release must or must<br />not contain. The app gives them no name, so each is matched by its terms,<br />indexer and tags. Changing any of those makes a new profile, and prune<br />deletes the old one if the operator created it. |  | MaxItems: 50 <br />Optional: \{\} <br /> |
 | `tags` _[Tag](#tag) array_ | tags defines tags for linking resources together. |  | Optional: \{\} <br /> |
 | `notifications` _[Notification](#notification) array_ | notifications defines notification/connection configurations. |  | Optional: \{\} <br /> |
+| `importLists` _[ImportList](#importlist) array_ | importLists defines import list configurations for automatic content addition. |  | Optional: \{\} <br /> |
 
 
 #### LidarrStatus
@@ -3762,6 +3832,7 @@ _Appears in:_
 | `releaseProfiles` _[ReleaseProfile](#releaseprofile) array_ | releaseProfiles defines release profiles: terms a release must or must not<br />contain, matched by name. |  | Optional: \{\} <br /> |
 | `tags` _[Tag](#tag) array_ | tags defines tags for linking resources together. |  | Optional: \{\} <br /> |
 | `notifications` _[Notification](#notification) array_ | notifications defines notification/connection configurations. |  | Optional: \{\} <br /> |
+| `importLists` _[ImportList](#importlist) array_ | importLists defines import list configurations for automatic content addition. |  | Optional: \{\} <br /> |
 
 
 #### RadarrStatus
@@ -4179,6 +4250,7 @@ _Appears in:_
 | `releaseProfiles` _[UnnamedReleaseProfile](#unnamedreleaseprofile) array_ | releaseProfiles defines release profiles: terms a release must or must<br />not contain. The app gives them no name, so each is matched by its terms,<br />indexer and tags. Changing any of those makes a new profile, and prune<br />deletes the old one if the operator created it. |  | MaxItems: 50 <br />Optional: \{\} <br /> |
 | `tags` _[Tag](#tag) array_ | tags defines tags for linking resources together. |  | Optional: \{\} <br /> |
 | `notifications` _[Notification](#notification) array_ | notifications defines notification/connection configurations. |  | Optional: \{\} <br /> |
+| `importLists` _[ImportList](#importlist) array_ | importLists defines import list configurations for automatic content addition. |  | Optional: \{\} <br /> |
 
 
 #### ReadarrStatus
@@ -4604,6 +4676,7 @@ _Appears in:_
 - [AutobrrIRCChannel](#autobrrircchannel)
 - [AutobrrIRCNetwork](#autobrrircnetwork)
 - [AutobrrProxy](#autobrrproxy)
+- [AutobrrTitleList](#autobrrtitlelist)
 - [BazarrAppConnection](#bazarrappconnection)
 - [BazarrJellyfin](#bazarrjellyfin)
 - [BazarrNotification](#bazarrnotification)
@@ -5295,6 +5368,7 @@ _Appears in:_
 | `releaseProfiles` _[ReleaseProfile](#releaseprofile) array_ | releaseProfiles defines release profiles: terms a release must or must not<br />contain, matched by name. |  | Optional: \{\} <br /> |
 | `tags` _[Tag](#tag) array_ | tags defines tags for linking resources together. |  | Optional: \{\} <br /> |
 | `notifications` _[Notification](#notification) array_ | notifications defines notification/connection configurations. |  | Optional: \{\} <br /> |
+| `importLists` _[ImportList](#importlist) array_ | importLists defines import list configurations for automatic content addition. |  | Optional: \{\} <br /> |
 
 
 #### SonarrStatus
