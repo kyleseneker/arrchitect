@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/logo.svg" width="128" height="128" alt="">
+  <img src="docs/assets/logo.svg" height="160" alt="">
 </p>
 
 <h1 align="center">Arrchitect</h1>
