@@ -43,6 +43,7 @@ copyright: <a href="https://kyle.seneker.io/">Kyle Seneker</a> · <a href="https
 
 markdown_extensions:
   - admonition
+  - footnotes
   - pymdownx.details
   - pymdownx.superfences:
       custom_fences:

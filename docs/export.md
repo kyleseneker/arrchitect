@@ -80,7 +80,7 @@ a credential, export skips the whole `headers` list and warns. The operator
 leaves the live headers alone. A missing required Secret key instead
 produces `SecretNotFound` on the resource that needs it.
 
-### Keep just one download client
+### Keep Just One Download Client
 
 1. In `sonarr.yaml`, keep the `Sonarr` document with its metadata,
    `spec.connection` and `spec.reconcile.driftPolicy: Observe`. Remove
@@ -104,7 +104,7 @@ If you keep several items, check that each resource has a unique
 `Seed Box` and `Seed-Box` can produce the same Kubernetes name. Change
 `metadata.name` on one client while keeping its `spec.name` intact.
 
-## Applying the result
+## Applying the Result
 
 Check for an existing resource that already manages this app. Merge changes
 into its source manifest if one exists. Applying an export over it can
@@ -138,7 +138,7 @@ writes for its separate clients and indexers too. Wait for `Synced`, then
 verify the client's category and connection in Sonarr. Remove the local
 plaintext Secret file once you've stored its values securely.
 
-## CLI flags
+## CLI Flags
 
 ```text
 arrchitect export <app> --url <url> [flags]

@@ -9,7 +9,7 @@ Check [supported versions](https://github.com/kyleseneker/arrchitect#supported-a
 and [where to get each credential](example-stack.md#other-apps).
 The chart keys and `arrchitect export` arguments use lowercase app names.
 
-## PVR apps
+## PVR Apps
 
 | Resource | Example settings | Authentication | Sample |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ to keep a list from adding items. Readarr lacks `enableMediaInfo`,
 `useScriptImport` and `scriptImportPath` under media management. Readarr is
 archived upstream and supported at its final releases.
 
-## Indexers and downloads
+## Indexers and Downloads
 
 | Resource | Example settings | Authentication | Sample |
 | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ Use `QBittorrent` and `Sabnzbd` in `kind` and `appRef.kind`. Use the Web UI
 port for qBittorrent. If a VPN sidecar manages the forwarded port, leave
 `preferences.listenPort` out of the resource.
 
-## Media servers and requests
+## Media Servers and Requests
 
 | Resource | Example settings | Authentication | Sample |
 | --- | --- | --- | --- |
@@ -78,7 +78,7 @@ every library. Set `spec.libraryNames` to maintain a specific selection.
 Other libraries are disabled on each pass. A missing library name fails
 the sync.
 
-## Subtitles, transcoding and automation
+## Subtitles, Transcoding and Automation
 
 | Resource | Example settings | Authentication | Sample |
 | --- | --- | --- | --- |
@@ -93,9 +93,9 @@ steps, file replacement and worker settings on copies of your media before
 allowing a flow to process a library. Review Maintainerr's actions and
 exclusions before enabling scheduled cleanup.
 
-## Profiles and metadata
+## Profiles and Metadata
 
-### Delay profiles
+### Delay Profiles
 
 Delay profiles have no name. Each one in the resource takes over an app profile
 that holds its tags, and the one without tags matches the app's default
@@ -112,7 +112,7 @@ profile takes it over, the operator leaves every delay profile as it is and
 names that profile. Move the tag in the app, or turn on prune if the operator
 created that profile.
 
-### Quality definitions
+### Quality Definitions
 
 Quality definitions are a fixed set. The operator updates the ones listed,
 matched by `quality`, and leaves the rest alone. Sizes are in the app's units.
@@ -120,14 +120,14 @@ Sonarr and Radarr use megabytes per minute of runtime, and Lidarr uses
 kilobits per second. A `maxSize` or `preferredSize` of 0 means unlimited.
 Readarr has no preferred size.
 
-### Metadata consumers
+### Metadata Consumers
 
 Metadata consumers are a fixed set. Sonarr, Radarr and Lidarr keep one of
 each type, off until turned on. The operator updates the ones listed, matched
 by `implementation`, and leaves the rest alone. A listed consumer stays on or
 off as the app has it unless `enable` is set. Readarr has none.
 
-## Inspect the installed schema
+## Inspect the Installed Schema
 
 The [API reference](api.md) follows the current source. To see the fields
 the API server accepts in your cluster, inspect its installed CRDs.

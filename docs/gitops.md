@@ -4,7 +4,7 @@ Use the same manifests you would apply with kubectl. Keep the operator
 and the app configuration in separate syncs so the CRDs are served before
 your GitOps controller tries to apply the resources.
 
-## Order the first sync
+## Order the First Sync
 
 1. Install the [chart](install.md) at a pinned version. Create the watched
    namespaces before the chart creates RoleBindings in them.
@@ -90,7 +90,7 @@ In Observe mode a failed comparison leaves the last `Drifted` result in
 place. Check `Ready` before relying on `Drifted=False`. For failures, use
 the [reason table](operations.md#ready-is-false).
 
-## Removing a resource from Git
+## Removing a Resource from Git
 
 Check [deletion policies](guide.md#deletion) before allowing GitOps to
 prune Kubernetes resources. Removing a download client manifest can
