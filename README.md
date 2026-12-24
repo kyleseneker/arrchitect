@@ -10,6 +10,7 @@
   <a href="https://github.com/kyleseneker/arrchitect/actions/workflows/ci.yml"><img src="https://github.com/kyleseneker/arrchitect/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/kyleseneker/arrchitect/releases"><img src="https://img.shields.io/github/v/release/kyleseneker/arrchitect" alt="Release"></a>
   <a href="https://artifacthub.io/packages/helm/arrchitect/arrchitect"><img src="https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/arrchitect" alt="Artifact Hub"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/kyleseneker/arrchitect" alt="License"></a>
 </p>
 
 <p align="center">
