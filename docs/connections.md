@@ -5,7 +5,7 @@ maintain the target's address and credentials in one place. Arrchitect reads
 the referenced resource's `spec.connection` and resolves the Secrets it
 names. It writes the connection into the **source app** through that app's API.
 
-## Add a download client
+## Add a Download Client
 
 Suppose you have a [Sonarr resource](quickstart.md) named `sonarr` in
 `media`. qBittorrent is already running. Its Web UI login is stored in
@@ -66,7 +66,7 @@ Once you've reviewed the result, set Sonarr to `Enforce`. Check for
 under **Settings → Download Clients** in Sonarr. If the test fails, verify
 that Sonarr can reach the address in the qBittorrent resource.
 
-## Let Prowlarr sync indexers
+## Let Prowlarr Sync Indexers
 
 This resource gives Prowlarr a connection to the same Sonarr instance.
 Prowlarr manages the indexers it syncs. Leave them out of your
@@ -91,7 +91,7 @@ spec:
         name: sonarr
 ```
 
-## Supported connections
+## Supported Connections
 
 Use either `appRef` or the connection fields in the last column. Use
 explicit fields if the app needs a different address from the one the
@@ -125,7 +125,7 @@ Jellyfin connections from Bazarr, Maintainerr and PVR notifications need
 needs that field on the Seerr resource when connecting to Seerr.
 Seerr's own `jellyfinAuth` uses the Jellyfin admin login.
 
-## Resolve a missing connection
+## Resolve a Missing Connection
 
 1. Check that the source and target resources share a namespace and that
    [both controllers are enabled](install.md#choose-namespaces-and-controllers).
@@ -192,7 +192,7 @@ hostname in the URL must match the certificate. Apps that connect to each
 other also need to trust the issuing CA. `insecureSkipVerify: true` disables
 certificate verification on the operator's connection.
 
-## References by name
+## References by Name
 
 `appRef` selects a Kubernetes resource. A field ending in `Name` or `Names`
 usually selects an item inside an app. For example, Seerr's `activeProfileName`
@@ -218,7 +218,7 @@ If several items match, it reports `InvalidConfig`. The operator skips the
 dependent write. Other changes can still succeed. See [Rebuild Apps](rebuilding.md)
 for the order in which items are created.
 
-### Tag labels
+### Tag Labels
 
 Declare tags under `spec.tags`. Arrchitect creates these before writing
 items that use them. Use `tagLabels` on the following items.

@@ -12,7 +12,7 @@ kubectl -n arrchitect logs deployment/arrchitect --since=10m
 
 ## Troubleshooting
 
-### No resource or no status
+### No Resource or No Status
 
 1. Run `kubectl api-resources --api-group=arrchitect.dev`. If a kind is
    missing, check the chart's `apps` and `crds.enabled` values.
@@ -23,7 +23,7 @@ kubectl -n arrchitect logs deployment/arrchitect --since=10m
    status is missing or stale, check the operator logs for RBAC errors and
    failed reads or status writes. See [installation permissions](install.md#permissions-and-networking).
 
-### Ready is false
+### Ready Is False
 
 Read the message on the `Ready` condition. It names the failing item or
 section. Events summarize transitions and can be less specific.
@@ -42,7 +42,7 @@ If you need the full app error, temporarily set the chart's `logLevel` to
 `debug`. Check logs and manifests for sensitive data before sharing them.
 [Report credential exposure privately](https://github.com/kyleseneker/arrchitect/security/advisories/new).
 
-### Ready is true but settings differ
+### Ready Is True but Settings Differ
 
 - `Observed` means the comparison completed. Check [`Drifted`](guide.md#observe-mode).
   The operator only corrects changes in `Enforce`.
@@ -52,7 +52,7 @@ If you need the full app error, temporarily set the chart's `logLevel` to
 - If a setting keeps changing back, look for [overlapping owners](other-tools.md#finding-overlaps).
   Check the app's own logs for rejected settings, too.
 
-### Request another pass
+### Request Another Pass
 
 Changing an annotation requests a reconcile. Use the resource that failed.
 This can cause writes if it enforces its spec.

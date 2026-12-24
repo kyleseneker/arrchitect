@@ -8,7 +8,7 @@ Already have the apps? Keep your deployments and Secrets. Adapt the
 [connection manifests](#wiring-them-up) to your Service names or
 [export the existing settings](export.md) first.
 
-## Prepare storage
+## Prepare Storage
 
 For a fresh stack, [install Arrchitect](install.md) and prepare these
 prerequisites before applying the example.
@@ -25,7 +25,7 @@ Both apps mount the same filesystem at `/data`. They can agree on a path
 without a [remote path mapping](rebuilding.md#remote-download-paths) and
 use hardlinks for imports when the filesystem supports them.
 
-## API keys
+## API Keys
 
 For **new** instances, create a random API key for each app. The same
 Secret supplies the app's environment variable and Arrchitect's
@@ -43,7 +43,7 @@ Sonarr reads `SONARR__AUTH__APIKEY` and Prowlarr reads `PROWLARR__AUTH__APIKEY`
 at startup. Restart the affected app after rotating its Secret. Configure
 the web UI login separately. Keep these Services private.
 
-## Deploying the apps
+## Deploying the Apps
 
 Save [stack-apps.yaml](https://github.com/kyleseneker/arrchitect/blob/main/examples/stack-apps.yaml)
 locally and review the images, storage and user IDs. This file contains
@@ -81,7 +81,7 @@ Ctrl+C. Give Arrchitect the new login.
 )
 ```
 
-## Using a chart
+## Using a Chart
 
 If a Helm chart already deploys an app, set the API key variable from
 its Secret and use the actual Service name in the resources below.
@@ -92,7 +92,7 @@ and [seerr-chart](https://github.com/seerr-team/seerr/tree/HEAD/charts/seerr-cha
 You can also use a generic chart like
 [app-template](https://bjw-s-labs.github.io/helm-charts/docs/app-template/).
 
-## Wiring them up
+## Wiring Them Up
 
 Save these four resources as `media-config.yaml`. This example **enforces**
 the settings. For a preview, set `spec.reconcile.driftPolicy: Observe` on
@@ -166,7 +166,7 @@ spec:
       syncLevel: fullSync
 ```
 
-## Verify the connections
+## Verify the Connections
 
 ```bash
 kubectl apply -f media-config.yaml
@@ -195,7 +195,7 @@ or [Plex and Seerr stack](https://github.com/kyleseneker/arrchitect/blob/main/ex
 These examples also configure naming, notifications and library paths.
 Review those settings before applying them.
 
-## Other apps
+## Other Apps
 
 Use the following sources to populate your [Secrets](connections.md#credentials).
 

@@ -9,7 +9,7 @@ Check the [supported Kubernetes versions](stability.md#kubernetes) and
 Use a Helm client with OCI support and an account that can install CRDs
 and RBAC.
 
-## Choose namespaces and controllers
+## Choose Namespaces and Controllers
 
 Keep the operator in its own namespace so it can finish cleanup if you
 delete an app namespace. Create the namespaces you want to watch first.
@@ -48,7 +48,7 @@ apps:
   controller from an existing installation can strand resources with
   [finalizers](lifecycle.md#uninstalling).
 
-## Install and verify
+## Install and Verify
 
 Choose a [release](https://github.com/kyleseneker/arrchitect/releases).
 Use the version without the leading `v`. This example pins 0.12.0.
@@ -76,7 +76,7 @@ Save your values for [upgrades](lifecycle.md). See the
 [chart defaults](https://github.com/kyleseneker/arrchitect/blob/main/chart/arrchitect/values.yaml)
 for resource limits, replica count and monitoring options.
 
-## Permissions and networking
+## Permissions and Networking
 
 The operator's ServiceAccount can get, list and watch Secrets in every
 watched namespace. Specifying `watchNamespace` limits access to resources
@@ -95,7 +95,7 @@ example, Sonarr must be able to reach qBittorrent even when the operator
 can reach both. The operator rejects loopback, link-local, unspecified and
 cloud metadata addresses. For a private CA, [configure TLS](connections.md#tls).
 
-## Verifying a release
+## Verifying a Release
 
 The release workflow signs the operator and CLI images, the chart and the
 archive checksums with [cosign](https://docs.sigstore.dev/). Set `VERSION`

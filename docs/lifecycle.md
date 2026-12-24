@@ -10,7 +10,7 @@ the settings inside your apps have separate lifecycles.
 for every minor version you cross.** The `v1alpha1` API can change in a
 minor release. Follow version-specific steps before a generic Helm upgrade.
 
-### Before changing the chart
+### Before Changing the Chart
 
 1. Check your release, installed values and resources. Use the release name
    and namespaces from your installation.
@@ -27,7 +27,7 @@ helm -n arrchitect get values arrchitect
 kubectl get arrchitect -A
 ```
 
-### Apply and verify
+### Apply and Verify
 
 For a compatible upgrade, use the chart and image from the same release.
 With `crds.enabled: false`, update the CRDs from the release assets yourself
@@ -72,7 +72,7 @@ for the complete field list and order of operations.
   notes cover the one-time migration, large Tdarr resources and extra
   field ownership steps on Kubernetes 1.35 and 1.36.
 
-## Rolling back
+## Rolling Back
 
 Check the rollback instructions for the specific release **before**
 starting an older controller. Restoring just the image can leave the
@@ -105,7 +105,7 @@ The app policy defaults to `Orphan`. Separate indexers and download clients
 default to `Delete`. Review [ownership and reused names](guide.md#prune)
 before allowing deletions.
 
-### Keep the settings in the apps
+### Keep the Settings in the Apps
 
 Set `spec.reconcile.deletionPolicy: Orphan` on app resources and
 `spec.deletionPolicy: Orphan` on separate indexers and download clients.
@@ -116,7 +116,7 @@ You can now remove the resources or leave them in Kubernetes. If you keep
 them, reinstalling the controller can resume writes. To keep them read-only,
 set the app resources to `Observe` before uninstalling.
 
-### Remove the items Arrchitect created
+### Remove the Items Arrchitect Created
 
 For resources that support cleanup, set the appropriate policy to `Delete`
 and confirm that `arrchitect.dev/finalizer` appears. The app must be
@@ -132,7 +132,7 @@ Then delete the app resources you selected. Verify the result in each app.
 | `CleanupFailed` | Cleanup will retry with backoff. Restore connectivity or the missing credentials. |
 | `FinalizerReleased` | A retry still failed after the ten-minute cleanup window. Check for items left behind. |
 
-### Remove the chart last
+### Remove the Chart Last
 
 After cleanup has finished or all remaining resources have released their
 Arrchitect finalizers, remove the chart through your GitOps tool or Helm.

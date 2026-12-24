@@ -27,7 +27,7 @@ pass before the next interval. The minimum interval is 30 seconds. See
 [retry behavior](operations.md#retries) and the
 [reconcile fields](api.md#reconcileconfig).
 
-### What happens when you edit a manifest?
+### What Happens When You Edit a Manifest?
 
 | Edit | Effect in Enforce mode |
 | --- | --- |
@@ -70,7 +70,7 @@ the outcome.
 comparison. Events record changes to readiness. For automated health checks,
 see [Argo CD and Flux](gitops.md).
 
-## Observe mode
+## Observe Mode
 
 Set `spec.reconcile.driftPolicy: Observe` to compare without changing the
 app's configuration. The app's separate indexer and download client resources
@@ -86,7 +86,7 @@ A failed comparison leaves the last `Drifted` result in place. Check
 `Ready` first. The message names items and settings groups. Compare the
 manifest with the app to see the actual values.
 
-### What a comparison can't tell you
+### What a Comparison Can't Tell You
 
 - **Masked passwords and API keys.** The operator can detect a rotation only
   after it has written the credential in the current process. The first
@@ -106,7 +106,7 @@ Before switching to `Enforce`, review [other writers](other-tools.md) and
 any planned deletions. [Adopting an app](export.md#applying-the-result)
 walks through that decision.
 
-## Indexers and download clients
+## Indexers and Download Clients
 
 Sonarr, Radarr, Lidarr and Readarr use separate resources for each indexer
 and download client. For example, a `SonarrDownloadClient` uses
@@ -122,7 +122,7 @@ It inherits that resource's connection, drift policy and interval.
 - When the parent observes, its indexers and download clients have no
   Arrchitect finalizer. Deleting them during observation leaves the app alone.
 
-## Connecting apps
+## Connecting Apps
 
 An indexer or client reports `ReferenceNotFound` until its parent exists.
 The parent tells Arrchitect which app to configure. An `appRef` supplies
@@ -198,7 +198,7 @@ A finalizer keeps the resource around while the operator cleans up.
 See [removing resources and handling failed cleanup](lifecycle.md#uninstalling)
 before turning off controllers.
 
-## Pointing a resource at another app
+## Pointing a Resource at Another App
 
 `status.appUrl` records the address of the app that `status.managedResources`
 belongs to. When a pass reaches a different address, because `connection.url`
@@ -219,7 +219,7 @@ changed to the full Service name. Its items stay in the app but are no longer
 pruned or cleaned up. A new address that doesn't answer changes nothing until
 it does.
 
-## Operating the controller
+## Operating the Controller
 
 | Task | Guide |
 |------|-------|

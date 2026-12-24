@@ -30,3 +30,4 @@ go.work
 
 # Docs site
 site/
+.docs-venv/

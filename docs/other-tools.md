@@ -4,7 +4,7 @@ Start with one owner for each setting. A common split is to let Prowlarr
 sync indexers, Recyclarr manage quality and naming, and Arrchitect configure
 root folders, download clients, notifications and links between apps.
 
-## What Arrchitect touches
+## What Arrchitect Touches
 
 An omitted field keeps its current value. An item already in the app can
 still be updated if you declare its name. [Prune and cleanup](guide.md#prune)
@@ -21,7 +21,7 @@ if Recyclarr handles propers and repacks, remove
 `mediaManagement.downloadPropersAndRepacks` but keep
 `mediaManagement.deleteEmptyFolders` if you want Arrchitect to set it.
 
-## Who writes what
+## Who Writes What
 
 | Section | Recyclarr | Configarr | Profilarr | Prowlarr |
 | --- | --- | --- | --- | --- |
@@ -104,7 +104,7 @@ Prowlarr sync them.
 - Prowlarr doesn't sync download clients, so `SonarrDownloadClient` and the
   others don't overlap with it.
 
-## Finding overlaps
+## Finding Overlaps
 
 Repeated corrections are a clue. They can also mean an app rejected or
 ignored a write. Check the resource's [conditions](guide.md#status) first.

@@ -15,7 +15,7 @@ For a database restore, keep writers paused until the restored credentials
 and endpoints match the Secrets and resources. For a fresh database, prepare
 the paths and credentials as you would for a [new stack](example-stack.md).
 
-## References by name
+## References by Name
 
 Apps assign new IDs when you recreate them. Use the
 [supported name fields](connections.md#references-by-name) to look up
@@ -39,7 +39,7 @@ against the new app before enabling prune, renaming clients or deleting
 resources. A [different address](guide.md#pointing-a-resource-at-another-app)
 resets ownership when a pass reaches it.
 
-## Remote download paths
+## Remote Download Paths
 
 If your download client and Sonarr see the same files at different paths,
 add a mapping under Sonarr's `spec`. Radarr, Lidarr and Readarr support
@@ -65,7 +65,7 @@ list leaves all mappings alone.
 See [portable-references.yaml](https://github.com/kyleseneker/arrchitect/blob/main/examples/portable-references.yaml)
 for a download client, tag and mapping together.
 
-## Rehearsing a rebuild
+## Rehearsing a Rebuild
 
 Use disposable instances, empty configuration volumes and test paths.
 Choose distinct endpoints and Secrets so the rehearsal can't change your
