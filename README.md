@@ -12,6 +12,19 @@
   <a href="https://artifacthub.io/packages/helm/arrchitect/arrchitect"><img src="https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/arrchitect" alt="Artifact Hub"></a>
 </p>
 
+<p align="center">
+  <a href="https://kyle.seneker.io/arrchitect/">Documentation</a> ·
+  <a href="docs/quickstart.md">Quick Start</a> ·
+  <a href="#supported-apps">Supported Apps</a> ·
+  <a href="docs/api.md">API Reference</a>
+</p>
+
+<hr>
+
+> **Status:** The API is `v1alpha1`. Minor releases can require manifest changes. Read the [upgrade guide](docs/lifecycle.md) before changing versions.
+
+## Why Arrchitect?
+
 Arrchitect is a Kubernetes operator that configures Sonarr, Radarr,
 Prowlarr, Jellyfin, Plex and other self-hosted media apps through their
 HTTP APIs. Keep deploying your apps with the charts or manifests you use
@@ -24,14 +37,26 @@ today. Put the settings you want Arrchitect to manage in Git.
 - **Rebuild from the same manifests.** Refer to profiles, tags and libraries
   by name so the operator can look up their new IDs.
 
-[Documentation](https://kyle.seneker.io/arrchitect/) ·
-[Quickstart](docs/quickstart.md) · [Supported apps](#supported-apps) ·
-[API reference](docs/api.md)
+## Quick Start
 
-The API is `v1alpha1`. Minor releases can require manifest changes.
-Read the [upgrade guide](docs/lifecycle.md) before changing versions.
+With Helm, kubectl and an existing `media` namespace, install the operator
+in its own namespace. This limits its access to app resources and Secrets
+to `media`.
 
-## What it looks like
+```bash
+helm install arrchitect oci://ghcr.io/kyleseneker/charts/arrchitect \
+  --namespace arrchitect --create-namespace --wait \
+  --set watchNamespace=media
+```
+
+| I want to… | Start here |
+| --- | --- |
+| Try one setting without changing the app | [Compare a Sonarr root folder](docs/quickstart.md) |
+| Move my existing configuration into Git | [Export an app and review the result](docs/export.md) |
+| Set up a new stack | [Deploy and connect Sonarr, qBittorrent and Prowlarr](docs/example-stack.md) |
+| Find a complete manifest for my app | [Apps and samples](docs/apps.md) |
+
+## What It Looks Like
 
 Here Sonarr uses qBittorrent for TV downloads. Both apps already run in
 `media` and their credentials are in [Secrets](examples/secrets.yaml).
@@ -89,25 +114,6 @@ to get the download client's address and login. The download client follows
 **Sonarr's** drift policy. To configure the connection, change Sonarr to
 `Enforce` after [reviewing the differences](docs/guide.md#observe-mode).
 
-## Getting started
-
-With Helm, kubectl and an existing `media` namespace, install the operator
-in its own namespace. This limits its access to app resources and Secrets
-to `media`.
-
-```bash
-helm install arrchitect oci://ghcr.io/kyleseneker/charts/arrchitect \
-  --namespace arrchitect --create-namespace --wait \
-  --set watchNamespace=media
-```
-
-| I want to… | Start here |
-| --- | --- |
-| Try one setting without changing the app | [Compare a Sonarr root folder](docs/quickstart.md) |
-| Move my existing configuration into Git | [Export an app and review the result](docs/export.md) |
-| Set up a new stack | [Deploy and connect Sonarr, qBittorrent and Prowlarr](docs/example-stack.md) |
-| Find a complete manifest for my app | [Apps and samples](docs/apps.md) |
-
 ## Features
 
 Arrchitect checks each resource when it changes, when a referenced Secret
@@ -120,7 +126,7 @@ Argo CD and Flux](docs/gitops.md) and [monitor the operator with
 Prometheus](docs/operations.md#alerting). CI tests real app containers
 at both ends of each supported version range.
 
-## Supported apps
+## Supported Apps
 
 See [stability and support](docs/stability.md) for how the version ranges
 move and which Kubernetes versions are tested.
@@ -143,7 +149,7 @@ move and which Kubernetes versions are tested.
 | Tdarr | `Tdarr` | 3.00.00 to 3.14.00 |
 | Autobrr | `Autobrr` | 1.71.0 to 1.94.0 |
 
-## Other tools
+## Other Tools
 
 Keep one owner per setting. For example, let Prowlarr sync indexers and
 Recyclarr manage quality profiles while Arrchitect configures download
@@ -152,12 +158,26 @@ tools](docs/other-tools.md) for the settings each tool writes.
 
 ## Documentation
 
-- [Install with Helm](docs/install.md) and [upgrade or uninstall](docs/lifecycle.md)
-- [Connect apps](docs/connections.md) and [understand reconciliation and ownership](docs/guide.md)
-- [Troubleshoot and monitor the operator](docs/operations.md)
-- [Rebuild apps](docs/rebuilding.md)
-- [Jellyfin stack](examples/jellyfin-stack.yaml) and [Plex stack](examples/plex-stack.yaml)
-- [All examples](examples/) and [one sample per kind](config/samples/)
+| Document | Description |
+| --- | --- |
+| [Quick Start](docs/quickstart.md) | Comparing one setting without changing the app |
+| [Install with Helm](docs/install.md) | Namespaces, permissions and verifying a release |
+| [Adopt an Existing App](docs/export.md) | Bringing an app's settings into Git |
+| [Example Stack](docs/example-stack.md) | Deploying and connecting Sonarr, qBittorrent and Prowlarr |
+| [Apps and Samples](docs/apps.md) | A manifest and credentials for every app |
+| [Connect Apps](docs/connections.md) | Connecting apps by name, and testing the connection |
+| [Reconciliation and Ownership](docs/guide.md) | Observe and Enforce modes, status, pruning and deletion |
+| [Sharing Apps with Other Tools](docs/other-tools.md) | Which settings to leave to Recyclarr, Configarr, Profilarr or Prowlarr |
+| [Troubleshooting and Monitoring](docs/operations.md) | Conditions, retries, metrics and alerts |
+| [Argo CD and Flux](docs/gitops.md) | Sync order and health checks |
+| [Upgrade or Uninstall](docs/lifecycle.md) | Migrations, rollback and finalizers |
+| [Rebuilding Apps](docs/rebuilding.md) | What manifests can restore and what needs a backup |
+| [API Reference](docs/api.md) | Resource types, fields, defaults and validation |
+| [Stability and Support](docs/stability.md) | Supported app and Kubernetes versions, API changes and release policy |
+
+There's a manifest for a [Jellyfin stack](examples/jellyfin-stack.yaml) and a
+[Plex stack](examples/plex-stack.yaml) in [the examples](examples/), and
+[one sample per kind](config/samples/).
 
 ## Contributing
 
