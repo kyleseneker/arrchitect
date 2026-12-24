@@ -191,7 +191,7 @@ targets, plus compat and e2e.
 | `chart/` | `make test-chart` and `helm lint chart/arrchitect`. A new value goes in `values.yaml` and `values.schema.json`. |
 | `config/samples/` or `examples/` | `make test`. envtest creates every resource in them on a real API server, which rejects unknown fields. |
 | YAML in docs | Nothing tests it. Check each field against `docs/api.md`. |
-| `docs/`, `overrides/` or `mkdocs.yml` | `make docs`, which fails on a broken link. A new page also goes in the `nav` in `mkdocs.yml`. Link to files outside `docs/` by their GitHub URL. |
+| `docs/` or `mkdocs.yml` | `make docs`, which fails on a broken link. A new page also goes in the `nav` in `mkdocs.yml`. Link to files outside `docs/` by their GitHub URL. |
 | `test/compat/` | `make test-compat COMPAT_RUN=Test<App>` for the case you changed, or at least `go vet -tags compat ./test/compat/` |
 | `README.md` | `go test ./test/consistency/...`, which checks the supported-apps table. Keep links relative. |
 

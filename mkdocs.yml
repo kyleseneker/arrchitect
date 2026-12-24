@@ -4,7 +4,7 @@ site_url: https://kyle.seneker.io/arrchitect/
 
 theme:
   name: material
-  custom_dir: overrides
+  custom_dir: docs/templates
   font: false
   logo: https://kyle.seneker.io/favicon.svg
   favicon: https://kyle.seneker.io/favicon.svg
