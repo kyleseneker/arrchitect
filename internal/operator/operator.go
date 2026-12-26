@@ -234,8 +234,8 @@ func Run(addToSchemes []func(*runtime.Scheme) error, controllers ...Controller) 
 	}
 }
 
-// CacheSynced fails until every resource the operator watches has loaded. No
-// controller starts before that, and one stored resource it can't decode is
+// CacheSynced fails until every Arrchitect resource has loaded. No controller
+// starts before that, and one stored resource the operator can't decode is
 // enough to hold them all back.
 func CacheSynced(c cache.Cache) healthz.Checker {
 	return func(req *http.Request) error {
