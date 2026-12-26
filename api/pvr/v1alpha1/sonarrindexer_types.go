@@ -28,11 +28,7 @@ type SonarrIndexerSpec struct {
 // +kubebuilder:validation:MinProperties=1
 type SonarrIndexerStatus struct {
 	commonv1alpha1.ConfigStatus `json:",inline"`
-
-	// id is the indexer's ID in Sonarr.
-	// +optional
-	// +kubebuilder:validation:Minimum=1
-	ID int32 `json:"id,omitempty"`
+	commonv1alpha1.ItemStatus   `json:",inline"`
 }
 
 // +kubebuilder:object:root=true
@@ -82,11 +78,7 @@ func (c *SonarrIndexer) InstanceName() string { return c.Spec.SonarrRef.Name }
 // ItemName is the indexer's name in Sonarr.
 func (c *SonarrIndexer) ItemName() string { return c.Spec.Name }
 
-// ItemID is the indexer's ID in Sonarr as last recorded, or 0.
-func (c *SonarrIndexer) ItemID() int32 { return c.Status.ID }
-
-// SetItemID records the indexer's ID in Sonarr.
-func (c *SonarrIndexer) SetItemID(id int32) { c.Status.ID = id }
+func (c *SonarrIndexer) GetItemStatus() *commonv1alpha1.ItemStatus { return &c.Status.ItemStatus }
 
 // Item is the indexer as Sonarr stores it.
 func (c *SonarrIndexer) Item() commonv1alpha1.Indexer { return c.Spec.Indexer }

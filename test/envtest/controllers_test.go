@@ -721,6 +721,9 @@ func TestRenamedObjectKeepsItsItem(t *testing.T) {
 	require.NoError(t, c.Delete(ctx, named("qbittorrent")))
 	eventually("tv-qbittorrent", reconciler.ReasonSynced, "qBittorrent")
 	assert.Zero(t, deletes.Load(), "the rename deleted the download client from Sonarr")
+	var renamed pvrv1alpha1.SonarrDownloadClient
+	require.NoError(t, c.Get(ctx, client.ObjectKeyFromObject(named("tv-qbittorrent")), &renamed))
+	assert.Equal(t, []commonv1alpha1.ManagedID{{Name: "qBittorrent", ID: 1}}, renamed.Status.ManagedIDs)
 
 	require.NoError(t, c.Delete(ctx, named("tv-qbittorrent")))
 	require.Eventually(t, func() bool { return deletes.Load() == 1 }, 10*time.Second, 50*time.Millisecond,

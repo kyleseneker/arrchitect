@@ -119,7 +119,7 @@ func (in Integration[T, C]) lifecycle(recorder events.EventRecorder, obj T, s se
 	if in.Cleanup != nil {
 		lc.remove = func(ctx context.Context) error {
 			recorded := owned(obj)
-			setID(obj, recorded.id)
+			setItem(obj, recorded.item)
 			owned := engine.NewOwnership(in.App, recorded.managed)
 			if in.Deletable != nil && !in.Deletable(owned) && !lc.inherits {
 				return nil
@@ -191,7 +191,7 @@ func (in Integration[T, C]) Reconcile(
 // digests of the secrets it wrote there are forgotten.
 func (in Integration[T, C]) ownedAt(recorder events.EventRecorder, obj T, address string) map[string][]string {
 	recorded := owned(obj)
-	setID(obj, recorded.id)
+	setItem(obj, recorded.item)
 	if address == "" {
 		return recorded.managed
 	}
@@ -221,7 +221,7 @@ func (in Integration[T, C]) finish(
 	}
 	err := record(ctx, c, recorder, obj, st, s.policy.Observe)
 	if pass != nil {
-		remember(obj, ownership{appURL: obj.GetConfigStatus().AppURL, managed: pass.Owned.Managed(), id: idOf(obj)}, err == nil)
+		remember(obj, ownership{appURL: obj.GetConfigStatus().AppURL, managed: pass.Owned.Managed(), item: itemOf(obj)}, err == nil)
 	}
 	switch {
 	case err != nil:

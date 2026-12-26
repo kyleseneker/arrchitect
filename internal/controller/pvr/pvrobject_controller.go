@@ -159,8 +159,7 @@ type objectResource interface {
 	reconciler.ConfigResource
 	InstanceName() string
 	ItemName() string
-	ItemID() int32
-	SetItemID(int32)
+	GetItemStatus() *commonv1alpha1.ItemStatus
 }
 
 type indexerResource interface {
@@ -367,11 +366,9 @@ func (r *ObjectReconciler[O]) integration() reconciler.Integration[O, objectConn
 			}
 			name := obj.ItemName()
 			r.identify(obj, items, pass.Owned)
+			defer r.recordIDs(obj, pass.Owned)
 			pass.Owned.DisownReplaced(k.resource, items)
 			r.inherit(conn, items, pass.Owned)()
-			if id := pass.Owned.ID(k.resource, name); id != 0 {
-				obj.SetItemID(int32(id))
-			}
 			if err := r.release(ctx, conn, pass.Owned, "Reconcile"); err != nil {
 				return []error{err}
 			}
@@ -380,7 +377,7 @@ func (r *ObjectReconciler[O]) integration() reconciler.Integration[O, objectConn
 				pass.Owned.DisownReplaced(k.resource, latest)
 				items = latest
 			}
-			obj.SetItemID(r.idToRecord(items, pass.Owned, name))
+			obj.GetItemStatus().ID = r.idToRecord(items, pass.Owned, name)
 			return problems
 		},
 		Cleanup: func(ctx context.Context, conn objectConn, owned *engine.Ownership) error {
@@ -438,31 +435,47 @@ func (r *ObjectReconciler[O]) items(ctx context.Context, conn objectConn) (engin
 	return items, nil
 }
 
-// identify gives the owned item that the ID in the object's status belongs to
-// that ID. When no item the object knows has the ID, whatever has an owned name
-// now is another item, so every owned name gets it. An ID that belongs to an
-// adopted item says nothing about the owned ones.
+// identify gives the owned items the IDs the object's status records. A status
+// from before 0.13 has no managedIds. Its ID is then the owned item's if that
+// item still has it, or if the object owns only one item and the ID isn't that
+// of an adopted one.
 func (r *ObjectReconciler[O]) identify(obj objectResource, items engine.Items, owned *engine.Ownership) {
-	id := int(obj.ItemID())
-	names := owned.Names(r.kind.resource)
-	switch holder := items.NameOf(id); {
-	case slices.Contains(names, holder):
-		names = []string{holder}
-	case holder != "" && holder == obj.ItemName():
+	kind, status := r.kind.resource, obj.GetItemStatus()
+	for _, m := range status.ManagedIDs {
+		owned.Identify(kind, m.Name, int(m.ID))
+	}
+	if len(status.ManagedIDs) > 0 {
 		return
 	}
-	for _, name := range names {
-		owned.Identify(r.kind.resource, name, id)
+	names, holder := owned.Names(kind), items.NameOf(int(status.ID))
+	switch {
+	case slices.Contains(names, holder):
+		owned.Identify(kind, holder, int(status.ID))
+	case len(names) == 1 && holder != obj.ItemName():
+		owned.Identify(kind, names[0], int(status.ID))
 	}
 }
 
-// idToRecord is the ID for the object's status: that of the item it owns, or
-// else of the one item with its name. It is 0 when the app has none or several.
-func (r *ObjectReconciler[O]) idToRecord(items engine.Items, owned *engine.Ownership, name string) int32 {
-	id := owned.ID(r.kind.resource, name)
-	if id == 0 {
-		id, _ = items.ID(name)
+// recordIDs records the IDs of the owned items in the object's status.
+func (r *ObjectReconciler[O]) recordIDs(obj objectResource, owned *engine.Ownership) {
+	var ids []commonv1alpha1.ManagedID
+	for _, name := range owned.Names(r.kind.resource) {
+		if id := owned.ID(r.kind.resource, name); id != 0 {
+			ids = append(ids, commonv1alpha1.ManagedID{Name: name, ID: int32(id)})
+		}
 	}
+	obj.GetItemStatus().ManagedIDs = ids
+}
+
+// idToRecord is the ID for the object's status: that of the item it owns, or
+// else of the one item with its name. It is 0 when the app has none or several,
+// and when the object owns the item without knowing its ID: the item that has
+// the name now may be another one.
+func (r *ObjectReconciler[O]) idToRecord(items engine.Items, owned *engine.Ownership, name string) int32 {
+	if slices.Contains(owned.Names(r.kind.resource), name) {
+		return int32(owned.ID(r.kind.resource, name))
+	}
+	id, _ := items.ID(name)
 	return int32(id)
 }
 

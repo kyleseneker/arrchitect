@@ -28,11 +28,7 @@ type LidarrDownloadClientSpec struct {
 // +kubebuilder:validation:MinProperties=1
 type LidarrDownloadClientStatus struct {
 	commonv1alpha1.ConfigStatus `json:",inline"`
-
-	// id is the download client's ID in Lidarr.
-	// +optional
-	// +kubebuilder:validation:Minimum=1
-	ID int32 `json:"id,omitempty"`
+	commonv1alpha1.ItemStatus   `json:",inline"`
 }
 
 // +kubebuilder:object:root=true
@@ -84,11 +80,9 @@ func (c *LidarrDownloadClient) InstanceName() string { return c.Spec.LidarrRef.N
 // ItemName is the download client's name in Lidarr.
 func (c *LidarrDownloadClient) ItemName() string { return c.Spec.Name }
 
-// ItemID is the download client's ID in Lidarr as last recorded, or 0.
-func (c *LidarrDownloadClient) ItemID() int32 { return c.Status.ID }
-
-// SetItemID records the download client's ID in Lidarr.
-func (c *LidarrDownloadClient) SetItemID(id int32) { c.Status.ID = id }
+func (c *LidarrDownloadClient) GetItemStatus() *commonv1alpha1.ItemStatus {
+	return &c.Status.ItemStatus
+}
 
 // Item is the download client as Lidarr stores it.
 func (c *LidarrDownloadClient) Item() commonv1alpha1.DownloadClient { return c.Spec.DownloadClient }

@@ -28,11 +28,7 @@ type RadarrIndexerSpec struct {
 // +kubebuilder:validation:MinProperties=1
 type RadarrIndexerStatus struct {
 	commonv1alpha1.ConfigStatus `json:",inline"`
-
-	// id is the indexer's ID in Radarr.
-	// +optional
-	// +kubebuilder:validation:Minimum=1
-	ID int32 `json:"id,omitempty"`
+	commonv1alpha1.ItemStatus   `json:",inline"`
 }
 
 // +kubebuilder:object:root=true
@@ -82,11 +78,7 @@ func (c *RadarrIndexer) InstanceName() string { return c.Spec.RadarrRef.Name }
 // ItemName is the indexer's name in Radarr.
 func (c *RadarrIndexer) ItemName() string { return c.Spec.Name }
 
-// ItemID is the indexer's ID in Radarr as last recorded, or 0.
-func (c *RadarrIndexer) ItemID() int32 { return c.Status.ID }
-
-// SetItemID records the indexer's ID in Radarr.
-func (c *RadarrIndexer) SetItemID(id int32) { c.Status.ID = id }
+func (c *RadarrIndexer) GetItemStatus() *commonv1alpha1.ItemStatus { return &c.Status.ItemStatus }
 
 // Item is the indexer as Radarr stores it.
 func (c *RadarrIndexer) Item() commonv1alpha1.Indexer { return c.Spec.Indexer }

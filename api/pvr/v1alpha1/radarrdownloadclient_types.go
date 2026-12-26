@@ -28,11 +28,7 @@ type RadarrDownloadClientSpec struct {
 // +kubebuilder:validation:MinProperties=1
 type RadarrDownloadClientStatus struct {
 	commonv1alpha1.ConfigStatus `json:",inline"`
-
-	// id is the download client's ID in Radarr.
-	// +optional
-	// +kubebuilder:validation:Minimum=1
-	ID int32 `json:"id,omitempty"`
+	commonv1alpha1.ItemStatus   `json:",inline"`
 }
 
 // +kubebuilder:object:root=true
@@ -84,11 +80,9 @@ func (c *RadarrDownloadClient) InstanceName() string { return c.Spec.RadarrRef.N
 // ItemName is the download client's name in Radarr.
 func (c *RadarrDownloadClient) ItemName() string { return c.Spec.Name }
 
-// ItemID is the download client's ID in Radarr as last recorded, or 0.
-func (c *RadarrDownloadClient) ItemID() int32 { return c.Status.ID }
-
-// SetItemID records the download client's ID in Radarr.
-func (c *RadarrDownloadClient) SetItemID(id int32) { c.Status.ID = id }
+func (c *RadarrDownloadClient) GetItemStatus() *commonv1alpha1.ItemStatus {
+	return &c.Status.ItemStatus
+}
 
 // Item is the download client as Radarr stores it.
 func (c *RadarrDownloadClient) Item() commonv1alpha1.DownloadClient { return c.Spec.DownloadClient }

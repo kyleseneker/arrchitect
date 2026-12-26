@@ -126,12 +126,12 @@ It inherits that resource's connection, drift policy and interval.
   [how GitOps tools order this](gitops.md#renaming-an-indexer-or-download-client).
 - The other resource also owns the item if the operator had created it, so its
   own `deletionPolicy` applies. It only adopts the item if you deleted the
-  first one with `deletionPolicy: Orphan`, if the first one had no `status.id`
-  for the item, or if the operator restarted before the takeover finished. Check
+  first one with `deletionPolicy: Orphan`, if the first one had no ID for the
+  item in `status.managedIds`, or if the operator restarted before the takeover finished. Check
   `status.managedResources` to see which.
-- If someone replaces the item in the app with another of the same name, its ID
-  no longer matches `status.id`. Arrchitect adopts the replacement and never
-  deletes it.
+- `status.managedIds` records the ID of each item the operator created. If
+  someone replaces one in the app with another of the same name, the ID no longer
+  matches. Arrchitect adopts the replacement and never deletes it.
 - When the parent observes, its indexers and download clients have no
   Arrchitect finalizer. Deleting them during observation leaves the app alone.
 

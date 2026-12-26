@@ -240,9 +240,14 @@ func ownedDownloadClient(url string) *pvrv1alpha1.SonarrDownloadClient {
 	dc.CreationTimestamp = metav1.NewTime(time.Now().Add(-time.Hour))
 	dc.Finalizers = []string{reconciler.Finalizer}
 	dc.Status.ID = 7
+	dc.Status.ManagedIDs = managedIDs("qBittorrent", 7)
 	dc.Status.AppURL = url
 	dc.Status.SetManagedResources(map[string][]string{"downloadClients": {"qBittorrent"}})
 	return dc
+}
+
+func managedIDs(name string, id int32) []commonv1alpha1.ManagedID {
+	return []commonv1alpha1.ManagedID{{Name: name, ID: id}}
 }
 
 // siblingDownloadClient is a younger resource that configures item.
@@ -371,25 +376,76 @@ func TestObjectStillOwnsAnItemTheAppLost(t *testing.T) {
 	assert.Equal(t, []string{"qBittorrent"}, got.Status.GetManagedResources()["downloadClients"])
 }
 
-// A failed delete leaves the old item owned after a rename, while the ID in
-// status is the current item's. The old one is still the operator's to delete.
-func TestObjectStillDeletesAnOlderItemItOwns(t *testing.T) {
-	for name, managed := range map[string][]string{
-		"beside an item it created": {"qBit", "qBittorrent"},
-		"beside an item it adopted": {"qBit"},
-	} {
-		t.Run(name, func(t *testing.T) {
-			fa, url := newFakeArr(t, "v3", map[string][]map[string]any{
-				"downloadclient": {{"id": float64(5), "name": "qBit"}, {"id": float64(7), "name": "qBittorrent"}},
-			})
-			dc := ownedDownloadClient(url)
-			dc.Status.SetManagedResources(map[string][]string{"downloadClients": managed})
-			got := reconcileDownloadClient(t, apiKeySecret(), sonarrInstanceAt(url, nil), dc)
-
-			assert.True(t, fa.saw("DELETE", fa.path("downloadclient/5")))
-			assert.NotContains(t, got.Status.GetManagedResources()["downloadClients"], "qBit")
-		})
+// A failed delete leaves the old item owned after a rename, beside the current
+// one. Each keeps its own ID.
+func TestObjectTracksAnOldItemItFailedToDelete(t *testing.T) {
+	renamed := func(t *testing.T) (handover, *fakeClients) {
+		dc := ownedDownloadClient("")
+		dc.Spec.Name = "qBit"
+		h, app := newStatefulHandover(t, dc)
+		app.refuseDeletes = true
+		got := h.reconcile("tv-qbittorrent")
+		app.refuseDeletes = false
+		require.Equal(t, int32(20), got.Status.ID)
+		require.ElementsMatch(t, append(managedIDs("qBittorrent", 7), managedIDs("qBit", 20)...), got.Status.ManagedIDs)
+		return h, app
 	}
+	old, current := clientsWithIDs(7)[0], map[string]any{"id": 20, "name": "qBit"}
+	t.Run("and deletes it later", func(t *testing.T) {
+		h, app := renamed(t)
+		got := h.reconcile("tv-qbittorrent")
+		assert.Equal(t, []string{"7"}, app.deleted)
+		assert.Equal(t, managedIDs("qBit", 20), got.Status.ManagedIDs)
+	})
+	t.Run("but not an item that replaced it", func(t *testing.T) {
+		h, app := renamed(t)
+		app.set(clientsWithIDs(12)[0], current)
+		assert.Equal(t, []string{"qBit"}, ownedClients(h.reconcile("tv-qbittorrent")))
+		assert.Empty(t, app.deleted)
+	})
+	t.Run("and deletes it with the resource once the current one is gone", func(t *testing.T) {
+		h, app := renamed(t)
+		app.set(old)
+		require.NoError(t, h.c.Delete(context.Background(), h.get("tv-qbittorrent")))
+		h.reconcile("tv-qbittorrent")
+		assert.Equal(t, []string{"7"}, app.deleted)
+	})
+}
+
+// Before 0.13 a status held only the current item's ID.
+func TestObjectReadsAStatusWithoutManagedIDs(t *testing.T) {
+	before := func(id int32) *pvrv1alpha1.SonarrDownloadClient {
+		dc := ownedDownloadClient("")
+		dc.Status.ID, dc.Status.ManagedIDs = id, nil
+		return dc
+	}
+	t.Run("and records the ID", func(t *testing.T) {
+		h, _ := newStatefulHandover(t, before(7))
+		assert.Equal(t, managedIDs("qBittorrent", 7), h.reconcile("tv-qbittorrent").Status.ManagedIDs)
+	})
+	t.Run("and gives up a replaced item", func(t *testing.T) {
+		h, _ := newStatefulHandover(t, before(5))
+		assert.Empty(t, ownedClients(h.reconcile("tv-qbittorrent")))
+	})
+	t.Run("and never hands over an item whose ID it doesn't know", func(t *testing.T) {
+		h, app := newStatefulHandover(t, before(0), siblingDownloadClient("sonarr-qbittorrent", "qBittorrent"))
+		got := h.reconcile("tv-qbittorrent")
+		assert.Equal(t, []string{"qBittorrent"}, ownedClients(got))
+		assert.Zero(t, got.Status.ID)
+		require.NoError(t, h.c.Delete(context.Background(), got))
+		h.reconcile("tv-qbittorrent")
+
+		assert.Empty(t, app.deleted)
+		assert.Empty(t, ownedClients(h.reconcile("sonarr-qbittorrent")))
+	})
+	t.Run("and takes the ID as the current item's when that one was adopted", func(t *testing.T) {
+		dc := before(20)
+		dc.Spec.Name = "qBit"
+		h, app := newStatefulHandover(t, dc)
+		app.set(clientsWithIDs(7)[0], map[string]any{"id": 20, "name": "qBit"})
+		assert.Empty(t, ownedClients(h.reconcile("tv-qbittorrent")))
+		assert.Equal(t, []string{"7"}, app.deleted)
+	})
 }
 
 // handover is an old resource that owns qBittorrent, with ID 7, and a younger
@@ -502,15 +558,6 @@ func TestHandoverIsForTheResourceThatKeptTheItem(t *testing.T) {
 	assert.Empty(t, ownedClients(h.reconcile("sonarr-qbittorrent")))
 }
 
-func TestHandoverNeedsTheIDOfTheItemTheOperatorCreated(t *testing.T) {
-	old := deleting(ownedDownloadClient(""))
-	old.Status.ID = 0
-	h := newHandover(t, old, siblingDownloadClient("sonarr-qbittorrent", "qBittorrent"))
-	h.reconcile("tv-qbittorrent")
-
-	assert.Empty(t, ownedClients(h.reconcile("sonarr-qbittorrent")))
-}
-
 func TestHandoverComparesAddressesAsOwnershipDoes(t *testing.T) {
 	h := newHandover(t, deleting(ownedDownloadClient("")), siblingDownloadClient("sonarr-qbittorrent", "qBittorrent"))
 	h.reconcile("tv-qbittorrent")
@@ -532,6 +579,8 @@ type fakeClients struct {
 	deleted   []string
 	down      bool
 	afterList func(f *fakeClients, listed int)
+
+	refuseDeletes bool
 }
 
 // clientsWithIDs are download clients that are all called qBittorrent.
@@ -557,6 +606,8 @@ func (f *fakeClients) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case strings.HasSuffix(r.URL.Path, "/system/status"):
 		_ = json.NewEncoder(w).Encode(map[string]any{"version": "4.0.0"})
+	case f.refuseDeletes && r.Method == http.MethodDelete:
+		w.WriteHeader(http.StatusInternalServerError)
 	case one && r.Method == http.MethodDelete:
 		f.deleted = append(f.deleted, id)
 		f.clients = slices.DeleteFunc(f.clients, func(c map[string]any) bool { return fmt.Sprint(c["id"]) == id })
