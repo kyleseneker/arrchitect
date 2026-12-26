@@ -15,6 +15,7 @@ import (
 	"github.com/kyleseneker/arrchitect/internal/engine"
 	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
+	"github.com/kyleseneker/arrchitect/internal/provider"
 )
 
 // pvrConfig is what the PVR pipeline takes from an app's resource.
@@ -47,11 +48,11 @@ func pvrIntegration[T reconciler.ConfigResource](
 			if opts.Notifications, err = resolveNotifications(ctx, c, apps, namespace, opts.Notifications); err != nil {
 				unresolved = append(unresolved, err)
 			} else if opts.Notifications, err = secretref.ResolveItemFields(ctx, c, namespace, "notifications", opts.Notifications,
-				func(n *commonv1alpha1.Notification) (string, *[]commonv1alpha1.ConfigField) { return n.Name, &n.Fields }); err != nil {
+				func(n *Notification) (string, *[]commonv1alpha1.ConfigField) { return n.Name, &n.Fields }); err != nil {
 				unresolved = append(unresolved, err)
 			}
 			if opts.ImportLists, err = secretref.ResolveItemFields(ctx, c, namespace, "importLists", opts.ImportLists,
-				func(il *commonv1alpha1.ImportList) (string, *[]commonv1alpha1.ConfigField) {
+				func(il *ImportList) (string, *[]commonv1alpha1.ConfigField) {
 					return il.Name, &il.Fields
 				}); err != nil {
 				unresolved = append(unresolved, err)
@@ -63,15 +64,36 @@ func pvrIntegration[T reconciler.ConfigResource](
 		},
 		Deletable: Definition(app).Deletable,
 		Prune:     true,
+		AppRefs: func(o client.Object) []commonv1alpha1.AppRef {
+			return notificationAppRefs(describe(o.(T)).options.Notifications)
+		},
 	}
 }
 
+// Notification is an app's notification as the sync takes it. AppRef is the
+// media server it refers to, if any.
+type Notification struct {
+	provider.Notification
+	AppRef *commonv1alpha1.AppRef
+}
+
+// notifications reads the notifications an app's resource declares. shared
+// returns the part of one that every app has, and its appRef.
+func notifications[T any](declared []T, shared func(T) (commonv1alpha1.Notification, *commonv1alpha1.AppRef)) []Notification {
+	out := make([]Notification, 0, len(declared))
+	for _, d := range declared {
+		n, ref := shared(d)
+		out = append(out, Notification{Notification: provider.NewNotification(n, d), AppRef: ref})
+	}
+	return out
+}
+
 // notificationAppRefs returns the media servers notifications refer to.
-func notificationAppRefs(notifications []commonv1alpha1.Notification) []commonv1alpha1.AppRef {
+func notificationAppRefs(notifications []Notification) []commonv1alpha1.AppRef {
 	var refs []commonv1alpha1.AppRef
 	for _, n := range notifications {
-		if n.AppRef != (commonv1alpha1.AppRef{}) {
-			refs = append(refs, n.AppRef)
+		if n.AppRef != nil {
+			refs = append(refs, *n.AppRef)
 		}
 	}
 	return refs
@@ -83,11 +105,11 @@ var notificationAddressFields = []string{"host", "port", "useSsl", "urlBase", "a
 // resolveNotifications returns notifications with each appRef replaced by the
 // media server's notification type, address and key.
 func resolveNotifications(
-	ctx context.Context, c client.Reader, apps appref.Apps, namespace string, in []commonv1alpha1.Notification,
-) ([]commonv1alpha1.Notification, error) {
+	ctx context.Context, c client.Reader, apps appref.Apps, namespace string, in []Notification,
+) ([]Notification, error) {
 	out := slices.Clone(in)
 	for i, n := range out {
-		if n.AppRef == (commonv1alpha1.AppRef{}) {
+		if n.AppRef == nil {
 			continue
 		}
 		for _, f := range n.Fields {
@@ -95,7 +117,7 @@ func resolveNotifications(
 				return nil, failure.InvalidConfig.Errorf("notifications(%s): appRef fills in %s, so leave that field out", n.Name, f.Name)
 			}
 		}
-		app, addr, err := appref.ResolveAddress(ctx, c, apps, namespace, n.AppRef)
+		app, addr, err := appref.ResolveAddress(ctx, c, apps, namespace, *n.AppRef)
 		if err != nil {
 			return nil, fmt.Errorf("notifications(%s): appRef: %w", n.Name, err)
 		}
@@ -116,7 +138,7 @@ func resolveNotifications(
 		if addr.Base != "" {
 			n.Fields = append(n.Fields, fieldValue("urlBase", addr.Base))
 		}
-		n.AppRef = commonv1alpha1.AppRef{}
+		n.AppRef = nil
 		out[i] = n
 	}
 	return out, nil

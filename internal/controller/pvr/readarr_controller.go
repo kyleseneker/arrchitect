@@ -40,13 +40,15 @@ func (r *ReadarrReconciler) integration() reconciler.Integration[*pvrv1alpha1.Re
 	in := pvrIntegration(r.Client, r.Apps, Readarr, func(config *pvrv1alpha1.Readarr) pvrConfig {
 		s := config.Spec
 		return pvrConfig{spec: s, connection: s.Connection, options: Options{
-			RootFolders:             s.RootFolders,
-			RemotePathMappings:      s.RemotePathMappings,
-			QualityProfiles:         s.QualityProfiles,
-			CustomFormats:           s.CustomFormats,
-			Tags:                    s.Tags,
-			Notifications:           s.Notifications,
-			ImportLists:             s.ImportLists,
+			RootFolders:        s.RootFolders,
+			RemotePathMappings: s.RemotePathMappings,
+			QualityProfiles:    s.QualityProfiles,
+			CustomFormats:      s.CustomFormats,
+			Tags:               s.Tags,
+			Notifications: notifications(s.Notifications, func(n pvrv1alpha1.ReadarrNotification) (commonv1alpha1.Notification, *commonv1alpha1.AppRef) {
+				return n.Notification, n.AppRef
+			}),
+			ImportLists:             importLists(Readarr, s.ImportLists, func(il pvrv1alpha1.ReadarrImportList) commonv1alpha1.ImportList { return il.ImportList }),
 			QualityDefinitions:      s.QualityDefinitions,
 			DelayProfiles:           s.DelayProfiles,
 			ReleaseProfiles:         unnamedReleaseProfiles(s.ReleaseProfiles),
@@ -55,12 +57,8 @@ func (r *ReadarrReconciler) integration() reconciler.Integration[*pvrv1alpha1.Re
 	})
 	in.New = func() *pvrv1alpha1.Readarr { return &pvrv1alpha1.Readarr{} }
 	in.NewList = func() client.ObjectList { return &pvrv1alpha1.ReadarrList{} }
-	in.AppRefs, in.RefKinds = readarrAppRefs, []string{"Plex"}
+	in.RefKinds = []string{"Plex"}
 	return in
-}
-
-func readarrAppRefs(o client.Object) []commonv1alpha1.AppRef {
-	return notificationAppRefs(o.(*pvrv1alpha1.Readarr).Spec.Notifications)
 }
 
 // readarrInstance reads the Readarr an object names.

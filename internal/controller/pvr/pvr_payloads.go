@@ -1,6 +1,8 @@
 package pvr
 
 import (
+	"maps"
+
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 	"github.com/kyleseneker/arrchitect/internal/provider"
 )
@@ -83,33 +85,35 @@ func BuildIndexerPayload(idx commonv1alpha1.Indexer, tags []int) map[string]any 
 	return payload
 }
 
-// ImportListFields names an app's import list properties, which the PVR apps
-// spell differently. An empty name means the app has no such property, so it is
-// not sent: a property the app drops reads back missing and is rewritten forever.
-type ImportListFields struct {
-	// Enable switches the list on (Radarr: enabled).
-	Enable string
-	// AutomaticAdd adds found items without review (Radarr: enableAuto).
-	AutomaticAdd string
-	// Monitor takes the app's monitor enum (Radarr: monitor; others: shouldMonitor).
-	Monitor string
-	// Search searches for what a list adds (Sonarr: searchForMissingEpisodes;
-	// Radarr: searchOnAdd; Lidarr, Readarr: shouldSearch).
-	Search string
-	// MonitorNewItems monitors what is added to a series or artist later.
-	MonitorNewItems string
-	// MonitorExisting also applies monitor to items already in the library.
-	MonitorExisting string
-	// SeriesType and SeasonFolder are Sonarr's.
-	SeriesType   string
-	SeasonFolder string
-	// MinimumAvailability is Radarr's.
-	MinimumAvailability string
+// ImportList is an app's import list as the sync takes it: the fields all four
+// apps have, and Settings, its other settings by the app's own names.
+type ImportList struct {
+	commonv1alpha1.ImportList
+	MetadataProfileName string
+	Settings            map[string]any
 }
 
-// buildImportListPayload builds the API payload for an import list.
-// qpIDs maps quality profile names to their IDs.
-func buildImportListPayload(il commonv1alpha1.ImportList, qpIDs map[string]int, names ImportListFields, tags []int) map[string]any {
+// importLists reads the import lists an app's resource declares. shared returns
+// the part of one that all four apps have.
+func importLists[T any](app App, declared []T, shared func(T) commonv1alpha1.ImportList) []ImportList {
+	out := make([]ImportList, 0, len(declared))
+	for _, d := range declared {
+		il := ImportList{ImportList: shared(d), Settings: map[string]any{}}
+		set := provider.SetFields(d)
+		il.MetadataProfileName, _ = set["metadataProfileName"].(string)
+		for field, property := range app.ImportListSettings {
+			if value, ok := set[field]; ok {
+				il.Settings[property] = value
+			}
+		}
+		out = append(out, il)
+	}
+	return out
+}
+
+// buildImportListPayload builds the API payload for an import list, apart from
+// the profiles it names.
+func buildImportListPayload(il ImportList, tags []int) map[string]any {
 	configContract := il.Implementation + "Settings"
 	if il.ConfigContract != "" {
 		configContract = il.ConfigContract
@@ -126,45 +130,7 @@ func buildImportListPayload(il commonv1alpha1.ImportList, qpIDs map[string]int, 
 	if tags != nil {
 		payload["tags"] = provider.TagsPayload(tags)
 	}
-
-	if names.Enable != "" {
-		provider.SetOptionalBool(payload, names.Enable, il.Enabled)
-	}
-	if names.AutomaticAdd != "" {
-		provider.SetOptionalBool(payload, names.AutomaticAdd, il.EnableAutomaticAdd)
-	}
-	if names.Search != "" {
-		provider.SetOptionalBool(payload, names.Search, il.SearchOnAdd)
-	}
-	if names.MonitorExisting != "" {
-		provider.SetOptionalBool(payload, names.MonitorExisting, il.MonitorExisting)
-	}
-	if il.MonitorNewItems != "" && names.MonitorNewItems != "" {
-		payload[names.MonitorNewItems] = il.MonitorNewItems
-	}
-	if names.SeasonFolder != "" {
-		provider.SetOptionalBool(payload, names.SeasonFolder, il.SeasonFolder)
-	}
-
-	if value := il.Monitor; value != "" && names.Monitor != "" {
-		payload[names.Monitor] = value
-	}
-	if il.RootFolderPath != "" {
-		payload["rootFolderPath"] = il.RootFolderPath
-	}
-	if il.SeriesType != "" && names.SeriesType != "" {
-		payload[names.SeriesType] = il.SeriesType
-	}
-	if il.MinimumAvailability != "" && names.MinimumAvailability != "" {
-		payload[names.MinimumAvailability] = il.MinimumAvailability
-	}
-
-	if il.QualityProfileName != "" {
-		if id, ok := qpIDs[il.QualityProfileName]; ok {
-			payload["qualityProfileId"] = id
-		}
-	}
-
+	maps.Copy(payload, il.Settings)
 	return payload
 }
 

@@ -3,12 +3,16 @@ package pvr
 import (
 	"encoding/json"
 	"maps"
+	"reflect"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
+	pvrv1alpha1 "github.com/kyleseneker/arrchitect/api/pvr/v1alpha1"
 	"github.com/kyleseneker/arrchitect/internal/provider"
 )
 
@@ -216,158 +220,96 @@ func TestBuildIndexerPayload(t *testing.T) {
 	}
 }
 
-func TestBuildImportListPayload(t *testing.T) {
-	sonarr, radarr, lidarr := Sonarr.ImportListFields, Radarr.ImportListFields, Lidarr.ImportListFields
-	searching := commonv1alpha1.ImportList{
-		Name: "List", Implementation: "CustomImport", SearchOnAdd: new(true), MonitorNewItems: "all", MonitorExisting: new(true),
+func sonarrLists(lists ...pvrv1alpha1.SonarrImportList) []ImportList {
+	return importLists(Sonarr, lists, func(il pvrv1alpha1.SonarrImportList) commonv1alpha1.ImportList { return il.ImportList })
+}
+
+func radarrLists(lists ...pvrv1alpha1.RadarrImportList) []ImportList {
+	return importLists(Radarr, lists, func(il pvrv1alpha1.RadarrImportList) commonv1alpha1.ImportList { return il.ImportList })
+}
+
+func lidarrLists(lists ...pvrv1alpha1.LidarrImportList) []ImportList {
+	return importLists(Lidarr, lists, func(il pvrv1alpha1.LidarrImportList) commonv1alpha1.ImportList { return il.ImportList })
+}
+
+func readarrLists(lists ...pvrv1alpha1.ReadarrImportList) []ImportList {
+	return importLists(Readarr, lists, func(il pvrv1alpha1.ReadarrImportList) commonv1alpha1.ImportList { return il.ImportList })
+}
+
+// A property the app drops never reads back as sent, so the list would be saved
+// on every pass.
+func TestImportListsUseTheAppsPropertyNames(t *testing.T) {
+	shared := commonv1alpha1.ImportList{
+		Name: "List", Implementation: "CustomImport", EnableAutomaticAdd: new(false), SearchOnAdd: new(true), RootFolderPath: "/data",
 	}
-	tests := []struct {
-		name    string
-		il      commonv1alpha1.ImportList
-		qpIDs   map[string]int
-		monitor ImportListFields
-		check   func(t *testing.T, p map[string]any)
+	for _, tt := range []struct {
+		name  string
+		lists []ImportList
+		want  map[string]any
 	}{
-		{
-			name: "minimal",
-			il:   commonv1alpha1.ImportList{Name: "Trakt", Implementation: "TraktListImport"},
-			check: func(t *testing.T, p map[string]any) {
-				assert.NotContains(t, p, "enable")
-				assert.NotContains(t, p, "fields")
-				assert.NotContains(t, p, "tags")
-				assert.Equal(t, "TraktListImportSettings", p["configContract"])
-			},
-		},
-		{
-			name:    "radarr leaves enabled alone when it is left out",
-			il:      commonv1alpha1.ImportList{Name: "List", Implementation: "RadarrListImport"},
-			monitor: radarr,
-			check: func(t *testing.T, p map[string]any) {
-				assert.NotContains(t, p, "enabled")
-			},
-		},
-		{
-			name:    "sonarr has no enable property",
-			il:      commonv1alpha1.ImportList{Name: "List", Implementation: "CustomImport", Enabled: new(true), EnableAutomaticAdd: new(true)},
-			monitor: sonarr,
-			check: func(t *testing.T, p map[string]any) {
-				assert.NotContains(t, p, "enable", "Sonarr drops it, so it reads back missing and is rewritten forever")
-				assert.NotContains(t, p, "enabled")
-				assert.Equal(t, true, p["enableAutomaticAdd"])
-			},
-		},
-		{
-			name:    "radarr names enable and automatic add differently",
-			il:      commonv1alpha1.ImportList{Name: "List", Implementation: "RadarrListImport", Enabled: new(false), EnableAutomaticAdd: new(true)},
-			monitor: radarr,
-			check: func(t *testing.T, p map[string]any) {
-				assert.Equal(t, false, p["enabled"])
-				assert.Equal(t, true, p["enableAuto"])
-				assert.NotContains(t, p, "enableAutomaticAdd")
-			},
-		},
-		{
-			name: "with quality profile resolution",
-			il: commonv1alpha1.ImportList{
-				Name: "Trakt", Implementation: "TraktListImport",
-				QualityProfileName: "HD-1080p", RootFolderPath: "/tv",
-				Monitor: "all",
-			},
-			qpIDs:   map[string]int{"HD-1080p": 5},
-			monitor: sonarr,
-			check: func(t *testing.T, p map[string]any) {
-				assert.Equal(t, 5, p["qualityProfileId"])
-				assert.Equal(t, "/tv", p["rootFolderPath"])
-				assert.Equal(t, "all", p["shouldMonitor"], "Sonarr reads the monitor enum from shouldMonitor")
-				assert.NotContains(t, p, "monitor")
-			},
-		},
-		{
-			name:    "radarr names the monitor enum monitor",
-			il:      commonv1alpha1.ImportList{Name: "List", Implementation: "RadarrListImport", Monitor: "movieAndCollection"},
-			monitor: radarr,
-			check: func(t *testing.T, p map[string]any) {
-				assert.Equal(t, "movieAndCollection", p["monitor"])
-				assert.NotContains(t, p, "shouldMonitor")
-			},
-		},
-		{
-			name:    "sonarr searches for missing episodes",
-			il:      searching,
-			monitor: sonarr,
-			check: func(t *testing.T, p map[string]any) {
-				assert.Equal(t, true, p["searchForMissingEpisodes"])
-				assert.Equal(t, "all", p["monitorNewItems"])
-				assert.NotContains(t, p, "searchOnAdd", "Sonarr drops it, so it reads back missing and is rewritten forever")
-				assert.NotContains(t, p, "shouldMonitorExisting")
-			},
-		},
-		{
-			name:    "radarr searches on add and monitors nothing new",
-			il:      searching,
-			monitor: radarr,
-			check: func(t *testing.T, p map[string]any) {
-				assert.Equal(t, true, p["searchOnAdd"])
-				assert.NotContains(t, p, "monitorNewItems")
-				assert.NotContains(t, p, "shouldMonitorExisting")
-			},
-		},
-		{
-			name:    "lidarr searches and monitors existing artists",
-			il:      searching,
-			monitor: lidarr,
-			check: func(t *testing.T, p map[string]any) {
-				assert.Equal(t, true, p["shouldSearch"])
-				assert.Equal(t, true, p["shouldMonitorExisting"])
-				assert.Equal(t, "all", p["monitorNewItems"])
-				assert.NotContains(t, p, "searchOnAdd")
-			},
-		},
-		{
-			name: "quality profile not found",
-			il: commonv1alpha1.ImportList{
-				Name: "Trakt", Implementation: "TraktListImport",
-				QualityProfileName: "NonExistent",
-			},
-			qpIDs: map[string]int{"HD-1080p": 5},
-			check: func(t *testing.T, p map[string]any) {
-				_, has := p["qualityProfileId"]
-				assert.False(t, has, "should not set ID for unresolved profile")
-			},
-		},
-	}
-	for _, tt := range tests {
+		{"sonarr", sonarrLists(pvrv1alpha1.SonarrImportList{
+			ImportList: shared, Monitor: "all", MonitorNewItems: "none", SeriesType: "anime", SeasonFolder: new(false),
+		}), map[string]any{
+			"enableAutomaticAdd": false, "searchForMissingEpisodes": true, "rootFolderPath": "/data",
+			"shouldMonitor": "all", "monitorNewItems": "none", "seriesType": "anime", "seasonFolder": false,
+		}},
+		{"radarr", radarrLists(pvrv1alpha1.RadarrImportList{
+			ImportList: shared, Enabled: new(false), Monitor: "movieAndCollection", MinimumAvailability: "released",
+		}), map[string]any{
+			"enableAuto": false, "searchOnAdd": true, "rootFolderPath": "/data",
+			"enabled": false, "monitor": "movieAndCollection", "minimumAvailability": "released",
+		}},
+		{"lidarr", lidarrLists(pvrv1alpha1.LidarrImportList{
+			ImportList: shared, Monitor: "entireArtist", MonitorNewItems: "new", MonitorExisting: new(true),
+		}), map[string]any{
+			"enableAutomaticAdd": false, "shouldSearch": true, "rootFolderPath": "/data",
+			"shouldMonitor": "entireArtist", "monitorNewItems": "new", "shouldMonitorExisting": true,
+		}},
+		{"readarr", readarrLists(pvrv1alpha1.ReadarrImportList{
+			ImportList: shared, Monitor: "entireAuthor", MonitorNewItems: "new", MonitorExisting: new(true),
+		}), map[string]any{
+			"enableAutomaticAdd": false, "shouldSearch": true, "rootFolderPath": "/data",
+			"shouldMonitor": "entireAuthor", "monitorNewItems": "new", "shouldMonitorExisting": true,
+		}},
+	} {
 		t.Run(tt.name, func(t *testing.T) {
-			qpIDs := tt.qpIDs
-			if qpIDs == nil {
-				qpIDs = map[string]int{}
-			}
-			p := buildImportListPayload(tt.il, qpIDs, tt.monitor, nil)
-			tt.check(t, p)
+			maps.Copy(tt.want, map[string]any{
+				"name": "List", "implementation": "CustomImport", "configContract": "CustomImportSettings",
+			})
+			assert.Equal(t, tt.want, buildImportListPayload(tt.lists[0], nil))
 		})
 	}
 }
 
-// A property the app drops, or works out for itself like listOrder, never reads
-// back as sent, so the list would be saved on every pass.
-func TestImportListsSendOnlyWhatTheAppKeeps(t *testing.T) {
-	il := commonv1alpha1.ImportList{
-		Name: "List", Implementation: "CustomImport", SeriesType: "anime", SeasonFolder: new(false),
-		MinimumAvailability: "released", ListOrder: new(int32(99)),
-	}
-	always := map[string]any{"name": "List", "implementation": "CustomImport", "configContract": "CustomImportSettings"}
+func TestImportListLeavesOutWhatIsntSet(t *testing.T) {
+	lists := radarrLists(pvrv1alpha1.RadarrImportList{
+		Name: "List", Implementation: "RadarrListImport",
+	})
+	assert.Equal(t, map[string]any{
+		"name": "List", "implementation": "RadarrListImport", "configContract": "RadarrListImportSettings",
+	}, buildImportListPayload(lists[0], nil))
+}
+
+func TestImportListSettingsCoverEveryFieldOfTheType(t *testing.T) {
+	resolved := []string{"name", "implementation", "configContract", "qualityProfileName", "metadataProfileName"}
 	for _, tt := range []struct {
-		app  App
-		want map[string]any
+		app App
+		typ reflect.Type
 	}{
-		{Sonarr, map[string]any{"seriesType": "anime", "seasonFolder": false}},
-		{Radarr, map[string]any{"minimumAvailability": "released"}},
-		{Lidarr, map[string]any{}},
-		{Readarr, map[string]any{}},
+		{Sonarr, reflect.TypeFor[pvrv1alpha1.SonarrImportList]()},
+		{Radarr, reflect.TypeFor[pvrv1alpha1.RadarrImportList]()},
+		{Lidarr, reflect.TypeFor[pvrv1alpha1.LidarrImportList]()},
+		{Readarr, reflect.TypeFor[pvrv1alpha1.ReadarrImportList]()},
 	} {
 		t.Run(tt.app.Name, func(t *testing.T) {
-			maps.Copy(tt.want, always)
-			assert.Equal(t, tt.want, buildImportListPayload(il, nil, tt.app.ImportListFields, nil))
+			var fields []string
+			for _, f := range reflect.VisibleFields(tt.typ) {
+				name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+				if kind := f.Type.Kind(); (kind == reflect.String || kind == reflect.Pointer) && !slices.Contains(resolved, name) {
+					fields = append(fields, name)
+				}
+			}
+			assert.ElementsMatch(t, fields, slices.Collect(maps.Keys(tt.app.ImportListSettings)))
 		})
 	}
 }
@@ -425,7 +367,7 @@ func TestPayloadsAreJSONSerializable(t *testing.T) {
 		DownloadClientResolvedSecrets{}, "tvCategory", nil,
 	)
 	idx := BuildIndexerPayload(commonv1alpha1.Indexer{Name: "test", Protocol: "usenet", Implementation: "Newznab"}, nil)
-	notif := provider.NotificationPayload(commonv1alpha1.Notification{Name: "test", Implementation: "Discord"}, nil)
+	notif := provider.NotificationPayload(provider.Notification{Name: "test", Implementation: "Discord"}, nil)
 	cf := buildCustomFormatPayload(commonv1alpha1.CustomFormat{Name: "test"})
 
 	for name, payload := range map[string]any{

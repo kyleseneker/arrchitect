@@ -86,8 +86,12 @@ func (r *ProwlarrReconciler) sync(ctx context.Context, hc *httpapi.HTTPClient, c
 	if opts.DownloadClients, err = r.resolveDownloadClients(ctx, config); err != nil {
 		unresolved = append(unresolved, err)
 	}
-	if opts.Notifications, err = secretref.ResolveItemFields(ctx, r.Client, namespace, "notifications", config.Spec.Notifications,
-		func(n *commonv1alpha1.Notification) (string, *[]commonv1alpha1.ConfigField) {
+	notifications := make([]provider.Notification, 0, len(config.Spec.Notifications))
+	for _, n := range config.Spec.Notifications {
+		notifications = append(notifications, provider.NewNotification(n.Notification, n))
+	}
+	if opts.Notifications, err = secretref.ResolveItemFields(ctx, r.Client, namespace, "notifications", notifications,
+		func(n *provider.Notification) (string, *[]commonv1alpha1.ConfigField) {
 			return n.Name, &n.Fields
 		},
 	); err != nil {

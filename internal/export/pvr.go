@@ -104,7 +104,7 @@ func (e *pvrExport) spec() (map[string]any, error) {
 		{"customFormats", "/customformat", "", customFormat},
 		{"qualityDefinitions", "/qualitydefinition", "", e.qualityDefinition},
 		{"qualityProfiles", "/qualityprofile", "", qualityProfile},
-		{"notifications", "/notification", "/notification/schema", e.notification},
+		{"notifications", "/notification", "/notification/schema", e.notification(e.specType)},
 		{"importLists", "/importlist", "/importlist/schema", e.importList},
 		{"releaseProfiles", "/releaseprofile", "", e.releaseProfile},
 	}
@@ -258,22 +258,16 @@ func (e *pvrExport) indexer(item map[string]any, defaults map[string]map[string]
 	return idx
 }
 
+// importListUnset are the values the apps report for an import list setting
+// nobody chose, which the config leaves out.
+var importListUnset = []any{nil, "", "unknown", "tba"}
+
 func (e *pvrExport) importList(item map[string]any, defaults map[string]map[string]any) map[string]any {
-	il := pick(item, "name", "implementation", "seasonFolder", "rootFolderPath", "seriesType", "minimumAvailability")
-	names := e.app.ImportListFields
-	for field, name := range map[string]string{
-		"enabled": names.Enable, "enableAutomaticAdd": names.AutomaticAdd, "searchOnAdd": names.Search,
-		"monitorExisting": names.MonitorExisting,
-	} {
-		if v, ok := item[name].(bool); ok && name != "" {
+	il := pick(item, "name", "implementation")
+	for field, property := range e.app.ImportListSettings {
+		if v, ok := item[property]; ok && !slices.Contains(importListUnset, v) {
 			il[field] = v
 		}
-	}
-	if v, ok := item[names.MonitorNewItems].(string); ok && names.MonitorNewItems != "" {
-		il["monitorNewItems"] = v
-	}
-	if v, ok := item[names.Monitor].(string); ok && names.Monitor != "" {
-		il["monitor"] = v
 	}
 	if id, ok := item["qualityProfileId"].(float64); ok {
 		il["qualityProfileName"] = e.qualityProfiles[id]

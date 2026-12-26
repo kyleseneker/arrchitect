@@ -24,7 +24,6 @@ import (
 	"sigs.k8s.io/yaml"
 
 	automationv1alpha1 "github.com/kyleseneker/arrchitect/api/automation/v1alpha1"
-	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 	curationv1alpha1 "github.com/kyleseneker/arrchitect/api/curation/v1alpha1"
 	downloadsv1alpha1 "github.com/kyleseneker/arrchitect/api/downloads/v1alpha1"
 	indexersv1alpha1 "github.com/kyleseneker/arrchitect/api/indexers/v1alpha1"
@@ -40,6 +39,7 @@ import (
 	"github.com/kyleseneker/arrchitect/internal/controller/pvr"
 	"github.com/kyleseneker/arrchitect/internal/controller/secretref"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
+	"github.com/kyleseneker/arrchitect/internal/provider"
 	"github.com/kyleseneker/arrchitect/internal/secrets"
 )
 
@@ -758,34 +758,28 @@ func (r *reader) tagLabels(item map[string]any) []any {
 	return labels
 }
 
-var notificationEvents = func() []string {
-	var events []string
-	t := reflect.TypeFor[commonv1alpha1.Notification]()
-	for field := range t.Fields() {
-		if field.Type == reflect.TypeFor[*bool]() {
-			name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
-			events = append(events, name)
+// notification exports an app's notifications with the switches spec, the app's
+// spec type, has for them.
+func (r *reader) notification(spec reflect.Type) func(map[string]any, map[string]map[string]any) map[string]any {
+	notifications, _ := specField(spec, "notifications")
+	switches := provider.SwitchNames(notifications.Elem())
+	return func(item map[string]any, defaults map[string]map[string]any) map[string]any {
+		n := pick(item, "name", "implementation")
+		for _, name := range switches {
+			v, ok := item[name]
+			if !ok {
+				continue
+			}
+			if supported, known := item["supports"+strings.ToUpper(name[:1])+name[1:]].(bool); known && !supported {
+				continue
+			}
+			n[name] = v
 		}
+		contract(n, item)
+		n["fields"] = r.fields(item, defaults, nil, "notification", true)
+		n["tagLabels"] = r.tagLabels(item)
+		return n
 	}
-	return events
-}()
-
-func (r *reader) notification(item map[string]any, defaults map[string]map[string]any) map[string]any {
-	n := pick(item, "name", "implementation")
-	for _, event := range notificationEvents {
-		v, ok := item[event]
-		if !ok {
-			continue
-		}
-		if supported, known := item["supports"+strings.ToUpper(event[:1])+event[1:]].(bool); known && !supported {
-			continue
-		}
-		n[event] = v
-	}
-	contract(n, item)
-	n["fields"] = r.fields(item, defaults, nil, "notification", true)
-	n["tagLabels"] = r.tagLabels(item)
-	return n
 }
 
 func tag(item map[string]any, _ map[string]map[string]any) map[string]any {

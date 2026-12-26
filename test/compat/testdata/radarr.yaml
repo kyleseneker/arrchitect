@@ -164,11 +164,6 @@ spec:
       rootFolderPath: /data/media/movies
       minimumAvailability: released
       searchOnAdd: false
-      # The app lacks these or sets them itself, so none may be sent.
-      seriesType: anime
-      seasonFolder: true
-      monitorNewItems: all
-      listOrder: 99
       fields:
         - name: url
           value: ${FAKES}/lists/radarr

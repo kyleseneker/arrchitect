@@ -56,8 +56,21 @@ type ProwlarrSpec struct {
 	// +optional
 	// +listType=map
 	// +listMapKey=name
-	// +kubebuilder:validation:XValidation:rule="self.all(n, !has(n.appRef))",message="Prowlarr has no media server notifications to refer to"
-	Notifications []commonv1alpha1.Notification `json:"notifications,omitempty"`
+	Notifications []ProwlarrNotification `json:"notifications,omitempty"`
+}
+
+// ProwlarrNotification is a notification (a "Connect" entry) in Prowlarr.
+// +kubebuilder:validation:XValidation:rule="has(self.implementation)",message="implementation is required"
+type ProwlarrNotification struct {
+	commonv1alpha1.Notification `json:",inline"`
+
+	// includeManualGrabs also notifies of grabs made in Prowlarr's UI.
+	// +optional
+	IncludeManualGrabs *bool `json:"includeManualGrabs,omitempty"`
+
+	// onHealthRestored fires when a health check recovers.
+	// +optional
+	OnHealthRestored *bool `json:"onHealthRestored,omitempty"`
 }
 
 // ProwlarrAppProfile configures which searches an indexer supports.

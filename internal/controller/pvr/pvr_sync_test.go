@@ -131,7 +131,7 @@ func TestSettingsGoBeforeTheKindsTheyGovern(t *testing.T) {
 	app := &rebuildAPI{}
 	hc := app.client(t)
 	spec := pvrv1alpha1.RadarrSpec{ImportListConfig: pvrv1alpha1.RadarrImportListConfig{ListSyncLevel: "logOnly"}}
-	opts := Options{App: Radarr, ImportLists: []commonv1alpha1.ImportList{{Name: "Trakt", Implementation: "TraktListImport"}}}
+	opts := Options{App: Radarr, ImportLists: []ImportList{{Name: "Trakt", Implementation: "TraktListImport"}}}
 
 	require.Empty(t, Reconcile(context.Background(), hc, spec, opts, engine.NewPass("radarr", "", engine.SyncPolicy{}, nil)))
 	app.mu.Lock()
@@ -149,7 +149,7 @@ func TestImportListsWaitForTheirSyncSetting(t *testing.T) {
 			app := &rebuildAPI{fail: fail, items: map[string][]map[string]any{"importlist": {{"id": float64(7), "name": "Old"}}}}
 			hc := app.client(t)
 			spec := pvrv1alpha1.RadarrSpec{ImportListConfig: pvrv1alpha1.RadarrImportListConfig{ListSyncLevel: "logOnly"}}
-			opts := Options{App: Radarr, ImportLists: []commonv1alpha1.ImportList{{Name: "Trakt", Implementation: "TraktListImport"}}}
+			opts := Options{App: Radarr, ImportLists: []ImportList{{Name: "Trakt", Implementation: "TraktListImport"}}}
 			pass := engine.NewPass("radarr", "", engine.SyncPolicy{Prune: true}, map[string][]string{"importLists": {"Old"}})
 
 			problems := Reconcile(context.Background(), hc, spec, opts, pass)
@@ -167,31 +167,18 @@ func TestImportListsWaitForTheirSyncSetting(t *testing.T) {
 	}
 }
 
-func TestOnlyRadarrTurnsAnImportListOff(t *testing.T) {
-	for _, app := range []App{Sonarr, Radarr, Lidarr, Readarr} {
-		t.Run(app.Name, func(t *testing.T) {
-			api := &rebuildAPI{}
-			hc := api.client(t)
-			opts := Options{App: app, ImportLists: []commonv1alpha1.ImportList{{
-				Name: "Trakt", Implementation: "TraktListImport", Enabled: new(false), EnableAutomaticAdd: new(true),
-			}}}
+func TestRadarrCreatesAnImportListTurnedOff(t *testing.T) {
+	api := &rebuildAPI{}
+	opts := Options{App: Radarr, ImportLists: radarrLists(pvrv1alpha1.RadarrImportList{
+		Name: "Trakt", Implementation: "TraktListImport", EnableAutomaticAdd: new(true), Enabled: new(false),
+	})}
 
-			result := reconcileOnce(context.Background(), hc, opts, engine.SyncPolicy{}, nil)
-			_, buildErr := importListResources(context.Background(), hc, app.APIVersion, opts, engine.NamedIDs{})
-			api.mu.Lock()
-			defer api.mu.Unlock()
-			if app.ImportListFields.Enable != "" {
-				require.Empty(t, result.Errors)
-				require.Len(t, api.items["importlist"], 1)
-				assert.Equal(t, false, api.items["importlist"][0]["enabled"])
-				return
-			}
-			require.Len(t, result.Errors, 1)
-			assert.Contains(t, result.Errors[0], httpapi.AppName(app.Name)+" import lists are always active")
-			assert.NotContains(t, api.writes, "POST importlist", "a list declared off must not be created active")
-			assert.Equal(t, failure.InvalidConfig, failure.KindOf(buildErr), "only a spec change fixes it: %v", buildErr)
-		})
-	}
+	result := reconcileOnce(context.Background(), api.client(t), opts, engine.SyncPolicy{}, nil)
+	api.mu.Lock()
+	defer api.mu.Unlock()
+	require.Empty(t, result.Errors)
+	require.Len(t, api.items["importlist"], 1)
+	assert.Equal(t, false, api.items["importlist"][0]["enabled"], "a list declared off must not be created active")
 }
 
 func TestEveryKindIsBuiltInOneStage(t *testing.T) {
@@ -386,10 +373,10 @@ func TestRebuildResolvesReferencesAndConverges(t *testing.T) {
 				Tags:            []commonv1alpha1.Tag{{Label: "tv"}},
 				DownloadClients: []commonv1alpha1.DownloadClient{{Name: "downloads", TagLabels: []string{"tv"}}},
 				Indexers:        []commonv1alpha1.Indexer{{Name: "indexer", TagLabels: []string{"tv"}}},
-				Notifications:   []commonv1alpha1.Notification{{Name: "notify", TagLabels: []string{"tv"}}},
+				Notifications:   []Notification{{Name: "notify", TagLabels: []string{"tv"}}},
 				CustomFormats:   []commonv1alpha1.CustomFormat{{Name: "preferred"}},
 				QualityProfiles: []commonv1alpha1.QualityProfile{{Name: "HD", FormatItems: []commonv1alpha1.QualityProfileFormatItem{{Name: "preferred", Score: new(int32(100))}}}},
-				ImportLists:     []commonv1alpha1.ImportList{{Name: "list", QualityProfileName: "HD", TagLabels: []string{"tv"}}},
+				ImportLists:     []ImportList{{Name: "list", QualityProfileName: "HD", TagLabels: []string{"tv"}}},
 			}
 			result := reconcileOnce(context.Background(), hc, opts, engine.SyncPolicy{}, nil)
 			require.Empty(t, result.Errors)
@@ -430,7 +417,7 @@ func TestObserveReportsReferencesToDeclaredItemsAsDifferences(t *testing.T) {
 		DownloadClients: []commonv1alpha1.DownloadClient{{Name: "downloads", TagLabels: []string{"tv"}}},
 		CustomFormats:   []commonv1alpha1.CustomFormat{{Name: "x265"}},
 		QualityProfiles: []commonv1alpha1.QualityProfile{{Name: "HD", FormatItems: []commonv1alpha1.QualityProfileFormatItem{{Name: "x265", Score: new(int32(10))}}}},
-		ImportLists:     []commonv1alpha1.ImportList{{Name: "list", Implementation: "Trakt", QualityProfileName: "HD"}},
+		ImportLists:     []ImportList{{Name: "list", Implementation: "Trakt", QualityProfileName: "HD"}},
 		DelayProfiles:   []commonv1alpha1.DelayProfile{{TagLabels: []string{"tv"}}},
 	}
 	result := reconcileOnce(context.Background(), hc, opts, engine.SyncPolicy{Observe: true}, nil)
@@ -478,7 +465,7 @@ func TestReferenceFailuresNeverDropAssociations(t *testing.T) {
 func TestMissingQualityReferencesBlockWrites(t *testing.T) {
 	for _, opts := range []Options{
 		{QualityProfiles: []commonv1alpha1.QualityProfile{{Name: "HD", FormatItems: []commonv1alpha1.QualityProfileFormatItem{{Name: "missing"}}}}},
-		{ImportLists: []commonv1alpha1.ImportList{{Name: "list", QualityProfileName: "missing"}}},
+		{ImportLists: []ImportList{{Name: "list", QualityProfileName: "missing"}}},
 	} {
 		app := &rebuildAPI{}
 		hc := app.client(t)
@@ -571,7 +558,7 @@ func TestExistingItemsKeepWhatTheResourceLeavesOut(t *testing.T) {
 		App:             Sonarr,
 		DownloadClients: []commonv1alpha1.DownloadClient{{Name: "qBit", Protocol: "torrent", Implementation: "QBittorrent", Host: "qbit", Port: 8080}},
 		Indexers:        []commonv1alpha1.Indexer{{Name: "Geek", Protocol: "usenet", Implementation: "Newznab", Priority: int32(10)}},
-		Notifications:   []commonv1alpha1.Notification{{Name: "Discord", Implementation: "Discord", OnDownload: new(true)}},
+		Notifications:   []Notification{{Name: "Discord", Implementation: "Discord", Switches: map[string]bool{"onDownload": true}}},
 	}
 
 	result := reconcileOnce(ctx, hc, opts, engine.SyncPolicy{}, nil)
@@ -614,7 +601,7 @@ func TestNewItemsGetTheAppsDefaults(t *testing.T) {
 		App:             Radarr,
 		DownloadClients: []commonv1alpha1.DownloadClient{{Name: "qBit", Protocol: "torrent", Implementation: "QBittorrent", Host: "qbit", Port: 8080}},
 		Indexers:        []commonv1alpha1.Indexer{{Name: "Geek", Protocol: "usenet", Implementation: "Newznab"}},
-		ImportLists:     []commonv1alpha1.ImportList{{Name: "Trakt", Implementation: "TraktListImport"}},
+		ImportLists:     []ImportList{{Name: "Trakt", Implementation: "TraktListImport"}},
 	}
 
 	result := reconcileOnce(context.Background(), hc, opts, engine.SyncPolicy{}, nil)

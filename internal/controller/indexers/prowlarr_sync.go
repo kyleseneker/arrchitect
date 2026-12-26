@@ -74,7 +74,7 @@ type prowlarrOptions struct {
 	Indexers        []indexersv1alpha1.ProwlarrIndexer
 	Proxies         []prowlarrProxy
 	DownloadClients []prowlarrDownloadClient
-	Notifications   []commonv1alpha1.Notification
+	Notifications   []provider.Notification
 	// schemas are Prowlarr's schema listings by provider kind.
 	schemas map[string][]map[string]any
 }
@@ -175,8 +175,8 @@ func (o prowlarrOptions) builders(ctx context.Context, client *httpapi.HTTPClien
 				return buildDownloadClientPayload(dc, tags), nil
 			}),
 		"notifications": taggedKind("notifications", o.Notifications,
-			func(n commonv1alpha1.Notification) (string, []string) { return n.Name, n.TagLabels },
-			func(n commonv1alpha1.Notification, tags []int) (map[string]any, error) {
+			func(n provider.Notification) (string, []string) { return n.Name, n.TagLabels },
+			func(n provider.Notification, tags []int) (map[string]any, error) {
 				schema := o.schemas["notification"]
 				n.ConfigContract = provider.SchemaConfigContract(schema, n.Implementation, n.ConfigContract)
 				payload := provider.NotificationPayload(n, tags)

@@ -187,9 +187,6 @@ spec:
       seasonFolder: true
       searchOnAdd: false
       monitorNewItems: none
-      # The app lacks these or sets them itself, so none may be sent.
-      minimumAvailability: released
-      listOrder: 99
       fields:
         - name: baseUrl
           value: ${FAKES}/lists/sonarr

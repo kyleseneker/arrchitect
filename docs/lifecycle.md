@@ -57,6 +57,27 @@ If a release stops shipping a CRD, its existing resources can remain in
 the cluster without a controller. Migrate them before considering CRD
 removal. Deleting a CRD deletes **all** resources of that kind cluster-wide.
 
+### Moving from 0.12 to 0.13
+
+Import lists and notifications in Sonarr, Radarr, Lidarr, Readarr and
+Prowlarr now accept only what their own app has. Check your manifests before
+upgrading.
+
+- **Set `enableAutomaticAdd: false` on any Sonarr, Lidarr or Readarr import
+  list with `enabled: false`, before you upgrade.** Only Radarr can turn a list
+  off. The others lose `enabled`, and a list that relied on it can start
+  adding items.
+- Remove `listOrder` and `enabled: true` from import lists. Radarr keeps
+  `enabled`.
+- Remove import list settings and notification events that belong to another
+  app, such as `minimumAvailability` in Sonarr or `onDownload` in Lidarr. They
+  never had an effect.
+- Use a value from the app's own list for `monitor`, `monitorNewItems`,
+  `seriesType` and `minimumAvailability`. The [API Reference](api.md) has them.
+
+With server-side apply or `--validate=strict`, a manifest that still has a
+removed field is refused. Otherwise the API server drops the field.
+
 ### Moving from 0.11 to 0.12
 
 Follow the [0.12.0 migration instructions](https://github.com/kyleseneker/arrchitect/releases/tag/v0.12.0#upgrading)

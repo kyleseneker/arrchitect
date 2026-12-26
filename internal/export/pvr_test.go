@@ -322,8 +322,6 @@ func TestPVRImportListUsesTheAppsPropertyNames(t *testing.T) {
 	assert.True(t, *il.EnableAutomaticAdd)
 	assert.False(t, *il.SearchOnAdd, "Sonarr's searchForMissingEpisodes is exported as searchOnAdd")
 	assert.Equal(t, "none", il.MonitorNewItems)
-	assert.Nil(t, il.MonitorExisting, "Sonarr has no shouldMonitorExisting")
-	assert.Nil(t, il.ListOrder, "Sonarr sets listOrder itself")
 	assert.Equal(t, "HD", il.QualityProfileName)
 	assert.Equal(t, []string{"anime"}, il.TagLabels)
 	assert.Equal(t, "import-list-trakt-accesstoken", il.Fields[0].ValueFrom.SecretKeyRef.Key)
@@ -337,6 +335,19 @@ func TestPVRRadarrImportListExportsItsSwitchAsEnabled(t *testing.T) {
 	assert.Equal(t, false, il["enabled"])
 	assert.Equal(t, true, il["enableAutomaticAdd"])
 	assert.Equal(t, "movieOnly", il["monitor"])
+}
+
+// A list saved without these reads back as a value the config doesn't take.
+func TestPVRImportListLeavesOutSettingsNobodyChose(t *testing.T) {
+	item := map[string]any{
+		"name": "List", "implementation": "CustomImport", "shouldMonitor": "unknown", "minimumAvailability": "tba", "rootFolderPath": nil,
+	}
+	for _, app := range []pvr.App{pvr.Sonarr, pvr.Radarr} {
+		il := (&pvrExport{reader: &reader{}, app: app}).importList(item, nil)
+		for _, field := range []string{"monitor", "minimumAvailability", "rootFolderPath"} {
+			assert.NotContains(t, il, field, app.Name)
+		}
+	}
 }
 
 func TestPVRQualityProfileNamesItsCutoffAndScoredFormats(t *testing.T) {

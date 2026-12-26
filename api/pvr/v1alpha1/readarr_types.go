@@ -168,15 +168,96 @@ type ReadarrSpec struct {
 	// +optional
 	// +listType=map
 	// +listMapKey=name
-	// +kubebuilder:validation:XValidation:rule="self.all(n, !has(n.appRef) || n.appRef.kind == 'Plex')",message="Readarr has no Jellyfin notification"
-	Notifications []commonv1alpha1.Notification `json:"notifications,omitempty"`
+	Notifications []ReadarrNotification `json:"notifications,omitempty"`
 
 	// importLists defines import list configurations for automatic content addition.
 	// +optional
 	// +listType=map
 	// +listMapKey=name
-	// +kubebuilder:validation:XValidation:rule="self.all(l, !has(l.enabled) || l.enabled)",message="Readarr import lists are always active, so enabled can't be false; set enableAutomaticAdd to false so a list adds nothing"
-	ImportLists []commonv1alpha1.ImportList `json:"importLists,omitempty"`
+	ImportLists []ReadarrImportList `json:"importLists,omitempty"`
+}
+
+// ReadarrNotification is a notification (a "Connect" entry) in Readarr.
+// +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.implementation) && !has(self.configContract) : has(self.implementation)",message="set appRef, or implementation, not both"
+type ReadarrNotification struct {
+	commonv1alpha1.Notification `json:",inline"`
+
+	// appRef names the Plex resource whose connection is used in place of
+	// implementation, configContract and the host, port, useSsl, urlBase and
+	// authToken fields.
+	// +optional
+	// +kubebuilder:validation:XValidation:rule="self.kind == 'Plex'",message="Readarr notifications refer to a Plex; Readarr has no Jellyfin notification"
+	AppRef *commonv1alpha1.AppRef `json:"appRef,omitempty"`
+
+	// onReleaseImport fires when a release is imported.
+	// +optional
+	OnReleaseImport *bool `json:"onReleaseImport,omitempty"`
+
+	// onUpgrade fires when an existing file is upgraded.
+	// +optional
+	OnUpgrade *bool `json:"onUpgrade,omitempty"`
+
+	// onRename fires when files are renamed.
+	// +optional
+	OnRename *bool `json:"onRename,omitempty"`
+
+	// onAuthorAdded fires when an author is added.
+	// +optional
+	OnAuthorAdded *bool `json:"onAuthorAdded,omitempty"`
+
+	// onAuthorDelete fires when an author is deleted.
+	// +optional
+	OnAuthorDelete *bool `json:"onAuthorDelete,omitempty"`
+
+	// onBookDelete fires when a book is deleted.
+	// +optional
+	OnBookDelete *bool `json:"onBookDelete,omitempty"`
+
+	// onBookFileDelete fires when a book file is deleted.
+	// +optional
+	OnBookFileDelete *bool `json:"onBookFileDelete,omitempty"`
+
+	// onBookFileDeleteForUpgrade fires when a book file is deleted for an upgrade.
+	// +optional
+	OnBookFileDeleteForUpgrade *bool `json:"onBookFileDeleteForUpgrade,omitempty"`
+
+	// onBookRetag fires when book file tags are rewritten.
+	// +optional
+	OnBookRetag *bool `json:"onBookRetag,omitempty"`
+
+	// onDownloadFailure fires when a download fails.
+	// +optional
+	OnDownloadFailure *bool `json:"onDownloadFailure,omitempty"`
+
+	// onImportFailure fires when an import fails.
+	// +optional
+	OnImportFailure *bool `json:"onImportFailure,omitempty"`
+}
+
+// ReadarrImportList is an import list that adds authors and books to Readarr.
+type ReadarrImportList struct {
+	commonv1alpha1.ImportList `json:",inline"`
+
+	// monitor controls how imported authors are monitored.
+	// +optional
+	// +kubebuilder:validation:Enum=entireAuthor;specificBook;none
+	Monitor string `json:"monitor,omitempty"`
+
+	// monitorNewItems monitors books added later to imported authors: all, none or
+	// new.
+	// +optional
+	// +kubebuilder:validation:Enum=all;none;new
+	MonitorNewItems string `json:"monitorNewItems,omitempty"`
+
+	// monitorExisting also applies monitor to authors already in the library.
+	// +optional
+	MonitorExisting *bool `json:"monitorExisting,omitempty"`
+
+	// metadataProfileName is the metadata profile for imported authors, resolved
+	// against the app on each reconciliation.
+	// +optional
+	// +kubebuilder:validation:MinLength=1
+	MetadataProfileName string `json:"metadataProfileName,omitempty"`
 }
 
 // ReadarrMediaManagement configures how Readarr handles media files.

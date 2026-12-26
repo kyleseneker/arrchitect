@@ -151,11 +151,6 @@ spec:
       searchOnAdd: false
       monitorNewItems: new
       monitorExisting: true
-      # The app lacks these or sets them itself, so none may be sent.
-      seriesType: anime
-      seasonFolder: true
-      minimumAvailability: released
-      listOrder: 99
       fields:
         - name: baseUrl
           value: ${FAKES}/lists/lidarr

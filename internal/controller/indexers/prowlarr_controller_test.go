@@ -302,7 +302,7 @@ func TestProwlarrResolvesDownloadClientAndNotificationSecrets(t *testing.T) {
 		Name: "qBittorrent", Implementation: "QBittorrent", Protocol: "torrent", Host: "qbittorrent", Port: 8080,
 		PasswordSecretRef: &ref.SecretKeyRef,
 	}}
-	cfg.Spec.Notifications = []commonv1alpha1.Notification{{
+	cfg.Spec.Notifications = []indexersv1alpha1.ProwlarrNotification{{
 		Name: "hook", Implementation: "Webhook",
 		Fields: []commonv1alpha1.ConfigField{{Name: "password", ValueFrom: *ref}},
 	}}
