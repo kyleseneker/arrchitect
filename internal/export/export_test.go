@@ -98,6 +98,7 @@ func TestObjectNameIsAValidResourceName(t *testing.T) {
 	assert.Equal(t, "tv-nzbgeek-prowlarr", objectName("tv", "NZBgeek (Prowlarr)", 0))
 	assert.Equal(t, "tv-3", objectName("tv", "!!!", 2))
 	assert.Len(t, objectName("tv", strings.Repeat("a", 300), 0), 253)
+	assert.Equal(t, strings.Repeat("a", 252), objectName(strings.Repeat("a", 252)+".b", "qBit", 0), "a cut must not end on a dot")
 }
 
 // Two items with one resource name would leave only the last one applied.

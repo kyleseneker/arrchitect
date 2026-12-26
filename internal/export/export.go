@@ -395,7 +395,7 @@ func (r *reader) objectNames(kind, instance string, names []string) []string {
 const maxNameLength = 253
 
 func truncateName(name string, length int) string {
-	return strings.TrimRight(name[:min(len(name), length)], "-")
+	return strings.TrimRight(name[:min(len(name), length)], "-.")
 }
 
 var notNameChars = regexp.MustCompile(`[^a-z0-9]+`)
