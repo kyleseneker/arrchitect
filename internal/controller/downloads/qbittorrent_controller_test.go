@@ -3,6 +3,7 @@ package downloads
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
@@ -94,6 +95,7 @@ func TestQBPreferencePayloadCoversEverySpecField(t *testing.T) {
 			p.ExcludedFileNames = []string{"*.lnk"}
 			p.WebUIDomainList = []string{"qbittorrent.example.com"}
 			p.WebUIReverseProxiesList = []string{"10.0.0.0/8"}
+			p.BypassAuthSubnetWhitelist = "10.0.0.0/8"
 			p.BannedIPs = []string{"10.0.0.1"}
 			p.AddTrackers = []string{"udp://tracker.example.com:1337/announce"}
 			p.RSSSmartEpisodeFilters = []string{`s(\d+)e(\d+)`}
@@ -122,12 +124,19 @@ func TestQBPreferencePayloadSendsSubnetsAsQBittorrentStoresThem(t *testing.T) {
 		{"lines", "10.0.0.0/8\n192.168.0.0/16\n", "10.0.0.0/8\n192.168.0.0/16"},
 		{"addresses", "10.0.0.5,2001:DB8:0:0::1", "10.0.0.5/32\n2001:db8::1/128"},
 		{"host bits", "10.1.2.3/8,2001:db8::1/32", "10.0.0.0/8\n2001:db8::/32"},
-		{"a form only qBittorrent reads", "10.0.0.0/255.0.0.0", "10.0.0.0/255.0.0.0"},
+		{"masks written out", "10.1.2.3/255.0.0.0,192.168.1.0/255.255.255.0", "10.0.0.0/8\n192.168.1.0/24"},
+		{"octets left off", "10,172.16/12,192.168.", "10.0.0.0/8\n172.16.0.0/12\n192.168.0.0/16"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{BypassAuthSubnetWhitelist: tt.declared}, nil)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got["bypass_auth_subnet_whitelist"])
+		})
+	}
+	for _, entry := range []string{"10.0.0.0/33", "10.0.0.256", "10.0.0.0.0", "10..0.1", "10.0.0.0/255.0.255.0", "2001:db8::/129", "10.0.0.0/", "example.com"} {
+		t.Run(entry, func(t *testing.T) {
+			_, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{BypassAuthSubnetWhitelist: "10.0.0.0/8," + entry}, nil)
+			assert.ErrorContains(t, err, fmt.Sprintf("bypassAuthSubnetWhitelist: %q isn't a subnet", entry))
 		})
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"net"
 	"net/netip"
 	"reflect"
 	"slices"
@@ -113,7 +114,11 @@ func qbPreferencePayload(prefs *downloadsv1alpha1.QBittorrentPreferences, secret
 		out["temp_path"] = qbPath(prefs.TempPath)
 	}
 	if prefs.BypassAuthSubnetWhitelist != "" {
-		out["bypass_auth_subnet_whitelist"] = qbSubnets(prefs.BypassAuthSubnetWhitelist)
+		subnets, err := qbSubnets(prefs.BypassAuthSubnetWhitelist)
+		if err != nil {
+			return nil, err
+		}
+		out["bypass_auth_subnet_whitelist"] = subnets
 	}
 	if len(prefs.ExcludedFileNames) > 0 {
 		out["excluded_file_names"] = strings.Join(prefs.ExcludedFileNames, "\n")
@@ -192,22 +197,46 @@ func qbPreferencePayload(prefs *downloadsv1alpha1.QBittorrentPreferences, secret
 }
 
 // qbSubnets is the subnets in list, separated by commas or newlines, as
-// qBittorrent stores them: a line apiece, each with its mask and without host
-// bits. An entry in another form is sent as it is.
-func qbSubnets(list string) string {
+// qBittorrent stores them: a line apiece, each with its prefix length and
+// without host bits. qBittorrent drops an entry it can't read without an error.
+func qbSubnets(list string) (string, error) {
 	var out []string
 	for entry := range strings.FieldsFuncSeq(list, func(r rune) bool { return r == ',' || r == '\n' }) {
 		if entry = strings.TrimSpace(entry); entry == "" {
 			continue
 		}
-		if addr, err := netip.ParseAddr(entry); err == nil {
-			entry = netip.PrefixFrom(addr, addr.BitLen()).String()
-		} else if subnet, err := netip.ParsePrefix(entry); err == nil {
-			entry = subnet.Masked().String()
+		subnet, err := qbSubnet(entry)
+		if err != nil {
+			return "", failure.InvalidConfig.Errorf("bypassAuthSubnetWhitelist: %q isn't a subnet", entry)
 		}
-		out = append(out, entry)
+		out = append(out, subnet.Masked().String())
 	}
-	return strings.Join(out, "\n")
+	return strings.Join(out, "\n"), nil
+}
+
+// qbSubnet reads the forms qBittorrent does. An address may have no mask, and
+// an IPv4 one may leave octets off its end or have its mask written out.
+func qbSubnet(entry string) (netip.Prefix, error) {
+	host, mask, masked := strings.Cut(entry, "/")
+	if strings.Contains(host, ":") {
+		if !masked {
+			mask = "128"
+		}
+		return netip.ParsePrefix(host + "/" + mask)
+	}
+	octets := strings.Split(strings.TrimSuffix(host, "."), ".")
+	if !masked {
+		mask = strconv.Itoa(8 * len(octets))
+	}
+	for len(octets) < 4 {
+		octets = append(octets, "0")
+	}
+	if addr, err := netip.ParseAddr(mask); err == nil && addr.Is4() {
+		if ones, size := net.IPMask(addr.AsSlice()).Size(); size != 0 {
+			mask = strconv.Itoa(ones)
+		}
+	}
+	return netip.ParsePrefix(strings.Join(octets, ".") + "/" + mask)
 }
 
 // qbBannedIPs is the banned addresses as qBittorrent stores them: in RFC 5952
