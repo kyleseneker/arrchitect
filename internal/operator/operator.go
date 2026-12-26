@@ -3,9 +3,12 @@
 package operator
 
 import (
+	"context"
 	"crypto/tls"
+	"errors"
 	"flag"
 	"fmt"
+	"net/http"
 	"os"
 	"strings"
 	"time"
@@ -219,7 +222,7 @@ func Run(addToSchemes []func(*runtime.Scheme) error, controllers ...Controller) 
 		setupLog.Error(err, "Failed to set up health check")
 		os.Exit(1)
 	}
-	if err := mgr.AddReadyzCheck("readyz", healthz.Ping); err != nil {
+	if err := mgr.AddReadyzCheck("readyz", CacheSynced(mgr.GetCache())); err != nil {
 		setupLog.Error(err, "Failed to set up ready check")
 		os.Exit(1)
 	}
@@ -228,6 +231,20 @@ func Run(addToSchemes []func(*runtime.Scheme) error, controllers ...Controller) 
 	if err := mgr.Start(ctrl.SetupSignalHandler()); err != nil {
 		setupLog.Error(err, "Failed to run manager")
 		os.Exit(1)
+	}
+}
+
+// CacheSynced fails until every Arrchitect resource has loaded. No controller
+// starts before that, and one stored resource the operator can't decode is
+// enough to hold them all back.
+func CacheSynced(c cache.Cache) healthz.Checker {
+	return func(req *http.Request) error {
+		ctx, cancel := context.WithTimeout(req.Context(), 500*time.Millisecond)
+		defer cancel()
+		if !c.WaitForCacheSync(ctx) {
+			return errors.New("some resources haven't loaded")
+		}
+		return nil
 	}
 }
 

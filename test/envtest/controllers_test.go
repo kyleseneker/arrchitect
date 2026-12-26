@@ -12,11 +12,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	coordinationv1 "k8s.io/api/coordination/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/events"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -867,4 +870,67 @@ func TestBazarrJellyfinAppRefChangesReconcileTheBazarr(t *testing.T) {
 		m := message()
 		return m != "" && !strings.Contains(m, "jf-key")
 	}, 10*time.Second, 100*time.Millisecond, "creating the Jellyfin's Secret did not reconcile the Bazarr: %s", message())
+}
+
+// One stored resource the operator can't decode keeps every controller from
+// starting, so the pod must not read as ready. A replica waiting on the leader
+// must.
+func TestReadyOnceEveryStoredResourceLoads(t *testing.T) {
+	cfg, c := startControlPlane(t, indexersv1alpha1.AddToScheme)
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+
+	crd := &unstructured.Unstructured{}
+	crd.SetAPIVersion("apiextensions.k8s.io/v1")
+	crd.SetKind("CustomResourceDefinition")
+	crd.SetName("flaresolverrs.arrchitect.dev")
+	require.NoError(t, c.Patch(ctx, crd, client.RawPatch(types.JSONPatchType, []byte(`[{"op": "replace",
+		"path": "/spec/versions/0/schema/openAPIV3Schema/properties/spec",
+		"value": {"type": "object", "x-kubernetes-preserve-unknown-fields": true}}]`))), "loosening the CRD")
+
+	stored := &unstructured.Unstructured{}
+	stored.SetAPIVersion("arrchitect.dev/v1alpha1")
+	stored.SetKind("FlareSolverr")
+	stored.SetName("old-shape")
+	stored.SetNamespace("default")
+	require.NoError(t, unstructured.SetNestedField(stored.Object, int64(8191), "spec", "connection", "url"))
+	require.Eventually(t, func() bool { return c.Create(ctx, stored.DeepCopy()) == nil },
+		10*time.Second, 100*time.Millisecond, "the loosened CRD never accepted the resource")
+
+	require.NoError(t, c.Create(ctx, &coordinationv1.Lease{
+		ObjectMeta: meta("arrchitect"),
+		Spec: coordinationv1.LeaseSpec{
+			HolderIdentity: new("another-replica"), LeaseDurationSeconds: new(int32(3600)),
+			AcquireTime: new(metav1.NowMicro()), RenewTime: new(metav1.NowMicro()),
+		},
+	}))
+	mgr, err := ctrl.NewManager(cfg, ctrl.Options{
+		Scheme:                  c.Scheme(),
+		Metrics:                 metricsserver.Options{BindAddress: "0"},
+		Controller:              config.Controller{SkipNameValidation: new(true)},
+		Client:                  operator.ClientOptions(),
+		LeaderElection:          true,
+		LeaderElectionID:        "arrchitect",
+		LeaderElectionNamespace: "default",
+	})
+	require.NoError(t, err)
+	rec := &indexers.FlareSolverrReconciler{Client: mgr.GetClient(), Recorder: events.NewFakeRecorder(100)}
+	require.NoError(t, rec.SetupWithManager(mgr))
+	go func() { _ = mgr.Start(ctx) }()
+
+	ready := func() error {
+		return operator.CacheSynced(mgr.GetCache())(httptest.NewRequest(http.MethodGet, "/readyz", nil))
+	}
+	require.Never(t, func() bool { return ready() == nil }, 3*time.Second, 100*time.Millisecond,
+		"ready with a stored resource it can't decode")
+
+	require.NoError(t, c.Patch(ctx, stored, client.RawPatch(types.MergePatchType,
+		[]byte(`{"spec": {"connection": {"url": "http://flaresolverr:8191"}}}`))), "correcting the resource")
+	require.Eventually(t, func() bool { return ready() == nil }, 30*time.Second, 100*time.Millisecond,
+		"not ready after the resource was corrected")
+	select {
+	case <-mgr.Elected():
+		require.Fail(t, "the replica took a lease another one holds")
+	default:
+	}
 }
