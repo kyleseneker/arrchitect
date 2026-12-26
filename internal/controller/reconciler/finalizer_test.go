@@ -73,9 +73,11 @@ func TestDeletePolicyWithNothingOwnedSkipsTheApp(t *testing.T) {
 	c := newConfig(DeletionPolicyDelete, time.Minute)
 	c.Status.SetManagedResources(map[string][]string{"indexers": {}})
 	cl := testClient(c).Build()
-	err := handleDeletion(context.Background(), cl, nil, c, func(context.Context) error {
-		return errors.New("app is gone")
-	})
+	remove := func(context.Context) error { return errors.New("app is gone") }
+
+	_, err := handleLifecycle(context.Background(), cl, nil, c, lifecycle{remove: remove, inherits: true})
+	require.ErrorContains(t, err, "app is gone", "a resource another one left an item to skipped the cleanup")
+	_, err = handleLifecycle(context.Background(), cl, nil, c, lifecycle{remove: remove})
 	require.NoError(t, err)
 	assert.False(t, controllerutil.ContainsFinalizer(c, Finalizer), "a resource that owns nothing must not wait on its app")
 }

@@ -123,11 +123,13 @@ Nothing else decides a reason or a retry.
   operator didn't create.
 - An item the app already had is adopted: updated to match, never owned,
   never deleted.
-- An indexer or download client resource gives an item up instead of deleting it
-  when the item's ID isn't the one in `status.id`, or when another resource
-  configures it now. That resource's next pass takes over the ownership of the
-  same item, by app address, name and ID, if the ID was the one in `status.id`.
-  A restart in between leaves it adopted.
+- An indexer or download client resource owns its item under the ID in
+  `status.id`. Every pass and delete compares the ID, and gives the item up if
+  the app has another one under that name.
+- It also gives the item up instead of deleting it when another resource
+  configures it now. That resource takes over the ownership, by app address, name
+  and ID, in its next pass or its own deletion. A restart in between leaves the
+  item adopted.
 - `status.appUrl` records the address of the app the ownership belongs to. A
   pass that reaches another address starts with nothing owned, and a deletion
   there removes nothing.

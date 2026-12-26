@@ -23,10 +23,31 @@ func ownerPrefix(obj client.Object) string {
 }
 
 // ownership is what a resource created and the address of the app it created
-// it in.
+// it in, with the item's ID for an itemResource.
 type ownership struct {
 	appURL  string
 	managed map[string][]string
+	id      int32
+}
+
+// itemResource configures one item in the app, and its status records the
+// item's ID.
+type itemResource interface {
+	ItemID() int32
+	SetItemID(int32)
+}
+
+func idOf(obj ConfigResource) int32 {
+	if item, ok := obj.(itemResource); ok {
+		return item.ItemID()
+	}
+	return 0
+}
+
+func setID(obj ConfigResource, id int32) {
+	if item, ok := obj.(itemResource); ok {
+		item.SetItemID(id)
+	}
 }
 
 // unrecorded holds, by ownerKey, the ownership of a pass whose status write
@@ -43,10 +64,10 @@ func owned(obj ConfigResource) ownership {
 	unrecorded.Lock()
 	defer unrecorded.Unlock()
 	if o, ok := unrecorded.owned[ownerKey(obj)]; ok {
-		return ownership{appURL: o.appURL, managed: cloneManaged(o.managed)}
+		return ownership{appURL: o.appURL, managed: cloneManaged(o.managed), id: o.id}
 	}
 	cs := obj.GetConfigStatus()
-	return ownership{appURL: cs.AppURL, managed: cs.GetManagedResources()}
+	return ownership{appURL: cs.AppURL, managed: cs.GetManagedResources(), id: idOf(obj)}
 }
 
 // remember keeps the ownership of obj's pass until a status write records it.
@@ -56,7 +77,7 @@ func remember(obj ConfigResource, o ownership, recorded bool) {
 	if recorded {
 		delete(unrecorded.owned, ownerKey(obj))
 	} else {
-		unrecorded.owned[ownerKey(obj)] = ownership{appURL: o.appURL, managed: cloneManaged(o.managed)}
+		unrecorded.owned[ownerKey(obj)] = ownership{appURL: o.appURL, managed: cloneManaged(o.managed), id: o.id}
 	}
 }
 

@@ -46,6 +46,9 @@ type lifecycle struct {
 	// clients. The finalizer is then dropped, and deleting the resource
 	// removes nothing from the app.
 	observe bool
+	// inherits is set when another resource left this one an item, so remove
+	// runs even if this one owns nothing.
+	inherits bool
 }
 
 // handleLifecycle does the deletion and finalizer bookkeeping that comes
@@ -55,7 +58,9 @@ type lifecycle struct {
 func handleLifecycle(ctx context.Context, c client.Client, recorder events.EventRecorder, obj ConfigResource, lc lifecycle) (bool, error) {
 	if !obj.GetDeletionTimestamp().IsZero() {
 		remove := lc.remove
-		if lc.observe && remove != nil {
+		if remove != nil && ownsNothing(obj) && !lc.inherits {
+			remove = func(context.Context) error { return nil }
+		} else if lc.observe && remove != nil {
 			remove = func(context.Context) error {
 				if recorder != nil {
 					recorder.Eventf(obj, nil, corev1.EventTypeNormal, ReasonResourceKept, "Delete",
@@ -133,7 +138,6 @@ func handleDeletion(ctx context.Context, c client.Client, recorder events.EventR
 			cleanupErr = fmt.Errorf("deletionPolicy Delete conflicts with driftPolicy Observe")
 		case remove == nil:
 			cleanupErr = fmt.Errorf("deletionPolicy Delete is not supported by this integration")
-		case ownsNothing(obj):
 		default:
 			var kept []*engine.KeptError
 			kept, cleanupErr = engine.SplitKept(remove(ctx))

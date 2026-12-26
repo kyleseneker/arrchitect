@@ -96,17 +96,6 @@ func byAge(a, b objectResource) int {
 	return cmp.Or(a.GetCreationTimestamp().Compare(b.GetCreationTimestamp().Time), cmp.Compare(a.GetName(), b.GetName()))
 }
 
-// itemID finds the ID the app gave the item with this name: 0 when the app
-// lacks the name or holds it more than once.
-func itemID(hc *httpapi.HTTPClient, items []map[string]any, name string) int32 {
-	item, found, err := engine.One(items, engine.Field("name"), name, hc.AppLabel(), "")
-	if !found || err != nil {
-		return 0
-	}
-	id, _ := item["id"].(float64)
-	return int32(id)
-}
-
 // objectsOf requeues the objects that name a changed instance.
 func objectsOf(c client.Client, list client.ObjectList) handler.MapFunc {
 	return func(ctx context.Context, instance client.Object) []reconcile.Request {
@@ -269,8 +258,8 @@ type ObjectReconciler[O objectResource] struct {
 	Apps      appref.Apps
 	kind      ObjectKind[O]
 	// released maps each heldItem that a resource gave up, and that the operator
-	// created, to its takeover, until the next pass over the item. An item whose
-	// record a restart loses is adopted, so it is never deleted.
+	// created, to its takeover, until that resource records or deletes the item.
+	// An item whose record a restart loses is adopted, so it is never deleted.
 	released sync.Map
 }
 
@@ -285,7 +274,7 @@ func (c objectConn) item(name string) heldItem {
 
 // takeover is the ID of a released item and the resource it was kept for.
 type takeover struct {
-	id int32
+	id int
 	by types.UID
 }
 
@@ -376,22 +365,22 @@ func (r *ObjectReconciler[O]) integration() reconciler.Integration[O, objectConn
 			if err != nil {
 				return []error{err}
 			}
-			if err := r.release(ctx, conn, items, pass.Owned, "Reconcile"); err != nil {
+			name := obj.ItemName()
+			r.identify(obj, items, pass.Owned)
+			pass.Owned.DisownReplaced(k.resource, items)
+			r.inherit(conn, items, pass.Owned)()
+			if id := pass.Owned.ID(k.resource, name); id != 0 {
+				obj.SetItemID(int32(id))
+			}
+			if err := r.release(ctx, conn, pass.Owned, "Reconcile"); err != nil {
 				return []error{err}
 			}
-			id := itemID(conn.hc, items, obj.ItemName())
-			if released, ok := r.released.LoadAndDelete(conn.item(obj.ItemName())); ok && released == (takeover{id: id, by: obj.GetUID()}) {
-				pass.Owned.Created(k.resource, obj.ItemName())
-			}
-			// Set before the writes too, so an item created now is never held
-			// against the ID of the one before it.
-			obj.SetItemID(id)
 			problems := Reconcile(ctx, conn.hc, nil, opts, pass)
-			// A failed read leaves the ID set above.
-			if items, err := r.items(ctx, conn); err == nil {
-				r.disownReplaced(conn, items, pass.Owned, "Reconcile")
-				obj.SetItemID(itemID(conn.hc, items, obj.ItemName()))
+			if latest, err := r.items(ctx, conn); err == nil {
+				pass.Owned.DisownReplaced(k.resource, latest)
+				items = latest
 			}
+			obj.SetItemID(r.idToRecord(items, pass.Owned, name))
 			return problems
 		},
 		Cleanup: func(ctx context.Context, conn objectConn, owned *engine.Ownership) error {
@@ -404,12 +393,28 @@ func (r *ObjectReconciler[O]) integration() reconciler.Integration[O, objectConn
 			if err != nil {
 				return err
 			}
-			if err := r.release(ctx, conn, items, owned, "Delete"); err != nil {
+			r.identify(conn.obj, items, owned)
+			owned.DisownReplaced(k.resource, items)
+			forget := r.inherit(conn, items, owned)
+			if err := r.release(ctx, conn, owned, "Delete"); err != nil {
 				return err
 			}
-			return engine.DeleteManagedResources(ctx, conn.hc, def, owned)
+			if err := engine.DeleteManagedResources(ctx, conn.hc, def, owned); err != nil {
+				return err
+			}
+			// Only now, so a cleanup that failed can start over.
+			forget()
+			return nil
 		},
 		Deletable: def.Deletable,
+		Inherits: func(obj O) bool {
+			inherits := false
+			r.released.Range(func(_, t any) bool {
+				inherits = t.(takeover).by == obj.GetUID()
+				return !inherits
+			})
+			return inherits
+		},
 	}
 	if len(k.appRefKinds) > 0 {
 		in.AppRefs, in.RefKinds = downloadClientAppRefs, k.appRefKinds
@@ -422,79 +427,123 @@ func (k ObjectKind[O]) endpoint() string {
 }
 
 // items lists what the app holds of the object's kind.
-func (r *ObjectReconciler[O]) items(ctx context.Context, conn objectConn) ([]map[string]any, error) {
-	items, err := conn.hc.GetJSONList(ctx, r.kind.endpoint())
+func (r *ObjectReconciler[O]) items(ctx context.Context, conn objectConn) (engine.Items, error) {
+	kind := engine.Kind{Name: r.kind.resource, List: func(ctx context.Context) ([]map[string]any, error) {
+		return conn.hc.GetJSONList(ctx, r.kind.endpoint())
+	}}
+	items, err := kind.Listed(ctx, conn.hc.AppLabel())
 	if err != nil {
-		return nil, fmt.Errorf("%s: listing: %w", r.kind.resource, err)
+		return engine.Items{}, fmt.Errorf("%s: listing: %w", r.kind.resource, err)
 	}
 	return items, nil
 }
 
-// release gives up the items in owned that the object must not delete: those
-// replaced in the app, and those another resource configures now, which takes
-// over the ownership of the item the object's ID confirms. It reads the other
-// resources past the cache, because a delete can't be undone.
-func (r *ObjectReconciler[O]) release(
-	ctx context.Context, conn objectConn, items []map[string]any, owned *engine.Ownership, action string,
-) error {
-	k, obj := r.kind, conn.obj
-	r.disownReplaced(conn, items, owned, action)
-	var reader client.Reader = r.Client
-	if r.APIReader != nil {
-		reader = r.APIReader
+// identify gives the owned item that the ID in the object's status belongs to
+// that ID. When no item the object knows has the ID, whatever has an owned name
+// now is another item, so every owned name gets it. An ID that belongs to an
+// adopted item says nothing about the owned ones.
+func (r *ObjectReconciler[O]) identify(obj objectResource, items engine.Items, owned *engine.Ownership) {
+	id := int(obj.ItemID())
+	names := owned.Names(r.kind.resource)
+	switch holder := items.NameOf(id); {
+	case slices.Contains(names, holder):
+		names = []string{holder}
+	case holder != "" && holder == obj.ItemName():
+		return
 	}
+	for _, name := range names {
+		owned.Identify(r.kind.resource, name, id)
+	}
+}
+
+// idToRecord is the ID for the object's status: that of the item it owns, or
+// else of the one item with its name. It is 0 when the app has none or several.
+func (r *ObjectReconciler[O]) idToRecord(items engine.Items, owned *engine.Ownership, name string) int32 {
+	id := owned.ID(r.kind.resource, name)
+	if id == 0 {
+		id, _ = items.ID(name)
+	}
+	return int32(id)
+}
+
+// inherit makes the object own the items that other resources left it and the
+// app still has. The function it returns forgets those takeovers.
+func (r *ObjectReconciler[O]) inherit(conn objectConn, items engine.Items, owned *engine.Ownership) (forget func()) {
+	taken := map[heldItem]takeover{}
+	r.released.Range(func(k, v any) bool {
+		item, t := k.(heldItem), v.(takeover)
+		if t.by != conn.obj.GetUID() || item != conn.item(item.name) {
+			return true
+		}
+		taken[item] = t
+		if items.Has(item.name, t.id) {
+			owned.Created(r.kind.resource, item.name)
+			owned.Identify(r.kind.resource, item.name, t.id)
+		}
+		return true
+	})
+	return func() {
+		for item, t := range taken {
+			r.released.CompareAndDelete(item, t)
+		}
+	}
+}
+
+// release gives up the owned items that another resource configures now, which
+// takes them over instead.
+func (r *ObjectReconciler[O]) release(ctx context.Context, conn objectConn, owned *engine.Ownership, action string) error {
+	k, obj := r.kind, conn.obj
 	for _, name := range owned.Names(k.resource) {
 		if name == obj.ItemName() && obj.GetDeletionTimestamp().IsZero() {
 			continue
 		}
-		others, err := claimants(ctx, reader, k.newList(), obj, name)
+		heir, err := r.handOver(ctx, conn, name, owned.ID(k.resource, name))
 		if err != nil {
 			return failure.Transient.Errorf("listing %s resources: %w", k.app.Kind, err)
 		}
-		i := slices.IndexFunc(others, func(o objectResource) bool { return o.GetDeletionTimestamp().IsZero() })
-		if i < 0 {
+		if heir == nil {
 			continue
-		}
-		if id := itemID(conn.hc, items, name); id != 0 && id == obj.ItemID() {
-			r.released.Store(conn.item(name), takeover{id: id, by: others[i].GetUID()})
 		}
 		owned.Disown(k.resource, name)
 		r.emit(obj, corev1.EventTypeNormal, reconciler.ReasonResourceKept, action,
-			"Kept %s(%s), which %q configures now", k.resource, name, others[i].GetName())
+			"Kept %s(%s), which %q configures now", k.resource, name, heir.GetName())
 	}
 	return nil
 }
 
-// disownReplaced gives up the items in owned that took a recorded name in the
-// app, told apart by the object's ID.
-func (r *ObjectReconciler[O]) disownReplaced(conn objectConn, items []map[string]any, owned *engine.Ownership, action string) {
-	id := conn.obj.ItemID()
-	if id == 0 {
-		return
+// handOver leaves the item called name to the oldest live resource that
+// configures it, and returns that resource, or nil when there is none. It
+// records a takeover only for an item whose ID is known. It reads the resources
+// past the cache, because a delete can't be undone, and again after recording
+// the takeover, so a resource deleted meanwhile either finds the record or
+// isn't chosen.
+func (r *ObjectReconciler[O]) handOver(ctx context.Context, conn objectConn, name string, id int) (objectResource, error) {
+	var reader client.Reader = r.Client
+	if r.APIReader != nil {
+		reader = r.APIReader
 	}
-	for _, name := range replaced(items, owned.Names(r.kind.resource), conn.obj.ItemName(), id) {
-		owned.Disown(r.kind.resource, name)
-		r.emit(conn.obj, corev1.EventTypeWarning, reconciler.ReasonOwnershipReset, action,
-			"%s(%s) isn't the item the operator created, which had ID %d, so the resource no longer owns it", r.kind.resource, name, id)
-	}
-}
-
-// replaced lists the owned names that now belong to an item other than the one
-// with id. It lists none while current or an owned name still has id, since the
-// others are then items from before a rename.
-func replaced(items []map[string]any, owned []string, current string, id int32) []string {
-	var out []string
-	for _, item := range items {
-		name, _ := item["name"].(string)
-		mine := slices.Contains(owned, name)
-		if got, _ := item["id"].(float64); int32(got) == id && (mine || name == current) {
-			return nil
+	var chosen objectResource
+	for {
+		others, err := claimants(ctx, reader, r.kind.newList(), conn.obj, name)
+		if err != nil {
+			return nil, err
 		}
-		if mine && !slices.Contains(out, name) {
-			out = append(out, name)
+		i := slices.IndexFunc(others, func(o objectResource) bool { return o.GetDeletionTimestamp().IsZero() })
+		if i < 0 {
+			if chosen == nil {
+				return nil, nil
+			}
+			if _, unused := r.released.LoadAndDelete(conn.item(name)); unused {
+				return nil, nil
+			}
+			return chosen, nil
 		}
+		if id == 0 || chosen != nil && chosen.GetUID() == others[i].GetUID() {
+			return others[i], nil
+		}
+		chosen = others[i]
+		r.released.Store(conn.item(name), takeover{id: id, by: chosen.GetUID()})
 	}
-	return out
 }
 
 // waitingFor requeues the resources that configure a deleted resource's item,

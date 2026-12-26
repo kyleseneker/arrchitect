@@ -25,6 +25,16 @@ func TestOwnershipLastsUntilAStatusWriteRecordsIt(t *testing.T) {
 		"a recorded pass reads its status again")
 }
 
+func TestUnrecordedOwnershipKeepsTheItemsID(t *testing.T) {
+	obj := &pvrv1alpha1.SonarrDownloadClient{Name: t.Name(), Namespace: "media", UID: "uid-1"}
+	obj.Status.ID = 5
+	assert.Equal(t, int32(5), owned(obj).id)
+
+	remember(obj, ownership{managed: map[string][]string{"downloadClients": {"qBittorrent"}}, id: 7}, false)
+	assert.Equal(t, int32(7), owned(obj).id, "the ownership was paired with the ID of another item")
+	forgetOwnership(obj)
+}
+
 func TestRememberedOwnershipIsACopy(t *testing.T) {
 	obj := &pvrv1alpha1.Sonarr{Name: t.Name(), Namespace: "media", UID: "uid-1"}
 	managed := map[string][]string{"tags": {"a"}}

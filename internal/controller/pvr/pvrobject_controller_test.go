@@ -3,10 +3,11 @@ package pvr
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -347,7 +348,7 @@ func TestObjectNeverDeletesAnItemThatReplacedItsOwn(t *testing.T) {
 			require.NoError(t, err)
 
 			assert.False(t, fa.saw("DELETE", fa.path("downloadclient/12")))
-			assert.Contains(t, drained(recorder), "downloadClients(qBittorrent) isn't the item the operator created")
+			assert.Contains(t, drained(recorder), "no longer owns it: downloadClients(qBittorrent), which had ID 7")
 		})
 	}
 }
@@ -412,11 +413,16 @@ func newHandover(t *testing.T, old, heir *pvrv1alpha1.SonarrDownloadClient) hand
 
 func (h handover) reconcile(name string) *pvrv1alpha1.SonarrDownloadClient {
 	h.t.Helper()
-	key := types.NamespacedName{Name: name, Namespace: "media"}
-	_, err := h.r.Reconcile(context.Background(), ctrl.Request{NamespacedName: key})
+	_, err := h.r.Reconcile(context.Background(), ctrl.Request{Name: name, Namespace: "media"})
 	require.NoError(h.t, err)
+	return h.get(name)
+}
+
+// get returns the resource called name, empty once it is gone.
+func (h handover) get(name string) *pvrv1alpha1.SonarrDownloadClient {
+	h.t.Helper()
 	var got pvrv1alpha1.SonarrDownloadClient
-	require.NoError(h.t, client.IgnoreNotFound(h.c.Get(context.Background(), key, &got)))
+	require.NoError(h.t, client.IgnoreNotFound(h.c.Get(context.Background(), types.NamespacedName{Name: name, Namespace: "media"}, &got)))
 	return &got
 }
 
@@ -516,84 +522,281 @@ func TestHandoverComparesAddressesAsOwnershipDoes(t *testing.T) {
 	assert.Equal(t, []string{"qBittorrent"}, ownedClients(h.reconcile("sonarr-qbittorrent")))
 }
 
+// fakeClients is a Sonarr that keeps its download clients. afterList runs after
+// each listing it serves, with how many it has served.
+type fakeClients struct {
+	mu        sync.Mutex
+	clients   []map[string]any
+	nextID    int
+	listed    int
+	deleted   []string
+	down      bool
+	afterList func(f *fakeClients, listed int)
+}
+
+// clientsWithIDs are download clients that are all called qBittorrent.
+func clientsWithIDs(ids ...int) []map[string]any {
+	out := make([]map[string]any, len(ids))
+	for i, id := range ids {
+		out[i] = map[string]any{"id": id, "name": "qBittorrent"}
+	}
+	return out
+}
+
+func (f *fakeClients) set(clients ...map[string]any) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.clients = clients
+}
+
+func (f *fakeClients) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	w.Header().Set("Content-Type", "application/json")
+	_, id, one := strings.Cut(r.URL.Path, "/downloadclient/")
+	switch {
+	case strings.HasSuffix(r.URL.Path, "/system/status"):
+		_ = json.NewEncoder(w).Encode(map[string]any{"version": "4.0.0"})
+	case one && r.Method == http.MethodDelete:
+		f.deleted = append(f.deleted, id)
+		f.clients = slices.DeleteFunc(f.clients, func(c map[string]any) bool { return fmt.Sprint(c["id"]) == id })
+	case strings.HasSuffix(r.URL.Path, "/downloadclient") && r.Method == http.MethodPost:
+		created := map[string]any{}
+		_ = json.NewDecoder(r.Body).Decode(&created)
+		created["id"] = f.nextID
+		f.nextID++
+		f.clients = append(f.clients, created)
+		_ = json.NewEncoder(w).Encode(created)
+	case f.down:
+		w.WriteHeader(http.StatusInternalServerError)
+	case strings.HasSuffix(r.URL.Path, "/downloadclient"):
+		_ = json.NewEncoder(w).Encode(f.clients)
+		f.listed++
+		if f.afterList != nil {
+			f.afterList(f, f.listed)
+		}
+	default:
+		_ = json.NewEncoder(w).Encode([]any{})
+	}
+}
+
+// newStatefulHandover is a handover against an app that keeps its clients:
+// qBittorrent, with ID 7, at first.
+func newStatefulHandover(t *testing.T, old *pvrv1alpha1.SonarrDownloadClient, others ...client.Object) (handover, *fakeClients) {
+	t.Helper()
+	app := &fakeClients{clients: clientsWithIDs(7), nextID: 20}
+	srv := testnet.Serve(t, app)
+	old.Status.AppURL = srv.URL
+	c := objectClient(t, append([]client.Object{apiKeySecret(), sonarrInstanceAt(srv.URL, nil), old}, others...)...)
+	return handover{t: t, c: c, r: NewObjectReconciler(SonarrDownloadClients, c, nil, events.NewFakeRecorder(50), nil)}, app
+}
+
+// failStatusWrite makes the next status write of the resource called name fail.
+func (h handover) failStatusWrite(name string) {
+	h.t.Helper()
+	base, ok := h.c.(client.WithWatch)
+	require.True(h.t, ok)
+	var once sync.Once
+	h.r.Client = interceptor.NewClient(base, interceptor.Funcs{SubResourcePatch: func(
+		ctx context.Context, c client.Client, subResource string, obj client.Object, patch client.Patch, opts ...client.SubResourcePatchOption,
+	) error {
+		var err error
+		if obj.GetName() == name {
+			once.Do(func() { err = apierrors.NewServiceUnavailable("etcd is away") })
+		}
+		if err != nil {
+			return err
+		}
+		return c.SubResource(subResource).Patch(ctx, obj, patch, opts...)
+	}})
+	_, err := h.r.Reconcile(context.Background(), ctrl.Request{Name: name, Namespace: "media"})
+	require.Error(h.t, err)
+}
+
 func TestObjectDisownsAnItemReplacedDuringItsPass(t *testing.T) {
-	for name, tc := range map[string]struct {
-		old  func(*pvrv1alpha1.SonarrDownloadClient) *pvrv1alpha1.SonarrDownloadClient
-		pass string
-	}{
-		"that it created": {
-			old:  func(dc *pvrv1alpha1.SonarrDownloadClient) *pvrv1alpha1.SonarrDownloadClient { return dc },
-			pass: "tv-qbittorrent",
-		},
-		"that it takes over": {old: deleting, pass: "sonarr-qbittorrent"},
-	} {
+	for name, takesOver := range map[string]bool{"that it created": false, "that it takes over": true} {
 		t.Run(name, func(t *testing.T) {
-			var replace atomic.Bool
-			var id atomic.Int32
-			id.Store(7)
-			srv := testnet.Serve(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				w.Header().Set("Content-Type", "application/json")
-				switch {
-				case strings.HasSuffix(r.URL.Path, "/system/status"):
-					_ = json.NewEncoder(w).Encode(map[string]any{"version": "4.0.0"})
-				case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/downloadclient"):
-					_ = json.NewEncoder(w).Encode([]map[string]any{{"id": id.Load(), "name": "qBittorrent"}})
-					if replace.Load() {
-						id.Store(12)
-					}
-				case r.Method == http.MethodPut:
-					_ = json.NewEncoder(w).Encode(map[string]any{"id": id.Load(), "name": "qBittorrent"})
-				default:
-					_ = json.NewEncoder(w).Encode([]any{})
-				}
-			}))
-			c := objectClient(t, apiKeySecret(), sonarrInstanceAt(srv.URL, nil), tc.old(ownedDownloadClient(srv.URL)),
-				siblingDownloadClient("sonarr-qbittorrent", "qBittorrent"))
-			h := handover{t: t, c: c, r: NewObjectReconciler(SonarrDownloadClients, c, nil, events.NewFakeRecorder(50), nil)}
-			if tc.pass != "tv-qbittorrent" {
+			old, pass := ownedDownloadClient(""), "tv-qbittorrent"
+			if takesOver {
+				old, pass = deleting(old), "sonarr-qbittorrent"
+			}
+			h, app := newStatefulHandover(t, old, siblingDownloadClient("sonarr-qbittorrent", "qBittorrent"))
+			if takesOver {
 				h.reconcile("tv-qbittorrent")
 			}
-			replace.Store(true)
+			app.afterList = func(f *fakeClients, _ int) { f.clients = clientsWithIDs(12) }
 
-			got := h.reconcile(tc.pass)
+			got := h.reconcile(pass)
 			assert.Equal(t, int32(12), got.Status.ID)
 			assert.Empty(t, ownedClients(got))
 		})
 	}
 }
 
-func TestObjectOwnsWhatItCreatedWhenReadingTheIDFails(t *testing.T) {
-	var down atomic.Bool
-	clients := []map[string]any{{"id": 7, "name": "qBit"}}
-	srv := testnet.Serve(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		switch {
-		case strings.HasSuffix(r.URL.Path, "/system/status"):
-			_ = json.NewEncoder(w).Encode(map[string]any{"version": "4.0.0"})
-		case r.Method == http.MethodDelete:
-			clients = clients[1:]
-			down.Store(true)
-		case r.Method == http.MethodPost:
-			clients = append(clients, map[string]any{"id": 8, "name": "qBittorrent"})
-			_ = json.NewEncoder(w).Encode(clients[len(clients)-1])
-		case down.Load():
-			w.WriteHeader(http.StatusInternalServerError)
-		case strings.HasSuffix(r.URL.Path, "/downloadclient"):
-			_ = json.NewEncoder(w).Encode(clients)
-		default:
-			_ = json.NewEncoder(w).Encode([]any{})
+func TestObjectOwnsAnItemItCreatesAgainDuringItsPass(t *testing.T) {
+	h, app := newStatefulHandover(t, ownedDownloadClient(""))
+	app.afterList = func(f *fakeClients, listed int) {
+		if listed == 1 {
+			f.clients = nil
 		}
-	}))
-	dc := ownedDownloadClient(srv.URL)
-	dc.Status.SetManagedResources(map[string][]string{"downloadClients": {"qBit"}})
-	c := objectClient(t, apiKeySecret(), sonarrInstanceAt(srv.URL, nil), dc)
-	h := handover{t: t, c: c, r: NewObjectReconciler(SonarrDownloadClients, c, nil, events.NewFakeRecorder(50), nil)}
+	}
 
-	assert.Zero(t, h.reconcile("tv-qbittorrent").Status.ID)
-	down.Store(false)
 	got := h.reconcile("tv-qbittorrent")
+	assert.Equal(t, int32(20), got.Status.ID)
+	assert.Equal(t, []string{"qBittorrent"}, ownedClients(got), "the operator gave up an item it had just created")
+}
+
+func TestObjectKnowsTheIDOfWhatItCreatesWithoutReadingItBack(t *testing.T) {
+	h, app := newStatefulHandover(t, ownedDownloadClient(""))
+	app.set()
+	app.afterList = func(f *fakeClients, listed int) { f.down = listed == 3 }
+	got := h.reconcile("tv-qbittorrent")
+	assert.Equal(t, int32(20), got.Status.ID)
 	assert.Equal(t, []string{"qBittorrent"}, ownedClients(got))
-	assert.Equal(t, int32(8), got.Status.ID)
+
+	app.down = false
+	app.set(clientsWithIDs(12)...)
+	assert.Empty(t, ownedClients(h.reconcile("tv-qbittorrent")), "the operator took a replacement for the item it created")
+}
+
+func TestObjectNeverDeletesAnItemReplacedDuringTheDeletion(t *testing.T) {
+	renamed := ownedDownloadClient("")
+	renamed.Spec.Name = "qBit"
+	for name, dc := range map[string]*pvrv1alpha1.SonarrDownloadClient{
+		"deleted": deleting(ownedDownloadClient("")), "pointed at another item": renamed,
+	} {
+		t.Run(name, func(t *testing.T) {
+			h, app := newStatefulHandover(t, dc)
+			app.afterList = func(f *fakeClients, listed int) {
+				if listed == 1 {
+					f.clients = clientsWithIDs(12)
+				}
+			}
+			h.reconcile("tv-qbittorrent")
+
+			assert.Empty(t, app.deleted)
+		})
+	}
+}
+
+func TestObjectKeepsItsIDWhileTheAppHoldsTheNameTwice(t *testing.T) {
+	h, app := newStatefulHandover(t, ownedDownloadClient(""))
+	app.set(clientsWithIDs(7, 8)...)
+	assert.Equal(t, int32(7), h.reconcile("tv-qbittorrent").Status.ID)
+
+	app.set(clientsWithIDs(8)...)
+	assert.Empty(t, ownedClients(h.reconcile("tv-qbittorrent")), "the operator took the other item for the one it created")
+}
+
+func TestHandoverSurvivesAFailedStatusWrite(t *testing.T) {
+	heir := siblingDownloadClient("sonarr-qbittorrent", "qBittorrent")
+	heir.Status.ID = 5
+	t.Run("of the same item", func(t *testing.T) {
+		h, _ := newStatefulHandover(t, deleting(ownedDownloadClient("")), heir.DeepCopy())
+		h.reconcile("tv-qbittorrent")
+		h.failStatusWrite("sonarr-qbittorrent")
+
+		got := h.reconcile("sonarr-qbittorrent")
+		assert.Equal(t, []string{"qBittorrent"}, ownedClients(got))
+		assert.Equal(t, int32(7), got.Status.ID)
+	})
+	t.Run("but not when the item was replaced since", func(t *testing.T) {
+		fresh := heir.DeepCopy()
+		fresh.Status.ID = 0
+		h, app := newStatefulHandover(t, deleting(ownedDownloadClient("")), fresh)
+		h.reconcile("tv-qbittorrent")
+		h.failStatusWrite("sonarr-qbittorrent")
+		app.set(clientsWithIDs(12)...)
+
+		assert.Empty(t, ownedClients(h.reconcile("sonarr-qbittorrent")))
+	})
+}
+
+func TestHandoverLeavesNothingBehindWhenTheHeirIsDeletedToo(t *testing.T) {
+	heir := func() *pvrv1alpha1.SonarrDownloadClient {
+		dc := siblingDownloadClient("sonarr-qbittorrent", "qBittorrent")
+		dc.Finalizers = []string{reconciler.Finalizer}
+		return dc
+	}
+	t.Run("before it took the item over", func(t *testing.T) {
+		h, app := newStatefulHandover(t, deleting(ownedDownloadClient("")), heir())
+		h.reconcile("tv-qbittorrent")
+		assert.Empty(t, app.deleted)
+		require.NoError(t, h.c.Delete(context.Background(), heir()))
+		h.reconcile("sonarr-qbittorrent")
+
+		assert.Equal(t, []string{"7"}, app.deleted)
+	})
+	t.Run("before it took the item over, after a failed cleanup", func(t *testing.T) {
+		h, app := newStatefulHandover(t, deleting(ownedDownloadClient("")), heir())
+		h.reconcile("tv-qbittorrent")
+		require.NoError(t, h.c.Delete(context.Background(), heir()))
+		app.down = true
+		_, err := h.r.Reconcile(context.Background(), ctrl.Request{Name: "sonarr-qbittorrent", Namespace: "media"})
+		require.Error(t, err)
+		app.down = false
+		h.reconcile("sonarr-qbittorrent")
+
+		assert.Equal(t, []string{"7"}, app.deleted)
+	})
+	t.Run("before it took the item over, with a third resource for it", func(t *testing.T) {
+		third := siblingDownloadClient("third", "qBittorrent")
+		third.CreationTimestamp = metav1.NewTime(time.Now().Add(time.Hour))
+		h, app := newStatefulHandover(t, deleting(ownedDownloadClient("")), heir(), third)
+		h.reconcile("tv-qbittorrent")
+		require.NoError(t, h.c.Delete(context.Background(), heir()))
+		h.reconcile("sonarr-qbittorrent")
+
+		assert.Empty(t, app.deleted)
+		assert.Equal(t, []string{"qBittorrent"}, ownedClients(h.reconcile("third")))
+	})
+	t.Run("after an older resource was pointed at the item", func(t *testing.T) {
+		older := siblingDownloadClient("older", "qBit")
+		older.CreationTimestamp = metav1.NewTime(time.Now().Add(-time.Minute))
+		h, app := newStatefulHandover(t, deleting(ownedDownloadClient("")), heir(), older)
+		h.reconcile("tv-qbittorrent")
+		older = h.get("older")
+		older.Spec.Name = "qBittorrent"
+		require.NoError(t, h.c.Update(context.Background(), older))
+		h.reconcile("older")
+		require.NoError(t, h.c.Delete(context.Background(), heir()))
+		h.reconcile("sonarr-qbittorrent")
+
+		assert.Empty(t, app.deleted)
+		assert.Equal(t, []string{"qBittorrent"}, ownedClients(h.reconcile("older")))
+	})
+	t.Run("while the old resource was choosing it", func(t *testing.T) {
+		h, app := newStatefulHandover(t, deleting(ownedDownloadClient("")), heir())
+		base, ok := h.c.(client.WithWatch)
+		require.True(t, ok)
+		var once sync.Once
+		h.r.APIReader = interceptor.NewClient(base, interceptor.Funcs{List: func(
+			ctx context.Context, c client.WithWatch, list client.ObjectList, opts ...client.ListOption,
+		) error {
+			err := c.List(ctx, list, opts...)
+			once.Do(func() {
+				require.NoError(t, h.c.Delete(ctx, heir()))
+				h.reconcile("sonarr-qbittorrent")
+			})
+			return err
+		}})
+		h.reconcile("tv-qbittorrent")
+
+		assert.Equal(t, []string{"7"}, app.deleted)
+	})
+}
+
+func TestHandoverCoversAnHeirPointedAtAnotherItem(t *testing.T) {
+	h, app := newStatefulHandover(t, deleting(ownedDownloadClient("")), siblingDownloadClient("sonarr-qbittorrent", "qBittorrent"))
+	h.reconcile("tv-qbittorrent")
+	heir := h.get("sonarr-qbittorrent")
+	heir.Spec.Name = "qBit"
+	require.NoError(t, h.c.Update(context.Background(), heir))
+	got := h.reconcile("sonarr-qbittorrent")
+
+	assert.Equal(t, []string{"7"}, app.deleted, "the item it no longer configures was left behind")
+	assert.Equal(t, []string{"qBit"}, ownedClients(got))
+	assert.Equal(t, int32(20), got.Status.ID)
 }
 
 // drained joins the events recorded so far.

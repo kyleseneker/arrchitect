@@ -318,6 +318,20 @@ func emitPruned(recorder events.EventRecorder, obj ConfigResource, pruned []engi
 		itemsNote("Deleted items the operator created: ", items, ", "))
 }
 
+// emitReplaced records one Warning naming the items the resource no longer owns
+// because someone replaced them in the app.
+func emitReplaced(recorder events.EventRecorder, obj ConfigResource, replaced []engine.ReplacedResource, action string) {
+	if recorder == nil || len(replaced) == 0 {
+		return
+	}
+	items := make([]string, 0, len(replaced))
+	for _, r := range replaced {
+		items = append(items, fmt.Sprintf("%s(%s), which had ID %d", r.Type, r.Name, r.ID))
+	}
+	recorder.Eventf(obj, nil, corev1.EventTypeWarning, ReasonOwnershipReset, action, "%s",
+		itemsNote("The app has another item in place of the one the operator created, so the resource no longer owns it: ", items, "; "))
+}
+
 // maxEventNote is the longest note, in bytes, the API server accepts on an
 // event; it rejects an event with a longer one.
 const maxEventNote = 1024
