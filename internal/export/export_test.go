@@ -142,6 +142,10 @@ func TestObjectNamesAreUnique(t *testing.T) {
 	assert.Len(t, names[0], 253)
 	assert.Equal(t, names[0][:251]+"-2", names[1])
 	assert.Equal(t, names[0][:251]+"-3", names[2])
+
+	dotted := "aa." + strings.Repeat("a.", 124) + "b"
+	assert.Equal(t, []string{dotted, dotted[:250] + "-2"}, r.objectNames("SonarrIndexer", dotted, []string{"A", "B"}),
+		"a number must not follow a dot")
 }
 
 func TestResultYAMLHasNoServerFields(t *testing.T) {
