@@ -120,6 +120,12 @@ GitOps reconciliation and follow the
 [0.12 rollback procedure](https://github.com/kyleseneker/arrchitect/releases/tag/v0.12.0#rolling-back)
 to stop the operator and restore compatible manifests in order.
 
+To go back from 0.13 to 0.12, roll back the chart and then apply your 0.12
+manifests, with any change you made since the upgrade. The 0.12 CRDs drop the
+import list names that 0.13 introduced. Until you apply the old ones, Arrchitect
+leaves those settings as they are in the app and `Ready` stays `True`. With
+`crds.enabled: false`, apply the 0.12 CRDs yourself before the manifests.
+
 Releases before 0.10 don't manage the `Stalled` condition. After a rollback
 to one of those versions, a stale `Stalled=True` can keep Flux reporting a
 failure. Check the app first and remove only that stale condition from the
