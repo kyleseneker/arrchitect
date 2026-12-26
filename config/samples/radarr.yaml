@@ -114,7 +114,7 @@ spec:
   importLists:
     - name: Custom List
       implementation: RadarrListImport
-      enableAutomaticAdd: true
+      enableAuto: true
       monitor: movieOnly
       qualityProfileName: HD-1080p
       rootFolderPath: /data/media/movies

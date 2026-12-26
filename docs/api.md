@@ -1301,8 +1301,6 @@ _Appears in:_
 | `name` _string_ | name is the display name of the import list. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `implementation` _string_ | implementation is the import list type (e.g., TraktListImport, IMDbListImport, SonarrImport). |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `enableAutomaticAdd` _boolean_ | enableAutomaticAdd automatically adds items from this list. Only Radarr<br />can turn a list off, so in Sonarr, Lidarr and Readarr set this to false to<br />keep a list from adding anything. |  | Optional: \{\} <br /> |
-| `searchOnAdd` _boolean_ | searchOnAdd searches for what the list adds. |  | Optional: \{\} <br /> |
 | `qualityProfileName` _string_ | qualityProfileName is the quality profile for imported items, resolved<br />against the app on each reconciliation. It must match an existing quality<br />profile. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `rootFolderPath` _string_ | rootFolderPath is the root folder path for imported items. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
@@ -1872,15 +1870,15 @@ _Appears in:_
 | `name` _string_ | name is the display name of the import list. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `implementation` _string_ | implementation is the import list type (e.g., TraktListImport, IMDbListImport, SonarrImport). |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `enableAutomaticAdd` _boolean_ | enableAutomaticAdd automatically adds items from this list. Only Radarr<br />can turn a list off, so in Sonarr, Lidarr and Readarr set this to false to<br />keep a list from adding anything. |  | Optional: \{\} <br /> |
-| `searchOnAdd` _boolean_ | searchOnAdd searches for what the list adds. |  | Optional: \{\} <br /> |
 | `qualityProfileName` _string_ | qualityProfileName is the quality profile for imported items, resolved<br />against the app on each reconciliation. It must match an existing quality<br />profile. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `rootFolderPath` _string_ | rootFolderPath is the root folder path for imported items. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
-| `monitor` _string_ | monitor controls how imported artists are monitored. |  | Enum: [entireArtist specificAlbum none] <br />Optional: \{\} <br /> |
+| `enableAutomaticAdd` _boolean_ | enableAutomaticAdd adds artists and albums from this list automatically. Lidarr can't<br />turn a list off, so set this to false to keep one from adding anything. |  | Optional: \{\} <br /> |
+| `shouldSearch` _boolean_ | shouldSearch searches for what this list adds. |  | Optional: \{\} <br /> |
+| `shouldMonitor` _string_ | shouldMonitor controls how imported artists are monitored. |  | Enum: [entireArtist specificAlbum none] <br />Optional: \{\} <br /> |
 | `monitorNewItems` _string_ | monitorNewItems monitors albums added later to imported artists: all, none or<br />new. |  | Enum: [all none new] <br />Optional: \{\} <br /> |
-| `monitorExisting` _boolean_ | monitorExisting also applies monitor to artists already in the library. |  | Optional: \{\} <br /> |
+| `shouldMonitorExisting` _boolean_ | shouldMonitorExisting also applies shouldMonitor to artists already in the<br />library. |  | Optional: \{\} <br /> |
 | `metadataProfileName` _string_ | metadataProfileName is the metadata profile for imported artists, resolved<br />against the app on each reconciliation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 
 
@@ -3693,13 +3691,13 @@ _Appears in:_
 | `name` _string_ | name is the display name of the import list. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `implementation` _string_ | implementation is the import list type (e.g., TraktListImport, IMDbListImport, SonarrImport). |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `enableAutomaticAdd` _boolean_ | enableAutomaticAdd automatically adds items from this list. Only Radarr<br />can turn a list off, so in Sonarr, Lidarr and Readarr set this to false to<br />keep a list from adding anything. |  | Optional: \{\} <br /> |
-| `searchOnAdd` _boolean_ | searchOnAdd searches for what the list adds. |  | Optional: \{\} <br /> |
 | `qualityProfileName` _string_ | qualityProfileName is the quality profile for imported items, resolved<br />against the app on each reconciliation. It must match an existing quality<br />profile. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `rootFolderPath` _string_ | rootFolderPath is the root folder path for imported items. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 | `enabled` _boolean_ | enabled controls whether this import list is active. A new import list is<br />enabled unless this is false. |  | Optional: \{\} <br /> |
+| `enableAuto` _boolean_ | enableAuto adds movies from this list automatically. |  | Optional: \{\} <br /> |
+| `searchOnAdd` _boolean_ | searchOnAdd searches for the movies this list adds. |  | Optional: \{\} <br /> |
 | `monitor` _string_ | monitor controls how imported movies are monitored. |  | Enum: [movieOnly movieAndCollection none] <br />Optional: \{\} <br /> |
 | `minimumAvailability` _string_ | minimumAvailability controls when imported movies are considered available. |  | Enum: [announced inCinemas released] <br />Optional: \{\} <br /> |
 
@@ -4169,15 +4167,15 @@ _Appears in:_
 | `name` _string_ | name is the display name of the import list. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `implementation` _string_ | implementation is the import list type (e.g., TraktListImport, IMDbListImport, SonarrImport). |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `enableAutomaticAdd` _boolean_ | enableAutomaticAdd automatically adds items from this list. Only Radarr<br />can turn a list off, so in Sonarr, Lidarr and Readarr set this to false to<br />keep a list from adding anything. |  | Optional: \{\} <br /> |
-| `searchOnAdd` _boolean_ | searchOnAdd searches for what the list adds. |  | Optional: \{\} <br /> |
 | `qualityProfileName` _string_ | qualityProfileName is the quality profile for imported items, resolved<br />against the app on each reconciliation. It must match an existing quality<br />profile. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `rootFolderPath` _string_ | rootFolderPath is the root folder path for imported items. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
-| `monitor` _string_ | monitor controls how imported authors are monitored. |  | Enum: [entireAuthor specificBook none] <br />Optional: \{\} <br /> |
+| `enableAutomaticAdd` _boolean_ | enableAutomaticAdd adds authors and books from this list automatically. Readarr can't<br />turn a list off, so set this to false to keep one from adding anything. |  | Optional: \{\} <br /> |
+| `shouldSearch` _boolean_ | shouldSearch searches for what this list adds. |  | Optional: \{\} <br /> |
+| `shouldMonitor` _string_ | shouldMonitor controls how imported authors are monitored. |  | Enum: [entireAuthor specificBook none] <br />Optional: \{\} <br /> |
 | `monitorNewItems` _string_ | monitorNewItems monitors books added later to imported authors: all, none or<br />new. |  | Enum: [all none new] <br />Optional: \{\} <br /> |
-| `monitorExisting` _boolean_ | monitorExisting also applies monitor to authors already in the library. |  | Optional: \{\} <br /> |
+| `shouldMonitorExisting` _boolean_ | shouldMonitorExisting also applies shouldMonitor to authors already in the<br />library. |  | Optional: \{\} <br /> |
 | `metadataProfileName` _string_ | metadataProfileName is the metadata profile for imported authors, resolved<br />against the app on each reconciliation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 
 
@@ -5374,13 +5372,13 @@ _Appears in:_
 | `name` _string_ | name is the display name of the import list. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `implementation` _string_ | implementation is the import list type (e.g., TraktListImport, IMDbListImport, SonarrImport). |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `enableAutomaticAdd` _boolean_ | enableAutomaticAdd automatically adds items from this list. Only Radarr<br />can turn a list off, so in Sonarr, Lidarr and Readarr set this to false to<br />keep a list from adding anything. |  | Optional: \{\} <br /> |
-| `searchOnAdd` _boolean_ | searchOnAdd searches for what the list adds. |  | Optional: \{\} <br /> |
 | `qualityProfileName` _string_ | qualityProfileName is the quality profile for imported items, resolved<br />against the app on each reconciliation. It must match an existing quality<br />profile. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `rootFolderPath` _string_ | rootFolderPath is the root folder path for imported items. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
-| `monitor` _string_ | monitor controls how imported series are monitored. |  | Enum: [all future missing existing firstSeason lastSeason latestSeason pilot recent monitorSpecials unmonitorSpecials none] <br />Optional: \{\} <br /> |
+| `enableAutomaticAdd` _boolean_ | enableAutomaticAdd adds series from this list automatically. Sonarr can't<br />turn a list off, so set this to false to keep one from adding anything. |  | Optional: \{\} <br /> |
+| `searchForMissingEpisodes` _boolean_ | searchForMissingEpisodes searches for the episodes of series this list adds. |  | Optional: \{\} <br /> |
+| `shouldMonitor` _string_ | shouldMonitor controls how imported series are monitored. |  | Enum: [all future missing existing firstSeason lastSeason latestSeason pilot recent monitorSpecials unmonitorSpecials none] <br />Optional: \{\} <br /> |
 | `monitorNewItems` _string_ | monitorNewItems monitors seasons added later to imported series: all or none. |  | Enum: [all none] <br />Optional: \{\} <br /> |
 | `seriesType` _string_ | seriesType is the series type for imported series. |  | Enum: [standard daily anime] <br />Optional: \{\} <br /> |
 | `seasonFolder` _boolean_ | seasonFolder enables season folders for imported series. |  | Optional: \{\} <br /> |

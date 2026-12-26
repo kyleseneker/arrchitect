@@ -238,10 +238,19 @@ type ReadarrNotification struct {
 type ReadarrImportList struct {
 	commonv1alpha1.ImportList `json:",inline"`
 
-	// monitor controls how imported authors are monitored.
+	// enableAutomaticAdd adds authors and books from this list automatically. Readarr can't
+	// turn a list off, so set this to false to keep one from adding anything.
+	// +optional
+	EnableAutomaticAdd *bool `json:"enableAutomaticAdd,omitempty"`
+
+	// shouldSearch searches for what this list adds.
+	// +optional
+	ShouldSearch *bool `json:"shouldSearch,omitempty"`
+
+	// shouldMonitor controls how imported authors are monitored.
 	// +optional
 	// +kubebuilder:validation:Enum=entireAuthor;specificBook;none
-	Monitor string `json:"monitor,omitempty"`
+	ShouldMonitor string `json:"shouldMonitor,omitempty"`
 
 	// monitorNewItems monitors books added later to imported authors: all, none or
 	// new.
@@ -249,9 +258,10 @@ type ReadarrImportList struct {
 	// +kubebuilder:validation:Enum=all;none;new
 	MonitorNewItems string `json:"monitorNewItems,omitempty"`
 
-	// monitorExisting also applies monitor to authors already in the library.
+	// shouldMonitorExisting also applies shouldMonitor to authors already in the
+	// library.
 	// +optional
-	MonitorExisting *bool `json:"monitorExisting,omitempty"`
+	ShouldMonitorExisting *bool `json:"shouldMonitorExisting,omitempty"`
 
 	// metadataProfileName is the metadata profile for imported authors, resolved
 	// against the app on each reconciliation.

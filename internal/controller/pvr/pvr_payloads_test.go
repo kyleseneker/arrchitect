@@ -240,7 +240,7 @@ func readarrLists(lists ...pvrv1alpha1.ReadarrImportList) []ImportList {
 // on every pass.
 func TestImportListsUseTheAppsPropertyNames(t *testing.T) {
 	shared := commonv1alpha1.ImportList{
-		Name: "List", Implementation: "CustomImport", EnableAutomaticAdd: new(false), SearchOnAdd: new(true), RootFolderPath: "/data",
+		Name: "List", Implementation: "CustomImport", RootFolderPath: "/data",
 	}
 	for _, tt := range []struct {
 		name  string
@@ -248,25 +248,29 @@ func TestImportListsUseTheAppsPropertyNames(t *testing.T) {
 		want  map[string]any
 	}{
 		{"sonarr", sonarrLists(pvrv1alpha1.SonarrImportList{
-			ImportList: shared, Monitor: "all", MonitorNewItems: "none", SeriesType: "anime", SeasonFolder: new(false),
+			ImportList: shared, EnableAutomaticAdd: new(false), SearchForMissingEpisodes: new(true),
+			ShouldMonitor: "all", MonitorNewItems: "none", SeriesType: "anime", SeasonFolder: new(false),
 		}), map[string]any{
 			"enableAutomaticAdd": false, "searchForMissingEpisodes": true, "rootFolderPath": "/data",
 			"shouldMonitor": "all", "monitorNewItems": "none", "seriesType": "anime", "seasonFolder": false,
 		}},
 		{"radarr", radarrLists(pvrv1alpha1.RadarrImportList{
-			ImportList: shared, Enabled: new(false), Monitor: "movieAndCollection", MinimumAvailability: "released",
+			ImportList: shared, Enabled: new(false), EnableAuto: new(false), SearchOnAdd: new(true),
+			Monitor: "movieAndCollection", MinimumAvailability: "released",
 		}), map[string]any{
 			"enableAuto": false, "searchOnAdd": true, "rootFolderPath": "/data",
 			"enabled": false, "monitor": "movieAndCollection", "minimumAvailability": "released",
 		}},
 		{"lidarr", lidarrLists(pvrv1alpha1.LidarrImportList{
-			ImportList: shared, Monitor: "entireArtist", MonitorNewItems: "new", MonitorExisting: new(true),
+			ImportList: shared, EnableAutomaticAdd: new(false), ShouldSearch: new(true),
+			ShouldMonitor: "entireArtist", MonitorNewItems: "new", ShouldMonitorExisting: new(true),
 		}), map[string]any{
 			"enableAutomaticAdd": false, "shouldSearch": true, "rootFolderPath": "/data",
 			"shouldMonitor": "entireArtist", "monitorNewItems": "new", "shouldMonitorExisting": true,
 		}},
 		{"readarr", readarrLists(pvrv1alpha1.ReadarrImportList{
-			ImportList: shared, Monitor: "entireAuthor", MonitorNewItems: "new", MonitorExisting: new(true),
+			ImportList: shared, EnableAutomaticAdd: new(false), ShouldSearch: new(true),
+			ShouldMonitor: "entireAuthor", MonitorNewItems: "new", ShouldMonitorExisting: new(true),
 		}), map[string]any{
 			"enableAutomaticAdd": false, "shouldSearch": true, "rootFolderPath": "/data",
 			"shouldMonitor": "entireAuthor", "monitorNewItems": "new", "shouldMonitorExisting": true,
@@ -309,7 +313,7 @@ func TestImportListSettingsCoverEveryFieldOfTheType(t *testing.T) {
 					fields = append(fields, name)
 				}
 			}
-			assert.ElementsMatch(t, fields, slices.Collect(maps.Keys(tt.app.ImportListSettings)))
+			assert.ElementsMatch(t, fields, tt.app.ImportListSettings)
 		})
 	}
 }

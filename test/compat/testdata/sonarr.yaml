@@ -180,12 +180,12 @@ spec:
     - name: Compat List
       implementation: CustomImport
       enableAutomaticAdd: false
-      monitor: all
+      shouldMonitor: all
       qualityProfileName: HD-1080p
       rootFolderPath: /data/media/tv
       seriesType: standard
       seasonFolder: true
-      searchOnAdd: false
+      searchForMissingEpisodes: false
       monitorNewItems: none
       fields:
         - name: baseUrl

@@ -225,10 +225,19 @@ type LidarrNotification struct {
 type LidarrImportList struct {
 	commonv1alpha1.ImportList `json:",inline"`
 
-	// monitor controls how imported artists are monitored.
+	// enableAutomaticAdd adds artists and albums from this list automatically. Lidarr can't
+	// turn a list off, so set this to false to keep one from adding anything.
+	// +optional
+	EnableAutomaticAdd *bool `json:"enableAutomaticAdd,omitempty"`
+
+	// shouldSearch searches for what this list adds.
+	// +optional
+	ShouldSearch *bool `json:"shouldSearch,omitempty"`
+
+	// shouldMonitor controls how imported artists are monitored.
 	// +optional
 	// +kubebuilder:validation:Enum=entireArtist;specificAlbum;none
-	Monitor string `json:"monitor,omitempty"`
+	ShouldMonitor string `json:"shouldMonitor,omitempty"`
 
 	// monitorNewItems monitors albums added later to imported artists: all, none or
 	// new.
@@ -236,9 +245,10 @@ type LidarrImportList struct {
 	// +kubebuilder:validation:Enum=all;none;new
 	MonitorNewItems string `json:"monitorNewItems,omitempty"`
 
-	// monitorExisting also applies monitor to artists already in the library.
+	// shouldMonitorExisting also applies shouldMonitor to artists already in the
+	// library.
 	// +optional
-	MonitorExisting *bool `json:"monitorExisting,omitempty"`
+	ShouldMonitorExisting *bool `json:"shouldMonitorExisting,omitempty"`
 
 	// metadataProfileName is the metadata profile for imported artists, resolved
 	// against the app on each reconciliation.

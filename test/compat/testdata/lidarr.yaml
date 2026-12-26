@@ -144,13 +144,13 @@ spec:
     - name: Compat List
       implementation: CustomImport
       enableAutomaticAdd: false
-      monitor: entireArtist
+      shouldMonitor: entireArtist
       qualityProfileName: Music
       metadataProfileName: Albums Only
       rootFolderPath: /data/media/music
-      searchOnAdd: false
+      shouldSearch: false
       monitorNewItems: new
-      monitorExisting: true
+      shouldMonitorExisting: true
       fields:
         - name: baseUrl
           value: ${FAKES}/lists/lidarr

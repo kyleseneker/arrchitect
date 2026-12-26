@@ -170,7 +170,7 @@ func TestImportListsWaitForTheirSyncSetting(t *testing.T) {
 func TestRadarrCreatesAnImportListTurnedOff(t *testing.T) {
 	api := &rebuildAPI{}
 	opts := Options{App: Radarr, ImportLists: radarrLists(pvrv1alpha1.RadarrImportList{
-		Name: "Trakt", Implementation: "TraktListImport", EnableAutomaticAdd: new(true), Enabled: new(false),
+		Name: "Trakt", Implementation: "TraktListImport", EnableAuto: new(true), Enabled: new(false),
 	})}
 
 	result := reconcileOnce(context.Background(), api.client(t), opts, engine.SyncPolicy{}, nil)

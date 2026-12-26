@@ -514,8 +514,15 @@ func TestAdmissionRules(t *testing.T) {
 			rejected: "Readarr has no Jellyfin notification"},
 		{name: "a Sonarr import list", kind: "Sonarr", spec: conn + `
   importLists:
-    - {name: Trakt, implementation: TraktListImport, enableAutomaticAdd: false, searchOnAdd: true, monitor: pilot,
-       monitorNewItems: none, seriesType: anime, seasonFolder: true}`},
+    - {name: Trakt, implementation: TraktListImport, enableAutomaticAdd: false, searchForMissingEpisodes: true,
+       shouldMonitor: pilot, monitorNewItems: none, seriesType: anime, seasonFolder: true}`},
+		{name: "a Sonarr import list with Radarr's name for searching", kind: "Sonarr", spec: conn + `
+  importLists: [{name: Trakt, implementation: TraktListImport, searchOnAdd: true}]`,
+			rejected: `unknown field "spec.importLists[0].searchOnAdd"`},
+		{name: "a Radarr import list", kind: "Radarr", spec: conn + `
+  importLists:
+    - {name: Trakt, implementation: TraktListImport, enableAuto: false, searchOnAdd: true, monitor: movieAndCollection,
+       minimumAvailability: released}`},
 		{name: "a Sonarr import list with Radarr's switch", kind: "Sonarr", spec: conn + `
   importLists: [{name: Trakt, implementation: TraktListImport, enabled: true}]`,
 			rejected: `unknown field "spec.importLists[0].enabled"`},
@@ -533,10 +540,10 @@ func TestAdmissionRules(t *testing.T) {
 			rejected: `supported values: "movieOnly", "movieAndCollection", "none"`},
 		{name: "a Lidarr import list", kind: "Lidarr", spec: conn + `
   importLists:
-    - {name: Spotify, implementation: SpotifyPlaylist, monitor: specificAlbum, monitorNewItems: new,
-       monitorExisting: false, metadataProfileName: Standard}`},
+    - {name: Spotify, implementation: SpotifyPlaylist, shouldSearch: false, shouldMonitor: specificAlbum,
+       monitorNewItems: new, shouldMonitorExisting: false, metadataProfileName: Standard}`},
 		{name: "a Readarr import list monitored as in Lidarr", kind: "Readarr", spec: conn + `
-  importLists: [{name: Goodreads, implementation: GoodreadsBookshelf, monitor: entireArtist}]`,
+  importLists: [{name: Goodreads, implementation: GoodreadsBookshelf, shouldMonitor: entireArtist}]`,
 			rejected: `supported values: "entireAuthor", "specificBook", "none"`},
 		{name: "an import list with an order", kind: "Radarr", spec: conn + `
   importLists: [{name: Trakt, implementation: TraktListImport, listOrder: 1}]`,

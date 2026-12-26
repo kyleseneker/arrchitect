@@ -318,33 +318,33 @@ func TestPVRImportListUsesTheAppsPropertyNames(t *testing.T) {
 	cfg, _ := exportSonarr(t, Options{})
 	require.Len(t, cfg.Spec.ImportLists, 1)
 	il := cfg.Spec.ImportLists[0]
-	assert.Equal(t, "all", il.Monitor)
+	assert.Equal(t, "all", il.ShouldMonitor)
 	assert.True(t, *il.EnableAutomaticAdd)
-	assert.False(t, *il.SearchOnAdd, "Sonarr's searchForMissingEpisodes is exported as searchOnAdd")
+	assert.False(t, *il.SearchForMissingEpisodes)
 	assert.Equal(t, "none", il.MonitorNewItems)
 	assert.Equal(t, "HD", il.QualityProfileName)
 	assert.Equal(t, []string{"anime"}, il.TagLabels)
 	assert.Equal(t, "import-list-trakt-accesstoken", il.Fields[0].ValueFrom.SecretKeyRef.Key)
 }
 
-func TestPVRRadarrImportListExportsItsSwitchAsEnabled(t *testing.T) {
+func TestPVRRadarrImportListExportsItsSwitches(t *testing.T) {
 	e := &pvrExport{reader: &reader{}, app: pvr.Radarr}
 	il := e.importList(map[string]any{
 		"name": "List", "implementation": "RadarrImport", "enabled": false, "enableAuto": true, "monitor": "movieOnly",
 	}, nil)
 	assert.Equal(t, false, il["enabled"])
-	assert.Equal(t, true, il["enableAutomaticAdd"])
+	assert.Equal(t, true, il["enableAuto"])
 	assert.Equal(t, "movieOnly", il["monitor"])
 }
 
 // A list saved without these reads back as a value the config doesn't take.
 func TestPVRImportListLeavesOutSettingsNobodyChose(t *testing.T) {
 	item := map[string]any{
-		"name": "List", "implementation": "CustomImport", "shouldMonitor": "unknown", "minimumAvailability": "tba", "rootFolderPath": nil,
+		"name": "List", "implementation": "CustomImport", "shouldMonitor": "unknown", "monitor": nil, "minimumAvailability": "tba", "rootFolderPath": nil,
 	}
 	for _, app := range []pvr.App{pvr.Sonarr, pvr.Radarr} {
 		il := (&pvrExport{reader: &reader{}, app: app}).importList(item, nil)
-		for _, field := range []string{"monitor", "minimumAvailability", "rootFolderPath"} {
+		for _, field := range []string{"shouldMonitor", "monitor", "minimumAvailability", "rootFolderPath"} {
 			assert.NotContains(t, il, field, app.Name)
 		}
 	}

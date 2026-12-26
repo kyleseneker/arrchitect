@@ -183,10 +183,19 @@ type SonarrNotification struct {
 type SonarrImportList struct {
 	commonv1alpha1.ImportList `json:",inline"`
 
-	// monitor controls how imported series are monitored.
+	// enableAutomaticAdd adds series from this list automatically. Sonarr can't
+	// turn a list off, so set this to false to keep one from adding anything.
+	// +optional
+	EnableAutomaticAdd *bool `json:"enableAutomaticAdd,omitempty"`
+
+	// searchForMissingEpisodes searches for the episodes of series this list adds.
+	// +optional
+	SearchForMissingEpisodes *bool `json:"searchForMissingEpisodes,omitempty"`
+
+	// shouldMonitor controls how imported series are monitored.
 	// +optional
 	// +kubebuilder:validation:Enum=all;future;missing;existing;firstSeason;lastSeason;latestSeason;pilot;recent;monitorSpecials;unmonitorSpecials;none
-	Monitor string `json:"monitor,omitempty"`
+	ShouldMonitor string `json:"shouldMonitor,omitempty"`
 
 	// monitorNewItems monitors seasons added later to imported series: all or none.
 	// +optional

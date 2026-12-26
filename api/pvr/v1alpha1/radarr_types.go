@@ -187,6 +187,14 @@ type RadarrImportList struct {
 	// +optional
 	Enabled *bool `json:"enabled,omitempty"`
 
+	// enableAuto adds movies from this list automatically.
+	// +optional
+	EnableAuto *bool `json:"enableAuto,omitempty"`
+
+	// searchOnAdd searches for the movies this list adds.
+	// +optional
+	SearchOnAdd *bool `json:"searchOnAdd,omitempty"`
+
 	// monitor controls how imported movies are monitored.
 	// +optional
 	// +kubebuilder:validation:Enum=movieOnly;movieAndCollection;none

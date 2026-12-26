@@ -24,9 +24,9 @@ type App struct {
 	Kind          string
 	APIVersion    string
 	CategoryField string
-	// ImportListSettings maps the fields of the app's import lists to the
-	// properties the app keeps them in, apart from the ones that need resolving.
-	ImportListSettings map[string]string
+	// ImportListSettings are the fields of the app's import lists that are sent
+	// as they are, apart from the ones that need resolving.
+	ImportListSettings []string
 	MetadataProfiles   bool
 	// NamedReleaseProfiles marks apps whose release profiles have names
 	// (Sonarr, Radarr). Lidarr's and Readarr's are matched by what they hold.
@@ -47,9 +47,8 @@ var sectionPaths = map[string]string{
 	"importListConfig": "/config/importlist",
 }
 
-var bookAndMusicImportListSettings = map[string]string{
-	"enableAutomaticAdd": "enableAutomaticAdd", "searchOnAdd": "shouldSearch", "rootFolderPath": "rootFolderPath",
-	"monitor": "shouldMonitor", "monitorNewItems": "monitorNewItems", "monitorExisting": "shouldMonitorExisting",
+var bookAndMusicImportListSettings = []string{
+	"enableAutomaticAdd", "shouldSearch", "rootFolderPath", "shouldMonitor", "monitorNewItems", "shouldMonitorExisting",
 }
 
 var bookAndMusicChoices = map[string]map[string]map[string]int{"naming": {
@@ -59,9 +58,8 @@ var bookAndMusicChoices = map[string]map[string]map[string]int{"naming": {
 var (
 	Sonarr = App{
 		Name: "sonarr", Kind: "Sonarr", APIVersion: "v3", CategoryField: "tvCategory", NamedReleaseProfiles: true,
-		ImportListSettings: map[string]string{
-			"enableAutomaticAdd": "enableAutomaticAdd", "searchOnAdd": "searchForMissingEpisodes", "rootFolderPath": "rootFolderPath",
-			"monitor": "shouldMonitor", "monitorNewItems": "monitorNewItems", "seriesType": "seriesType", "seasonFolder": "seasonFolder",
+		ImportListSettings: []string{
+			"enableAutomaticAdd", "searchForMissingEpisodes", "rootFolderPath", "shouldMonitor", "monitorNewItems", "seriesType", "seasonFolder",
 		},
 		Sections: []string{"importListConfig"},
 		Choices: map[string]map[string]map[string]int{"naming": {
@@ -71,11 +69,8 @@ var (
 	}
 	Radarr = App{
 		Name: "radarr", Kind: "Radarr", APIVersion: "v3", CategoryField: "movieCategory", NamedReleaseProfiles: true,
-		ImportListSettings: map[string]string{
-			"enabled": "enabled", "enableAutomaticAdd": "enableAuto", "searchOnAdd": "searchOnAdd", "rootFolderPath": "rootFolderPath",
-			"monitor": "monitor", "minimumAvailability": "minimumAvailability",
-		},
-		Sections: []string{"metadataConfig", "importListConfig"},
+		ImportListSettings: []string{"enabled", "enableAuto", "searchOnAdd", "rootFolderPath", "monitor", "minimumAvailability"},
+		Sections:           []string{"metadataConfig", "importListConfig"},
 	}
 	Lidarr = App{
 		Name: "lidarr", Kind: "Lidarr", APIVersion: "v1", CategoryField: "musicCategory", MetadataProfiles: true,
@@ -115,8 +110,8 @@ func Definition(app App) engine.AppDefinition {
 		releaseProfiles.MatchField, releaseProfiles.MatchKey = "", releaseProfileKey
 	}
 	importListDefaults := map[string]any{"fields": []any{}, "tags": []any{}}
-	if enabled, ok := app.ImportListSettings["enabled"]; ok {
-		importListDefaults[enabled] = true
+	if slices.Contains(app.ImportListSettings, "enabled") {
+		importListDefaults["enabled"] = true
 	}
 	return engine.AppDefinition{
 		HealthPath: prefix + "/system/status",

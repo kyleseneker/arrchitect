@@ -508,11 +508,8 @@ spec:
                         Defaults to the contract the app's schema lists for the implementation.
                       minLength: 1
                       type: string
-                    enableAutomaticAdd:
-                      description: |-
-                        enableAutomaticAdd automatically adds items from this list. Only Radarr
-                        can turn a list off, so in Sonarr, Lidarr and Readarr set this to false to
-                        keep a list from adding anything.
+                    enableAuto:
+                      description: enableAuto adds movies from this list automatically.
                       type: boolean
                     enabled:
                       description: |-
@@ -602,7 +599,7 @@ spec:
                       minLength: 1
                       type: string
                     searchOnAdd:
-                      description: searchOnAdd searches for what the list adds.
+                      description: searchOnAdd searches for the movies this list adds.
                       type: boolean
                     tagLabels:
                       description: |-

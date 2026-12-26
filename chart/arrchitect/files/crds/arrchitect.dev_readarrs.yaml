@@ -347,9 +347,8 @@ spec:
                       type: string
                     enableAutomaticAdd:
                       description: |-
-                        enableAutomaticAdd automatically adds items from this list. Only Radarr
-                        can turn a list off, so in Sonarr, Lidarr and Readarr set this to false to
-                        keep a list from adding anything.
+                        enableAutomaticAdd adds authors and books from this list automatically. Readarr can't
+                        turn a list off, so set this to false to keep one from adding anything.
                       type: boolean
                     fields:
                       description: fields defines the import list's configuration
@@ -408,17 +407,6 @@ spec:
                         against the app on each reconciliation.
                       minLength: 1
                       type: string
-                    monitor:
-                      description: monitor controls how imported authors are monitored.
-                      enum:
-                      - entireAuthor
-                      - specificBook
-                      - none
-                      type: string
-                    monitorExisting:
-                      description: monitorExisting also applies monitor to authors
-                        already in the library.
-                      type: boolean
                     monitorNewItems:
                       description: |-
                         monitorNewItems monitors books added later to imported authors: all, none or
@@ -444,8 +432,21 @@ spec:
                         items.
                       minLength: 1
                       type: string
-                    searchOnAdd:
-                      description: searchOnAdd searches for what the list adds.
+                    shouldMonitor:
+                      description: shouldMonitor controls how imported authors are
+                        monitored.
+                      enum:
+                      - entireAuthor
+                      - specificBook
+                      - none
+                      type: string
+                    shouldMonitorExisting:
+                      description: |-
+                        shouldMonitorExisting also applies shouldMonitor to authors already in the
+                        library.
+                      type: boolean
+                    shouldSearch:
+                      description: shouldSearch searches for what this list adds.
                       type: boolean
                     tagLabels:
                       description: |-

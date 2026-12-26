@@ -133,13 +133,13 @@ spec:
     - name: Compat List
       implementation: LazyLibrarianImport
       enableAutomaticAdd: false
-      monitor: entireAuthor
+      shouldMonitor: entireAuthor
       qualityProfileName: Books
       metadataProfileName: English Books
       rootFolderPath: /data/media/books
-      searchOnAdd: false
+      shouldSearch: false
       monitorNewItems: new
-      monitorExisting: true
+      shouldMonitorExisting: true
       fields:
         - name: baseUrl
           value: ${FAKES}/lists/readarr

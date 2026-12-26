@@ -86,7 +86,7 @@ func BuildIndexerPayload(idx commonv1alpha1.Indexer, tags []int) map[string]any 
 }
 
 // ImportList is an app's import list as the sync takes it: the fields all four
-// apps have, and Settings, its other settings by the app's own names.
+// apps have, and Settings, the ones sent as they are.
 type ImportList struct {
 	commonv1alpha1.ImportList
 	MetadataProfileName string
@@ -101,9 +101,9 @@ func importLists[T any](app App, declared []T, shared func(T) commonv1alpha1.Imp
 		il := ImportList{ImportList: shared(d), Settings: map[string]any{}}
 		set := provider.SetFields(d)
 		il.MetadataProfileName, _ = set["metadataProfileName"].(string)
-		for field, property := range app.ImportListSettings {
-			if value, ok := set[field]; ok {
-				il.Settings[property] = value
+		for _, name := range app.ImportListSettings {
+			if value, ok := set[name]; ok {
+				il.Settings[name] = value
 			}
 		}
 		out = append(out, il)

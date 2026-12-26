@@ -513,9 +513,8 @@ spec:
                       type: string
                     enableAutomaticAdd:
                       description: |-
-                        enableAutomaticAdd automatically adds items from this list. Only Radarr
-                        can turn a list off, so in Sonarr, Lidarr and Readarr set this to false to
-                        keep a list from adding anything.
+                        enableAutomaticAdd adds series from this list automatically. Sonarr can't
+                        turn a list off, so set this to false to keep one from adding anything.
                       type: boolean
                     fields:
                       description: fields defines the import list's configuration
@@ -568,22 +567,6 @@ spec:
                         IMDbListImport, SonarrImport).
                       minLength: 1
                       type: string
-                    monitor:
-                      description: monitor controls how imported series are monitored.
-                      enum:
-                      - all
-                      - future
-                      - missing
-                      - existing
-                      - firstSeason
-                      - lastSeason
-                      - latestSeason
-                      - pilot
-                      - recent
-                      - monitorSpecials
-                      - unmonitorSpecials
-                      - none
-                      type: string
                     monitorNewItems:
                       description: 'monitorNewItems monitors seasons added later to
                         imported series: all or none.'
@@ -607,8 +590,9 @@ spec:
                         items.
                       minLength: 1
                       type: string
-                    searchOnAdd:
-                      description: searchOnAdd searches for what the list adds.
+                    searchForMissingEpisodes:
+                      description: searchForMissingEpisodes searches for the episodes
+                        of series this list adds.
                       type: boolean
                     seasonFolder:
                       description: seasonFolder enables season folders for imported
@@ -620,6 +604,23 @@ spec:
                       - standard
                       - daily
                       - anime
+                      type: string
+                    shouldMonitor:
+                      description: shouldMonitor controls how imported series are
+                        monitored.
+                      enum:
+                      - all
+                      - future
+                      - missing
+                      - existing
+                      - firstSeason
+                      - lastSeason
+                      - latestSeason
+                      - pilot
+                      - recent
+                      - monitorSpecials
+                      - unmonitorSpecials
+                      - none
                       type: string
                     tagLabels:
                       description: |-

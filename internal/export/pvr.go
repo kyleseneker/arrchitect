@@ -264,9 +264,9 @@ var importListUnset = []any{nil, "", "unknown", "tba"}
 
 func (e *pvrExport) importList(item map[string]any, defaults map[string]map[string]any) map[string]any {
 	il := pick(item, "name", "implementation")
-	for field, property := range e.app.ImportListSettings {
-		if v, ok := item[property]; ok && !slices.Contains(importListUnset, v) {
-			il[field] = v
+	for _, name := range e.app.ImportListSettings {
+		if v, ok := item[name]; ok && !slices.Contains(importListUnset, v) {
+			il[name] = v
 		}
 	}
 	if id, ok := item["qualityProfileId"].(float64); ok {

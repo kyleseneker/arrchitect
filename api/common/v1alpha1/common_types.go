@@ -976,16 +976,6 @@ type ImportList struct {
 	// +kubebuilder:validation:MinLength=1
 	ConfigContract string `json:"configContract,omitempty"`
 
-	// enableAutomaticAdd automatically adds items from this list. Only Radarr
-	// can turn a list off, so in Sonarr, Lidarr and Readarr set this to false to
-	// keep a list from adding anything.
-	// +optional
-	EnableAutomaticAdd *bool `json:"enableAutomaticAdd,omitempty"`
-
-	// searchOnAdd searches for what the list adds.
-	// +optional
-	SearchOnAdd *bool `json:"searchOnAdd,omitempty"`
-
 	// qualityProfileName is the quality profile for imported items, resolved
 	// against the app on each reconciliation. It must match an existing quality
 	// profile.
