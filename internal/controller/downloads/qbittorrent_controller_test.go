@@ -113,6 +113,25 @@ func TestQBPreferencePayloadSendsBannedIPsAsQBittorrentStoresThem(t *testing.T) 
 	assert.ErrorContains(t, err, `"10.0.0.0/8" isn't an IP address`)
 }
 
+// qBittorrent stores one subnet a line, each with its mask and without host
+// bits, so anything else would read back as a change on every pass.
+func TestQBPreferencePayloadSendsSubnetsAsQBittorrentStoresThem(t *testing.T) {
+	for _, tt := range []struct{ name, declared, want string }{
+		{"one", "10.0.0.0/8", "10.0.0.0/8"},
+		{"commas", "10.0.0.0/8, 192.168.0.0/16", "10.0.0.0/8\n192.168.0.0/16"},
+		{"lines", "10.0.0.0/8\n192.168.0.0/16\n", "10.0.0.0/8\n192.168.0.0/16"},
+		{"addresses", "10.0.0.5,2001:DB8:0:0::1", "10.0.0.5/32\n2001:db8::1/128"},
+		{"host bits", "10.1.2.3/8,2001:db8::1/32", "10.0.0.0/8\n2001:db8::/32"},
+		{"a form only qBittorrent reads", "10.0.0.0/255.0.0.0", "10.0.0.0/255.0.0.0"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{BypassAuthSubnetWhitelist: tt.declared}, nil)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got["bypass_auth_subnet_whitelist"])
+		})
+	}
+}
+
 // A blank line starts a new tier in qBittorrent's list.
 func TestQBPreferencePayloadPutsEachAddedTrackerInItsOwnTier(t *testing.T) {
 	got, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{

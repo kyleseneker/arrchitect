@@ -112,6 +112,9 @@ func qbPreferencePayload(prefs *downloadsv1alpha1.QBittorrentPreferences, secret
 	if prefs.TempPath != "" {
 		out["temp_path"] = qbPath(prefs.TempPath)
 	}
+	if prefs.BypassAuthSubnetWhitelist != "" {
+		out["bypass_auth_subnet_whitelist"] = qbSubnets(prefs.BypassAuthSubnetWhitelist)
+	}
 	if len(prefs.ExcludedFileNames) > 0 {
 		out["excluded_file_names"] = strings.Join(prefs.ExcludedFileNames, "\n")
 	}
@@ -186,6 +189,25 @@ func qbPreferencePayload(prefs *downloadsv1alpha1.QBittorrentPreferences, secret
 	}
 
 	return out, nil
+}
+
+// qbSubnets is the subnets in list, separated by commas or newlines, as
+// qBittorrent stores them: a line apiece, each with its mask and without host
+// bits. An entry in another form is sent as it is.
+func qbSubnets(list string) string {
+	var out []string
+	for entry := range strings.FieldsFuncSeq(list, func(r rune) bool { return r == ',' || r == '\n' }) {
+		if entry = strings.TrimSpace(entry); entry == "" {
+			continue
+		}
+		if addr, err := netip.ParseAddr(entry); err == nil {
+			entry = netip.PrefixFrom(addr, addr.BitLen()).String()
+		} else if subnet, err := netip.ParsePrefix(entry); err == nil {
+			entry = subnet.Masked().String()
+		}
+		out = append(out, entry)
+	}
+	return strings.Join(out, "\n")
 }
 
 // qbBannedIPs is the banned addresses as qBittorrent stores them: in RFC 5952

@@ -3302,7 +3302,7 @@ _Appears in:_
 | `locale` _string_ | locale is the UI locale (e.g., "en"). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `webUiPort` _integer_ | webUiPort is the Web UI listening port. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `bypassAuthSubnetWhitelistEnabled` _boolean_ | bypassAuthSubnetWhitelistEnabled lets clients in the whitelisted subnets skip<br />the WebUI login, so an authenticating proxy does not produce a second prompt. |  | Optional: \{\} <br /> |
-| `bypassAuthSubnetWhitelist` _string_ | bypassAuthSubnetWhitelist is the comma-separated list of subnets allowed to<br />skip the WebUI login. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `bypassAuthSubnetWhitelist` _string_ | bypassAuthSubnetWhitelist is the list of subnets allowed to skip the WebUI<br />login, separated by commas or newlines. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `bypassLocalAuth` _boolean_ | bypassLocalAuth lets clients on localhost skip the WebUI login, such as a<br />VPN sidecar that sets listenPort to the port the VPN forwards. |  | Optional: \{\} <br /> |
 | `webUiHostHeaderValidationEnabled` _boolean_ | webUiHostHeaderValidationEnabled has the Web UI refuse requests whose<br />Host header names another port than its own, or a host not in<br />webUiDomainList. List the Service name the operator connects through<br />there as well, and give the Service the Web UI's port, or the operator's<br />requests are refused too. |  | Optional: \{\} <br /> |
 | `webUiDomainList` _string array_ | webUiDomainList are the host names the Web UI accepts when Host header<br />validation is on; * accepts any. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
