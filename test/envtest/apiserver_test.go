@@ -7,10 +7,14 @@ package envtest
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -84,6 +88,39 @@ func fakeListAppServer(t *testing.T) string {
 			_ = json.NewEncoder(w).Encode(body)
 		}
 	})
+}
+
+// fakeDownloadClientServer answers as a Sonarr that keeps its download clients,
+// and counts the ones deleted.
+func fakeDownloadClientServer(t *testing.T) (string, *atomic.Int32) {
+	t.Helper()
+	const path = "/api/v3/downloadclient"
+	var mu sync.Mutex
+	deletes, clients, lastID := &atomic.Int32{}, []map[string]any{}, 0
+	return serveApp(t, func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/system/status"):
+			_ = json.NewEncoder(w).Encode(map[string]any{"version": "4.0.0"})
+		case r.Method == http.MethodGet && r.URL.Path == path:
+			_ = json.NewEncoder(w).Encode(clients)
+		case r.Method == http.MethodPost && r.URL.Path == path:
+			var body map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			lastID++
+			body["id"] = lastID
+			clients = append(clients, body)
+			_ = json.NewEncoder(w).Encode(body)
+		case r.Method == http.MethodDelete:
+			deletes.Add(1)
+			clients = slices.DeleteFunc(clients, func(c map[string]any) bool {
+				return fmt.Sprintf("%s/%v", path, c["id"]) == r.URL.Path
+			})
+		default:
+			_ = json.NewEncoder(w).Encode([]any{})
+		}
+	}), deletes
 }
 
 func serveApp(t *testing.T, handle http.HandlerFunc) string {

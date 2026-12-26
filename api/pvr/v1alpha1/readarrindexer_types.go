@@ -28,11 +28,7 @@ type ReadarrIndexerSpec struct {
 // +kubebuilder:validation:MinProperties=1
 type ReadarrIndexerStatus struct {
 	commonv1alpha1.ConfigStatus `json:",inline"`
-
-	// id is the indexer's ID in Readarr.
-	// +optional
-	// +kubebuilder:validation:Minimum=1
-	ID int32 `json:"id,omitempty"`
+	commonv1alpha1.ItemStatus   `json:",inline"`
 }
 
 // +kubebuilder:object:root=true
@@ -84,8 +80,7 @@ func (c *ReadarrIndexer) InstanceName() string { return c.Spec.ReadarrRef.Name }
 // ItemName is the indexer's name in Readarr.
 func (c *ReadarrIndexer) ItemName() string { return c.Spec.Name }
 
-// SetItemID records the indexer's ID in Readarr.
-func (c *ReadarrIndexer) SetItemID(id int32) { c.Status.ID = id }
+func (c *ReadarrIndexer) GetItemStatus() *commonv1alpha1.ItemStatus { return &c.Status.ItemStatus }
 
 // Item is the indexer as Readarr stores it.
 func (c *ReadarrIndexer) Item() commonv1alpha1.Indexer { return c.Spec.Indexer }

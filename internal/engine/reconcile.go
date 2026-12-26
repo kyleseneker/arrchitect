@@ -234,6 +234,9 @@ func reconcileItem(ctx context.Context, client *httpapi.HTTPClient, pass *Pass, 
 		var stored map[string]any
 		if json.Unmarshal(body, &stored) == nil {
 			*existing = append(*existing, stored)
+			if id, ok := stored["id"].(float64); ok {
+				pass.Owned.Identify(endpoint.Name, desiredMatch, int(id))
+			}
 			if out, err := jsondiff.MergeDesired(stored, desired); err == nil {
 				pass.RecordSecrets(key, out.SecretDigest)
 			}

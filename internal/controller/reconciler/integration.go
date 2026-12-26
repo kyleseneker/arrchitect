@@ -84,6 +84,9 @@ type Integration[T ConfigResource, C Conn] struct {
 	// deletion with nothing to remove reads no credentials. Nil counts anything
 	// owned.
 	Deletable func(owned *engine.Ownership) bool
+	// Inherits reports whether another resource left obj an item that no pass
+	// has recorded yet, so deleting obj needs Cleanup even if it owns nothing.
+	Inherits func(obj T) bool
 	// Prune is set when Sync implements spec.reconcile.prune.
 	Prune bool
 }
@@ -112,23 +115,29 @@ func (in Integration[T, C]) settings(ctx context.Context, obj T) (settings, erro
 
 func (in Integration[T, C]) lifecycle(recorder events.EventRecorder, obj T, s settings) lifecycle {
 	lc := lifecycle{prune: in.Prune || s.governed, observe: s.governed && s.policy.Observe}
+	lc.inherits = in.Inherits != nil && in.Inherits(obj)
 	if in.Cleanup != nil {
 		lc.remove = func(ctx context.Context) error {
 			recorded := owned(obj)
+			setItem(obj, recorded.item)
 			owned := engine.NewOwnership(in.App, recorded.managed)
-			if in.Deletable != nil && !in.Deletable(owned) {
+			if in.Deletable != nil && !in.Deletable(owned) && !lc.inherits {
 				return nil
 			}
 			conn, err := in.Connect(ctx, obj)
 			if err != nil {
 				return err
 			}
-			if moved(recorded.appURL, appAddress(conn.BaseURL())) {
+			if moved(recorded.appURL, AppAddress(conn.BaseURL())) {
 				emitOwnershipReset(recorder, obj, recorded, "Delete")
-				return nil
+				if !lc.inherits {
+					return nil
+				}
+				owned = engine.NewOwnership(in.App, nil)
 			}
 			err = in.Cleanup(ctx, conn, owned)
 			emitPruned(recorder, obj, owned.Pruned())
+			emitReplaced(recorder, obj, owned.Replaced(), "Delete")
 			return err
 		}
 	}
@@ -169,12 +178,13 @@ func (in Integration[T, C]) Reconcile(
 		return in.finish(ctx, c, recorder, obj, s, nil, []error{err})
 	}
 
-	pass := engine.NewPass(in.App, ownerKey(obj), s.policy, in.ownedAt(recorder, obj, appAddress(conn.BaseURL())))
+	pass := engine.NewPass(in.App, ownerKey(obj), s.policy, in.ownedAt(recorder, obj, AppAddress(conn.BaseURL())))
 	problems := in.Sync(ctx, conn, obj, pass)
 	if managed := pass.Owned.Managed(); managed != nil {
 		obj.GetConfigStatus().SetManagedResources(managed)
 	}
 	emitPruned(recorder, obj, pass.Owned.Pruned())
+	emitReplaced(recorder, obj, pass.Owned.Replaced(), "Reconcile")
 	return in.finish(ctx, c, recorder, obj, s, pass, problems)
 }
 
@@ -184,6 +194,7 @@ func (in Integration[T, C]) Reconcile(
 // digests of the secrets it wrote there are forgotten.
 func (in Integration[T, C]) ownedAt(recorder events.EventRecorder, obj T, address string) map[string][]string {
 	recorded := owned(obj)
+	setItem(obj, recorded.item)
 	if address == "" {
 		return recorded.managed
 	}
@@ -213,7 +224,7 @@ func (in Integration[T, C]) finish(
 	}
 	err := record(ctx, c, recorder, obj, st, s.policy.Observe)
 	if pass != nil {
-		remember(obj, ownership{appURL: obj.GetConfigStatus().AppURL, managed: pass.Owned.Managed()}, err == nil)
+		remember(obj, ownership{appURL: obj.GetConfigStatus().AppURL, managed: pass.Owned.Managed(), item: itemOf(obj)}, err == nil)
 	}
 	switch {
 	case err != nil:

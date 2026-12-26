@@ -268,7 +268,7 @@ spec:
                 - type
                 x-kubernetes-list-type: map
               id:
-                description: id is the indexer's ID in Lidarr.
+                description: id is the item's ID in the app.
                 format: int32
                 minimum: 1
                 type: integer
@@ -277,6 +277,31 @@ spec:
                   reconciliation.
                 format: date-time
                 type: string
+              managedIds:
+                description: |-
+                  managedIds records the ID of each item the operator created, by its
+                  name in managedResources. The operator never deletes an item of that
+                  name with another ID.
+                items:
+                  description: ManagedID is the ID of an item the operator created.
+                  properties:
+                    id:
+                      description: id is the ID the app gave the item.
+                      format: int32
+                      minimum: 1
+                      type: integer
+                    name:
+                      description: name is the item's name.
+                      minLength: 1
+                      type: string
+                  required:
+                  - id
+                  - name
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - name
+                x-kubernetes-list-type: map
               managedResources:
                 description: |-
                   managedResources records the items the operator created, keyed by

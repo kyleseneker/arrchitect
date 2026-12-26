@@ -1338,6 +1338,31 @@ _Appears in:_
 | `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 
+#### ItemStatus
+
+
+
+ItemStatus holds the status fields of a resource that configures one item.
+
+
+
+_Appears in:_
+
+- [LidarrDownloadClientStatus](#lidarrdownloadclientstatus)
+- [LidarrIndexerStatus](#lidarrindexerstatus)
+- [RadarrDownloadClientStatus](#radarrdownloadclientstatus)
+- [RadarrIndexerStatus](#radarrindexerstatus)
+- [ReadarrDownloadClientStatus](#readarrdownloadclientstatus)
+- [ReadarrIndexerStatus](#readarrindexerstatus)
+- [SonarrDownloadClientStatus](#sonarrdownloadclientstatus)
+- [SonarrIndexerStatus](#sonarrindexerstatus)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `id` _integer_ | id is the item's ID in the app. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `managedIds` _[ManagedID](#managedid) array_ | managedIds records the ID of each item the operator created, by its<br />name in managedResources. The operator never deletes an item of that<br />name with another ID. |  | Optional: \{\} <br /> |
+
+
 #### Jellyfin
 
 
@@ -1850,7 +1875,8 @@ _Appears in:_
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `id` _integer_ | id is the download client's ID in Lidarr. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `id` _integer_ | id is the item's ID in the app. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `managedIds` _[ManagedID](#managedid) array_ | managedIds records the ID of each item the operator created, by its<br />name in managedResources. The operator never deletes an item of that<br />name with another ID. |  | Optional: \{\} <br /> |
 
 
 #### LidarrImportList
@@ -1972,7 +1998,8 @@ _Appears in:_
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `id` _integer_ | id is the indexer's ID in Lidarr. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `id` _integer_ | id is the item's ID in the app. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `managedIds` _[ManagedID](#managedid) array_ | managedIds records the ID of each item the operator created, by its<br />name in managedResources. The operator never deletes an item of that<br />name with another ID. |  | Optional: \{\} <br /> |
 
 
 #### LidarrMediaManagement
@@ -2595,6 +2622,32 @@ _Appears in:_
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+
+
+#### ManagedID
+
+
+
+ManagedID is the ID of an item the operator created.
+
+
+
+_Appears in:_
+
+- [ItemStatus](#itemstatus)
+- [LidarrDownloadClientStatus](#lidarrdownloadclientstatus)
+- [LidarrIndexerStatus](#lidarrindexerstatus)
+- [RadarrDownloadClientStatus](#radarrdownloadclientstatus)
+- [RadarrIndexerStatus](#radarrindexerstatus)
+- [ReadarrDownloadClientStatus](#readarrdownloadclientstatus)
+- [ReadarrIndexerStatus](#readarrindexerstatus)
+- [SonarrDownloadClientStatus](#sonarrdownloadclientstatus)
+- [SonarrIndexerStatus](#sonarrindexerstatus)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `name` _string_ | name is the item's name. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `id` _integer_ | id is the ID the app gave the item. |  | Minimum: 1 <br />Required: \{\} <br /> |
 
 
 #### ManagedResource
@@ -3695,7 +3748,8 @@ _Appears in:_
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `id` _integer_ | id is the download client's ID in Radarr. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `id` _integer_ | id is the item's ID in the app. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `managedIds` _[ManagedID](#managedid) array_ | managedIds records the ID of each item the operator created, by its<br />name in managedResources. The operator never deletes an item of that<br />name with another ID. |  | Optional: \{\} <br /> |
 
 
 #### RadarrImportList
@@ -3837,7 +3891,8 @@ _Appears in:_
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `id` _integer_ | id is the indexer's ID in Radarr. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `id` _integer_ | id is the item's ID in the app. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `managedIds` _[ManagedID](#managedid) array_ | managedIds records the ID of each item the operator created, by its<br />name in managedResources. The operator never deletes an item of that<br />name with another ID. |  | Optional: \{\} <br /> |
 
 
 #### RadarrMediaManagement
@@ -4171,7 +4226,8 @@ _Appears in:_
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `id` _integer_ | id is the download client's ID in Readarr. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `id` _integer_ | id is the item's ID in the app. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `managedIds` _[ManagedID](#managedid) array_ | managedIds records the ID of each item the operator created, by its<br />name in managedResources. The operator never deletes an item of that<br />name with another ID. |  | Optional: \{\} <br /> |
 
 
 #### ReadarrImportList
@@ -4293,7 +4349,8 @@ _Appears in:_
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `id` _integer_ | id is the indexer's ID in Readarr. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `id` _integer_ | id is the item's ID in the app. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `managedIds` _[ManagedID](#managedid) array_ | managedIds records the ID of each item the operator created, by its<br />name in managedResources. The operator never deletes an item of that<br />name with another ID. |  | Optional: \{\} <br /> |
 
 
 #### ReadarrMediaManagement
@@ -5394,7 +5451,8 @@ _Appears in:_
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `id` _integer_ | id is the download client's ID in Sonarr. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `id` _integer_ | id is the item's ID in the app. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `managedIds` _[ManagedID](#managedid) array_ | managedIds records the ID of each item the operator created, by its<br />name in managedResources. The operator never deletes an item of that<br />name with another ID. |  | Optional: \{\} <br /> |
 
 
 #### SonarrImportList
@@ -5534,7 +5592,8 @@ _Appears in:_
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `id` _integer_ | id is the indexer's ID in Sonarr. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `id` _integer_ | id is the item's ID in the app. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `managedIds` _[ManagedID](#managedid) array_ | managedIds records the ID of each item the operator created, by its<br />name in managedResources. The operator never deletes an item of that<br />name with another ID. |  | Optional: \{\} <br /> |
 
 
 #### SonarrMediaManagement

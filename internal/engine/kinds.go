@@ -70,6 +70,21 @@ func (i Items) ID(name string) (int, error) {
 	return i.ids[name][0], nil
 }
 
+// Has reports whether an item named name has this id.
+func (i Items) Has(name string, id int) bool {
+	return slices.Contains(i.ids[name], id)
+}
+
+// NameOf is the name of the item with this id, or "".
+func (i Items) NameOf(id int) string {
+	for _, name := range i.Names {
+		if i.Has(name, id) {
+			return name
+		}
+	}
+	return ""
+}
+
 // PruneKinds prunes each kind in order against what declared names for it. It
 // skips a kind a write failed for this pass, and never lists a kind with
 // nothing declared or nothing owned: a scoped API key may not be allowed to.
@@ -109,6 +124,7 @@ func (o *Ownership) CleanupKinds(ctx context.Context, kinds []Kind) error {
 		if err != nil {
 			return failure.Join(append(kept, fmt.Errorf("cleaning up %s: listing: %w", k.Name, err))...)
 		}
+		o.DisownReplaced(k.Name, items)
 		refusals, rest := SplitKept(o.Cleanup(k.Name, items.Names, removeByID(ctx, k, items)))
 		for _, refusal := range refusals {
 			kept = append(kept, refusal)
@@ -137,6 +153,7 @@ func removeByID(ctx context.Context, k Kind, items Items) func(string) error {
 // the app holds more than once is left alone in either mode and reported, and
 // the rest are still pruned.
 func (p *Pass) PruneItems(kind string, declared []string, items Items, remove func(id int) error) error {
+	p.Owned.DisownReplaced(kind, items)
 	var ambiguous []error
 	keep := slices.Clone(declared)
 	for _, name := range p.Owned.Candidates(kind, declared, items.Names) {

@@ -28,11 +28,7 @@ type LidarrIndexerSpec struct {
 // +kubebuilder:validation:MinProperties=1
 type LidarrIndexerStatus struct {
 	commonv1alpha1.ConfigStatus `json:",inline"`
-
-	// id is the indexer's ID in Lidarr.
-	// +optional
-	// +kubebuilder:validation:Minimum=1
-	ID int32 `json:"id,omitempty"`
+	commonv1alpha1.ItemStatus   `json:",inline"`
 }
 
 // +kubebuilder:object:root=true
@@ -82,8 +78,7 @@ func (c *LidarrIndexer) InstanceName() string { return c.Spec.LidarrRef.Name }
 // ItemName is the indexer's name in Lidarr.
 func (c *LidarrIndexer) ItemName() string { return c.Spec.Name }
 
-// SetItemID records the indexer's ID in Lidarr.
-func (c *LidarrIndexer) SetItemID(id int32) { c.Status.ID = id }
+func (c *LidarrIndexer) GetItemStatus() *commonv1alpha1.ItemStatus { return &c.Status.ItemStatus }
 
 // Item is the indexer as Lidarr stores it.
 func (c *LidarrIndexer) Item() commonv1alpha1.Indexer { return c.Spec.Indexer }

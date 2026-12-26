@@ -31,6 +31,24 @@ func TestOwnershipPrunesOnlyOwnedUndeclaredItems(t *testing.T) {
 	assert.Equal(t, before+1, testutil.ToFloat64(pruned))
 }
 
+func TestOwnershipGivesUpReplacedItems(t *testing.T) {
+	o := NewOwnership("ownership-test", map[string][]string{"feeds": {"same", "twice", "replaced", "gone", "unknown"}})
+	for i, name := range []string{"same", "twice", "replaced", "gone", "hand-made"} {
+		o.Identify("feeds", name, i+1)
+	}
+	assert.Zero(t, o.ID("feeds", "hand-made"), "an item the operator doesn't own was given an ID")
+
+	item := func(id int, name string) map[string]any { return map[string]any{"id": float64(id), "name": name} }
+	o.DisownReplaced("feeds", listItems("ownership-test", "feeds", []map[string]any{
+		item(1, "same"), item(2, "twice"), item(20, "twice"), item(30, "replaced"), item(50, "unknown"),
+	}, Field("name")))
+	assert.Equal(t, map[string][]string{"feeds": {"same", "twice", "gone", "unknown"}}, o.Managed())
+	assert.Equal(t, []ReplacedResource{{Type: "feeds", Name: "replaced", ID: 3}}, o.Replaced())
+
+	o.Created("feeds", "gone")
+	assert.Zero(t, o.ID("feeds", "gone"), "a new item kept the ID of the one before it")
+}
+
 func TestOwnershipLeavesAKindWithNothingDeclared(t *testing.T) {
 	o := NewOwnership("ownership-test", map[string][]string{"feeds": {"old"}})
 	assert.Empty(t, o.Candidates("feeds", nil, []string{"old"}))
@@ -150,6 +168,19 @@ func TestOwnershipRecordsWhatItCreatesOnce(t *testing.T) {
 	o.Created("feeds", "a")
 	o.Created("feeds", "a")
 	assert.Equal(t, map[string][]string{"feeds": {"a"}}, o.Managed())
+}
+
+func TestDisownedItemsAreNeverDeleted(t *testing.T) {
+	o := NewOwnership("ownership-test", map[string][]string{"feeds": {"a", "b"}})
+	o.Disown("feeds", "a")
+	assert.Equal(t, []string{"b"}, o.Names("feeds"))
+
+	o.Disown("feeds", "b")
+	assert.False(t, o.Owns("feeds"))
+	require.NoError(t, o.Cleanup("feeds", []string{"a", "b"}, func(name string) error {
+		assert.Fail(t, "deleted "+name)
+		return nil
+	}))
 }
 
 func TestOwnershipOwnsOnlyKindsWithCreatedItems(t *testing.T) {

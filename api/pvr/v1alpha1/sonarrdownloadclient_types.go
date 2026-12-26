@@ -28,11 +28,7 @@ type SonarrDownloadClientSpec struct {
 // +kubebuilder:validation:MinProperties=1
 type SonarrDownloadClientStatus struct {
 	commonv1alpha1.ConfigStatus `json:",inline"`
-
-	// id is the download client's ID in Sonarr.
-	// +optional
-	// +kubebuilder:validation:Minimum=1
-	ID int32 `json:"id,omitempty"`
+	commonv1alpha1.ItemStatus   `json:",inline"`
 }
 
 // +kubebuilder:object:root=true
@@ -84,8 +80,9 @@ func (c *SonarrDownloadClient) InstanceName() string { return c.Spec.SonarrRef.N
 // ItemName is the download client's name in Sonarr.
 func (c *SonarrDownloadClient) ItemName() string { return c.Spec.Name }
 
-// SetItemID records the download client's ID in Sonarr.
-func (c *SonarrDownloadClient) SetItemID(id int32) { c.Status.ID = id }
+func (c *SonarrDownloadClient) GetItemStatus() *commonv1alpha1.ItemStatus {
+	return &c.Status.ItemStatus
+}
 
 // Item is the download client as Sonarr stores it.
 func (c *SonarrDownloadClient) Item() commonv1alpha1.DownloadClient { return c.Spec.DownloadClient }

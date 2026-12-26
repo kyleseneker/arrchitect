@@ -13,9 +13,20 @@ import (
 // Ownership is what an integration created, by resource type, as recorded in
 // status.managedResources. Prune and cleanup only ever delete owned items.
 type Ownership struct {
-	app     string
-	managed map[string][]string
-	pruned  []PrunedResource
+	app      string
+	managed  map[string][]string
+	ids      map[ownedItem]int
+	pruned   []PrunedResource
+	replaced []ReplacedResource
+}
+
+type ownedItem struct{ kind, name string }
+
+// ReplacedResource is an owned item the app no longer has under the ID it was
+// created with. Another item has its name.
+type ReplacedResource struct {
+	Type, Name string
+	ID         int
 }
 
 // NewOwnership starts from the ownership a resource's status recorded.
@@ -24,20 +35,64 @@ func NewOwnership(app string, managed map[string][]string) *Ownership {
 	for kind, names := range managed {
 		owned[kind] = slices.Clone(names)
 	}
-	return &Ownership{app: app, managed: owned}
+	return &Ownership{app: app, managed: owned, ids: map[ownedItem]int{}}
 }
 
 // Created records an item the operator created.
 func (o *Ownership) Created(kind, name string) {
+	delete(o.ids, ownedItem{kind, name})
 	if !slices.Contains(o.managed[kind], name) {
 		o.managed[kind] = append(o.managed[kind], name)
 	}
+}
+
+// Identify records the ID the app gave an owned item. An item with another ID
+// is then never taken for it.
+func (o *Ownership) Identify(kind, name string, id int) {
+	if id != 0 && slices.Contains(o.managed[kind], name) {
+		o.ids[ownedItem{kind, name}] = id
+	}
+}
+
+// ID is the ID of an owned item, or 0 when it isn't known.
+func (o *Ownership) ID(kind, name string) int {
+	return o.ids[ownedItem{kind, name}]
+}
+
+// DisownReplaced gives up the owned items of kind whose name items holds only
+// under other IDs.
+func (o *Ownership) DisownReplaced(kind string, items Items) {
+	for _, name := range o.Names(kind) {
+		if id := o.ID(kind, name); id != 0 && len(items.ids[name]) > 0 && !items.Has(name, id) {
+			o.Disown(kind, name)
+			o.replaced = append(o.replaced, ReplacedResource{Type: kind, Name: name, ID: id})
+		}
+	}
+}
+
+// Replaced lists what DisownReplaced has given up so far.
+func (o *Ownership) Replaced() []ReplacedResource {
+	return o.replaced
 }
 
 // Owns reports whether the operator created any item of kind. Prune and
 // cleanup have nothing to delete in a kind it doesn't own.
 func (o *Ownership) Owns(kind string) bool {
 	return len(o.managed[kind]) > 0
+}
+
+// Names lists the owned items of kind.
+func (o *Ownership) Names(kind string) []string {
+	return slices.Clone(o.managed[kind])
+}
+
+// Disown gives up an item without deleting it.
+func (o *Ownership) Disown(kind, name string) {
+	delete(o.ids, ownedItem{kind, name})
+	o.managed[kind] = slices.DeleteFunc(o.managed[kind], func(n string) bool { return n == name })
+	if len(o.managed[kind]) == 0 {
+		delete(o.managed, kind)
+	}
 }
 
 // Candidates lists the owned items of kind that exist but are no longer
@@ -107,10 +162,7 @@ func (o *Ownership) delete(kind string, names []string, remove func(name string)
 			}
 			return deleteErr
 		}
-		o.managed[kind] = slices.DeleteFunc(o.managed[kind], func(n string) bool { return n == name })
-		if len(o.managed[kind]) == 0 {
-			delete(o.managed, kind)
-		}
+		o.Disown(kind, name)
 		metrics.ResourcesPrunedTotal.WithLabelValues(o.app, kind).Inc()
 		o.pruned = append(o.pruned, PrunedResource{Type: kind, Name: name})
 	}

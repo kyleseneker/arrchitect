@@ -59,7 +59,7 @@ section. Events summarize transitions and can be less specific.
 | `SecretNotFound` | Check both the Secret name and the exact key in the resource's namespace. `kubectl -n media describe secret sonarr-credentials` lists key names and sizes. |
 | `ReferenceNotFound` | Check the target resource in the same namespace. For a profile, tag or library, check that the named item exists inside the app. |
 | `InvalidConfig` | Check the named field, app version, URL, TLS settings and enabled controllers. If an item name is ambiguous, resolve the duplicate in the app. |
-| `NameConflict` | Two resources claim the same indexer or download client. The older resource controls it. Review both manifests and deletion policies before removing either. |
+| `NameConflict` | Two resources claim the same indexer or download client. The older resource controls it. Remove the one you don't want. The item stays in the app, and the other resource takes it over. |
 | `SyncFailed` | Read each error in the message. The app may have rejected a write, several failures may have different causes, or the operator may have failed to read from Kubernetes. |
 
 If you need the full app error, temporarily set the chart's `logLevel` to

@@ -1063,6 +1063,35 @@ func (s *ConfigStatus) SetManagedResources(m map[string][]string) {
 	s.ManagedResources = ManagedList(m)
 }
 
+// ItemStatus holds the status fields of a resource that configures one item.
+type ItemStatus struct {
+	// id is the item's ID in the app.
+	// +optional
+	// +kubebuilder:validation:Minimum=1
+	ID int32 `json:"id,omitempty"`
+
+	// managedIds records the ID of each item the operator created, by its
+	// name in managedResources. The operator never deletes an item of that
+	// name with another ID.
+	// +optional
+	// +listType=map
+	// +listMapKey=name
+	ManagedIDs []ManagedID `json:"managedIds,omitempty"`
+}
+
+// ManagedID is the ID of an item the operator created.
+type ManagedID struct {
+	// name is the item's name.
+	// +required
+	// +kubebuilder:validation:MinLength=1
+	Name string `json:"name,omitempty"`
+
+	// id is the ID the app gave the item.
+	// +required
+	// +kubebuilder:validation:Minimum=1
+	ID int32 `json:"id,omitempty"`
+}
+
 // AppRef names another app's resource in the same namespace, whose connection
 // is used in place of an address and credentials.
 type AppRef struct {
