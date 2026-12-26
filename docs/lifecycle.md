@@ -126,6 +126,12 @@ import list names that 0.13 introduced. Until you apply the old ones, Arrchitect
 leaves those settings as they are in the app and `Ready` stays `True`. With
 `crds.enabled: false`, apply the 0.12 CRDs yourself before the manifests.
 
+0.12 tracks indexers and download clients by name only. If someone replaced one
+in the app, let 0.13 sync once before you roll back, then check that its name is
+gone from the resource's `status.managedResources`. If the name is still there,
+0.12 deletes the replacement when you delete the resource. To keep it, set
+`deletionPolicy: Orphan` on the resource first.
+
 Releases before 0.10 don't manage the `Stalled` condition. After a rollback
 to one of those versions, a stale `Stalled=True` can keep Flux reporting a
 failure. Check the app first and remove only that stale condition from the
@@ -168,7 +174,8 @@ Then delete the app resources you selected. Verify the result in each app.
 | Event | Meaning |
 | --- | --- |
 | `ResourcePruned` | The operator removed the listed items. |
-| `ResourceKept` | The app refused removal, the name was ambiguous or the parent was observing. Read the event for details. |
+| `ResourceKept` | The app refused removal, the name was ambiguous, the parent was observing or another resource configures the item now. Read the event for details. |
+| `OwnershipReset` | The item belongs to another app address, or someone replaced it in the app. The resource no longer owns it and didn't delete it. |
 | `InstanceMissing` | The owning app resource was gone, so cleanup couldn't reach the app. |
 | `CleanupFailed` | Cleanup will retry with backoff. Restore connectivity or the missing credentials. |
 | `FinalizerReleased` | A retry still failed after the ten-minute cleanup window. Check for items left behind. |

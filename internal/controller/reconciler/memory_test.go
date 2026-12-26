@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 	pvrv1alpha1 "github.com/kyleseneker/arrchitect/api/pvr/v1alpha1"
 )
 
@@ -23,6 +24,17 @@ func TestOwnershipLastsUntilAStatusWriteRecordsIt(t *testing.T) {
 	remember(obj, ownership{appURL: "http://new:8989", managed: map[string][]string{"tags": {"a", "b"}}}, true)
 	assert.Equal(t, ownership{appURL: "http://old:8989", managed: map[string][]string{"tags": {"a"}}}, owned(obj),
 		"a recorded pass reads its status again")
+}
+
+func TestUnrecordedOwnershipKeepsTheItemsID(t *testing.T) {
+	obj := &pvrv1alpha1.SonarrDownloadClient{Name: t.Name(), Namespace: "media", UID: "uid-1"}
+	obj.Status.ID = 5
+	assert.Equal(t, obj.Status.ItemStatus, owned(obj).item)
+
+	created := commonv1alpha1.ItemStatus{ID: 7, ManagedIDs: []commonv1alpha1.ManagedID{{Name: "qBittorrent", ID: 7}}}
+	remember(obj, ownership{managed: map[string][]string{"downloadClients": {"qBittorrent"}}, item: created}, false)
+	assert.Equal(t, created, owned(obj).item, "the ownership was paired with the ID of another item")
+	forgetOwnership(obj)
 }
 
 func TestRememberedOwnershipIsACopy(t *testing.T) {

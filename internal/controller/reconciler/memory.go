@@ -7,6 +7,8 @@ import (
 	"sync"
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 )
 
 // ownerKey names obj in state the operator keeps between passes: the secrets
@@ -23,10 +25,29 @@ func ownerPrefix(obj client.Object) string {
 }
 
 // ownership is what a resource created and the address of the app it created
-// it in.
+// it in, with the IDs an itemResource records.
 type ownership struct {
 	appURL  string
 	managed map[string][]string
+	item    commonv1alpha1.ItemStatus
+}
+
+// itemResource configures one item in the app.
+type itemResource interface {
+	GetItemStatus() *commonv1alpha1.ItemStatus
+}
+
+func itemOf(obj ConfigResource) commonv1alpha1.ItemStatus {
+	if o, ok := obj.(itemResource); ok {
+		return *o.GetItemStatus().DeepCopy()
+	}
+	return commonv1alpha1.ItemStatus{}
+}
+
+func setItem(obj ConfigResource, item commonv1alpha1.ItemStatus) {
+	if o, ok := obj.(itemResource); ok {
+		*o.GetItemStatus() = item
+	}
 }
 
 // unrecorded holds, by ownerKey, the ownership of a pass whose status write
@@ -43,10 +64,10 @@ func owned(obj ConfigResource) ownership {
 	unrecorded.Lock()
 	defer unrecorded.Unlock()
 	if o, ok := unrecorded.owned[ownerKey(obj)]; ok {
-		return ownership{appURL: o.appURL, managed: cloneManaged(o.managed)}
+		return ownership{appURL: o.appURL, managed: cloneManaged(o.managed), item: *o.item.DeepCopy()}
 	}
 	cs := obj.GetConfigStatus()
-	return ownership{appURL: cs.AppURL, managed: cs.GetManagedResources()}
+	return ownership{appURL: cs.AppURL, managed: cs.GetManagedResources(), item: itemOf(obj)}
 }
 
 // remember keeps the ownership of obj's pass until a status write records it.
@@ -56,7 +77,7 @@ func remember(obj ConfigResource, o ownership, recorded bool) {
 	if recorded {
 		delete(unrecorded.owned, ownerKey(obj))
 	} else {
-		unrecorded.owned[ownerKey(obj)] = ownership{appURL: o.appURL, managed: cloneManaged(o.managed)}
+		unrecorded.owned[ownerKey(obj)] = ownership{appURL: o.appURL, managed: cloneManaged(o.managed), item: *o.item.DeepCopy()}
 	}
 }
 

@@ -115,10 +115,23 @@ It inherits that resource's connection, drift policy and interval.
 
 - `spec.name` identifies the item in the app. `status.id` records the ID
   the app assigned it. If two resources claim the same item on the same
-  instance, the older resource wins. The other reports `NameConflict`.
+  instance, the older resource wins. The other reports `NameConflict`, and
+  takes the item over once the older one is gone.
 - Renaming `spec.name` replaces an item the operator created. The old item
   can be removed even with pruning off and `deletionPolicy: Orphan`.
   Orphan applies only when you delete the Kubernetes resource.
+- An item stays in the app when another resource configures it by the time
+  the first one lets go of it. The other resource takes it over. To rename a
+  resource, create the new one before you delete the old one. See
+  [how GitOps tools order this](gitops.md#renaming-an-indexer-or-download-client).
+- The other resource also owns the item if the operator had created it, so its
+  own `deletionPolicy` applies. It only adopts the item if you deleted the
+  first one with `deletionPolicy: Orphan`, if the operator never recorded the
+  item's ID for the first one, or if it restarted before the takeover finished.
+  Check `status.managedResources` to see which.
+- `status.managedIds` records the ID of each item the operator created. If
+  someone replaces one in the app with another of the same name, the ID no longer
+  matches. Arrchitect adopts the replacement and never deletes it.
 - When the parent observes, its indexers and download clients have no
   Arrchitect finalizer. Deleting them during observation leaves the app alone.
 
@@ -152,7 +165,8 @@ list removes neither. In Observe, prune candidates appear as differences.
     its name. If someone replaces an item with one of the same name at the
     same address, the replacement can still match the ownership record.
     Check the app and `status.managedResources` before renaming a client
-    or allowing cleanup.
+    or allowing cleanup. Separate indexers and download clients also compare
+    the item's ID, but a rebuilt app often gives out the same numbers again.
 
 | App | Pruned |
 |---|---|

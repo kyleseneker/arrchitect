@@ -6,10 +6,10 @@ import (
 	"strings"
 )
 
-// appAddress is raw, an app's base URL, in the form ownership records it:
+// AppAddress is raw, an app's base URL, in the form ownership records it:
 // scheme and host in lower case, without the scheme's default port or a
 // trailing slash.
-func appAddress(raw string) string {
+func AppAddress(raw string) string {
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" {
 		return raw

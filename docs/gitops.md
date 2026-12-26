@@ -90,6 +90,24 @@ In Observe mode a failed comparison leaves the last `Drifted` result in
 place. Check `Ready` before relying on `Drifted=False`. For failures, use
 the [reason table](operations.md#ready-is-false).
 
+## Renaming an Indexer or Download Client
+
+Renaming the Kubernetes resource creates a second one and deletes the first.
+The item stays in the app only if the new resource exists before the old one is
+deleted. Otherwise Arrchitect deletes the item, and the new resource creates it
+again.
+
+Flux and Helm create first, so one commit is enough. Argo CD deletes first, so
+use two:
+
+1. Add the resource under its new name and let Argo CD sync it. It reports
+   `NameConflict`, which the health check above shows as Degraded.
+2. Remove the old resource. The new one takes over the item.
+
+`PruneLast=true` doesn't replace the first step. With the health check above,
+the new resource is Degraded until the old one is gone, so the sync fails before
+it deletes anything.
+
 ## Removing a Resource from Git
 
 Check [deletion policies](guide.md#deletion) before allowing GitOps to

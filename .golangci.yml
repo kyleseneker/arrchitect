@@ -77,7 +77,7 @@ linters:
       # it takes an empty status as valid and asks for a pointer or omitempty.
       - linters:
           - kubeapilinter
-        text: 'optionalfields: field \w+\.Status (has a valid zero value \(\{"": \{\}\}\)|should have the omitempty tag)'
+        text: 'optionalfields: field \w+\.Status (has a valid zero value \(\{"": \{\}(, "": \{\})*\}\)|should have the omitempty tag)'
 
       - linters:
           - dupl

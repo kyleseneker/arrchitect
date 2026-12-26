@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -662,6 +663,71 @@ func TestInstanceCreationReconcilesItsObjects(t *testing.T) {
 		reason := syncedReason()
 		return reason != "" && reason != reconciler.ReasonReferenceNotFound
 	}, 10*time.Second, 100*time.Millisecond, "creating the Sonarr did not reconcile the download client")
+}
+
+// Renaming a resource in Git creates one under the new name and deletes the
+// old one. The item stays in the app, and the new resource takes it over at
+// once rather than on its next requeue.
+func TestRenamedObjectKeepsItsItem(t *testing.T) {
+	cfg, c := startControlPlane(t, pvrv1alpha1.AddToScheme)
+	mgr, err := ctrl.NewManager(cfg, ctrl.Options{
+		Scheme:     c.Scheme(),
+		Metrics:    metricsserver.Options{BindAddress: "0"},
+		Controller: config.Controller{SkipNameValidation: new(true), MaxConcurrentReconciles: 2},
+		Client:     operator.ClientOptions(),
+	})
+	require.NoError(t, err)
+	recorder := events.NewFakeRecorder(100)
+	rec := pvr.NewObjectReconciler(pvr.SonarrDownloadClients, mgr.GetClient(), mgr.GetAPIReader(), recorder, nil)
+	require.NoError(t, rec.SetupWithManager(mgr))
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	go func() { _ = mgr.Start(ctx) }()
+
+	url, deletes := fakeDownloadClientServer(t)
+	require.NoError(t, c.Create(ctx, &corev1.Secret{
+		ObjectMeta: meta("app-credentials"), Data: map[string][]byte{"api-key": []byte("k")},
+	}))
+	require.NoError(t, c.Create(ctx, &pvrv1alpha1.Sonarr{
+		ObjectMeta: meta("tv"), Spec: pvrv1alpha1.SonarrSpec{Connection: appConn(url), Reconcile: orphan()},
+	}))
+	named := func(name string) *pvrv1alpha1.SonarrDownloadClient {
+		return &pvrv1alpha1.SonarrDownloadClient{ObjectMeta: meta(name), Spec: pvrv1alpha1.SonarrDownloadClientSpec{
+			SonarrRef: commonv1alpha1.LocalObjectReference{Name: "tv"}, DeletionPolicy: "Delete",
+			DownloadClient: commonv1alpha1.DownloadClient{
+				Name: "qBittorrent", Protocol: "torrent", Implementation: "QBittorrent", Host: "qbittorrent", Port: 8080,
+			},
+		}}
+	}
+	eventually := func(name, reason string, owned ...string) {
+		t.Helper()
+		require.Eventually(t, func() bool {
+			var got pvrv1alpha1.SonarrDownloadClient
+			if c.Get(ctx, client.ObjectKeyFromObject(named(name)), &got) != nil {
+				return false
+			}
+			cond := apimeta.FindStatusCondition(got.Status.Conditions, reconciler.ConditionReady)
+			return cond != nil && cond.Reason == reason &&
+				slices.Equal(owned, got.Status.GetManagedResources()["downloadClients"])
+		}, 10*time.Second, 50*time.Millisecond, "%s never reported %s owning %v", name, reason, owned)
+	}
+
+	require.NoError(t, c.Create(ctx, named("qbittorrent")))
+	eventually("qbittorrent", reconciler.ReasonSynced, "qBittorrent")
+	time.Sleep(time.Second) // creation timestamps have a resolution of one second
+	require.NoError(t, c.Create(ctx, named("tv-qbittorrent")))
+	eventually("tv-qbittorrent", reconciler.ReasonNameConflict)
+
+	require.NoError(t, c.Delete(ctx, named("qbittorrent")))
+	eventually("tv-qbittorrent", reconciler.ReasonSynced, "qBittorrent")
+	assert.Zero(t, deletes.Load(), "the rename deleted the download client from Sonarr")
+	var renamed pvrv1alpha1.SonarrDownloadClient
+	require.NoError(t, c.Get(ctx, client.ObjectKeyFromObject(named("tv-qbittorrent")), &renamed))
+	assert.Equal(t, []commonv1alpha1.ManagedID{{Name: "qBittorrent", ID: 1}}, renamed.Status.ManagedIDs)
+
+	require.NoError(t, c.Delete(ctx, named("tv-qbittorrent")))
+	require.Eventually(t, func() bool { return deletes.Load() == 1 }, 10*time.Second, 50*time.Millisecond,
+		"deleting the renamed resource left the download client in Sonarr")
 }
 
 // A resource whose reference can't be resolved yet is reconciled as soon as
