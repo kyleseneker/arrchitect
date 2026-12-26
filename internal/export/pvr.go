@@ -259,8 +259,7 @@ func (e *pvrExport) indexer(item map[string]any, defaults map[string]map[string]
 }
 
 func (e *pvrExport) importList(item map[string]any, defaults map[string]map[string]any) map[string]any {
-	il := pick(item, "name", "implementation", "seasonFolder", "rootFolderPath", "seriesType",
-		"minimumAvailability", "listOrder")
+	il := pick(item, "name", "implementation", "seasonFolder", "rootFolderPath", "seriesType", "minimumAvailability")
 	names := e.app.ImportListFields
 	for field, name := range map[string]string{
 		"enabled": names.Enable, "enableAutomaticAdd": names.AutomaticAdd, "searchOnAdd": names.Search,

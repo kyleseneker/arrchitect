@@ -59,7 +59,7 @@ var (
 		Name: "sonarr", Kind: "Sonarr", APIVersion: "v3", CategoryField: "tvCategory", NamedReleaseProfiles: true,
 		ImportListFields: ImportListFields{
 			AutomaticAdd: "enableAutomaticAdd", Monitor: "shouldMonitor", Search: "searchForMissingEpisodes",
-			MonitorNewItems: "monitorNewItems",
+			MonitorNewItems: "monitorNewItems", SeriesType: "seriesType", SeasonFolder: "seasonFolder",
 		},
 		Sections: []string{"importListConfig"},
 		Choices: map[string]map[string]map[string]int{"naming": {
@@ -69,8 +69,11 @@ var (
 	}
 	Radarr = App{
 		Name: "radarr", Kind: "Radarr", APIVersion: "v3", CategoryField: "movieCategory", NamedReleaseProfiles: true,
-		ImportListFields: ImportListFields{Enable: "enabled", AutomaticAdd: "enableAuto", Monitor: "monitor", Search: "searchOnAdd"},
-		Sections:         []string{"metadataConfig", "importListConfig"},
+		ImportListFields: ImportListFields{
+			Enable: "enabled", AutomaticAdd: "enableAuto", Monitor: "monitor", Search: "searchOnAdd",
+			MinimumAvailability: "minimumAvailability",
+		},
+		Sections: []string{"metadataConfig", "importListConfig"},
 	}
 	Lidarr = App{
 		Name: "lidarr", Kind: "Lidarr", APIVersion: "v1", CategoryField: "musicCategory", MetadataProfiles: true,

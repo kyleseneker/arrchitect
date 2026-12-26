@@ -100,6 +100,11 @@ type ImportListFields struct {
 	MonitorNewItems string
 	// MonitorExisting also applies monitor to items already in the library.
 	MonitorExisting string
+	// SeriesType and SeasonFolder are Sonarr's.
+	SeriesType   string
+	SeasonFolder string
+	// MinimumAvailability is Radarr's.
+	MinimumAvailability string
 }
 
 // buildImportListPayload builds the API payload for an import list.
@@ -137,7 +142,9 @@ func buildImportListPayload(il commonv1alpha1.ImportList, qpIDs map[string]int, 
 	if il.MonitorNewItems != "" && names.MonitorNewItems != "" {
 		payload[names.MonitorNewItems] = il.MonitorNewItems
 	}
-	provider.SetOptionalBool(payload, "seasonFolder", il.SeasonFolder)
+	if names.SeasonFolder != "" {
+		provider.SetOptionalBool(payload, names.SeasonFolder, il.SeasonFolder)
+	}
 
 	if value := il.Monitor; value != "" && names.Monitor != "" {
 		payload[names.Monitor] = value
@@ -145,14 +152,11 @@ func buildImportListPayload(il commonv1alpha1.ImportList, qpIDs map[string]int, 
 	if il.RootFolderPath != "" {
 		payload["rootFolderPath"] = il.RootFolderPath
 	}
-	if il.SeriesType != "" {
-		payload["seriesType"] = il.SeriesType
+	if il.SeriesType != "" && names.SeriesType != "" {
+		payload[names.SeriesType] = il.SeriesType
 	}
-	if il.MinimumAvailability != "" {
-		payload["minimumAvailability"] = il.MinimumAvailability
-	}
-	if il.ListOrder != nil {
-		payload["listOrder"] = *il.ListOrder
+	if il.MinimumAvailability != "" && names.MinimumAvailability != "" {
+		payload[names.MinimumAvailability] = il.MinimumAvailability
 	}
 
 	if il.QualityProfileName != "" {

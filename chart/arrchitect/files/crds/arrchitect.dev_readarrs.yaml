@@ -408,7 +408,9 @@ spec:
                       minLength: 1
                       type: string
                     listOrder:
-                      description: listOrder controls the display order of this list.
+                      description: |-
+                        listOrder has no effect. The apps set the order from the list's type and
+                        ignore any other value.
                       format: int32
                       type: integer
                     metadataProfileName:
