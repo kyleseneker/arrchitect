@@ -130,7 +130,10 @@ func (in Integration[T, C]) lifecycle(recorder events.EventRecorder, obj T, s se
 			}
 			if moved(recorded.appURL, AppAddress(conn.BaseURL())) {
 				emitOwnershipReset(recorder, obj, recorded, "Delete")
-				return nil
+				if !lc.inherits {
+					return nil
+				}
+				owned = engine.NewOwnership(in.App, nil)
 			}
 			err = in.Cleanup(ctx, conn, owned)
 			emitPruned(recorder, obj, owned.Pruned())

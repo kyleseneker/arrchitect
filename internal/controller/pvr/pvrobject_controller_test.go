@@ -801,6 +801,18 @@ func TestHandoverLeavesNothingBehindWhenTheHeirIsDeletedToo(t *testing.T) {
 		assert.Empty(t, app.deleted)
 		assert.Equal(t, []string{"qBittorrent"}, ownedClients(h.reconcile("third")))
 	})
+	t.Run("before it took the item over, after it was pointed at another app", func(t *testing.T) {
+		moved := heir()
+		moved.Status.AppURL = "http://sonarr-old:8989"
+		moved.Status.SetManagedResources(map[string][]string{"downloadClients": {"qBittorrent"}})
+		moved.Status.ID, moved.Status.ManagedIDs = 5, managedIDs("qBittorrent", 5)
+		h, app := newStatefulHandover(t, deleting(ownedDownloadClient("")), moved)
+		h.reconcile("tv-qbittorrent")
+		require.NoError(t, h.c.Delete(context.Background(), heir()))
+		h.reconcile("sonarr-qbittorrent")
+
+		assert.Equal(t, []string{"7"}, app.deleted)
+	})
 	t.Run("after an older resource was pointed at the item", func(t *testing.T) {
 		older := siblingDownloadClient("older", "qBit")
 		older.CreationTimestamp = metav1.NewTime(time.Now().Add(-time.Minute))

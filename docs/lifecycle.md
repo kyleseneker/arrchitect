@@ -126,6 +126,10 @@ import list names that 0.13 introduced. Until you apply the old ones, Arrchitect
 leaves those settings as they are in the app and `Ready` stays `True`. With
 `crds.enabled: false`, apply the 0.12 CRDs yourself before the manifests.
 
+0.12 tracks indexers and download clients by name only. If someone replaced one
+in the app, let 0.13 sync once before you roll back, so it gives up the old
+ownership record.
+
 Releases before 0.10 don't manage the `Stalled` condition. After a rollback
 to one of those versions, a stale `Stalled=True` can keep Flux reporting a
 failure. Check the app first and remove only that stale condition from the

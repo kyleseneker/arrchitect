@@ -126,9 +126,9 @@ It inherits that resource's connection, drift policy and interval.
   [how GitOps tools order this](gitops.md#renaming-an-indexer-or-download-client).
 - The other resource also owns the item if the operator had created it, so its
   own `deletionPolicy` applies. It only adopts the item if you deleted the
-  first one with `deletionPolicy: Orphan`, if the first one had no ID for the
-  item in `status.managedIds`, or if the operator restarted before the takeover finished. Check
-  `status.managedResources` to see which.
+  first one with `deletionPolicy: Orphan`, if the operator never recorded the
+  item's ID for the first one, or if it restarted before the takeover finished.
+  Check `status.managedResources` to see which.
 - `status.managedIds` records the ID of each item the operator created. If
   someone replaces one in the app with another of the same name, the ID no longer
   matches. Arrchitect adopts the replacement and never deletes it.
