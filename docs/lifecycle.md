@@ -59,9 +59,9 @@ removal. Deleting a CRD deletes **all** resources of that kind cluster-wide.
 
 ### Moving from 0.12 to 0.13
 
-Import lists and notifications in Sonarr, Radarr, Lidarr, Readarr and
-Prowlarr now accept only what their own app has, and import list settings use
-each app's own names. Check your manifests before upgrading, and apply them
+Import lists, notifications and root folders in Sonarr, Radarr, Lidarr, Readarr
+and Prowlarr now accept only what their own app has, and import list settings
+use each app's own names. Check your manifests before upgrading, and apply them
 right after the new CRDs.
 
 - **Set `enableAutomaticAdd: false` on any Sonarr, Lidarr or Readarr import
@@ -74,6 +74,8 @@ right after the new CRDs.
 - Remove import list settings and notification events that belong to another
   app, such as `minimumAvailability` in Sonarr or `onDownload` in Lidarr. They
   never had an effect.
+- Remove everything except `path` from root folders in Sonarr and Radarr. The
+  other settings are only for Lidarr and Readarr.
 - Use a value from the app's own list for `monitor` or `shouldMonitor`,
   `monitorNewItems`, `seriesType` and `minimumAvailability`. The
   [API Reference](api.md) has them.

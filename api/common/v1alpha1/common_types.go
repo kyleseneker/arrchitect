@@ -160,52 +160,12 @@ func (v FieldValue) ToInterface() any {
 	return val
 }
 
-// RootFolder defines a media root folder path.
+// RootFolder is a root folder, which Lidarr and Readarr add settings to.
 type RootFolder struct {
 	// path is the filesystem path for the root folder inside the container.
 	// +required
 	// +kubebuilder:validation:MinLength=1
 	Path string `json:"path,omitempty"`
-
-	// name labels the root folder (Lidarr, Readarr). A new folder is named
-	// after the last element of path unless this is set.
-	// +optional
-	// +kubebuilder:validation:MinLength=1
-	Name string `json:"name,omitempty"`
-
-	// defaultQualityProfileName is the quality profile for content added to
-	// this folder (Lidarr, Readarr; required there), resolved against the app
-	// on each reconciliation after declared quality profiles are applied.
-	// +optional
-	// +kubebuilder:validation:MinLength=1
-	DefaultQualityProfileName string `json:"defaultQualityProfileName,omitempty"`
-
-	// defaultMetadataProfileName is the metadata profile for content added to
-	// this folder (Lidarr, Readarr; required there), resolved against the app
-	// on each reconciliation.
-	// +optional
-	// +kubebuilder:validation:MinLength=1
-	DefaultMetadataProfileName string `json:"defaultMetadataProfileName,omitempty"`
-
-	// defaultMonitorOption is what to monitor of an artist or author added to
-	// this folder (Lidarr, Readarr).
-	// +optional
-	// +kubebuilder:validation:Enum=all;future;missing;existing;latest;first;none
-	DefaultMonitorOption string `json:"defaultMonitorOption,omitempty"`
-
-	// defaultNewItemMonitorOption is whether albums or books released later
-	// are monitored: all, none or new (Lidarr, Readarr).
-	// +optional
-	// +kubebuilder:validation:Enum=all;none;new
-	DefaultNewItemMonitorOption string `json:"defaultNewItemMonitorOption,omitempty"`
-
-	// defaultTagLabels tags artists or authors added to this folder, by label
-	// (Lidarr, Readarr). An empty list clears the tags.
-	// +optional
-	// +listType=set
-	// +kubebuilder:validation:items:MinLength=1
-	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z0-9-]+$`
-	DefaultTagLabels []string `json:"defaultTagLabels,omitempty"`
 }
 
 // DownloadClient defines a download client connection.

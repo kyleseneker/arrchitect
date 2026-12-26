@@ -56,12 +56,10 @@ type pvrApp struct {
 	newRec func(c client.Client, s *runtime.Scheme) reconcile.Reconciler
 }
 
-func baseSpec(o buildOpts) (commonv1alpha1.AppConnection, []commonv1alpha1.RootFolder, []commonv1alpha1.Notification, *commonv1alpha1.ReconcileConfig) {
+func baseSpec(o buildOpts) (commonv1alpha1.AppConnection, []commonv1alpha1.Notification, *commonv1alpha1.ReconcileConfig) {
 	conn := commonv1alpha1.AppConnection{
 		APIKeySecretRef: commonv1alpha1.SecretKeyRef{Name: "app-credentials", Key: "api-key"},
 	}
-	// Lidarr and Readarr need default profiles on a root folder; the others ignore them.
-	roots := []commonv1alpha1.RootFolder{{Path: "/media", DefaultQualityProfileName: "Any", DefaultMetadataProfileName: "Standard"}}
 	var notifications []commonv1alpha1.Notification
 	if o.notification {
 		url := commonv1alpha1.ConfigField{Name: "url", Value: &commonv1alpha1.FieldValue{Raw: []byte(`"http://hook"`)}}
@@ -77,7 +75,7 @@ func baseSpec(o buildOpts) (commonv1alpha1.AppConnection, []commonv1alpha1.RootF
 		enabled := true
 		rec = &commonv1alpha1.ReconcileConfig{Prune: &enabled}
 	}
-	return conn, roots, notifications, rec
+	return conn, notifications, rec
 }
 
 // own turns notifications into an app's own type.
@@ -101,10 +99,10 @@ var pvrApps = []pvrApp{
 			return &SonarrReconciler{Client: c, Recorder: events.NewFakeRecorder(50)}
 		},
 		build: func(url string, o buildOpts) reconciler.ConfigResource {
-			conn, roots, notifications, rec := baseSpec(o)
+			conn, notifications, rec := baseSpec(o)
 			conn.URL = url
 			c := &pvrv1alpha1.Sonarr{ObjectMeta: meta(), Spec: pvrv1alpha1.SonarrSpec{
-				Connection: conn, RootFolders: roots, Notifications: own(notifications, func(n commonv1alpha1.Notification) pvrv1alpha1.SonarrNotification {
+				Connection: conn, RootFolders: []commonv1alpha1.RootFolder{{Path: "/media"}}, Notifications: own(notifications, func(n commonv1alpha1.Notification) pvrv1alpha1.SonarrNotification {
 					return pvrv1alpha1.SonarrNotification{Notification: n}
 				}), Reconcile: rec,
 			}}
@@ -123,10 +121,10 @@ var pvrApps = []pvrApp{
 			return &RadarrReconciler{Client: c, Recorder: events.NewFakeRecorder(50)}
 		},
 		build: func(url string, o buildOpts) reconciler.ConfigResource {
-			conn, roots, notifications, rec := baseSpec(o)
+			conn, notifications, rec := baseSpec(o)
 			conn.URL = url
 			c := &pvrv1alpha1.Radarr{ObjectMeta: meta(), Spec: pvrv1alpha1.RadarrSpec{
-				Connection: conn, RootFolders: roots, Notifications: own(notifications, func(n commonv1alpha1.Notification) pvrv1alpha1.RadarrNotification {
+				Connection: conn, RootFolders: []commonv1alpha1.RootFolder{{Path: "/media"}}, Notifications: own(notifications, func(n commonv1alpha1.Notification) pvrv1alpha1.RadarrNotification {
 					return pvrv1alpha1.RadarrNotification{Notification: n}
 				}), Reconcile: rec,
 			}}
@@ -145,10 +143,12 @@ var pvrApps = []pvrApp{
 			return &LidarrReconciler{Client: c, Recorder: events.NewFakeRecorder(50)}
 		},
 		build: func(url string, o buildOpts) reconciler.ConfigResource {
-			conn, roots, notifications, rec := baseSpec(o)
+			conn, notifications, rec := baseSpec(o)
 			conn.URL = url
 			c := &pvrv1alpha1.Lidarr{ObjectMeta: meta(), Spec: pvrv1alpha1.LidarrSpec{
-				Connection: conn, RootFolders: roots, Notifications: own(notifications, func(n commonv1alpha1.Notification) pvrv1alpha1.LidarrNotification {
+				Connection: conn, RootFolders: []pvrv1alpha1.LidarrRootFolder{{
+					Path: "/media", DefaultQualityProfileName: "Any", DefaultMetadataProfileName: "Standard",
+				}}, Notifications: own(notifications, func(n commonv1alpha1.Notification) pvrv1alpha1.LidarrNotification {
 					return pvrv1alpha1.LidarrNotification{Notification: n}
 				}), Reconcile: rec,
 			}}
@@ -167,10 +167,12 @@ var pvrApps = []pvrApp{
 			return &ReadarrReconciler{Client: c, Recorder: events.NewFakeRecorder(50)}
 		},
 		build: func(url string, o buildOpts) reconciler.ConfigResource {
-			conn, roots, notifications, rec := baseSpec(o)
+			conn, notifications, rec := baseSpec(o)
 			conn.URL = url
 			c := &pvrv1alpha1.Readarr{ObjectMeta: meta(), Spec: pvrv1alpha1.ReadarrSpec{
-				Connection: conn, RootFolders: roots, Notifications: own(notifications, func(n commonv1alpha1.Notification) pvrv1alpha1.ReadarrNotification {
+				Connection: conn, RootFolders: []pvrv1alpha1.ReadarrRootFolder{{
+					Path: "/media", DefaultQualityProfileName: "Any", DefaultMetadataProfileName: "Standard",
+				}}, Notifications: own(notifications, func(n commonv1alpha1.Notification) pvrv1alpha1.ReadarrNotification {
 					return pvrv1alpha1.ReadarrNotification{Notification: n}
 				}), Reconcile: rec,
 			}}

@@ -40,7 +40,7 @@ func (r *RadarrReconciler) integration() reconciler.Integration[*pvrv1alpha1.Rad
 	in := pvrIntegration(r.Client, r.Apps, Radarr, func(config *pvrv1alpha1.Radarr) pvrConfig {
 		s := config.Spec
 		return pvrConfig{spec: s, connection: s.Connection, options: Options{
-			RootFolders:        s.RootFolders,
+			RootFolders:        rootFolders(s.RootFolders, func(rf commonv1alpha1.RootFolder) RootFolder { return RootFolder{RootFolder: rf} }),
 			RemotePathMappings: s.RemotePathMappings,
 			QualityProfiles:    s.QualityProfiles,
 			CustomFormats:      s.CustomFormats,

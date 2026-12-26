@@ -44,7 +44,7 @@ func (r *LidarrReconciler) integration() reconciler.Integration[*pvrv1alpha1.Lid
 	in := pvrIntegration(r.Client, r.Apps, Lidarr, func(config *pvrv1alpha1.Lidarr) pvrConfig {
 		s := config.Spec
 		return pvrConfig{spec: s, connection: s.Connection, options: Options{
-			RootFolders:        s.RootFolders,
+			RootFolders:        rootFolders(s.RootFolders, func(rf pvrv1alpha1.LidarrRootFolder) RootFolder { return RootFolder(rf) }),
 			RemotePathMappings: s.RemotePathMappings,
 			QualityProfiles:    s.QualityProfiles,
 			CustomFormats:      s.CustomFormats,

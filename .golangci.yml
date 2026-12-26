@@ -72,7 +72,7 @@ linters:
       # Nor does it see the required name in the shared part these items embed.
       - linters:
           - kubeapilinter
-        text: '(arrayofstruct|ssatags): \w+Spec\.(Notifications|ImportLists) '
+        text: '(arrayofstruct|ssatags): \w+Spec\.(Notifications|ImportLists|RootFolders) '
       # It also reads the shared status embedded inline as a field named "", so
       # it takes an empty status as valid and asks for a pointer or omitempty.
       - linters:

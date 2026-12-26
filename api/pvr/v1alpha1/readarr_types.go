@@ -99,8 +99,7 @@ type ReadarrSpec struct {
 	// +optional
 	// +listType=map
 	// +listMapKey=path
-	// +kubebuilder:validation:XValidation:rule="self.all(f, has(f.defaultQualityProfileName) && has(f.defaultMetadataProfileName))",message="Readarr root folders need defaultQualityProfileName and defaultMetadataProfileName"
-	RootFolders []commonv1alpha1.RootFolder `json:"rootFolders,omitempty"`
+	RootFolders []ReadarrRootFolder `json:"rootFolders,omitempty"`
 
 	// remotePathMappings translates paths reported by remote download clients.
 	// Entries are matched by host and remotePath. Only operator-created entries can be pruned.
@@ -175,6 +174,50 @@ type ReadarrSpec struct {
 	// +listType=map
 	// +listMapKey=name
 	ImportLists []ReadarrImportList `json:"importLists,omitempty"`
+}
+
+// ReadarrRootFolder is a root folder in Readarr, with the settings for what is added to
+// it.
+type ReadarrRootFolder struct {
+	commonv1alpha1.RootFolder `json:",inline"`
+
+	// name labels the root folder. A new folder is named after the last element
+	// of path unless this is set.
+	// +optional
+	// +kubebuilder:validation:MinLength=1
+	Name string `json:"name,omitempty"`
+
+	// defaultQualityProfileName is the quality profile for authors added to this
+	// folder, resolved against the app on each reconciliation after declared
+	// quality profiles are applied.
+	// +required
+	// +kubebuilder:validation:MinLength=1
+	DefaultQualityProfileName string `json:"defaultQualityProfileName,omitempty"`
+
+	// defaultMetadataProfileName is the metadata profile for authors added to
+	// this folder, resolved against the app on each reconciliation.
+	// +required
+	// +kubebuilder:validation:MinLength=1
+	DefaultMetadataProfileName string `json:"defaultMetadataProfileName,omitempty"`
+
+	// defaultMonitorOption is what to monitor of an author added to this folder.
+	// +optional
+	// +kubebuilder:validation:Enum=all;future;missing;existing;latest;first;none
+	DefaultMonitorOption string `json:"defaultMonitorOption,omitempty"`
+
+	// defaultNewItemMonitorOption is whether books released later are monitored:
+	// all, none or new.
+	// +optional
+	// +kubebuilder:validation:Enum=all;none;new
+	DefaultNewItemMonitorOption string `json:"defaultNewItemMonitorOption,omitempty"`
+
+	// defaultTagLabels tags authors added to this folder, by label. An empty list
+	// clears the tags.
+	// +optional
+	// +listType=set
+	// +kubebuilder:validation:items:MinLength=1
+	// +kubebuilder:validation:items:Pattern=`^[a-zA-Z0-9-]+$`
+	DefaultTagLabels []string `json:"defaultTagLabels,omitempty"`
 }
 
 // ReadarrNotification is a notification (a "Connect" entry) in Readarr.

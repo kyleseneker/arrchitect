@@ -219,7 +219,7 @@ type DownloadClientResolvedSecrets struct {
 type Options struct {
 	App                App
 	RemotePathMappings []commonv1alpha1.RemotePathMapping
-	RootFolders        []commonv1alpha1.RootFolder
+	RootFolders        []RootFolder
 	DownloadClients    []commonv1alpha1.DownloadClient
 	DCSecrets          map[string]DownloadClientResolvedSecrets
 	QualityProfiles    []commonv1alpha1.QualityProfile
@@ -291,7 +291,7 @@ func (o Options) builders(ctx context.Context, client *httpapi.HTTPClient) map[s
 		}},
 		"rootFolders": {
 			Count:  len(o.RootFolders),
-			Tagged: slices.ContainsFunc(o.RootFolders, func(rf commonv1alpha1.RootFolder) bool { return len(rf.DefaultTagLabels) > 0 }),
+			Tagged: slices.ContainsFunc(o.RootFolders, func(rf RootFolder) bool { return len(rf.DefaultTagLabels) > 0 }),
 			Build: func(tags engine.NamedIDs) ([]map[string]any, error) {
 				return rootFolderResources(ctx, client, v, o, tags)
 			},
@@ -826,6 +826,26 @@ func metadataConsumerResources(
 		out = append(out, payload)
 	}
 	return out, nil
+}
+
+// RootFolder is an app's root folder as the sync takes it. Only Lidarr's and
+// Readarr's have more than a path.
+type RootFolder struct {
+	commonv1alpha1.RootFolder
+	Name                        string
+	DefaultQualityProfileName   string
+	DefaultMetadataProfileName  string
+	DefaultMonitorOption        string
+	DefaultNewItemMonitorOption string
+	DefaultTagLabels            []string
+}
+
+func rootFolders[T any](declared []T, convert func(T) RootFolder) []RootFolder {
+	out := make([]RootFolder, 0, len(declared))
+	for _, d := range declared {
+		out = append(out, convert(d))
+	}
+	return out
 }
 
 // rootFolderResources builds root folders. Lidarr and Readarr reject a folder

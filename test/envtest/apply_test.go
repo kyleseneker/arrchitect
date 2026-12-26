@@ -233,7 +233,14 @@ func TestAdmissionRules(t *testing.T) {
 			rejected: "should match '^[0-7]{3,4}$'"},
 		{name: "a Lidarr root folder without profiles", kind: "Lidarr", spec: conn + `
   rootFolders: [{path: /music}]`,
-			rejected: "Lidarr root folders need defaultQualityProfileName and defaultMetadataProfileName"},
+			rejected: "rootFolders[0].defaultMetadataProfileName: Required value"},
+		{name: "a Lidarr root folder", kind: "Lidarr", spec: conn + `
+  rootFolders:
+    - {path: /music, name: Music, defaultQualityProfileName: Any, defaultMetadataProfileName: Standard,
+       defaultMonitorOption: latest, defaultNewItemMonitorOption: new, defaultTagLabels: [flac]}`},
+		{name: "a Sonarr root folder with Lidarr's profiles", kind: "Sonarr", spec: conn + `
+  rootFolders: [{path: /tv, defaultQualityProfileName: Any}]`,
+			rejected: `unknown field "spec.rootFolders[0].defaultQualityProfileName"`},
 		{name: "Jellyfin branding and scheduled tasks", kind: "Jellyfin", spec: `
   connection: {url: http://jellyfin:8096}
   adminUser:
