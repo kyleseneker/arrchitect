@@ -123,7 +123,7 @@ func (in Integration[T, C]) lifecycle(recorder events.EventRecorder, obj T, s se
 			if err != nil {
 				return err
 			}
-			if moved(recorded.appURL, appAddress(conn.BaseURL())) {
+			if moved(recorded.appURL, AppAddress(conn.BaseURL())) {
 				emitOwnershipReset(recorder, obj, recorded, "Delete")
 				return nil
 			}
@@ -169,7 +169,7 @@ func (in Integration[T, C]) Reconcile(
 		return in.finish(ctx, c, recorder, obj, s, nil, []error{err})
 	}
 
-	pass := engine.NewPass(in.App, ownerKey(obj), s.policy, in.ownedAt(recorder, obj, appAddress(conn.BaseURL())))
+	pass := engine.NewPass(in.App, ownerKey(obj), s.policy, in.ownedAt(recorder, obj, AppAddress(conn.BaseURL())))
 	problems := in.Sync(ctx, conn, obj, pass)
 	if managed := pass.Owned.Managed(); managed != nil {
 		obj.GetConfigStatus().SetManagedResources(managed)

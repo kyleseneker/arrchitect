@@ -484,6 +484,84 @@ func TestHandoverIsForTheSameItemOnly(t *testing.T) {
 	})
 }
 
+func TestHandoverIsForTheResourceThatKeptTheItem(t *testing.T) {
+	heir := siblingDownloadClient("sonarr-qbittorrent", "qBittorrent")
+	h := newHandover(t, deleting(ownedDownloadClient("")), heir)
+	h.reconcile("tv-qbittorrent")
+	require.NoError(t, h.c.Delete(context.Background(), heir))
+	again := siblingDownloadClient("sonarr-qbittorrent", "qBittorrent")
+	again.UID = "created-again"
+	require.NoError(t, h.c.Create(context.Background(), again))
+
+	assert.Empty(t, ownedClients(h.reconcile("sonarr-qbittorrent")))
+}
+
+func TestHandoverNeedsTheIDOfTheItemTheOperatorCreated(t *testing.T) {
+	old := deleting(ownedDownloadClient(""))
+	old.Status.ID = 0
+	h := newHandover(t, old, siblingDownloadClient("sonarr-qbittorrent", "qBittorrent"))
+	h.reconcile("tv-qbittorrent")
+
+	assert.Empty(t, ownedClients(h.reconcile("sonarr-qbittorrent")))
+}
+
+func TestHandoverComparesAddressesAsOwnershipDoes(t *testing.T) {
+	h := newHandover(t, deleting(ownedDownloadClient("")), siblingDownloadClient("sonarr-qbittorrent", "qBittorrent"))
+	h.reconcile("tv-qbittorrent")
+	var instance pvrv1alpha1.Sonarr
+	require.NoError(t, h.c.Get(context.Background(), types.NamespacedName{Name: "tv", Namespace: "media"}, &instance))
+	instance.Spec.Connection.URL = strings.Replace(instance.Spec.Connection.URL, "http://", "HTTP://", 1)
+	require.NoError(t, h.c.Update(context.Background(), &instance))
+
+	assert.Equal(t, []string{"qBittorrent"}, ownedClients(h.reconcile("sonarr-qbittorrent")))
+}
+
+func TestObjectDisownsAnItemReplacedDuringItsPass(t *testing.T) {
+	for name, tc := range map[string]struct {
+		old  func(*pvrv1alpha1.SonarrDownloadClient) *pvrv1alpha1.SonarrDownloadClient
+		pass string
+	}{
+		"that it created": {
+			old:  func(dc *pvrv1alpha1.SonarrDownloadClient) *pvrv1alpha1.SonarrDownloadClient { return dc },
+			pass: "tv-qbittorrent",
+		},
+		"that it takes over": {old: deleting, pass: "sonarr-qbittorrent"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var replace atomic.Bool
+			var id atomic.Int32
+			id.Store(7)
+			srv := testnet.Serve(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				switch {
+				case strings.HasSuffix(r.URL.Path, "/system/status"):
+					_ = json.NewEncoder(w).Encode(map[string]any{"version": "4.0.0"})
+				case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/downloadclient"):
+					_ = json.NewEncoder(w).Encode([]map[string]any{{"id": id.Load(), "name": "qBittorrent"}})
+					if replace.Load() {
+						id.Store(12)
+					}
+				case r.Method == http.MethodPut:
+					_ = json.NewEncoder(w).Encode(map[string]any{"id": id.Load(), "name": "qBittorrent"})
+				default:
+					_ = json.NewEncoder(w).Encode([]any{})
+				}
+			}))
+			c := objectClient(t, apiKeySecret(), sonarrInstanceAt(srv.URL, nil), tc.old(ownedDownloadClient(srv.URL)),
+				siblingDownloadClient("sonarr-qbittorrent", "qBittorrent"))
+			h := handover{t: t, c: c, r: NewObjectReconciler(SonarrDownloadClients, c, nil, events.NewFakeRecorder(50), nil)}
+			if tc.pass != "tv-qbittorrent" {
+				h.reconcile("tv-qbittorrent")
+			}
+			replace.Store(true)
+
+			got := h.reconcile(tc.pass)
+			assert.Equal(t, int32(12), got.Status.ID)
+			assert.Empty(t, ownedClients(got))
+		})
+	}
+}
+
 func TestObjectOwnsWhatItCreatedWhenReadingTheIDFails(t *testing.T) {
 	var down atomic.Bool
 	clients := []map[string]any{{"id": 7, "name": "qBit"}}

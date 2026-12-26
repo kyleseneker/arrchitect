@@ -19,7 +19,7 @@ func TestAppAddressComparesTheSameAppTheSameWay(t *testing.T) {
 		"http://[fd00::1]:80/":         "http://[fd00::1]",
 		"http://sonarr.media.svc:8989": "http://sonarr.media.svc:8989",
 	} {
-		assert.Equal(t, want, appAddress(raw), raw)
+		assert.Equal(t, want, AppAddress(raw), raw)
 	}
 }
 

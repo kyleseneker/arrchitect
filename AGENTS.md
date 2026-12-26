@@ -126,7 +126,8 @@ Nothing else decides a reason or a retry.
 - An indexer or download client resource gives an item up instead of deleting it
   when the item's ID isn't the one in `status.id`, or when another resource
   configures it now. That resource's next pass takes over the ownership of the
-  same item, by app address, name and ID. A restart in between leaves it adopted.
+  same item, by app address, name and ID, if the ID was the one in `status.id`.
+  A restart in between leaves it adopted.
 - `status.appUrl` records the address of the app the ownership belongs to. A
   pass that reaches another address starts with nothing owned, and a deletion
   there removes nothing.

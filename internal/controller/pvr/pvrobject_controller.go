@@ -12,6 +12,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/events"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
@@ -95,17 +96,8 @@ func byAge(a, b objectResource) int {
 	return cmp.Or(a.GetCreationTimestamp().Compare(b.GetCreationTimestamp().Time), cmp.Compare(a.GetName(), b.GetName()))
 }
 
-// idOf finds the ID the app gave the object with this name: 0 when the app
-// lacks the name or holds it more than once. It reports false only when the app
-// couldn't be read, so the last ID found stands.
-func idOf(ctx context.Context, hc *httpapi.HTTPClient, path, name string) (int32, bool) {
-	items, err := hc.GetJSONList(ctx, path)
-	if err != nil {
-		return 0, false
-	}
-	return itemID(hc, items, name), true
-}
-
+// itemID finds the ID the app gave the item with this name: 0 when the app
+// lacks the name or holds it more than once.
 func itemID(hc *httpapi.HTTPClient, items []map[string]any, name string) int32 {
 	item, found, err := engine.One(items, engine.Field("name"), name, hc.AppLabel(), "")
 	if !found || err != nil {
@@ -276,10 +268,9 @@ type ObjectReconciler[O objectResource] struct {
 	Recorder  events.EventRecorder
 	Apps      appref.Apps
 	kind      ObjectKind[O]
-	// released maps each heldItem that a resource gave up to another one, and
-	// that the operator created, to its ID, until the other one's pass takes it
-	// over. An item whose record a restart loses is adopted, so it is never
-	// deleted.
+	// released maps each heldItem that a resource gave up, and that the operator
+	// created, to its takeover, until the next pass over the item. An item whose
+	// record a restart loses is adopted, so it is never deleted.
 	released sync.Map
 }
 
@@ -287,7 +278,15 @@ type ObjectReconciler[O objectResource] struct {
 type heldItem struct{ namespace, instance, address, name string }
 
 func (c objectConn) item(name string) heldItem {
-	return heldItem{namespace: c.obj.GetNamespace(), instance: c.obj.InstanceName(), address: c.BaseURL(), name: name}
+	return heldItem{
+		namespace: c.obj.GetNamespace(), instance: c.obj.InstanceName(), address: reconciler.AppAddress(c.BaseURL()), name: name,
+	}
+}
+
+// takeover is the ID of a released item and the resource it was kept for.
+type takeover struct {
+	id int32
+	by types.UID
 }
 
 // NewObjectReconciler returns the reconciler for an object kind.
@@ -381,15 +380,17 @@ func (r *ObjectReconciler[O]) integration() reconciler.Integration[O, objectConn
 				return []error{err}
 			}
 			id := itemID(conn.hc, items, obj.ItemName())
-			if released, ok := r.released.LoadAndDelete(conn.item(obj.ItemName())); ok && released == id {
+			if released, ok := r.released.LoadAndDelete(conn.item(obj.ItemName())); ok && released == (takeover{id: id, by: obj.GetUID()}) {
 				pass.Owned.Created(k.resource, obj.ItemName())
 			}
 			// Set before the writes too, so an item created now is never held
 			// against the ID of the one before it.
 			obj.SetItemID(id)
 			problems := Reconcile(ctx, conn.hc, nil, opts, pass)
-			if id, ok := idOf(ctx, conn.hc, k.endpoint(), obj.ItemName()); ok {
-				obj.SetItemID(id)
+			// A failed read leaves the ID set above.
+			if items, err := r.items(ctx, conn); err == nil {
+				r.disownReplaced(conn, items, pass.Owned, "Reconcile")
+				obj.SetItemID(itemID(conn.hc, items, obj.ItemName()))
 			}
 			return problems
 		},
@@ -429,22 +430,15 @@ func (r *ObjectReconciler[O]) items(ctx context.Context, conn objectConn) ([]map
 	return items, nil
 }
 
-// release gives up the items in owned that the object must not delete. One is
-// an item that took a recorded name in the app, told apart by its ID. The other
-// is an item another resource configures now, which takes over the ownership.
-// It reads the other resources past the cache, because a delete can't be
-// undone.
+// release gives up the items in owned that the object must not delete: those
+// replaced in the app, and those another resource configures now, which takes
+// over the ownership of the item the object's ID confirms. It reads the other
+// resources past the cache, because a delete can't be undone.
 func (r *ObjectReconciler[O]) release(
 	ctx context.Context, conn objectConn, items []map[string]any, owned *engine.Ownership, action string,
 ) error {
 	k, obj := r.kind, conn.obj
-	if id := obj.ItemID(); id != 0 {
-		for _, name := range replaced(items, owned.Names(k.resource), obj.ItemName(), id) {
-			owned.Disown(k.resource, name)
-			r.emit(obj, corev1.EventTypeWarning, reconciler.ReasonOwnershipReset, action,
-				"%s(%s) isn't the item the operator created, which had ID %d, so the resource no longer owns it", k.resource, name, id)
-		}
-	}
+	r.disownReplaced(conn, items, owned, action)
 	var reader client.Reader = r.Client
 	if r.APIReader != nil {
 		reader = r.APIReader
@@ -461,14 +455,28 @@ func (r *ObjectReconciler[O]) release(
 		if i < 0 {
 			continue
 		}
-		if id := itemID(conn.hc, items, name); id != 0 {
-			r.released.Store(conn.item(name), id)
+		if id := itemID(conn.hc, items, name); id != 0 && id == obj.ItemID() {
+			r.released.Store(conn.item(name), takeover{id: id, by: others[i].GetUID()})
 		}
 		owned.Disown(k.resource, name)
 		r.emit(obj, corev1.EventTypeNormal, reconciler.ReasonResourceKept, action,
 			"Kept %s(%s), which %q configures now", k.resource, name, others[i].GetName())
 	}
 	return nil
+}
+
+// disownReplaced gives up the items in owned that took a recorded name in the
+// app, told apart by the object's ID.
+func (r *ObjectReconciler[O]) disownReplaced(conn objectConn, items []map[string]any, owned *engine.Ownership, action string) {
+	id := conn.obj.ItemID()
+	if id == 0 {
+		return
+	}
+	for _, name := range replaced(items, owned.Names(r.kind.resource), conn.obj.ItemName(), id) {
+		owned.Disown(r.kind.resource, name)
+		r.emit(conn.obj, corev1.EventTypeWarning, reconciler.ReasonOwnershipReset, action,
+			"%s(%s) isn't the item the operator created, which had ID %d, so the resource no longer owns it", r.kind.resource, name, id)
+	}
 }
 
 // replaced lists the owned names that now belong to an item other than the one
