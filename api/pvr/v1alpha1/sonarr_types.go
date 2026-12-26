@@ -116,14 +116,100 @@ type SonarrSpec struct {
 	// +optional
 	// +listType=map
 	// +listMapKey=name
-	Notifications []commonv1alpha1.Notification `json:"notifications,omitempty"`
+	Notifications []SonarrNotification `json:"notifications,omitempty"`
 
 	// importLists defines import list configurations for automatic content addition.
 	// +optional
 	// +listType=map
 	// +listMapKey=name
-	// +kubebuilder:validation:XValidation:rule="self.all(l, !has(l.enabled) || l.enabled)",message="Sonarr import lists are always active, so enabled can't be false; set enableAutomaticAdd to false so a list adds nothing"
-	ImportLists []commonv1alpha1.ImportList `json:"importLists,omitempty"`
+	ImportLists []SonarrImportList `json:"importLists,omitempty"`
+}
+
+// SonarrNotification is a notification (a "Connect" entry) in Sonarr.
+// +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.implementation) && !has(self.configContract) : has(self.implementation)",message="set appRef, or implementation, not both"
+type SonarrNotification struct {
+	commonv1alpha1.Notification `json:",inline"`
+
+	// appRef names the media server's resource, a Jellyfin or Plex, whose
+	// connection is used in place of implementation, configContract and the
+	// host, port, useSsl, urlBase and apiKey or authToken fields. That Jellyfin
+	// must set its connection's apiKeySecretRef.
+	// +optional
+	// +kubebuilder:validation:XValidation:rule="self.kind in ['Jellyfin', 'Plex']",message="a notification refers to a Jellyfin or Plex"
+	AppRef *commonv1alpha1.AppRef `json:"appRef,omitempty"`
+
+	// onDownload fires when a download is imported.
+	// +optional
+	OnDownload *bool `json:"onDownload,omitempty"`
+
+	// onUpgrade fires when an existing file is upgraded.
+	// +optional
+	OnUpgrade *bool `json:"onUpgrade,omitempty"`
+
+	// onImportComplete fires when every file of a download has been imported.
+	// +optional
+	OnImportComplete *bool `json:"onImportComplete,omitempty"`
+
+	// onRename fires when files are renamed.
+	// +optional
+	OnRename *bool `json:"onRename,omitempty"`
+
+	// onSeriesAdd fires when a new series is added.
+	// +optional
+	OnSeriesAdd *bool `json:"onSeriesAdd,omitempty"`
+
+	// onSeriesDelete fires when a series is deleted.
+	// +optional
+	OnSeriesDelete *bool `json:"onSeriesDelete,omitempty"`
+
+	// onEpisodeFileDelete fires when an episode file is deleted.
+	// +optional
+	OnEpisodeFileDelete *bool `json:"onEpisodeFileDelete,omitempty"`
+
+	// onEpisodeFileDeleteForUpgrade fires when an episode file is deleted for upgrade.
+	// +optional
+	OnEpisodeFileDeleteForUpgrade *bool `json:"onEpisodeFileDeleteForUpgrade,omitempty"`
+
+	// onHealthRestored fires when a health check recovers.
+	// +optional
+	OnHealthRestored *bool `json:"onHealthRestored,omitempty"`
+
+	// onManualInteractionRequired fires when manual interaction is needed.
+	// +optional
+	OnManualInteractionRequired *bool `json:"onManualInteractionRequired,omitempty"`
+}
+
+// SonarrImportList is an import list that adds series to Sonarr.
+type SonarrImportList struct {
+	commonv1alpha1.ImportList `json:",inline"`
+
+	// enableAutomaticAdd adds series from this list automatically. Sonarr can't
+	// turn a list off, so set this to false to keep one from adding anything.
+	// +optional
+	EnableAutomaticAdd *bool `json:"enableAutomaticAdd,omitempty"`
+
+	// searchForMissingEpisodes searches for the episodes of series this list adds.
+	// +optional
+	SearchForMissingEpisodes *bool `json:"searchForMissingEpisodes,omitempty"`
+
+	// shouldMonitor controls how imported series are monitored.
+	// +optional
+	// +kubebuilder:validation:Enum=all;future;missing;existing;firstSeason;lastSeason;latestSeason;pilot;recent;monitorSpecials;unmonitorSpecials;none
+	ShouldMonitor string `json:"shouldMonitor,omitempty"`
+
+	// monitorNewItems monitors seasons added later to imported series: all or none.
+	// +optional
+	// +kubebuilder:validation:Enum=all;none
+	MonitorNewItems string `json:"monitorNewItems,omitempty"`
+
+	// seriesType is the series type for imported series.
+	// +optional
+	// +kubebuilder:validation:Enum=standard;daily;anime
+	SeriesType string `json:"seriesType,omitempty"`
+
+	// seasonFolder enables season folders for imported series.
+	// +optional
+	SeasonFolder *bool `json:"seasonFolder,omitempty"`
 }
 
 // SonarrMediaManagement configures how Sonarr handles media files.

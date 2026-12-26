@@ -34,12 +34,12 @@ Sonarr and Radarr create root folders by path. For Lidarr and Readarr, set
 the default quality and metadata profile names as well. Create the directory
 in the app's filesystem first.
 
-All four support [import lists](api.md#importlist). Only Sonarr and Radarr
-support `importListConfig`. Radarr can disable an
-import list. On Sonarr, Lidarr and Readarr, use `enableAutomaticAdd: false`
-to keep a list from adding items. Readarr lacks `enableMediaInfo`,
-`useScriptImport` and `scriptImportPath` under media management. Readarr is
-archived upstream and supported at its final releases.
+All four support import lists and notifications, each with its app's own
+settings and events. Only Sonarr and Radarr support `importListConfig`. Radarr
+can disable an import list. On Sonarr, Lidarr and Readarr, use
+`enableAutomaticAdd: false` to keep a list from adding items. Readarr lacks
+`enableMediaInfo`, `useScriptImport` and `scriptImportPath` under media
+management. Readarr is archived upstream and supported at its final releases.
 
 ## Indexers and Downloads
 

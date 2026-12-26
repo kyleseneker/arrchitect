@@ -250,7 +250,7 @@ func TestLidarr(t *testing.T) {
 		update: `[
 			{"op": "replace", "path": "/spec/qualityProfiles/0/upgradeAllowed", "value": false},
 			{"op": "replace", "path": "/spec/notifications/0/onRename", "value": false},
-			{"op": "replace", "path": "/spec/importLists/0/monitor", "value": "none"},
+			{"op": "replace", "path": "/spec/importLists/0/shouldMonitor", "value": "none"},
 			{"op": "replace", "path": "/spec/delayProfiles/0/torrentDelay", "value": 20},
 			{"op": "replace", "path": "/spec/metadataProfiles/0/primaryAlbumTypes", "value": ["Album"]},
 			{"op": "replace", "path": "/spec/rootFolders/0/defaultMonitorOption", "value": "missing"},
@@ -349,6 +349,7 @@ func TestReadarr(t *testing.T) {
 		update: `[
 			{"op": "replace", "path": "/spec/qualityProfiles/0/upgradeAllowed", "value": false},
 			{"op": "replace", "path": "/spec/notifications/0/onRename", "value": false},
+			{"op": "replace", "path": "/spec/importLists/0/shouldMonitor", "value": "none"},
 			{"op": "replace", "path": "/spec/delayProfiles/0/torrentDelay", "value": 45},
 			{"op": "replace", "path": "/spec/metadataProfiles/0/minPages", "value": 30},
 			{"op": "replace", "path": "/spec/rootFolders/0/defaultTagLabels", "value": []},
@@ -392,6 +393,10 @@ func TestReadarr(t *testing.T) {
 			requireNamed(t, hc, "/api/v1/indexer", "Compat Torznab")
 			requireNamed(t, hc, "/api/v1/qualityprofile", "Books")
 			requireNamed(t, hc, "/api/v1/notification", "Compat Webhook")
+			lists, err := hc.GetJSONList(context.Background(), "/api/v1/importlist")
+			require.NoError(t, err)
+			require.Len(t, lists, 1)
+			assert.Equal(t, "entireAuthor", lists[0]["shouldMonitor"], "import list monitor did not reach Readarr")
 
 			epub := qualityDefinition(t, hc, "/api/v1", "EPUB")
 			assert.Equal(t, "ePub", epub["title"])

@@ -119,13 +119,91 @@ type RadarrSpec struct {
 	// +optional
 	// +listType=map
 	// +listMapKey=name
-	Notifications []commonv1alpha1.Notification `json:"notifications,omitempty"`
+	Notifications []RadarrNotification `json:"notifications,omitempty"`
 
 	// importLists defines import list configurations for automatic content addition.
 	// +optional
 	// +listType=map
 	// +listMapKey=name
-	ImportLists []commonv1alpha1.ImportList `json:"importLists,omitempty"`
+	ImportLists []RadarrImportList `json:"importLists,omitempty"`
+}
+
+// RadarrNotification is a notification (a "Connect" entry) in Radarr.
+// +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.implementation) && !has(self.configContract) : has(self.implementation)",message="set appRef, or implementation, not both"
+type RadarrNotification struct {
+	commonv1alpha1.Notification `json:",inline"`
+
+	// appRef names the media server's resource, a Jellyfin or Plex, whose
+	// connection is used in place of implementation, configContract and the
+	// host, port, useSsl, urlBase and apiKey or authToken fields. That Jellyfin
+	// must set its connection's apiKeySecretRef.
+	// +optional
+	// +kubebuilder:validation:XValidation:rule="self.kind in ['Jellyfin', 'Plex']",message="a notification refers to a Jellyfin or Plex"
+	AppRef *commonv1alpha1.AppRef `json:"appRef,omitempty"`
+
+	// onDownload fires when a download is imported.
+	// +optional
+	OnDownload *bool `json:"onDownload,omitempty"`
+
+	// onUpgrade fires when an existing file is upgraded.
+	// +optional
+	OnUpgrade *bool `json:"onUpgrade,omitempty"`
+
+	// onRename fires when files are renamed.
+	// +optional
+	OnRename *bool `json:"onRename,omitempty"`
+
+	// onMovieAdded fires when a new movie is added.
+	// +optional
+	OnMovieAdded *bool `json:"onMovieAdded,omitempty"`
+
+	// onMovieDelete fires when a movie is deleted.
+	// +optional
+	OnMovieDelete *bool `json:"onMovieDelete,omitempty"`
+
+	// onMovieFileDelete fires when a movie file is deleted.
+	// +optional
+	OnMovieFileDelete *bool `json:"onMovieFileDelete,omitempty"`
+
+	// onMovieFileDeleteForUpgrade fires when a movie file is deleted for upgrade.
+	// +optional
+	OnMovieFileDeleteForUpgrade *bool `json:"onMovieFileDeleteForUpgrade,omitempty"`
+
+	// onHealthRestored fires when a health check recovers.
+	// +optional
+	OnHealthRestored *bool `json:"onHealthRestored,omitempty"`
+
+	// onManualInteractionRequired fires when manual interaction is needed.
+	// +optional
+	OnManualInteractionRequired *bool `json:"onManualInteractionRequired,omitempty"`
+}
+
+// RadarrImportList is an import list that adds movies to Radarr.
+type RadarrImportList struct {
+	commonv1alpha1.ImportList `json:",inline"`
+
+	// enabled controls whether this import list is active. A new import list is
+	// enabled unless this is false.
+	// +optional
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// enableAuto adds movies from this list automatically.
+	// +optional
+	EnableAuto *bool `json:"enableAuto,omitempty"`
+
+	// searchOnAdd searches for the movies this list adds.
+	// +optional
+	SearchOnAdd *bool `json:"searchOnAdd,omitempty"`
+
+	// monitor controls how imported movies are monitored.
+	// +optional
+	// +kubebuilder:validation:Enum=movieOnly;movieAndCollection;none
+	Monitor string `json:"monitor,omitempty"`
+
+	// minimumAvailability controls when imported movies are considered available.
+	// +optional
+	// +kubebuilder:validation:Enum=announced;inCinemas;released
+	MinimumAvailability string `json:"minimumAvailability,omitempty"`
 }
 
 // RadarrMediaManagement configures how Radarr handles media files.

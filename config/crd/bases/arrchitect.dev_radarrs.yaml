@@ -498,8 +498,8 @@ spec:
                 description: importLists defines import list configurations for automatic
                   content addition.
                 items:
-                  description: ImportList defines an import list that adds content
-                    to Sonarr, Radarr, Lidarr or Readarr.
+                  description: RadarrImportList is an import list that adds movies
+                    to Radarr.
                   properties:
                     configContract:
                       description: |-
@@ -507,16 +507,13 @@ spec:
                         Defaults to the contract the app's schema lists for the implementation.
                       minLength: 1
                       type: string
-                    enableAutomaticAdd:
-                      description: enableAutomaticAdd automatically adds items from
-                        this list.
+                    enableAuto:
+                      description: enableAuto adds movies from this list automatically.
                       type: boolean
                     enabled:
                       description: |-
                         enabled controls whether this import list is active. A new import list is
-                        enabled unless this is false. Only Radarr can turn an import list off:
-                        Sonarr, Lidarr and Readarr reject false, and enableAutomaticAdd set to
-                        false keeps a list there from adding anything.
+                        enabled unless this is false.
                       type: boolean
                     fields:
                       description: fields defines the import list's configuration
@@ -569,45 +566,20 @@ spec:
                         IMDbListImport, SonarrImport).
                       minLength: 1
                       type: string
-                    listOrder:
-                      description: |-
-                        listOrder has no effect. The apps set the order from the list's type and
-                        ignore any other value.
-                      format: int32
-                      type: integer
-                    metadataProfileName:
-                      description: |-
-                        metadataProfileName is the metadata profile for imported items (Lidarr,
-                        Readarr), resolved against the app on each reconciliation.
-                      minLength: 1
-                      type: string
                     minimumAvailability:
-                      description: 'minimumAvailability controls when imported movies
-                        are considered available (Radarr: announced, inCinemas, released).'
-                      minLength: 1
+                      description: minimumAvailability controls when imported movies
+                        are considered available.
+                      enum:
+                      - announced
+                      - inCinemas
+                      - released
                       type: string
                     monitor:
-                      description: |-
-                        monitor controls how imported items are monitored.
-                        Values vary by app (Sonarr: all, future, missing, existing, firstSeason, lastSeason, latestSeason,
-                        pilot, recent, monitorSpecials, unmonitorSpecials, none; Radarr: movieOnly, movieAndCollection, none;
-                        Lidarr: entireArtist, specificAlbum, none; Readarr: entireAuthor, specificBook, none).
-                      minLength: 1
-                      type: string
-                    monitorExisting:
-                      description: |-
-                        monitorExisting also applies monitor to artists or authors already in the
-                        library (Lidarr's and Readarr's shouldMonitorExisting).
-                      type: boolean
-                    monitorNewItems:
-                      description: |-
-                        monitorNewItems monitors seasons, albums or books added later to what the
-                        list added: all or none, or in Lidarr and Readarr new. Sonarr, Lidarr and
-                        Readarr only.
+                      description: monitor controls how imported movies are monitored.
                       enum:
-                      - all
+                      - movieOnly
+                      - movieAndCollection
                       - none
-                      - new
                       type: string
                     name:
                       description: name is the display name of the import list.
@@ -626,19 +598,8 @@ spec:
                       minLength: 1
                       type: string
                     searchOnAdd:
-                      description: |-
-                        searchOnAdd searches for what the list adds (Sonarr's
-                        searchForMissingEpisodes, Lidarr's and Readarr's shouldSearch).
+                      description: searchOnAdd searches for the movies this list adds.
                       type: boolean
-                    seasonFolder:
-                      description: seasonFolder enables season folders for imported
-                        items (Sonarr).
-                      type: boolean
-                    seriesType:
-                      description: 'seriesType is the series type for imported items
-                        (Sonarr: standard, daily, anime).'
-                      minLength: 1
-                      type: string
                     tagLabels:
                       description: |-
                         tagLabels references tags by label, resolved against the app on each
@@ -923,8 +884,8 @@ spec:
               notifications:
                 description: notifications defines notification/connection configurations.
                 items:
-                  description: Notification defines a notification (a "Connect" entry)
-                    in Sonarr, Radarr, Lidarr, Readarr or Prowlarr.
+                  description: RadarrNotification is a notification (a "Connect" entry)
+                    in Radarr.
                   properties:
                     appRef:
                       description: |-
@@ -970,7 +931,6 @@ spec:
                       description: |-
                         configContract is the configuration contract name for the implementation.
                         Defaults to the contract the app's schema lists for the implementation.
-                        Prowlarr defaults to "<implementation>Settings".
                       minLength: 1
                       type: string
                     fields:
@@ -1028,65 +988,16 @@ spec:
                       description: includeHealthWarnings includes health warnings
                         (not just errors) in notifications.
                       type: boolean
-                    includeManualGrabs:
-                      description: |-
-                        includeManualGrabs also notifies of grabs made in Prowlarr's UI
-                        (Prowlarr).
-                      type: boolean
                     name:
                       description: name is the display name of the notification.
                       minLength: 1
                       type: string
-                    onAlbumDelete:
-                      description: onAlbumDelete fires when an album is deleted (Lidarr).
-                      type: boolean
                     onApplicationUpdate:
                       description: onApplicationUpdate fires when the application
                         is updated.
                       type: boolean
-                    onArtistAdd:
-                      description: onArtistAdd fires when an artist is added (Lidarr).
-                      type: boolean
-                    onArtistDelete:
-                      description: onArtistDelete fires when an artist is deleted
-                        (Lidarr).
-                      type: boolean
-                    onAuthorAdded:
-                      description: onAuthorAdded fires when an author is added (Readarr).
-                      type: boolean
-                    onAuthorDelete:
-                      description: onAuthorDelete fires when an author is deleted
-                        (Readarr).
-                      type: boolean
-                    onBookDelete:
-                      description: onBookDelete fires when a book is deleted (Readarr).
-                      type: boolean
-                    onBookFileDelete:
-                      description: onBookFileDelete fires when a book file is deleted
-                        (Readarr).
-                      type: boolean
-                    onBookFileDeleteForUpgrade:
-                      description: onBookFileDeleteForUpgrade fires when a book file
-                        is deleted for an upgrade (Readarr).
-                      type: boolean
-                    onBookRetag:
-                      description: onBookRetag fires when book file tags are rewritten
-                        (Readarr).
-                      type: boolean
                     onDownload:
                       description: onDownload fires when a download is imported.
-                      type: boolean
-                    onDownloadFailure:
-                      description: onDownloadFailure fires when a download fails (Lidarr,
-                        Readarr).
-                      type: boolean
-                    onEpisodeFileDelete:
-                      description: onEpisodeFileDelete fires when an episode file
-                        is deleted (Sonarr).
-                      type: boolean
-                    onEpisodeFileDeleteForUpgrade:
-                      description: onEpisodeFileDeleteForUpgrade fires when an episode
-                        file is deleted for upgrade (Sonarr).
                       type: boolean
                     onGrab:
                       description: onGrab fires when a release is grabbed (sent to
@@ -1098,49 +1009,25 @@ spec:
                     onHealthRestored:
                       description: onHealthRestored fires when a health check recovers.
                       type: boolean
-                    onImportComplete:
-                      description: onImportComplete fires when every file of a download
-                        has been imported (Sonarr).
-                      type: boolean
-                    onImportFailure:
-                      description: onImportFailure fires when an import fails (Lidarr,
-                        Readarr).
-                      type: boolean
                     onManualInteractionRequired:
                       description: onManualInteractionRequired fires when manual interaction
                         is needed.
                       type: boolean
                     onMovieAdded:
-                      description: onMovieAdded fires when a new movie is added (Radarr).
+                      description: onMovieAdded fires when a new movie is added.
                       type: boolean
                     onMovieDelete:
-                      description: onMovieDelete fires when a movie is deleted (Radarr).
+                      description: onMovieDelete fires when a movie is deleted.
                       type: boolean
                     onMovieFileDelete:
-                      description: onMovieFileDelete fires when a movie file is deleted
-                        (Radarr).
+                      description: onMovieFileDelete fires when a movie file is deleted.
                       type: boolean
                     onMovieFileDeleteForUpgrade:
                       description: onMovieFileDeleteForUpgrade fires when a movie
-                        file is deleted for upgrade (Radarr).
-                      type: boolean
-                    onReleaseImport:
-                      description: |-
-                        onReleaseImport fires when a release is imported (Lidarr, Readarr; Sonarr
-                        and Radarr call this onDownload).
+                        file is deleted for upgrade.
                       type: boolean
                     onRename:
                       description: onRename fires when files are renamed.
-                      type: boolean
-                    onSeriesAdd:
-                      description: onSeriesAdd fires when a new series is added (Sonarr).
-                      type: boolean
-                    onSeriesDelete:
-                      description: onSeriesDelete fires when a series is deleted (Sonarr).
-                      type: boolean
-                    onTrackRetag:
-                      description: onTrackRetag fires when track tags are rewritten
-                        (Lidarr).
                       type: boolean
                     onUpgrade:
                       description: onUpgrade fires when an existing file is upgraded.

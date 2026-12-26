@@ -20,12 +20,14 @@ import (
 
 // App holds what differs between Sonarr, Radarr, Lidarr and Readarr.
 type App struct {
-	Name             string
-	Kind             string
-	APIVersion       string
-	CategoryField    string
-	ImportListFields ImportListFields
-	MetadataProfiles bool
+	Name          string
+	Kind          string
+	APIVersion    string
+	CategoryField string
+	// ImportListSettings are the fields of the app's import lists that are sent
+	// as they are, apart from the ones that need resolving.
+	ImportListSettings []string
+	MetadataProfiles   bool
 	// NamedReleaseProfiles marks apps whose release profiles have names
 	// (Sonarr, Radarr). Lidarr's and Readarr's are matched by what they hold.
 	NamedReleaseProfiles bool
@@ -45,9 +47,8 @@ var sectionPaths = map[string]string{
 	"importListConfig": "/config/importlist",
 }
 
-var bookAndMusicImportListFields = ImportListFields{
-	AutomaticAdd: "enableAutomaticAdd", Monitor: "shouldMonitor", Search: "shouldSearch",
-	MonitorNewItems: "monitorNewItems", MonitorExisting: "shouldMonitorExisting",
+var bookAndMusicImportListSettings = []string{
+	"enableAutomaticAdd", "shouldSearch", "rootFolderPath", "shouldMonitor", "monitorNewItems", "shouldMonitorExisting",
 }
 
 var bookAndMusicChoices = map[string]map[string]map[string]int{"naming": {
@@ -57,9 +58,8 @@ var bookAndMusicChoices = map[string]map[string]map[string]int{"naming": {
 var (
 	Sonarr = App{
 		Name: "sonarr", Kind: "Sonarr", APIVersion: "v3", CategoryField: "tvCategory", NamedReleaseProfiles: true,
-		ImportListFields: ImportListFields{
-			AutomaticAdd: "enableAutomaticAdd", Monitor: "shouldMonitor", Search: "searchForMissingEpisodes",
-			MonitorNewItems: "monitorNewItems", SeriesType: "seriesType", SeasonFolder: "seasonFolder",
+		ImportListSettings: []string{
+			"enableAutomaticAdd", "searchForMissingEpisodes", "rootFolderPath", "shouldMonitor", "monitorNewItems", "seriesType", "seasonFolder",
 		},
 		Sections: []string{"importListConfig"},
 		Choices: map[string]map[string]map[string]int{"naming": {
@@ -69,19 +69,16 @@ var (
 	}
 	Radarr = App{
 		Name: "radarr", Kind: "Radarr", APIVersion: "v3", CategoryField: "movieCategory", NamedReleaseProfiles: true,
-		ImportListFields: ImportListFields{
-			Enable: "enabled", AutomaticAdd: "enableAuto", Monitor: "monitor", Search: "searchOnAdd",
-			MinimumAvailability: "minimumAvailability",
-		},
-		Sections: []string{"metadataConfig", "importListConfig"},
+		ImportListSettings: []string{"enabled", "enableAuto", "searchOnAdd", "rootFolderPath", "monitor", "minimumAvailability"},
+		Sections:           []string{"metadataConfig", "importListConfig"},
 	}
 	Lidarr = App{
 		Name: "lidarr", Kind: "Lidarr", APIVersion: "v1", CategoryField: "musicCategory", MetadataProfiles: true,
-		ImportListFields: bookAndMusicImportListFields, Choices: bookAndMusicChoices, Sections: []string{"metadataProvider"},
+		ImportListSettings: bookAndMusicImportListSettings, Choices: bookAndMusicChoices, Sections: []string{"metadataProvider"},
 	}
 	Readarr = App{
 		Name: "readarr", Kind: "Readarr", APIVersion: "v1", CategoryField: "bookCategory", MetadataProfiles: true,
-		ImportListFields: bookAndMusicImportListFields, Choices: bookAndMusicChoices,
+		ImportListSettings: bookAndMusicImportListSettings, Choices: bookAndMusicChoices,
 		Sections: []string{"metadataProvider", "development"},
 	}
 )
@@ -113,8 +110,8 @@ func Definition(app App) engine.AppDefinition {
 		releaseProfiles.MatchField, releaseProfiles.MatchKey = "", releaseProfileKey
 	}
 	importListDefaults := map[string]any{"fields": []any{}, "tags": []any{}}
-	if app.ImportListFields.Enable != "" {
-		importListDefaults[app.ImportListFields.Enable] = true
+	if slices.Contains(app.ImportListSettings, "enabled") {
+		importListDefaults["enabled"] = true
 	}
 	return engine.AppDefinition{
 		HealthPath: prefix + "/system/status",
@@ -229,8 +226,8 @@ type Options struct {
 	CustomFormats      []commonv1alpha1.CustomFormat
 	Tags               []commonv1alpha1.Tag
 	Indexers           []commonv1alpha1.Indexer
-	Notifications      []commonv1alpha1.Notification
-	ImportLists        []commonv1alpha1.ImportList
+	Notifications      []Notification
+	ImportLists        []ImportList
 	ReleaseProfiles    []commonv1alpha1.ReleaseProfile
 	// LidarrMetadataProfiles and ReadarrMetadataProfiles are each app's own
 	// metadata profiles.
@@ -324,14 +321,14 @@ func (o Options) builders(ctx context.Context, client *httpapi.HTTPClient) map[s
 		}},
 		"notifications": {
 			Count:  len(o.Notifications),
-			Tagged: slices.ContainsFunc(o.Notifications, func(n commonv1alpha1.Notification) bool { return len(n.TagLabels) > 0 }),
+			Tagged: slices.ContainsFunc(o.Notifications, func(n Notification) bool { return len(n.TagLabels) > 0 }),
 			Build: func(tags engine.NamedIDs) ([]map[string]any, error) {
 				return notificationResources(ctx, client, v, o, tags)
 			},
 		},
 		"importLists": {
 			Count:  len(o.ImportLists),
-			Tagged: slices.ContainsFunc(o.ImportLists, func(il commonv1alpha1.ImportList) bool { return len(il.TagLabels) > 0 }),
+			Tagged: slices.ContainsFunc(o.ImportLists, func(il ImportList) bool { return len(il.TagLabels) > 0 }),
 			Build: func(tags engine.NamedIDs) ([]map[string]any, error) {
 				return importListResources(ctx, client, v, o, tags)
 			},
@@ -531,7 +528,7 @@ func notificationResources(
 			return nil, fmt.Errorf("notifications(%s): %w", n.Name, err)
 		}
 		n.ConfigContract = provider.SchemaConfigContract(schema, n.Implementation, n.ConfigContract)
-		payload := provider.NotificationPayload(n, tags)
+		payload := provider.NotificationPayload(n.Notification, tags)
 		// Validation reports these; sending them would rewrite the notification forever.
 		for _, event := range provider.UnsupportedEvents(schema, n.Implementation, payload) {
 			delete(payload, event)
@@ -559,25 +556,20 @@ func importListResources(
 	schema := opts.schema(ctx, client, apiVersion, "importlist")
 	ils := make([]map[string]any, 0, len(opts.ImportLists))
 	for _, il := range opts.ImportLists {
-		if il.Enabled != nil && !*il.Enabled && opts.App.ImportListFields.Enable == "" {
-			return nil, failure.InvalidConfig.Errorf("importLists(%s): %s import lists are always active; set enableAutomaticAdd to false so this one adds nothing",
-				il.Name, httpapi.AppName(opts.App.Name))
-		}
 		tags, err := tagIDs.ResolveTags(il.TagLabels)
 		if err != nil {
 			return nil, fmt.Errorf("importLists(%s): %w", il.Name, err)
 		}
 		il.ConfigContract = provider.SchemaConfigContract(schema, il.Implementation, il.ConfigContract)
-		qpIDs := map[string]int{}
+		payload := buildImportListPayload(il, tags)
 		if il.QualityProfileName != "" {
 			id, err := profiles.Resolve(il.QualityProfileName)
 			if err != nil {
 				return nil, fmt.Errorf("importLists(%s): %w", il.Name, err)
 			}
-			qpIDs[il.QualityProfileName] = id
+			payload["qualityProfileId"] = id
 		}
-		payload := buildImportListPayload(il, qpIDs, opts.App.ImportListFields, tags)
-		if opts.App.MetadataProfiles && il.MetadataProfileName != "" {
+		if il.MetadataProfileName != "" {
 			id, err := metadataProfiles.Resolve(il.MetadataProfileName)
 			if err != nil {
 				return nil, fmt.Errorf("importLists(%s): %w", il.Name, err)

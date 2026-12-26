@@ -180,16 +180,13 @@ spec:
     - name: Compat List
       implementation: CustomImport
       enableAutomaticAdd: false
-      monitor: all
+      shouldMonitor: all
       qualityProfileName: HD-1080p
       rootFolderPath: /data/media/tv
       seriesType: standard
       seasonFolder: true
-      searchOnAdd: false
+      searchForMissingEpisodes: false
       monitorNewItems: none
-      # The app lacks these or sets them itself, so none may be sent.
-      minimumAvailability: released
-      listOrder: 99
       fields:
         - name: baseUrl
           value: ${FAKES}/lists/sonarr

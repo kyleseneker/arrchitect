@@ -81,19 +81,22 @@ _Appears in:_
 - [BazarrJellyfin](#bazarrjellyfin)
 - [DownloadClient](#downloadclient)
 - [LidarrDownloadClientSpec](#lidarrdownloadclientspec)
+- [LidarrNotification](#lidarrnotification)
 - [MaintainerrArrServer](#maintainerrarrserver)
 - [MaintainerrJellyfin](#maintainerrjellyfin)
 - [MaintainerrPlex](#maintainerrplex)
 - [MaintainerrSeerrConnection](#maintainerrseerrconnection)
-- [Notification](#notification)
 - [ProwlarrApplication](#prowlarrapplication)
 - [ProwlarrDownloadClient](#prowlarrdownloadclient)
 - [RadarrDownloadClientSpec](#radarrdownloadclientspec)
+- [RadarrNotification](#radarrnotification)
 - [ReadarrDownloadClientSpec](#readarrdownloadclientspec)
+- [ReadarrNotification](#readarrnotification)
 - [SeerrJellyfinAuth](#seerrjellyfinauth)
 - [SeerrPlexAuth](#seerrplexauth)
 - [SeerrServiceConnection](#seerrserviceconnection)
 - [SonarrDownloadClientSpec](#sonarrdownloadclientspec)
+- [SonarrNotification](#sonarrnotification)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
@@ -956,18 +959,27 @@ _Appears in:_
 - [ImportList](#importlist)
 - [Indexer](#indexer)
 - [LidarrDownloadClientSpec](#lidarrdownloadclientspec)
+- [LidarrImportList](#lidarrimportlist)
 - [LidarrIndexerSpec](#lidarrindexerspec)
+- [LidarrNotification](#lidarrnotification)
 - [MaintainerrNotification](#maintainerrnotification)
 - [Notification](#notification)
 - [ProwlarrDownloadClient](#prowlarrdownloadclient)
 - [ProwlarrIndexer](#prowlarrindexer)
+- [ProwlarrNotification](#prowlarrnotification)
 - [RadarrDownloadClientSpec](#radarrdownloadclientspec)
+- [RadarrImportList](#radarrimportlist)
 - [RadarrIndexerSpec](#radarrindexerspec)
+- [RadarrNotification](#radarrnotification)
 - [ReadarrDownloadClientSpec](#readarrdownloadclientspec)
+- [ReadarrImportList](#readarrimportlist)
 - [ReadarrIndexerSpec](#readarrindexerspec)
+- [ReadarrNotification](#readarrnotification)
 - [SeerrNotificationAgent](#seerrnotificationagent)
 - [SonarrDownloadClientSpec](#sonarrdownloadclientspec)
+- [SonarrImportList](#sonarrimportlist)
 - [SonarrIndexerSpec](#sonarrindexerspec)
+- [SonarrNotification](#sonarrnotification)
 - [TdarrVariables](#tdarrvariables)
 
 | Field | Description | Default | Validation |
@@ -1272,35 +1284,25 @@ _Appears in:_
 
 
 
-ImportList defines an import list that adds content to Sonarr, Radarr, Lidarr or Readarr.
+ImportList holds the import list fields Sonarr, Radarr, Lidarr and Readarr
+share.
 
 
 
 _Appears in:_
 
-- [LidarrSpec](#lidarrspec)
-- [RadarrSpec](#radarrspec)
-- [ReadarrSpec](#readarrspec)
-- [SonarrSpec](#sonarrspec)
+- [LidarrImportList](#lidarrimportlist)
+- [RadarrImportList](#radarrimportlist)
+- [ReadarrImportList](#readarrimportlist)
+- [SonarrImportList](#sonarrimportlist)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `name` _string_ | name is the display name of the import list. |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `enabled` _boolean_ | enabled controls whether this import list is active. A new import list is<br />enabled unless this is false. Only Radarr can turn an import list off:<br />Sonarr, Lidarr and Readarr reject false, and enableAutomaticAdd set to<br />false keeps a list there from adding anything. |  | Optional: \{\} <br /> |
-| `enableAutomaticAdd` _boolean_ | enableAutomaticAdd automatically adds items from this list. |  | Optional: \{\} <br /> |
 | `implementation` _string_ | implementation is the import list type (e.g., TraktListImport, IMDbListImport, SonarrImport). |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `monitor` _string_ | monitor controls how imported items are monitored.<br />Values vary by app (Sonarr: all, future, missing, existing, firstSeason, lastSeason, latestSeason,<br />pilot, recent, monitorSpecials, unmonitorSpecials, none; Radarr: movieOnly, movieAndCollection, none;<br />Lidarr: entireArtist, specificAlbum, none; Readarr: entireAuthor, specificBook, none). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `qualityProfileName` _string_ | qualityProfileName is the quality profile for imported items, resolved<br />against the app on each reconciliation. It must match an existing quality<br />profile. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `metadataProfileName` _string_ | metadataProfileName is the metadata profile for imported items (Lidarr,<br />Readarr), resolved against the app on each reconciliation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `rootFolderPath` _string_ | rootFolderPath is the root folder path for imported items. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `seriesType` _string_ | seriesType is the series type for imported items (Sonarr: standard, daily, anime). |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `seasonFolder` _boolean_ | seasonFolder enables season folders for imported items (Sonarr). |  | Optional: \{\} <br /> |
-| `minimumAvailability` _string_ | minimumAvailability controls when imported movies are considered available (Radarr: announced, inCinemas, released). |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `searchOnAdd` _boolean_ | searchOnAdd searches for what the list adds (Sonarr's<br />searchForMissingEpisodes, Lidarr's and Readarr's shouldSearch). |  | Optional: \{\} <br /> |
-| `monitorNewItems` _string_ | monitorNewItems monitors seasons, albums or books added later to what the<br />list added: all or none, or in Lidarr and Readarr new. Sonarr, Lidarr and<br />Readarr only. |  | Enum: [all none new] <br />Optional: \{\} <br /> |
-| `monitorExisting` _boolean_ | monitorExisting also applies monitor to artists or authors already in the<br />library (Lidarr's and Readarr's shouldMonitorExisting). |  | Optional: \{\} <br /> |
-| `listOrder` _integer_ | listOrder has no effect. The apps set the order from the list's type and<br />ignore any other value. |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
@@ -1851,6 +1853,35 @@ _Appears in:_
 | `id` _integer_ | id is the download client's ID in Lidarr. |  | Minimum: 1 <br />Optional: \{\} <br /> |
 
 
+#### LidarrImportList
+
+
+
+LidarrImportList is an import list that adds artists and albums to Lidarr.
+
+
+
+_Appears in:_
+
+- [LidarrSpec](#lidarrspec)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `name` _string_ | name is the display name of the import list. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `implementation` _string_ | implementation is the import list type (e.g., TraktListImport, IMDbListImport, SonarrImport). |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `qualityProfileName` _string_ | qualityProfileName is the quality profile for imported items, resolved<br />against the app on each reconciliation. It must match an existing quality<br />profile. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `rootFolderPath` _string_ | rootFolderPath is the root folder path for imported items. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `enableAutomaticAdd` _boolean_ | enableAutomaticAdd adds artists and albums from this list automatically. Lidarr can't<br />turn a list off, so set this to false to keep one from adding anything. |  | Optional: \{\} <br /> |
+| `shouldSearch` _boolean_ | shouldSearch searches for what this list adds. |  | Optional: \{\} <br /> |
+| `shouldMonitor` _string_ | shouldMonitor controls how imported artists are monitored. |  | Enum: [entireArtist specificAlbum none] <br />Optional: \{\} <br /> |
+| `monitorNewItems` _string_ | monitorNewItems monitors albums added later to imported artists: all, none or<br />new. |  | Enum: [all none new] <br />Optional: \{\} <br /> |
+| `shouldMonitorExisting` _boolean_ | shouldMonitorExisting also applies shouldMonitor to artists already in the<br />library. |  | Optional: \{\} <br /> |
+| `metadataProfileName` _string_ | metadataProfileName is the metadata profile for imported artists, resolved<br />against the app on each reconciliation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+
+
 #### LidarrIndexer
 
 
@@ -2045,6 +2076,42 @@ _Appears in:_
 | `colonReplacementFormat` _string_ | colonReplacementFormat defines how colons are replaced in filenames. |  | Enum: [delete dash spaceDash spaceDashSpace smart] <br />Optional: \{\} <br /> |
 
 
+#### LidarrNotification
+
+
+
+LidarrNotification is a notification (a "Connect" entry) in Lidarr.
+
+
+
+_Appears in:_
+
+- [LidarrSpec](#lidarrspec)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `name` _string_ | name is the display name of the notification. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `implementation` _string_ | implementation is the notification type (e.g., Discord, Slack, Webhook, Email). |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `onGrab` _boolean_ | onGrab fires when a release is grabbed (sent to download client). |  | Optional: \{\} <br /> |
+| `onHealthIssue` _boolean_ | onHealthIssue fires when a health check fails. |  | Optional: \{\} <br /> |
+| `includeHealthWarnings` _boolean_ | includeHealthWarnings includes health warnings (not just errors) in notifications. |  | Optional: \{\} <br /> |
+| `onApplicationUpdate` _boolean_ | onApplicationUpdate fires when the application is updated. |  | Optional: \{\} <br /> |
+| `appRef` _[AppRef](#appref)_ | appRef names the media server's resource, a Jellyfin or Plex, whose<br />connection is used in place of implementation, configContract and the<br />host, port, useSsl, urlBase and apiKey or authToken fields. That Jellyfin<br />must set its connection's apiKeySecretRef. |  | Optional: \{\} <br /> |
+| `onReleaseImport` _boolean_ | onReleaseImport fires when a release is imported. |  | Optional: \{\} <br /> |
+| `onUpgrade` _boolean_ | onUpgrade fires when an existing file is upgraded. |  | Optional: \{\} <br /> |
+| `onRename` _boolean_ | onRename fires when files are renamed. |  | Optional: \{\} <br /> |
+| `onArtistAdd` _boolean_ | onArtistAdd fires when an artist is added. |  | Optional: \{\} <br /> |
+| `onArtistDelete` _boolean_ | onArtistDelete fires when an artist is deleted. |  | Optional: \{\} <br /> |
+| `onAlbumDelete` _boolean_ | onAlbumDelete fires when an album is deleted. |  | Optional: \{\} <br /> |
+| `onTrackRetag` _boolean_ | onTrackRetag fires when track tags are rewritten. |  | Optional: \{\} <br /> |
+| `onDownloadFailure` _boolean_ | onDownloadFailure fires when a download fails. |  | Optional: \{\} <br /> |
+| `onImportFailure` _boolean_ | onImportFailure fires when an import fails. |  | Optional: \{\} <br /> |
+| `onHealthRestored` _boolean_ | onHealthRestored fires when a health check recovers. |  | Optional: \{\} <br /> |
+
+
 #### LidarrSpec
 
 
@@ -2079,8 +2146,8 @@ _Appears in:_
 | `metadataProfiles` _[LidarrMetadataProfile](#lidarrmetadataprofile) array_ | metadataProfiles defines metadata profiles, matched by name: which album<br />types and release statuses Lidarr considers for an artist. Root folders<br />and import lists can name a profile declared here. |  | Optional: \{\} <br /> |
 | `releaseProfiles` _[UnnamedReleaseProfile](#unnamedreleaseprofile) array_ | releaseProfiles defines release profiles: terms a release must or must<br />not contain. The app gives them no name, so each is matched by its terms,<br />indexer and tags. Changing any of those makes a new profile, and prune<br />deletes the old one if the operator created it. |  | MaxItems: 50 <br />Optional: \{\} <br /> |
 | `tags` _[Tag](#tag) array_ | tags defines tags for linking resources together. |  | Optional: \{\} <br /> |
-| `notifications` _[Notification](#notification) array_ | notifications defines notification/connection configurations. |  | Optional: \{\} <br /> |
-| `importLists` _[ImportList](#importlist) array_ | importLists defines import list configurations for automatic content addition. |  | Optional: \{\} <br /> |
+| `notifications` _[LidarrNotification](#lidarrnotification) array_ | notifications defines notification/connection configurations. |  | Optional: \{\} <br /> |
+| `importLists` _[LidarrImportList](#lidarrimportlist) array_ | importLists defines import list configurations for automatic content addition. |  | Optional: \{\} <br /> |
 
 
 #### LidarrStatus
@@ -2592,58 +2659,30 @@ _Appears in:_
 
 
 
-Notification defines a notification (a "Connect" entry) in Sonarr, Radarr, Lidarr, Readarr or Prowlarr.
+Notification holds the notification fields Sonarr, Radarr, Lidarr, Readarr
+and Prowlarr share.
 
 
 
 _Appears in:_
 
-- [LidarrSpec](#lidarrspec)
-- [ProwlarrSpec](#prowlarrspec)
-- [RadarrSpec](#radarrspec)
-- [ReadarrSpec](#readarrspec)
-- [SonarrSpec](#sonarrspec)
+- [LidarrNotification](#lidarrnotification)
+- [ProwlarrNotification](#prowlarrnotification)
+- [RadarrNotification](#radarrnotification)
+- [ReadarrNotification](#readarrnotification)
+- [SonarrNotification](#sonarrnotification)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `name` _string_ | name is the display name of the notification. |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `appRef` _[AppRef](#appref)_ | appRef names the media server's resource, a Jellyfin or Plex, whose<br />connection is used in place of implementation, configContract and the<br />host, port, useSsl, urlBase and apiKey or authToken fields. That Jellyfin<br />must set its connection's apiKeySecretRef. |  | Optional: \{\} <br /> |
 | `implementation` _string_ | implementation is the notification type (e.g., Discord, Slack, Webhook, Email). |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation.<br />Prowlarr defaults to "&lt;implementation&gt;Settings". |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 | `onGrab` _boolean_ | onGrab fires when a release is grabbed (sent to download client). |  | Optional: \{\} <br /> |
-| `onDownload` _boolean_ | onDownload fires when a download is imported. |  | Optional: \{\} <br /> |
-| `onUpgrade` _boolean_ | onUpgrade fires when an existing file is upgraded. |  | Optional: \{\} <br /> |
-| `onRename` _boolean_ | onRename fires when files are renamed. |  | Optional: \{\} <br /> |
 | `onHealthIssue` _boolean_ | onHealthIssue fires when a health check fails. |  | Optional: \{\} <br /> |
-| `onHealthRestored` _boolean_ | onHealthRestored fires when a health check recovers. |  | Optional: \{\} <br /> |
-| `onApplicationUpdate` _boolean_ | onApplicationUpdate fires when the application is updated. |  | Optional: \{\} <br /> |
-| `onManualInteractionRequired` _boolean_ | onManualInteractionRequired fires when manual interaction is needed. |  | Optional: \{\} <br /> |
 | `includeHealthWarnings` _boolean_ | includeHealthWarnings includes health warnings (not just errors) in notifications. |  | Optional: \{\} <br /> |
-| `includeManualGrabs` _boolean_ | includeManualGrabs also notifies of grabs made in Prowlarr's UI<br />(Prowlarr). |  | Optional: \{\} <br /> |
-| `onSeriesAdd` _boolean_ | onSeriesAdd fires when a new series is added (Sonarr). |  | Optional: \{\} <br /> |
-| `onSeriesDelete` _boolean_ | onSeriesDelete fires when a series is deleted (Sonarr). |  | Optional: \{\} <br /> |
-| `onEpisodeFileDelete` _boolean_ | onEpisodeFileDelete fires when an episode file is deleted (Sonarr). |  | Optional: \{\} <br /> |
-| `onEpisodeFileDeleteForUpgrade` _boolean_ | onEpisodeFileDeleteForUpgrade fires when an episode file is deleted for upgrade (Sonarr). |  | Optional: \{\} <br /> |
-| `onMovieAdded` _boolean_ | onMovieAdded fires when a new movie is added (Radarr). |  | Optional: \{\} <br /> |
-| `onMovieDelete` _boolean_ | onMovieDelete fires when a movie is deleted (Radarr). |  | Optional: \{\} <br /> |
-| `onMovieFileDelete` _boolean_ | onMovieFileDelete fires when a movie file is deleted (Radarr). |  | Optional: \{\} <br /> |
-| `onMovieFileDeleteForUpgrade` _boolean_ | onMovieFileDeleteForUpgrade fires when a movie file is deleted for upgrade (Radarr). |  | Optional: \{\} <br /> |
-| `onImportComplete` _boolean_ | onImportComplete fires when every file of a download has been imported (Sonarr). |  | Optional: \{\} <br /> |
-| `onReleaseImport` _boolean_ | onReleaseImport fires when a release is imported (Lidarr, Readarr; Sonarr<br />and Radarr call this onDownload). |  | Optional: \{\} <br /> |
-| `onDownloadFailure` _boolean_ | onDownloadFailure fires when a download fails (Lidarr, Readarr). |  | Optional: \{\} <br /> |
-| `onImportFailure` _boolean_ | onImportFailure fires when an import fails (Lidarr, Readarr). |  | Optional: \{\} <br /> |
-| `onArtistAdd` _boolean_ | onArtistAdd fires when an artist is added (Lidarr). |  | Optional: \{\} <br /> |
-| `onArtistDelete` _boolean_ | onArtistDelete fires when an artist is deleted (Lidarr). |  | Optional: \{\} <br /> |
-| `onAlbumDelete` _boolean_ | onAlbumDelete fires when an album is deleted (Lidarr). |  | Optional: \{\} <br /> |
-| `onTrackRetag` _boolean_ | onTrackRetag fires when track tags are rewritten (Lidarr). |  | Optional: \{\} <br /> |
-| `onAuthorAdded` _boolean_ | onAuthorAdded fires when an author is added (Readarr). |  | Optional: \{\} <br /> |
-| `onAuthorDelete` _boolean_ | onAuthorDelete fires when an author is deleted (Readarr). |  | Optional: \{\} <br /> |
-| `onBookDelete` _boolean_ | onBookDelete fires when a book is deleted (Readarr). |  | Optional: \{\} <br /> |
-| `onBookFileDelete` _boolean_ | onBookFileDelete fires when a book file is deleted (Readarr). |  | Optional: \{\} <br /> |
-| `onBookFileDeleteForUpgrade` _boolean_ | onBookFileDeleteForUpgrade fires when a book file is deleted for an upgrade (Readarr). |  | Optional: \{\} <br /> |
-| `onBookRetag` _boolean_ | onBookRetag fires when book file tags are rewritten (Readarr). |  | Optional: \{\} <br /> |
+| `onApplicationUpdate` _boolean_ | onApplicationUpdate fires when the application is updated. |  | Optional: \{\} <br /> |
 
 
 #### Plex
@@ -2995,6 +3034,33 @@ _Appears in:_
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against Prowlarr on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 
 
+#### ProwlarrNotification
+
+
+
+ProwlarrNotification is a notification (a "Connect" entry) in Prowlarr.
+
+
+
+_Appears in:_
+
+- [ProwlarrSpec](#prowlarrspec)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `name` _string_ | name is the display name of the notification. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `implementation` _string_ | implementation is the notification type (e.g., Discord, Slack, Webhook, Email). |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `onGrab` _boolean_ | onGrab fires when a release is grabbed (sent to download client). |  | Optional: \{\} <br /> |
+| `onHealthIssue` _boolean_ | onHealthIssue fires when a health check fails. |  | Optional: \{\} <br /> |
+| `includeHealthWarnings` _boolean_ | includeHealthWarnings includes health warnings (not just errors) in notifications. |  | Optional: \{\} <br /> |
+| `onApplicationUpdate` _boolean_ | onApplicationUpdate fires when the application is updated. |  | Optional: \{\} <br /> |
+| `includeManualGrabs` _boolean_ | includeManualGrabs also notifies of grabs made in Prowlarr's UI. |  | Optional: \{\} <br /> |
+| `onHealthRestored` _boolean_ | onHealthRestored fires when a health check recovers. |  | Optional: \{\} <br /> |
+
+
 #### ProwlarrProxy
 
 
@@ -3042,7 +3108,7 @@ _Appears in:_
 | `proxies` _[ProwlarrProxy](#prowlarrproxy) array_ | proxies defines proxy configurations for Prowlarr. |  | Optional: \{\} <br /> |
 | `tags` _[Tag](#tag) array_ | tags defines tags for linking resources together. |  | Optional: \{\} <br /> |
 | `downloadClients` _[ProwlarrDownloadClient](#prowlarrdownloadclient) array_ | downloadClients defines download client connections for manual grabs. |  | Optional: \{\} <br /> |
-| `notifications` _[Notification](#notification) array_ | notifications defines notification/connection configurations. |  | Optional: \{\} <br /> |
+| `notifications` _[ProwlarrNotification](#prowlarrnotification) array_ | notifications defines notification/connection configurations. |  | Optional: \{\} <br /> |
 
 
 #### ProwlarrStatus
@@ -3608,6 +3674,34 @@ _Appears in:_
 | `id` _integer_ | id is the download client's ID in Radarr. |  | Minimum: 1 <br />Optional: \{\} <br /> |
 
 
+#### RadarrImportList
+
+
+
+RadarrImportList is an import list that adds movies to Radarr.
+
+
+
+_Appears in:_
+
+- [RadarrSpec](#radarrspec)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `name` _string_ | name is the display name of the import list. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `implementation` _string_ | implementation is the import list type (e.g., TraktListImport, IMDbListImport, SonarrImport). |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `qualityProfileName` _string_ | qualityProfileName is the quality profile for imported items, resolved<br />against the app on each reconciliation. It must match an existing quality<br />profile. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `rootFolderPath` _string_ | rootFolderPath is the root folder path for imported items. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `enabled` _boolean_ | enabled controls whether this import list is active. A new import list is<br />enabled unless this is false. |  | Optional: \{\} <br /> |
+| `enableAuto` _boolean_ | enableAuto adds movies from this list automatically. |  | Optional: \{\} <br /> |
+| `searchOnAdd` _boolean_ | searchOnAdd searches for the movies this list adds. |  | Optional: \{\} <br /> |
+| `monitor` _string_ | monitor controls how imported movies are monitored. |  | Enum: [movieOnly movieAndCollection none] <br />Optional: \{\} <br /> |
+| `minimumAvailability` _string_ | minimumAvailability controls when imported movies are considered available. |  | Enum: [announced inCinemas released] <br />Optional: \{\} <br /> |
+
+
 #### RadarrImportListConfig
 
 
@@ -3797,6 +3891,41 @@ _Appears in:_
 | `movieFolderFormat` _string_ | movieFolderFormat is the naming format for movie folders. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 
 
+#### RadarrNotification
+
+
+
+RadarrNotification is a notification (a "Connect" entry) in Radarr.
+
+
+
+_Appears in:_
+
+- [RadarrSpec](#radarrspec)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `name` _string_ | name is the display name of the notification. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `implementation` _string_ | implementation is the notification type (e.g., Discord, Slack, Webhook, Email). |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `onGrab` _boolean_ | onGrab fires when a release is grabbed (sent to download client). |  | Optional: \{\} <br /> |
+| `onHealthIssue` _boolean_ | onHealthIssue fires when a health check fails. |  | Optional: \{\} <br /> |
+| `includeHealthWarnings` _boolean_ | includeHealthWarnings includes health warnings (not just errors) in notifications. |  | Optional: \{\} <br /> |
+| `onApplicationUpdate` _boolean_ | onApplicationUpdate fires when the application is updated. |  | Optional: \{\} <br /> |
+| `appRef` _[AppRef](#appref)_ | appRef names the media server's resource, a Jellyfin or Plex, whose<br />connection is used in place of implementation, configContract and the<br />host, port, useSsl, urlBase and apiKey or authToken fields. That Jellyfin<br />must set its connection's apiKeySecretRef. |  | Optional: \{\} <br /> |
+| `onDownload` _boolean_ | onDownload fires when a download is imported. |  | Optional: \{\} <br /> |
+| `onUpgrade` _boolean_ | onUpgrade fires when an existing file is upgraded. |  | Optional: \{\} <br /> |
+| `onRename` _boolean_ | onRename fires when files are renamed. |  | Optional: \{\} <br /> |
+| `onMovieAdded` _boolean_ | onMovieAdded fires when a new movie is added. |  | Optional: \{\} <br /> |
+| `onMovieDelete` _boolean_ | onMovieDelete fires when a movie is deleted. |  | Optional: \{\} <br /> |
+| `onMovieFileDelete` _boolean_ | onMovieFileDelete fires when a movie file is deleted. |  | Optional: \{\} <br /> |
+| `onMovieFileDeleteForUpgrade` _boolean_ | onMovieFileDeleteForUpgrade fires when a movie file is deleted for upgrade. |  | Optional: \{\} <br /> |
+| `onHealthRestored` _boolean_ | onHealthRestored fires when a health check recovers. |  | Optional: \{\} <br /> |
+| `onManualInteractionRequired` _boolean_ | onManualInteractionRequired fires when manual interaction is needed. |  | Optional: \{\} <br /> |
+
+
 #### RadarrSpec
 
 
@@ -3831,8 +3960,8 @@ _Appears in:_
 | `delayProfiles` _[DelayProfile](#delayprofile) array_ | delayProfiles defines delay profiles. The app checks tagged profiles in<br />the order listed, and the default profile, the one without tags, last.<br />Only operator-created profiles can be pruned, so the default never is. |  | MaxItems: 50 <br />Optional: \{\} <br /> |
 | `releaseProfiles` _[ReleaseProfile](#releaseprofile) array_ | releaseProfiles defines release profiles: terms a release must or must not<br />contain, matched by name. |  | Optional: \{\} <br /> |
 | `tags` _[Tag](#tag) array_ | tags defines tags for linking resources together. |  | Optional: \{\} <br /> |
-| `notifications` _[Notification](#notification) array_ | notifications defines notification/connection configurations. |  | Optional: \{\} <br /> |
-| `importLists` _[ImportList](#importlist) array_ | importLists defines import list configurations for automatic content addition. |  | Optional: \{\} <br /> |
+| `notifications` _[RadarrNotification](#radarrnotification) array_ | notifications defines notification/connection configurations. |  | Optional: \{\} <br /> |
+| `importLists` _[RadarrImportList](#radarrimportlist) array_ | importLists defines import list configurations for automatic content addition. |  | Optional: \{\} <br /> |
 
 
 #### RadarrStatus
@@ -4019,6 +4148,35 @@ _Appears in:_
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `id` _integer_ | id is the download client's ID in Readarr. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+
+
+#### ReadarrImportList
+
+
+
+ReadarrImportList is an import list that adds authors and books to Readarr.
+
+
+
+_Appears in:_
+
+- [ReadarrSpec](#readarrspec)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `name` _string_ | name is the display name of the import list. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `implementation` _string_ | implementation is the import list type (e.g., TraktListImport, IMDbListImport, SonarrImport). |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `qualityProfileName` _string_ | qualityProfileName is the quality profile for imported items, resolved<br />against the app on each reconciliation. It must match an existing quality<br />profile. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `rootFolderPath` _string_ | rootFolderPath is the root folder path for imported items. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `enableAutomaticAdd` _boolean_ | enableAutomaticAdd adds authors and books from this list automatically. Readarr can't<br />turn a list off, so set this to false to keep one from adding anything. |  | Optional: \{\} <br /> |
+| `shouldSearch` _boolean_ | shouldSearch searches for what this list adds. |  | Optional: \{\} <br /> |
+| `shouldMonitor` _string_ | shouldMonitor controls how imported authors are monitored. |  | Enum: [entireAuthor specificBook none] <br />Optional: \{\} <br /> |
+| `monitorNewItems` _string_ | monitorNewItems monitors books added later to imported authors: all, none or<br />new. |  | Enum: [all none new] <br />Optional: \{\} <br /> |
+| `shouldMonitorExisting` _boolean_ | shouldMonitorExisting also applies shouldMonitor to authors already in the<br />library. |  | Optional: \{\} <br /> |
+| `metadataProfileName` _string_ | metadataProfileName is the metadata profile for imported authors, resolved<br />against the app on each reconciliation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 
 
 #### ReadarrIndexer
@@ -4216,6 +4374,43 @@ _Appears in:_
 | `colonReplacementFormat` _string_ | colonReplacementFormat defines how colons are replaced in filenames. |  | Enum: [delete dash spaceDash spaceDashSpace smart] <br />Optional: \{\} <br /> |
 
 
+#### ReadarrNotification
+
+
+
+ReadarrNotification is a notification (a "Connect" entry) in Readarr.
+
+
+
+_Appears in:_
+
+- [ReadarrSpec](#readarrspec)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `name` _string_ | name is the display name of the notification. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `implementation` _string_ | implementation is the notification type (e.g., Discord, Slack, Webhook, Email). |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `onGrab` _boolean_ | onGrab fires when a release is grabbed (sent to download client). |  | Optional: \{\} <br /> |
+| `onHealthIssue` _boolean_ | onHealthIssue fires when a health check fails. |  | Optional: \{\} <br /> |
+| `includeHealthWarnings` _boolean_ | includeHealthWarnings includes health warnings (not just errors) in notifications. |  | Optional: \{\} <br /> |
+| `onApplicationUpdate` _boolean_ | onApplicationUpdate fires when the application is updated. |  | Optional: \{\} <br /> |
+| `appRef` _[AppRef](#appref)_ | appRef names the Plex resource whose connection is used in place of<br />implementation, configContract and the host, port, useSsl, urlBase and<br />authToken fields. |  | Optional: \{\} <br /> |
+| `onReleaseImport` _boolean_ | onReleaseImport fires when a release is imported. |  | Optional: \{\} <br /> |
+| `onUpgrade` _boolean_ | onUpgrade fires when an existing file is upgraded. |  | Optional: \{\} <br /> |
+| `onRename` _boolean_ | onRename fires when files are renamed. |  | Optional: \{\} <br /> |
+| `onAuthorAdded` _boolean_ | onAuthorAdded fires when an author is added. |  | Optional: \{\} <br /> |
+| `onAuthorDelete` _boolean_ | onAuthorDelete fires when an author is deleted. |  | Optional: \{\} <br /> |
+| `onBookDelete` _boolean_ | onBookDelete fires when a book is deleted. |  | Optional: \{\} <br /> |
+| `onBookFileDelete` _boolean_ | onBookFileDelete fires when a book file is deleted. |  | Optional: \{\} <br /> |
+| `onBookFileDeleteForUpgrade` _boolean_ | onBookFileDeleteForUpgrade fires when a book file is deleted for an upgrade. |  | Optional: \{\} <br /> |
+| `onBookRetag` _boolean_ | onBookRetag fires when book file tags are rewritten. |  | Optional: \{\} <br /> |
+| `onDownloadFailure` _boolean_ | onDownloadFailure fires when a download fails. |  | Optional: \{\} <br /> |
+| `onImportFailure` _boolean_ | onImportFailure fires when an import fails. |  | Optional: \{\} <br /> |
+
+
 #### ReadarrSpec
 
 
@@ -4249,8 +4444,8 @@ _Appears in:_
 | `metadataProfiles` _[ReadarrMetadataProfile](#readarrmetadataprofile) array_ | metadataProfiles defines metadata profiles, matched by name: which books<br />Readarr considers for an author. Root folders and import lists can name a<br />profile declared here. |  | Optional: \{\} <br /> |
 | `releaseProfiles` _[UnnamedReleaseProfile](#unnamedreleaseprofile) array_ | releaseProfiles defines release profiles: terms a release must or must<br />not contain. The app gives them no name, so each is matched by its terms,<br />indexer and tags. Changing any of those makes a new profile, and prune<br />deletes the old one if the operator created it. |  | MaxItems: 50 <br />Optional: \{\} <br /> |
 | `tags` _[Tag](#tag) array_ | tags defines tags for linking resources together. |  | Optional: \{\} <br /> |
-| `notifications` _[Notification](#notification) array_ | notifications defines notification/connection configurations. |  | Optional: \{\} <br /> |
-| `importLists` _[ImportList](#importlist) array_ | importLists defines import list configurations for automatic content addition. |  | Optional: \{\} <br /> |
+| `notifications` _[ReadarrNotification](#readarrnotification) array_ | notifications defines notification/connection configurations. |  | Optional: \{\} <br /> |
+| `importLists` _[ReadarrImportList](#readarrimportlist) array_ | importLists defines import list configurations for automatic content addition. |  | Optional: \{\} <br /> |
 
 
 #### ReadarrStatus
@@ -5160,6 +5355,35 @@ _Appears in:_
 | `id` _integer_ | id is the download client's ID in Sonarr. |  | Minimum: 1 <br />Optional: \{\} <br /> |
 
 
+#### SonarrImportList
+
+
+
+SonarrImportList is an import list that adds series to Sonarr.
+
+
+
+_Appears in:_
+
+- [SonarrSpec](#sonarrspec)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `name` _string_ | name is the display name of the import list. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `implementation` _string_ | implementation is the import list type (e.g., TraktListImport, IMDbListImport, SonarrImport). |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `qualityProfileName` _string_ | qualityProfileName is the quality profile for imported items, resolved<br />against the app on each reconciliation. It must match an existing quality<br />profile. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `rootFolderPath` _string_ | rootFolderPath is the root folder path for imported items. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `enableAutomaticAdd` _boolean_ | enableAutomaticAdd adds series from this list automatically. Sonarr can't<br />turn a list off, so set this to false to keep one from adding anything. |  | Optional: \{\} <br /> |
+| `searchForMissingEpisodes` _boolean_ | searchForMissingEpisodes searches for the episodes of series this list adds. |  | Optional: \{\} <br /> |
+| `shouldMonitor` _string_ | shouldMonitor controls how imported series are monitored. |  | Enum: [all future missing existing firstSeason lastSeason latestSeason pilot recent monitorSpecials unmonitorSpecials none] <br />Optional: \{\} <br /> |
+| `monitorNewItems` _string_ | monitorNewItems monitors seasons added later to imported series: all or none. |  | Enum: [all none] <br />Optional: \{\} <br /> |
+| `seriesType` _string_ | seriesType is the series type for imported series. |  | Enum: [standard daily anime] <br />Optional: \{\} <br /> |
+| `seasonFolder` _boolean_ | seasonFolder enables season folders for imported series. |  | Optional: \{\} <br /> |
+
+
 #### SonarrImportListConfig
 
 
@@ -5334,6 +5558,42 @@ _Appears in:_
 | `specialsFolderFormat` _string_ | specialsFolderFormat is the naming format for specials folders. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 
 
+#### SonarrNotification
+
+
+
+SonarrNotification is a notification (a "Connect" entry) in Sonarr.
+
+
+
+_Appears in:_
+
+- [SonarrSpec](#sonarrspec)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `name` _string_ | name is the display name of the notification. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `implementation` _string_ | implementation is the notification type (e.g., Discord, Slack, Webhook, Email). |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `onGrab` _boolean_ | onGrab fires when a release is grabbed (sent to download client). |  | Optional: \{\} <br /> |
+| `onHealthIssue` _boolean_ | onHealthIssue fires when a health check fails. |  | Optional: \{\} <br /> |
+| `includeHealthWarnings` _boolean_ | includeHealthWarnings includes health warnings (not just errors) in notifications. |  | Optional: \{\} <br /> |
+| `onApplicationUpdate` _boolean_ | onApplicationUpdate fires when the application is updated. |  | Optional: \{\} <br /> |
+| `appRef` _[AppRef](#appref)_ | appRef names the media server's resource, a Jellyfin or Plex, whose<br />connection is used in place of implementation, configContract and the<br />host, port, useSsl, urlBase and apiKey or authToken fields. That Jellyfin<br />must set its connection's apiKeySecretRef. |  | Optional: \{\} <br /> |
+| `onDownload` _boolean_ | onDownload fires when a download is imported. |  | Optional: \{\} <br /> |
+| `onUpgrade` _boolean_ | onUpgrade fires when an existing file is upgraded. |  | Optional: \{\} <br /> |
+| `onImportComplete` _boolean_ | onImportComplete fires when every file of a download has been imported. |  | Optional: \{\} <br /> |
+| `onRename` _boolean_ | onRename fires when files are renamed. |  | Optional: \{\} <br /> |
+| `onSeriesAdd` _boolean_ | onSeriesAdd fires when a new series is added. |  | Optional: \{\} <br /> |
+| `onSeriesDelete` _boolean_ | onSeriesDelete fires when a series is deleted. |  | Optional: \{\} <br /> |
+| `onEpisodeFileDelete` _boolean_ | onEpisodeFileDelete fires when an episode file is deleted. |  | Optional: \{\} <br /> |
+| `onEpisodeFileDeleteForUpgrade` _boolean_ | onEpisodeFileDeleteForUpgrade fires when an episode file is deleted for upgrade. |  | Optional: \{\} <br /> |
+| `onHealthRestored` _boolean_ | onHealthRestored fires when a health check recovers. |  | Optional: \{\} <br /> |
+| `onManualInteractionRequired` _boolean_ | onManualInteractionRequired fires when manual interaction is needed. |  | Optional: \{\} <br /> |
+
+
 #### SonarrSpec
 
 
@@ -5367,8 +5627,8 @@ _Appears in:_
 | `delayProfiles` _[DelayProfile](#delayprofile) array_ | delayProfiles defines delay profiles. The app checks tagged profiles in<br />the order listed, and the default profile, the one without tags, last.<br />Only operator-created profiles can be pruned, so the default never is. |  | MaxItems: 50 <br />Optional: \{\} <br /> |
 | `releaseProfiles` _[ReleaseProfile](#releaseprofile) array_ | releaseProfiles defines release profiles: terms a release must or must not<br />contain, matched by name. |  | Optional: \{\} <br /> |
 | `tags` _[Tag](#tag) array_ | tags defines tags for linking resources together. |  | Optional: \{\} <br /> |
-| `notifications` _[Notification](#notification) array_ | notifications defines notification/connection configurations. |  | Optional: \{\} <br /> |
-| `importLists` _[ImportList](#importlist) array_ | importLists defines import list configurations for automatic content addition. |  | Optional: \{\} <br /> |
+| `notifications` _[SonarrNotification](#sonarrnotification) array_ | notifications defines notification/connection configurations. |  | Optional: \{\} <br /> |
+| `importLists` _[SonarrImportList](#sonarrimportlist) array_ | importLists defines import list configurations for automatic content addition. |  | Optional: \{\} <br /> |
 
 
 #### SonarrStatus

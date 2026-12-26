@@ -200,7 +200,7 @@ names a profile in Sonarr. Arrchitect looks up its current ID on every pass.
 
 | App | Where to use a name |
 |-----|---------------------|
-| Sonarr, Radarr, Lidarr and Readarr | `downloadClientName` on indexers, `indexerName` on release profiles, custom format names in quality profiles and `qualityProfileName` in [import lists](api.md#importlist) |
+| Sonarr, Radarr, Lidarr and Readarr | `downloadClientName` on indexers, `indexerName` on release profiles, custom format names in quality profiles and `qualityProfileName` in import lists |
 | Sonarr | `importListConfig.listSyncTagLabel` for series removed from their import lists |
 | Lidarr and Readarr | `metadataProfileName` on import lists, `defaultQualityProfileName`, `defaultMetadataProfileName` and `defaultTagLabels` on root folders |
 | Sonarr, Radarr and Lidarr | `qualityProfileName` and `tagLabel` on auto tag conditions in place of a numeric `value`. Lidarr also supports `metadataProfileName`. |

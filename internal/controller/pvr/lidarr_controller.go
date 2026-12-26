@@ -44,13 +44,15 @@ func (r *LidarrReconciler) integration() reconciler.Integration[*pvrv1alpha1.Lid
 	in := pvrIntegration(r.Client, r.Apps, Lidarr, func(config *pvrv1alpha1.Lidarr) pvrConfig {
 		s := config.Spec
 		return pvrConfig{spec: s, connection: s.Connection, options: Options{
-			RootFolders:            s.RootFolders,
-			RemotePathMappings:     s.RemotePathMappings,
-			QualityProfiles:        s.QualityProfiles,
-			CustomFormats:          s.CustomFormats,
-			Tags:                   s.Tags,
-			Notifications:          s.Notifications,
-			ImportLists:            s.ImportLists,
+			RootFolders:        s.RootFolders,
+			RemotePathMappings: s.RemotePathMappings,
+			QualityProfiles:    s.QualityProfiles,
+			CustomFormats:      s.CustomFormats,
+			Tags:               s.Tags,
+			Notifications: notifications(s.Notifications, func(n pvrv1alpha1.LidarrNotification) (commonv1alpha1.Notification, *commonv1alpha1.AppRef) {
+				return n.Notification, n.AppRef
+			}),
+			ImportLists:            importLists(Lidarr, s.ImportLists, func(il pvrv1alpha1.LidarrImportList) commonv1alpha1.ImportList { return il.ImportList }),
 			QualityDefinitions:     s.QualityDefinitions,
 			MetadataConsumers:      s.MetadataConsumers,
 			AutoTags:               s.AutoTags,
@@ -61,12 +63,8 @@ func (r *LidarrReconciler) integration() reconciler.Integration[*pvrv1alpha1.Lid
 	})
 	in.New = func() *pvrv1alpha1.Lidarr { return &pvrv1alpha1.Lidarr{} }
 	in.NewList = func() client.ObjectList { return &pvrv1alpha1.LidarrList{} }
-	in.AppRefs, in.RefKinds = lidarrAppRefs, []string{"Jellyfin", "Plex"}
+	in.RefKinds = []string{"Jellyfin", "Plex"}
 	return in
-}
-
-func lidarrAppRefs(o client.Object) []commonv1alpha1.AppRef {
-	return notificationAppRefs(o.(*pvrv1alpha1.Lidarr).Spec.Notifications)
 }
 
 // lidarrInstance reads the Lidarr an object names.

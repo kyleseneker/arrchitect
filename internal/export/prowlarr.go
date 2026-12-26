@@ -3,6 +3,7 @@ package export
 import (
 	"reflect"
 
+	indexersv1alpha1 "github.com/kyleseneker/arrchitect/api/indexers/v1alpha1"
 	"github.com/kyleseneker/arrchitect/internal/secrets"
 )
 
@@ -31,7 +32,7 @@ func exportProwlarr(r *reader) (map[string]any, error) {
 		{"indexers", "/indexer", "", e.indexer},
 		{"proxies", "/indexerproxy", "", e.proxy},
 		{"downloadClients", "/downloadclient", "/downloadclient/schema", e.downloadClient},
-		{"notifications", "/notification", "/notification/schema", e.notification},
+		{"notifications", "/notification", "/notification/schema", e.notification(reflect.TypeFor[indexersv1alpha1.ProwlarrSpec]())},
 	})
 }
 

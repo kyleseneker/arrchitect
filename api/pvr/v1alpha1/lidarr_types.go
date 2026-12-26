@@ -158,14 +158,103 @@ type LidarrSpec struct {
 	// +optional
 	// +listType=map
 	// +listMapKey=name
-	Notifications []commonv1alpha1.Notification `json:"notifications,omitempty"`
+	Notifications []LidarrNotification `json:"notifications,omitempty"`
 
 	// importLists defines import list configurations for automatic content addition.
 	// +optional
 	// +listType=map
 	// +listMapKey=name
-	// +kubebuilder:validation:XValidation:rule="self.all(l, !has(l.enabled) || l.enabled)",message="Lidarr import lists are always active, so enabled can't be false; set enableAutomaticAdd to false so a list adds nothing"
-	ImportLists []commonv1alpha1.ImportList `json:"importLists,omitempty"`
+	ImportLists []LidarrImportList `json:"importLists,omitempty"`
+}
+
+// LidarrNotification is a notification (a "Connect" entry) in Lidarr.
+// +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.implementation) && !has(self.configContract) : has(self.implementation)",message="set appRef, or implementation, not both"
+type LidarrNotification struct {
+	commonv1alpha1.Notification `json:",inline"`
+
+	// appRef names the media server's resource, a Jellyfin or Plex, whose
+	// connection is used in place of implementation, configContract and the
+	// host, port, useSsl, urlBase and apiKey or authToken fields. That Jellyfin
+	// must set its connection's apiKeySecretRef.
+	// +optional
+	// +kubebuilder:validation:XValidation:rule="self.kind in ['Jellyfin', 'Plex']",message="a notification refers to a Jellyfin or Plex"
+	AppRef *commonv1alpha1.AppRef `json:"appRef,omitempty"`
+
+	// onReleaseImport fires when a release is imported.
+	// +optional
+	OnReleaseImport *bool `json:"onReleaseImport,omitempty"`
+
+	// onUpgrade fires when an existing file is upgraded.
+	// +optional
+	OnUpgrade *bool `json:"onUpgrade,omitempty"`
+
+	// onRename fires when files are renamed.
+	// +optional
+	OnRename *bool `json:"onRename,omitempty"`
+
+	// onArtistAdd fires when an artist is added.
+	// +optional
+	OnArtistAdd *bool `json:"onArtistAdd,omitempty"`
+
+	// onArtistDelete fires when an artist is deleted.
+	// +optional
+	OnArtistDelete *bool `json:"onArtistDelete,omitempty"`
+
+	// onAlbumDelete fires when an album is deleted.
+	// +optional
+	OnAlbumDelete *bool `json:"onAlbumDelete,omitempty"`
+
+	// onTrackRetag fires when track tags are rewritten.
+	// +optional
+	OnTrackRetag *bool `json:"onTrackRetag,omitempty"`
+
+	// onDownloadFailure fires when a download fails.
+	// +optional
+	OnDownloadFailure *bool `json:"onDownloadFailure,omitempty"`
+
+	// onImportFailure fires when an import fails.
+	// +optional
+	OnImportFailure *bool `json:"onImportFailure,omitempty"`
+
+	// onHealthRestored fires when a health check recovers.
+	// +optional
+	OnHealthRestored *bool `json:"onHealthRestored,omitempty"`
+}
+
+// LidarrImportList is an import list that adds artists and albums to Lidarr.
+type LidarrImportList struct {
+	commonv1alpha1.ImportList `json:",inline"`
+
+	// enableAutomaticAdd adds artists and albums from this list automatically. Lidarr can't
+	// turn a list off, so set this to false to keep one from adding anything.
+	// +optional
+	EnableAutomaticAdd *bool `json:"enableAutomaticAdd,omitempty"`
+
+	// shouldSearch searches for what this list adds.
+	// +optional
+	ShouldSearch *bool `json:"shouldSearch,omitempty"`
+
+	// shouldMonitor controls how imported artists are monitored.
+	// +optional
+	// +kubebuilder:validation:Enum=entireArtist;specificAlbum;none
+	ShouldMonitor string `json:"shouldMonitor,omitempty"`
+
+	// monitorNewItems monitors albums added later to imported artists: all, none or
+	// new.
+	// +optional
+	// +kubebuilder:validation:Enum=all;none;new
+	MonitorNewItems string `json:"monitorNewItems,omitempty"`
+
+	// shouldMonitorExisting also applies shouldMonitor to artists already in the
+	// library.
+	// +optional
+	ShouldMonitorExisting *bool `json:"shouldMonitorExisting,omitempty"`
+
+	// metadataProfileName is the metadata profile for imported artists, resolved
+	// against the app on each reconciliation.
+	// +optional
+	// +kubebuilder:validation:MinLength=1
+	MetadataProfileName string `json:"metadataProfileName,omitempty"`
 }
 
 // LidarrMediaManagement configures how Lidarr handles media files.

@@ -1,12 +1,15 @@
 package provider
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
+	indexersv1alpha1 "github.com/kyleseneker/arrchitect/api/indexers/v1alpha1"
+	pvrv1alpha1 "github.com/kyleseneker/arrchitect/api/pvr/v1alpha1"
 )
 
 func rawValue(raw string) *commonv1alpha1.FieldValue {
@@ -18,12 +21,12 @@ func rawValue(raw string) *commonv1alpha1.FieldValue {
 func TestNotificationPayload(t *testing.T) {
 	tests := []struct {
 		name  string
-		n     commonv1alpha1.Notification
+		n     Notification
 		check func(t *testing.T, p map[string]any)
 	}{
 		{
 			name: "minimal",
-			n:    commonv1alpha1.Notification{Name: "Discord", Implementation: "Discord"},
+			n:    Notification{Name: "Discord", Implementation: "Discord"},
 			check: func(t *testing.T, p map[string]any) {
 				assert.Equal(t, "Discord", p["name"])
 				assert.Equal(t, "DiscordSettings", p["configContract"])
@@ -35,10 +38,9 @@ func TestNotificationPayload(t *testing.T) {
 		},
 		{
 			name: "with triggers",
-			n: commonv1alpha1.Notification{
+			n: Notification{
 				Name: "Slack", Implementation: "Slack",
-				OnGrab: new(true), OnDownload: new(false),
-				OnMovieAdded: new(true),
+				Switches: map[string]bool{"onGrab": true, "onDownload": false, "onMovieAdded": true},
 			},
 			check: func(t *testing.T, p map[string]any) {
 				assert.Equal(t, true, p["onGrab"])
@@ -55,6 +57,21 @@ func TestNotificationPayload(t *testing.T) {
 			tt.check(t, p)
 		})
 	}
+}
+
+func TestNewNotificationReadsTheAppsOwnSwitches(t *testing.T) {
+	declared := pvrv1alpha1.SonarrNotification{
+		Name: "Slack", Implementation: "Slack", OnGrab: new(true), OnSeriesAdd: new(false),
+	}
+	n := NewNotification(declared.Notification, declared)
+	assert.Equal(t, "Slack", n.Name)
+	assert.Equal(t, map[string]bool{"onGrab": true, "onSeriesAdd": false}, n.Switches)
+}
+
+func TestSwitchNamesIncludeTheSharedOnes(t *testing.T) {
+	assert.ElementsMatch(t, []string{
+		"onGrab", "onHealthIssue", "onHealthRestored", "onApplicationUpdate", "includeHealthWarnings", "includeManualGrabs",
+	}, SwitchNames(reflect.TypeFor[indexersv1alpha1.ProwlarrNotification]()))
 }
 
 func TestFieldsPayload(t *testing.T) {

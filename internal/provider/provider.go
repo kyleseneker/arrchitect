@@ -6,6 +6,7 @@ package provider
 
 import (
 	"context"
+	"reflect"
 	"sort"
 	"strings"
 
@@ -14,8 +15,27 @@ import (
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
 )
 
+// Notification is an app's notification as its sync takes it: the fields every
+// app has, and the switches it sets, which each app has its own set of.
+type Notification struct {
+	commonv1alpha1.Notification
+	Switches map[string]bool
+}
+
+// NewNotification reads the switches of declared, the app's own type around
+// shared.
+func NewNotification(shared commonv1alpha1.Notification, declared any) Notification {
+	n := Notification{Notification: shared, Switches: map[string]bool{}}
+	for name, value := range SetFields(declared) {
+		if on, ok := value.(bool); ok {
+			n.Switches[name] = on
+		}
+	}
+	return n
+}
+
 // NotificationPayload builds the API payload for a notification.
-func NotificationPayload(n commonv1alpha1.Notification, tags []int) map[string]any {
+func NotificationPayload(n Notification, tags []int) map[string]any {
 	configContract := n.Implementation + "Settings"
 	if n.ConfigContract != "" {
 		configContract = n.ConfigContract
@@ -32,47 +52,46 @@ func NotificationPayload(n commonv1alpha1.Notification, tags []int) map[string]a
 	if tags != nil {
 		payload["tags"] = TagsPayload(tags)
 	}
-
-	// Unset event switches are left out, so the merge keeps the app's defaults.
-	SetOptionalBool(payload, "onGrab", n.OnGrab)
-	SetOptionalBool(payload, "onDownload", n.OnDownload)
-	SetOptionalBool(payload, "onUpgrade", n.OnUpgrade)
-	SetOptionalBool(payload, "onRename", n.OnRename)
-	SetOptionalBool(payload, "onHealthIssue", n.OnHealthIssue)
-	SetOptionalBool(payload, "onHealthRestored", n.OnHealthRestored)
-	SetOptionalBool(payload, "onApplicationUpdate", n.OnApplicationUpdate)
-	SetOptionalBool(payload, "onManualInteractionRequired", n.OnManualInteractionRequired)
-	SetOptionalBool(payload, "includeHealthWarnings", n.IncludeHealthWarnings)
-	SetOptionalBool(payload, "includeManualGrabs", n.IncludeManualGrabs)
-	// Sonarr-specific
-	SetOptionalBool(payload, "onSeriesAdd", n.OnSeriesAdd)
-	SetOptionalBool(payload, "onSeriesDelete", n.OnSeriesDelete)
-	SetOptionalBool(payload, "onEpisodeFileDelete", n.OnEpisodeFileDelete)
-	SetOptionalBool(payload, "onEpisodeFileDeleteForUpgrade", n.OnEpisodeFileDeleteForUpgrade)
-	// Radarr-specific
-	SetOptionalBool(payload, "onMovieAdded", n.OnMovieAdded)
-	SetOptionalBool(payload, "onMovieDelete", n.OnMovieDelete)
-	SetOptionalBool(payload, "onMovieFileDelete", n.OnMovieFileDelete)
-	SetOptionalBool(payload, "onMovieFileDeleteForUpgrade", n.OnMovieFileDeleteForUpgrade)
-	SetOptionalBool(payload, "onImportComplete", n.OnImportComplete)
-	// Lidarr and Readarr
-	SetOptionalBool(payload, "onReleaseImport", n.OnReleaseImport)
-	SetOptionalBool(payload, "onDownloadFailure", n.OnDownloadFailure)
-	SetOptionalBool(payload, "onImportFailure", n.OnImportFailure)
-	// Lidarr-specific
-	SetOptionalBool(payload, "onArtistAdd", n.OnArtistAdd)
-	SetOptionalBool(payload, "onArtistDelete", n.OnArtistDelete)
-	SetOptionalBool(payload, "onAlbumDelete", n.OnAlbumDelete)
-	SetOptionalBool(payload, "onTrackRetag", n.OnTrackRetag)
-	// Readarr-specific
-	SetOptionalBool(payload, "onAuthorAdded", n.OnAuthorAdded)
-	SetOptionalBool(payload, "onAuthorDelete", n.OnAuthorDelete)
-	SetOptionalBool(payload, "onBookDelete", n.OnBookDelete)
-	SetOptionalBool(payload, "onBookFileDelete", n.OnBookFileDelete)
-	SetOptionalBool(payload, "onBookFileDeleteForUpgrade", n.OnBookFileDeleteForUpgrade)
-	SetOptionalBool(payload, "onBookRetag", n.OnBookRetag)
-
+	// Unset switches are left out, so the merge keeps the app's defaults.
+	for name, on := range n.Switches {
+		payload[name] = on
+	}
 	return payload
+}
+
+// SetFields returns the switches and text an API type sets, by json name.
+func SetFields(v any) map[string]any {
+	set := map[string]any{}
+	value := reflect.ValueOf(v)
+	for _, f := range reflect.VisibleFields(value.Type()) {
+		switch x := value.FieldByIndex(f.Index).Interface().(type) {
+		case *bool:
+			if x != nil {
+				set[jsonName(f)] = *x
+			}
+		case string:
+			if x != "" {
+				set[jsonName(f)] = x
+			}
+		}
+	}
+	return set
+}
+
+// SwitchNames returns the json names of the switches an API type has.
+func SwitchNames(t reflect.Type) []string {
+	var names []string
+	for _, f := range reflect.VisibleFields(t) {
+		if f.Type == reflect.TypeFor[*bool]() {
+			names = append(names, jsonName(f))
+		}
+	}
+	return names
+}
+
+func jsonName(f reflect.StructField) string {
+	name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+	return name
 }
 
 // FieldsPayload converts ConfigField slice to API fields format.

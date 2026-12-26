@@ -80,6 +80,15 @@ func baseSpec(o buildOpts) (commonv1alpha1.AppConnection, []commonv1alpha1.RootF
 	return conn, roots, notifications, rec
 }
 
+// own turns notifications into an app's own type.
+func own[T any](notifications []commonv1alpha1.Notification, wrap func(commonv1alpha1.Notification) T) []T {
+	out := make([]T, 0, len(notifications))
+	for _, n := range notifications {
+		out = append(out, wrap(n))
+	}
+	return out
+}
+
 func meta() metav1.ObjectMeta {
 	return metav1.ObjectMeta{Name: "app", Namespace: "media"}
 }
@@ -95,7 +104,9 @@ var pvrApps = []pvrApp{
 			conn, roots, notifications, rec := baseSpec(o)
 			conn.URL = url
 			c := &pvrv1alpha1.Sonarr{ObjectMeta: meta(), Spec: pvrv1alpha1.SonarrSpec{
-				Connection: conn, RootFolders: roots, Notifications: notifications, Reconcile: rec,
+				Connection: conn, RootFolders: roots, Notifications: own(notifications, func(n commonv1alpha1.Notification) pvrv1alpha1.SonarrNotification {
+					return pvrv1alpha1.SonarrNotification{Notification: n}
+				}), Reconcile: rec,
 			}}
 			if o.naming {
 				yes := true
@@ -115,7 +126,9 @@ var pvrApps = []pvrApp{
 			conn, roots, notifications, rec := baseSpec(o)
 			conn.URL = url
 			c := &pvrv1alpha1.Radarr{ObjectMeta: meta(), Spec: pvrv1alpha1.RadarrSpec{
-				Connection: conn, RootFolders: roots, Notifications: notifications, Reconcile: rec,
+				Connection: conn, RootFolders: roots, Notifications: own(notifications, func(n commonv1alpha1.Notification) pvrv1alpha1.RadarrNotification {
+					return pvrv1alpha1.RadarrNotification{Notification: n}
+				}), Reconcile: rec,
 			}}
 			if o.naming {
 				yes := true
@@ -135,7 +148,9 @@ var pvrApps = []pvrApp{
 			conn, roots, notifications, rec := baseSpec(o)
 			conn.URL = url
 			c := &pvrv1alpha1.Lidarr{ObjectMeta: meta(), Spec: pvrv1alpha1.LidarrSpec{
-				Connection: conn, RootFolders: roots, Notifications: notifications, Reconcile: rec,
+				Connection: conn, RootFolders: roots, Notifications: own(notifications, func(n commonv1alpha1.Notification) pvrv1alpha1.LidarrNotification {
+					return pvrv1alpha1.LidarrNotification{Notification: n}
+				}), Reconcile: rec,
 			}}
 			if o.naming {
 				yes := true
@@ -155,7 +170,9 @@ var pvrApps = []pvrApp{
 			conn, roots, notifications, rec := baseSpec(o)
 			conn.URL = url
 			c := &pvrv1alpha1.Readarr{ObjectMeta: meta(), Spec: pvrv1alpha1.ReadarrSpec{
-				Connection: conn, RootFolders: roots, Notifications: notifications, Reconcile: rec,
+				Connection: conn, RootFolders: roots, Notifications: own(notifications, func(n commonv1alpha1.Notification) pvrv1alpha1.ReadarrNotification {
+					return pvrv1alpha1.ReadarrNotification{Notification: n}
+				}), Reconcile: rec,
 			}}
 			if o.naming {
 				yes := true
@@ -532,18 +549,18 @@ func TestResolveNotificationsFillsInTheMediaServer(t *testing.T) {
 		}},
 	).Build()
 	updateLibrary := commonv1alpha1.ConfigField{Name: "updateLibrary", Value: &commonv1alpha1.FieldValue{Raw: []byte("true")}}
-	in := []commonv1alpha1.Notification{
+	in := []Notification{
 		{Name: "Discord", Implementation: "Discord"},
-		{Name: "Jellyfin", AppRef: commonv1alpha1.AppRef{Kind: "Jellyfin", Name: "jellyfin"},
+		{Name: "Jellyfin", AppRef: &commonv1alpha1.AppRef{Kind: "Jellyfin", Name: "jellyfin"},
 			Fields: []commonv1alpha1.ConfigField{updateLibrary}},
-		{Name: "Plex", AppRef: commonv1alpha1.AppRef{Kind: "Plex", Name: "plex"}},
+		{Name: "Plex", AppRef: &commonv1alpha1.AppRef{Kind: "Plex", Name: "plex"}},
 	}
 	out, err := resolveNotifications(context.Background(), c, nil, "media", in)
 	require.NoError(t, err)
 	assert.Equal(t, in[0], out[0])
-	assert.NotZero(t, in[1].AppRef, "the resource's own notifications are left alone")
+	assert.NotNil(t, in[1].AppRef, "the resource's own notifications are left alone")
 
-	fields := func(n commonv1alpha1.Notification) map[string]string {
+	fields := func(n Notification) map[string]string {
 		got := map[string]string{}
 		for _, f := range n.Fields {
 			if f.Value != nil {
@@ -554,7 +571,7 @@ func TestResolveNotificationsFillsInTheMediaServer(t *testing.T) {
 		}
 		return got
 	}
-	assert.Zero(t, out[1].AppRef)
+	assert.Nil(t, out[1].AppRef)
 	assert.Equal(t, "MediaBrowser", out[1].Implementation)
 	assert.Equal(t, map[string]string{"updateLibrary": "true", "host": `"jellyfin"`, "port": "8096", "useSsl": "false",
 		"apiKey": "keys/jellyfin"}, fields(out[1]), "no urlBase for a server at the root")
@@ -563,21 +580,21 @@ func TestResolveNotificationsFillsInTheMediaServer(t *testing.T) {
 		"authToken": "keys/plex"}, fields(out[2]))
 
 	for _, tt := range []struct {
-		n       commonv1alpha1.Notification
+		n       Notification
 		want    string
 		invalid bool
 	}{
-		{commonv1alpha1.Notification{Name: "Jellyfin", AppRef: commonv1alpha1.AppRef{Kind: "Jellyfin", Name: "jellyfin"},
+		{Notification{Name: "Jellyfin", AppRef: &commonv1alpha1.AppRef{Kind: "Jellyfin", Name: "jellyfin"},
 			Fields: []commonv1alpha1.ConfigField{{Name: "host", Value: &commonv1alpha1.FieldValue{Raw: []byte(`"x"`)}}}},
 			`notifications(Jellyfin): appRef fills in host, so leave that field out`, true},
-		{commonv1alpha1.Notification{Name: "NoKey", AppRef: commonv1alpha1.AppRef{Kind: "Jellyfin", Name: "nokey"}},
+		{Notification{Name: "NoKey", AppRef: &commonv1alpha1.AppRef{Kind: "Jellyfin", Name: "nokey"}},
 			`notifications(NoKey): appRef: Jellyfin "nokey" sets no API key Secret`, true},
-		{commonv1alpha1.Notification{Name: "Sonarr", AppRef: commonv1alpha1.AppRef{Kind: "Sonarr", Name: "sonarr"}},
+		{Notification{Name: "Sonarr", AppRef: &commonv1alpha1.AppRef{Kind: "Sonarr", Name: "sonarr"}},
 			`notifications(Sonarr): appRef: Sonarr isn't a media server`, true},
-		{commonv1alpha1.Notification{Name: "Gone", AppRef: commonv1alpha1.AppRef{Kind: "Plex", Name: "gone"}},
+		{Notification{Name: "Gone", AppRef: &commonv1alpha1.AppRef{Kind: "Plex", Name: "gone"}},
 			`notifications(Gone): appRef: Plex "gone" not found`, false},
 	} {
-		_, err := resolveNotifications(context.Background(), c, nil, "media", []commonv1alpha1.Notification{tt.n})
+		_, err := resolveNotifications(context.Background(), c, nil, "media", []Notification{tt.n})
 		require.EqualError(t, err, tt.want)
 		assert.Equal(t, tt.invalid, failure.KindOf(err) == failure.InvalidConfig, "only a spec change fixes it: %v", err)
 	}

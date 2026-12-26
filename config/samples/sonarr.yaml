@@ -152,7 +152,7 @@ spec:
     - name: Custom List
       implementation: CustomImport
       enableAutomaticAdd: true
-      monitor: all
+      shouldMonitor: all
       qualityProfileName: HD-1080p
       rootFolderPath: /data/media/tv
       seriesType: standard

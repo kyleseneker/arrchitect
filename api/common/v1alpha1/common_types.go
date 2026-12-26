@@ -904,21 +904,13 @@ type UnnamedReleaseProfile struct {
 	TagLabels []string `json:"tagLabels,omitempty"`
 }
 
-// Notification defines a notification (a "Connect" entry) in Sonarr, Radarr, Lidarr, Readarr or Prowlarr.
-// +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.implementation) && !has(self.configContract) : has(self.implementation)",message="set appRef, or implementation, not both"
+// Notification holds the notification fields Sonarr, Radarr, Lidarr, Readarr
+// and Prowlarr share.
 type Notification struct {
 	// name is the display name of the notification.
 	// +required
 	// +kubebuilder:validation:MinLength=1
 	Name string `json:"name,omitempty"`
-
-	// appRef names the media server's resource, a Jellyfin or Plex, whose
-	// connection is used in place of implementation, configContract and the
-	// host, port, useSsl, urlBase and apiKey or authToken fields. That Jellyfin
-	// must set its connection's apiKeySecretRef.
-	// +optional
-	// +kubebuilder:validation:XValidation:rule="self.kind in ['Jellyfin', 'Plex']",message="a notification refers to a Jellyfin or Plex"
-	AppRef AppRef `json:"appRef,omitzero"`
 
 	// implementation is the notification type (e.g., Discord, Slack, Webhook, Email).
 	// +optional
@@ -927,7 +919,6 @@ type Notification struct {
 
 	// configContract is the configuration contract name for the implementation.
 	// Defaults to the contract the app's schema lists for the implementation.
-	// Prowlarr defaults to "<implementation>Settings".
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	ConfigContract string `json:"configContract,omitempty"`
@@ -946,160 +937,33 @@ type Notification struct {
 	// +listMapKey=name
 	Fields []ConfigField `json:"fields,omitempty"`
 
-	// Trigger conditions. Set one to true to fire on its event. Available
-	// triggers vary by app, and one the app lacks is reported and not sent.
+	// Set a trigger to true to fire on its event. One the implementation lacks
+	// is reported and not sent.
 
 	// onGrab fires when a release is grabbed (sent to download client).
 	// +optional
 	OnGrab *bool `json:"onGrab,omitempty"`
 
-	// onDownload fires when a download is imported.
-	// +optional
-	OnDownload *bool `json:"onDownload,omitempty"`
-
-	// onUpgrade fires when an existing file is upgraded.
-	// +optional
-	OnUpgrade *bool `json:"onUpgrade,omitempty"`
-
-	// onRename fires when files are renamed.
-	// +optional
-	OnRename *bool `json:"onRename,omitempty"`
-
 	// onHealthIssue fires when a health check fails.
 	// +optional
 	OnHealthIssue *bool `json:"onHealthIssue,omitempty"`
 
-	// onHealthRestored fires when a health check recovers.
+	// includeHealthWarnings includes health warnings (not just errors) in notifications.
 	// +optional
-	OnHealthRestored *bool `json:"onHealthRestored,omitempty"`
+	IncludeHealthWarnings *bool `json:"includeHealthWarnings,omitempty"`
 
 	// onApplicationUpdate fires when the application is updated.
 	// +optional
 	OnApplicationUpdate *bool `json:"onApplicationUpdate,omitempty"`
-
-	// onManualInteractionRequired fires when manual interaction is needed.
-	// +optional
-	OnManualInteractionRequired *bool `json:"onManualInteractionRequired,omitempty"`
-
-	// includeHealthWarnings includes health warnings (not just errors) in notifications.
-	// +optional
-	IncludeHealthWarnings *bool `json:"includeHealthWarnings,omitempty"`
-	// includeManualGrabs also notifies of grabs made in Prowlarr's UI
-	// (Prowlarr).
-	// +optional
-	IncludeManualGrabs *bool `json:"includeManualGrabs,omitempty"`
-
-	// Sonarr-specific triggers
-
-	// onSeriesAdd fires when a new series is added (Sonarr).
-	// +optional
-	OnSeriesAdd *bool `json:"onSeriesAdd,omitempty"`
-
-	// onSeriesDelete fires when a series is deleted (Sonarr).
-	// +optional
-	OnSeriesDelete *bool `json:"onSeriesDelete,omitempty"`
-
-	// onEpisodeFileDelete fires when an episode file is deleted (Sonarr).
-	// +optional
-	OnEpisodeFileDelete *bool `json:"onEpisodeFileDelete,omitempty"`
-
-	// onEpisodeFileDeleteForUpgrade fires when an episode file is deleted for upgrade (Sonarr).
-	// +optional
-	OnEpisodeFileDeleteForUpgrade *bool `json:"onEpisodeFileDeleteForUpgrade,omitempty"`
-
-	// Radarr-specific triggers
-
-	// onMovieAdded fires when a new movie is added (Radarr).
-	// +optional
-	OnMovieAdded *bool `json:"onMovieAdded,omitempty"`
-
-	// onMovieDelete fires when a movie is deleted (Radarr).
-	// +optional
-	OnMovieDelete *bool `json:"onMovieDelete,omitempty"`
-
-	// onMovieFileDelete fires when a movie file is deleted (Radarr).
-	// +optional
-	OnMovieFileDelete *bool `json:"onMovieFileDelete,omitempty"`
-
-	// onMovieFileDeleteForUpgrade fires when a movie file is deleted for upgrade (Radarr).
-	// +optional
-	OnMovieFileDeleteForUpgrade *bool `json:"onMovieFileDeleteForUpgrade,omitempty"`
-
-	// onImportComplete fires when every file of a download has been imported (Sonarr).
-	// +optional
-	OnImportComplete *bool `json:"onImportComplete,omitempty"`
-
-	// onReleaseImport fires when a release is imported (Lidarr, Readarr; Sonarr
-	// and Radarr call this onDownload).
-	// +optional
-	OnReleaseImport *bool `json:"onReleaseImport,omitempty"`
-
-	// onDownloadFailure fires when a download fails (Lidarr, Readarr).
-	// +optional
-	OnDownloadFailure *bool `json:"onDownloadFailure,omitempty"`
-
-	// onImportFailure fires when an import fails (Lidarr, Readarr).
-	// +optional
-	OnImportFailure *bool `json:"onImportFailure,omitempty"`
-
-	// onArtistAdd fires when an artist is added (Lidarr).
-	// +optional
-	OnArtistAdd *bool `json:"onArtistAdd,omitempty"`
-
-	// onArtistDelete fires when an artist is deleted (Lidarr).
-	// +optional
-	OnArtistDelete *bool `json:"onArtistDelete,omitempty"`
-
-	// onAlbumDelete fires when an album is deleted (Lidarr).
-	// +optional
-	OnAlbumDelete *bool `json:"onAlbumDelete,omitempty"`
-
-	// onTrackRetag fires when track tags are rewritten (Lidarr).
-	// +optional
-	OnTrackRetag *bool `json:"onTrackRetag,omitempty"`
-
-	// onAuthorAdded fires when an author is added (Readarr).
-	// +optional
-	OnAuthorAdded *bool `json:"onAuthorAdded,omitempty"`
-
-	// onAuthorDelete fires when an author is deleted (Readarr).
-	// +optional
-	OnAuthorDelete *bool `json:"onAuthorDelete,omitempty"`
-
-	// onBookDelete fires when a book is deleted (Readarr).
-	// +optional
-	OnBookDelete *bool `json:"onBookDelete,omitempty"`
-
-	// onBookFileDelete fires when a book file is deleted (Readarr).
-	// +optional
-	OnBookFileDelete *bool `json:"onBookFileDelete,omitempty"`
-
-	// onBookFileDeleteForUpgrade fires when a book file is deleted for an upgrade (Readarr).
-	// +optional
-	OnBookFileDeleteForUpgrade *bool `json:"onBookFileDeleteForUpgrade,omitempty"`
-
-	// onBookRetag fires when book file tags are rewritten (Readarr).
-	// +optional
-	OnBookRetag *bool `json:"onBookRetag,omitempty"`
 }
 
-// ImportList defines an import list that adds content to Sonarr, Radarr, Lidarr or Readarr.
+// ImportList holds the import list fields Sonarr, Radarr, Lidarr and Readarr
+// share.
 type ImportList struct {
 	// name is the display name of the import list.
 	// +required
 	// +kubebuilder:validation:MinLength=1
 	Name string `json:"name,omitempty"`
-
-	// enabled controls whether this import list is active. A new import list is
-	// enabled unless this is false. Only Radarr can turn an import list off:
-	// Sonarr, Lidarr and Readarr reject false, and enableAutomaticAdd set to
-	// false keeps a list there from adding anything.
-	// +optional
-	Enabled *bool `json:"enabled,omitempty"`
-
-	// enableAutomaticAdd automatically adds items from this list.
-	// +optional
-	EnableAutomaticAdd *bool `json:"enableAutomaticAdd,omitempty"`
 
 	// implementation is the import list type (e.g., TraktListImport, IMDbListImport, SonarrImport).
 	// +required
@@ -1112,14 +976,6 @@ type ImportList struct {
 	// +kubebuilder:validation:MinLength=1
 	ConfigContract string `json:"configContract,omitempty"`
 
-	// monitor controls how imported items are monitored.
-	// Values vary by app (Sonarr: all, future, missing, existing, firstSeason, lastSeason, latestSeason,
-	// pilot, recent, monitorSpecials, unmonitorSpecials, none; Radarr: movieOnly, movieAndCollection, none;
-	// Lidarr: entireArtist, specificAlbum, none; Readarr: entireAuthor, specificBook, none).
-	// +optional
-	// +kubebuilder:validation:MinLength=1
-	Monitor string `json:"monitor,omitempty"`
-
 	// qualityProfileName is the quality profile for imported items, resolved
 	// against the app on each reconciliation. It must match an existing quality
 	// profile.
@@ -1127,50 +983,10 @@ type ImportList struct {
 	// +kubebuilder:validation:MinLength=1
 	QualityProfileName string `json:"qualityProfileName,omitempty"`
 
-	// metadataProfileName is the metadata profile for imported items (Lidarr,
-	// Readarr), resolved against the app on each reconciliation.
-	// +optional
-	// +kubebuilder:validation:MinLength=1
-	MetadataProfileName string `json:"metadataProfileName,omitempty"`
-
 	// rootFolderPath is the root folder path for imported items.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	RootFolderPath string `json:"rootFolderPath,omitempty"`
-
-	// seriesType is the series type for imported items (Sonarr: standard, daily, anime).
-	// +optional
-	// +kubebuilder:validation:MinLength=1
-	SeriesType string `json:"seriesType,omitempty"`
-
-	// seasonFolder enables season folders for imported items (Sonarr).
-	// +optional
-	SeasonFolder *bool `json:"seasonFolder,omitempty"`
-
-	// minimumAvailability controls when imported movies are considered available (Radarr: announced, inCinemas, released).
-	// +optional
-	// +kubebuilder:validation:MinLength=1
-	MinimumAvailability string `json:"minimumAvailability,omitempty"`
-
-	// searchOnAdd searches for what the list adds (Sonarr's
-	// searchForMissingEpisodes, Lidarr's and Readarr's shouldSearch).
-	// +optional
-	SearchOnAdd *bool `json:"searchOnAdd,omitempty"`
-	// monitorNewItems monitors seasons, albums or books added later to what the
-	// list added: all or none, or in Lidarr and Readarr new. Sonarr, Lidarr and
-	// Readarr only.
-	// +optional
-	// +kubebuilder:validation:Enum=all;none;new
-	MonitorNewItems string `json:"monitorNewItems,omitempty"`
-	// monitorExisting also applies monitor to artists or authors already in the
-	// library (Lidarr's and Readarr's shouldMonitorExisting).
-	// +optional
-	MonitorExisting *bool `json:"monitorExisting,omitempty"`
-
-	// listOrder has no effect. The apps set the order from the list's type and
-	// ignore any other value.
-	// +optional
-	ListOrder *int32 `json:"listOrder,omitempty"`
 
 	// tagLabels references tags by label, resolved against the app on each
 	// reconciliation. A missing or ambiguous label blocks writes, and an empty

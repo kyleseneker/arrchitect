@@ -764,8 +764,8 @@ func TestNotificationAppRefChangesReconcileTheSonarr(t *testing.T) {
 	}))
 	sonarr := &pvrv1alpha1.Sonarr{ObjectMeta: meta("sonarr"), Spec: pvrv1alpha1.SonarrSpec{
 		Connection: appConn(fakeListAppServer(t)), Reconcile: orphan(),
-		Notifications: []commonv1alpha1.Notification{{
-			Name: "Jellyfin", AppRef: commonv1alpha1.AppRef{Kind: "Jellyfin", Name: "jf"},
+		Notifications: []pvrv1alpha1.SonarrNotification{{
+			Name: "Jellyfin", AppRef: &commonv1alpha1.AppRef{Kind: "Jellyfin", Name: "jf"},
 		}},
 	}}
 	require.NoError(t, c.Create(ctx, sonarr))

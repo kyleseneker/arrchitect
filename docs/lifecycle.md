@@ -57,6 +57,39 @@ If a release stops shipping a CRD, its existing resources can remain in
 the cluster without a controller. Migrate them before considering CRD
 removal. Deleting a CRD deletes **all** resources of that kind cluster-wide.
 
+### Moving from 0.12 to 0.13
+
+Import lists and notifications in Sonarr, Radarr, Lidarr, Readarr and
+Prowlarr now accept only what their own app has, and import list settings use
+each app's own names. Check your manifests before upgrading, and apply them
+right after the new CRDs.
+
+- **Set `enableAutomaticAdd: false` on any Sonarr, Lidarr or Readarr import
+  list with `enabled: false`, before you upgrade.** Only Radarr can turn a list
+  off. The others lose `enabled`, and a list that relied on it can start
+  adding items.
+- Rename the import list settings below.
+- Remove `listOrder` and `enabled: true` from import lists. Radarr keeps
+  `enabled`.
+- Remove import list settings and notification events that belong to another
+  app, such as `minimumAvailability` in Sonarr or `onDownload` in Lidarr. They
+  never had an effect.
+- Use a value from the app's own list for `monitor` or `shouldMonitor`,
+  `monitorNewItems`, `seriesType` and `minimumAvailability`. The
+  [API Reference](api.md) has them.
+
+| 0.12 | Sonarr | Radarr | Lidarr and Readarr |
+|------|--------|--------|--------------------|
+| `enableAutomaticAdd` | No change | `enableAuto` | No change |
+| `searchOnAdd` | `searchForMissingEpisodes` | No change | `shouldSearch` |
+| `monitor` | `shouldMonitor` | No change | `shouldMonitor` |
+| `monitorExisting` | Removed | Removed | `shouldMonitorExisting` |
+
+With server-side apply or `--validate=strict`, a manifest that still has an
+old field is refused. Otherwise the API server drops the field, and Arrchitect
+leaves that setting as it is in the app. `Ready` stays `True`, so search your
+manifests for each name.
+
 ### Moving from 0.11 to 0.12
 
 Follow the [0.12.0 migration instructions](https://github.com/kyleseneker/arrchitect/releases/tag/v0.12.0#upgrading)

@@ -47,7 +47,7 @@ func TestReconcileWritesEachDeclaredKind(t *testing.T) {
 		}},
 		Proxies:         []prowlarrProxy{{Name: "proxy", Implementation: "Http"}},
 		DownloadClients: []prowlarrDownloadClient{{Name: "dc", Protocol: "torrent", Implementation: "QBittorrent", Connection: provider.DownloadClientConnection{Host: "qbittorrent", Port: 8080}}},
-		Notifications:   []commonv1alpha1.Notification{{Name: "notif", Implementation: "Discord"}},
+		Notifications:   []provider.Notification{{Name: "notif", Implementation: "Discord"}},
 	}
 
 	problems := reconcileProwlarr(context.Background(), hc, opts, engine.NewPass("prowlarr", "", engine.SyncPolicy{}, nil))
@@ -413,7 +413,7 @@ func prowlarrProviderOptions() prowlarrOptions {
 		DownloadClients: []prowlarrDownloadClient{{
 			Name: "qBit", Implementation: "QBittorrent", Fields: []commonv1alpha1.ConfigField{{Name: "initalState"}},
 		}},
-		Notifications: []commonv1alpha1.Notification{{Name: "Hook", Implementation: "Webhook", OnGrab: new(true), OnDownload: new(true)}},
+		Notifications: []provider.Notification{{Name: "Hook", Implementation: "Webhook", Switches: map[string]bool{"onGrab": true, "onHealthRestored": true}}},
 		schemas: map[string][]map[string]any{
 			"downloadclient": {{"implementation": "QBittorrent", "configContract": "QBittorrentSettings",
 				"fields": []any{map[string]any{"name": "initialState"}}}},
@@ -427,7 +427,7 @@ func TestProwlarrChecksProvidersAgainstItsSchema(t *testing.T) {
 
 	require.Len(t, problems, 2)
 	assert.EqualError(t, problems[0], "downloadClients(qBit): QBittorrent does not accept field(s) initalState; it accepts: initialState")
-	assert.EqualError(t, problems[1], "notifications(Hook): Webhook has no onDownload event; it was not sent")
+	assert.EqualError(t, problems[1], "notifications(Hook): Webhook has no onHealthRestored event; it was not sent")
 	assert.Equal(t, failure.InvalidConfig, failure.KindOf(problems[1]))
 }
 
@@ -438,5 +438,5 @@ func TestProwlarrLeavesOutANotificationEventItsSchemaLacks(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, payloads, 1)
 	assert.Equal(t, true, payloads[0]["onGrab"])
-	assert.NotContains(t, payloads[0], "onDownload", "Prowlarr drops it, so it would be rewritten on every pass")
+	assert.NotContains(t, payloads[0], "onHealthRestored", "Prowlarr drops it, so it would be rewritten on every pass")
 }

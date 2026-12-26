@@ -512,19 +512,57 @@ func TestAdmissionRules(t *testing.T) {
 		{name: "a Readarr notification to Jellyfin by reference", kind: "Readarr", spec: conn + `
   notifications: [{name: Jellyfin, appRef: {kind: Jellyfin, name: jellyfin}}]`,
 			rejected: "Readarr has no Jellyfin notification"},
-		{name: "a Sonarr import list turned off", kind: "Sonarr", spec: conn + `
-  importLists: [{name: Trakt, implementation: TraktListImport, enabled: false}]`,
-			rejected: "Sonarr import lists are always active"},
-		{name: "a Lidarr import list turned off", kind: "Lidarr", spec: conn + `
-  importLists: [{name: Spotify, implementation: SpotifyPlaylist, enabled: false}]`,
-			rejected: "Lidarr import lists are always active"},
-		{name: "a Readarr import list turned off", kind: "Readarr", spec: conn + `
-  importLists: [{name: Goodreads, implementation: GoodreadsBookshelf, enabled: false}]`,
-			rejected: "Readarr import lists are always active"},
-		{name: "a Sonarr import list that adds nothing", kind: "Sonarr", spec: conn + `
+		{name: "a Sonarr import list", kind: "Sonarr", spec: conn + `
   importLists:
-    - {name: Trakt, implementation: TraktListImport, enabled: true}
-    - {name: Plex, implementation: PlexImport, enableAutomaticAdd: false}`},
+    - {name: Trakt, implementation: TraktListImport, enableAutomaticAdd: false, searchForMissingEpisodes: true,
+       shouldMonitor: pilot, monitorNewItems: none, seriesType: anime, seasonFolder: true}`},
+		{name: "a Sonarr import list with Radarr's name for searching", kind: "Sonarr", spec: conn + `
+  importLists: [{name: Trakt, implementation: TraktListImport, searchOnAdd: true}]`,
+			rejected: `unknown field "spec.importLists[0].searchOnAdd"`},
+		{name: "a Radarr import list", kind: "Radarr", spec: conn + `
+  importLists:
+    - {name: Trakt, implementation: TraktListImport, enableAuto: false, searchOnAdd: true, monitor: movieAndCollection,
+       minimumAvailability: released}`},
+		{name: "a Sonarr import list with Radarr's switch", kind: "Sonarr", spec: conn + `
+  importLists: [{name: Trakt, implementation: TraktListImport, enabled: true}]`,
+			rejected: `unknown field "spec.importLists[0].enabled"`},
+		{name: "a Sonarr import list with Radarr's availability", kind: "Sonarr", spec: conn + `
+  importLists: [{name: Trakt, implementation: TraktListImport, minimumAvailability: released}]`,
+			rejected: `unknown field "spec.importLists[0].minimumAvailability"`},
+		{name: "a Sonarr import list monitoring only new seasons", kind: "Sonarr", spec: conn + `
+  importLists: [{name: Trakt, implementation: TraktListImport, monitorNewItems: new}]`,
+			rejected: `supported values: "all", "none"`},
+		{name: "a Radarr import list with Sonarr's series type", kind: "Radarr", spec: conn + `
+  importLists: [{name: Trakt, implementation: TraktListImport, seriesType: anime}]`,
+			rejected: `unknown field "spec.importLists[0].seriesType"`},
+		{name: "a Radarr import list monitored as in Sonarr", kind: "Radarr", spec: conn + `
+  importLists: [{name: Trakt, implementation: TraktListImport, monitor: all}]`,
+			rejected: `supported values: "movieOnly", "movieAndCollection", "none"`},
+		{name: "a Lidarr import list", kind: "Lidarr", spec: conn + `
+  importLists:
+    - {name: Spotify, implementation: SpotifyPlaylist, shouldSearch: false, shouldMonitor: specificAlbum,
+       monitorNewItems: new, shouldMonitorExisting: false, metadataProfileName: Standard}`},
+		{name: "a Readarr import list monitored as in Lidarr", kind: "Readarr", spec: conn + `
+  importLists: [{name: Goodreads, implementation: GoodreadsBookshelf, shouldMonitor: entireArtist}]`,
+			rejected: `supported values: "entireAuthor", "specificBook", "none"`},
+		{name: "an import list with an order", kind: "Radarr", spec: conn + `
+  importLists: [{name: Trakt, implementation: TraktListImport, listOrder: 1}]`,
+			rejected: `unknown field "spec.importLists[0].listOrder"`},
+		{name: "a Sonarr notification with Radarr's event", kind: "Sonarr", spec: conn + `
+  notifications: [{name: Discord, implementation: Discord, onMovieAdded: true}]`,
+			rejected: `unknown field "spec.notifications[0].onMovieAdded"`},
+		{name: "a Lidarr notification with Sonarr's import event", kind: "Lidarr", spec: conn + `
+  notifications: [{name: Discord, implementation: Discord, onDownload: true}]`,
+			rejected: `unknown field "spec.notifications[0].onDownload"`},
+		{name: "a Prowlarr notification", kind: "Prowlarr", spec: conn + `
+  notifications:
+    - {name: Discord, implementation: Discord, onGrab: true, includeManualGrabs: true, onHealthRestored: true}`},
+		{name: "a Prowlarr notification without an implementation", kind: "Prowlarr", spec: conn + `
+  notifications: [{name: Discord}]`,
+			rejected: "implementation is required"},
+		{name: "a Prowlarr notification by reference", kind: "Prowlarr", spec: conn + `
+  notifications: [{name: Plex, implementation: PlexServer, appRef: {kind: Plex, name: plex}}]`,
+			rejected: `unknown field "spec.notifications[0].appRef"`},
 		{name: "a Radarr import list turned off", kind: "Radarr", spec: conn + `
   importLists: [{name: Trakt, implementation: TraktListImport, enabled: false}]`},
 		{name: "a Sonarr auto tag", kind: "Sonarr", spec: conn + `
@@ -603,9 +641,6 @@ func TestAdmissionRules(t *testing.T) {
     writeAudioTags: sync
     scrubAudioTags: true
     embedCoverArt: true`},
-		{name: "a Prowlarr notification by reference", kind: "Prowlarr", spec: conn + `
-  notifications: [{name: Plex, appRef: {kind: Plex, name: plex}}]`,
-			rejected: "Prowlarr has no media server notifications to refer to"},
 		{name: "a Prowlarr application referring to Seerr", kind: "Prowlarr", spec: conn + `
   applications: [{name: Seerr, appRef: {kind: Seerr, name: seerr}}]`,
 			rejected: "an application refers to a Sonarr, Radarr, Lidarr or Readarr"},
@@ -880,7 +915,7 @@ metadata:
   name: rule-%d
   namespace: default
 spec:%s`, tt.kind, i, tt.spec)), &obj.Object))
-			err := c.Create(context.Background(), obj)
+			err := c.Create(context.Background(), obj, client.FieldValidation("Strict"))
 			if tt.rejected == "" {
 				assert.NoError(t, err)
 				return

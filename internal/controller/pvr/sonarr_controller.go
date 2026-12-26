@@ -45,8 +45,10 @@ func (r *SonarrReconciler) integration() reconciler.Integration[*pvrv1alpha1.Son
 			QualityProfiles:    s.QualityProfiles,
 			CustomFormats:      s.CustomFormats,
 			Tags:               s.Tags,
-			Notifications:      s.Notifications,
-			ImportLists:        s.ImportLists,
+			Notifications: notifications(s.Notifications, func(n pvrv1alpha1.SonarrNotification) (commonv1alpha1.Notification, *commonv1alpha1.AppRef) {
+				return n.Notification, n.AppRef
+			}),
+			ImportLists:        importLists(Sonarr, s.ImportLists, func(il pvrv1alpha1.SonarrImportList) commonv1alpha1.ImportList { return il.ImportList }),
 			QualityDefinitions: s.QualityDefinitions,
 			MetadataConsumers:  s.MetadataConsumers,
 			AutoTags:           s.AutoTags,
@@ -56,12 +58,8 @@ func (r *SonarrReconciler) integration() reconciler.Integration[*pvrv1alpha1.Son
 	})
 	in.New = func() *pvrv1alpha1.Sonarr { return &pvrv1alpha1.Sonarr{} }
 	in.NewList = func() client.ObjectList { return &pvrv1alpha1.SonarrList{} }
-	in.AppRefs, in.RefKinds = sonarrAppRefs, []string{"Jellyfin", "Plex"}
+	in.RefKinds = []string{"Jellyfin", "Plex"}
 	return in
-}
-
-func sonarrAppRefs(o client.Object) []commonv1alpha1.AppRef {
-	return notificationAppRefs(o.(*pvrv1alpha1.Sonarr).Spec.Notifications)
 }
 
 // sonarrInstance reads the Sonarr an object names.

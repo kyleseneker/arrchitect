@@ -692,54 +692,13 @@ spec:
               notifications:
                 description: notifications defines notification/connection configurations.
                 items:
-                  description: Notification defines a notification (a "Connect" entry)
-                    in Sonarr, Radarr, Lidarr, Readarr or Prowlarr.
+                  description: ProwlarrNotification is a notification (a "Connect"
+                    entry) in Prowlarr.
                   properties:
-                    appRef:
-                      description: |-
-                        appRef names the media server's resource, a Jellyfin or Plex, whose
-                        connection is used in place of implementation, configContract and the
-                        host, port, useSsl, urlBase and apiKey or authToken fields. That Jellyfin
-                        must set its connection's apiKeySecretRef.
-                      properties:
-                        group:
-                          default: arrchitect.dev
-                          description: group is the resource's API group.
-                          enum:
-                          - arrchitect.dev
-                          type: string
-                        kind:
-                          description: kind is the resource's kind, such as Sonarr.
-                          enum:
-                          - Sonarr
-                          - Radarr
-                          - Lidarr
-                          - Readarr
-                          - Prowlarr
-                          - Seerr
-                          - Jellyfin
-                          - Plex
-                          - QBittorrent
-                          - Sabnzbd
-                          type: string
-                        name:
-                          description: name is the resource's name.
-                          maxLength: 253
-                          minLength: 1
-                          pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
-                          type: string
-                      required:
-                      - kind
-                      - name
-                      type: object
-                      x-kubernetes-validations:
-                      - message: a notification refers to a Jellyfin or Plex
-                        rule: self.kind in ['Jellyfin', 'Plex']
                     configContract:
                       description: |-
                         configContract is the configuration contract name for the implementation.
                         Defaults to the contract the app's schema lists for the implementation.
-                        Prowlarr defaults to "<implementation>Settings".
                       minLength: 1
                       type: string
                     fields:
@@ -798,64 +757,16 @@ spec:
                         (not just errors) in notifications.
                       type: boolean
                     includeManualGrabs:
-                      description: |-
-                        includeManualGrabs also notifies of grabs made in Prowlarr's UI
-                        (Prowlarr).
+                      description: includeManualGrabs also notifies of grabs made
+                        in Prowlarr's UI.
                       type: boolean
                     name:
                       description: name is the display name of the notification.
                       minLength: 1
                       type: string
-                    onAlbumDelete:
-                      description: onAlbumDelete fires when an album is deleted (Lidarr).
-                      type: boolean
                     onApplicationUpdate:
                       description: onApplicationUpdate fires when the application
                         is updated.
-                      type: boolean
-                    onArtistAdd:
-                      description: onArtistAdd fires when an artist is added (Lidarr).
-                      type: boolean
-                    onArtistDelete:
-                      description: onArtistDelete fires when an artist is deleted
-                        (Lidarr).
-                      type: boolean
-                    onAuthorAdded:
-                      description: onAuthorAdded fires when an author is added (Readarr).
-                      type: boolean
-                    onAuthorDelete:
-                      description: onAuthorDelete fires when an author is deleted
-                        (Readarr).
-                      type: boolean
-                    onBookDelete:
-                      description: onBookDelete fires when a book is deleted (Readarr).
-                      type: boolean
-                    onBookFileDelete:
-                      description: onBookFileDelete fires when a book file is deleted
-                        (Readarr).
-                      type: boolean
-                    onBookFileDeleteForUpgrade:
-                      description: onBookFileDeleteForUpgrade fires when a book file
-                        is deleted for an upgrade (Readarr).
-                      type: boolean
-                    onBookRetag:
-                      description: onBookRetag fires when book file tags are rewritten
-                        (Readarr).
-                      type: boolean
-                    onDownload:
-                      description: onDownload fires when a download is imported.
-                      type: boolean
-                    onDownloadFailure:
-                      description: onDownloadFailure fires when a download fails (Lidarr,
-                        Readarr).
-                      type: boolean
-                    onEpisodeFileDelete:
-                      description: onEpisodeFileDelete fires when an episode file
-                        is deleted (Sonarr).
-                      type: boolean
-                    onEpisodeFileDeleteForUpgrade:
-                      description: onEpisodeFileDeleteForUpgrade fires when an episode
-                        file is deleted for upgrade (Sonarr).
                       type: boolean
                     onGrab:
                       description: onGrab fires when a release is grabbed (sent to
@@ -866,53 +777,6 @@ spec:
                       type: boolean
                     onHealthRestored:
                       description: onHealthRestored fires when a health check recovers.
-                      type: boolean
-                    onImportComplete:
-                      description: onImportComplete fires when every file of a download
-                        has been imported (Sonarr).
-                      type: boolean
-                    onImportFailure:
-                      description: onImportFailure fires when an import fails (Lidarr,
-                        Readarr).
-                      type: boolean
-                    onManualInteractionRequired:
-                      description: onManualInteractionRequired fires when manual interaction
-                        is needed.
-                      type: boolean
-                    onMovieAdded:
-                      description: onMovieAdded fires when a new movie is added (Radarr).
-                      type: boolean
-                    onMovieDelete:
-                      description: onMovieDelete fires when a movie is deleted (Radarr).
-                      type: boolean
-                    onMovieFileDelete:
-                      description: onMovieFileDelete fires when a movie file is deleted
-                        (Radarr).
-                      type: boolean
-                    onMovieFileDeleteForUpgrade:
-                      description: onMovieFileDeleteForUpgrade fires when a movie
-                        file is deleted for upgrade (Radarr).
-                      type: boolean
-                    onReleaseImport:
-                      description: |-
-                        onReleaseImport fires when a release is imported (Lidarr, Readarr; Sonarr
-                        and Radarr call this onDownload).
-                      type: boolean
-                    onRename:
-                      description: onRename fires when files are renamed.
-                      type: boolean
-                    onSeriesAdd:
-                      description: onSeriesAdd fires when a new series is added (Sonarr).
-                      type: boolean
-                    onSeriesDelete:
-                      description: onSeriesDelete fires when a series is deleted (Sonarr).
-                      type: boolean
-                    onTrackRetag:
-                      description: onTrackRetag fires when track tags are rewritten
-                        (Lidarr).
-                      type: boolean
-                    onUpgrade:
-                      description: onUpgrade fires when an existing file is upgraded.
                       type: boolean
                     tagLabels:
                       description: |-
@@ -928,16 +792,12 @@ spec:
                   - name
                   type: object
                   x-kubernetes-validations:
-                  - message: set appRef, or implementation, not both
-                    rule: 'has(self.appRef) ? !has(self.implementation) && !has(self.configContract)
-                      : has(self.implementation)'
+                  - message: implementation is required
+                    rule: has(self.implementation)
                 type: array
                 x-kubernetes-list-map-keys:
                 - name
                 x-kubernetes-list-type: map
-                x-kubernetes-validations:
-                - message: Prowlarr has no media server notifications to refer to
-                  rule: self.all(n, !has(n.appRef))
               proxies:
                 description: proxies defines proxy configurations for Prowlarr.
                 items:
