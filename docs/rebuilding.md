@@ -35,9 +35,9 @@ still show differences.
 
 **Reusing a Service address preserves the previous ownership record.**
 After a database replacement, review [recorded items](guide.md#prune)
-against the new app before enabling prune or deleting resources. A
-[different address](guide.md#pointing-a-resource-at-another-app) resets
-ownership when a pass reaches it.
+against the new app before enabling prune, renaming clients or deleting
+resources. A [different address](guide.md#pointing-a-resource-at-another-app)
+resets ownership when a pass reaches it.
 
 ## Remote Download Paths
 

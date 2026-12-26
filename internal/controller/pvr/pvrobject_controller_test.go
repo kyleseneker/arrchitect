@@ -2,7 +2,11 @@ package pvr
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -28,6 +32,7 @@ import (
 	pvrv1alpha1 "github.com/kyleseneker/arrchitect/api/pvr/v1alpha1"
 	"github.com/kyleseneker/arrchitect/internal/controller/appref"
 	"github.com/kyleseneker/arrchitect/internal/controller/reconciler"
+	"github.com/kyleseneker/arrchitect/internal/testnet"
 )
 
 func objectClient(t *testing.T, objs ...client.Object) client.Client {
@@ -384,6 +389,133 @@ func TestObjectStillDeletesAnOlderItemItOwns(t *testing.T) {
 			assert.NotContains(t, got.Status.GetManagedResources()["downloadClients"], "qBit")
 		})
 	}
+}
+
+// handover is an old resource that owns qBittorrent, with ID 7, and a younger
+// one that configures it too.
+type handover struct {
+	t   *testing.T
+	app *fakeArr
+	c   client.Client
+	r   *ObjectReconciler[*pvrv1alpha1.SonarrDownloadClient]
+}
+
+func newHandover(t *testing.T, old, heir *pvrv1alpha1.SonarrDownloadClient) handover {
+	t.Helper()
+	app, url := newFakeArr(t, "v3", map[string][]map[string]any{
+		"downloadclient": {{"id": float64(7), "name": "qBittorrent"}},
+	})
+	old.Status.AppURL = url
+	c := objectClient(t, apiKeySecret(), sonarrInstanceAt(url, nil), old, heir)
+	return handover{t: t, app: app, c: c, r: NewObjectReconciler(SonarrDownloadClients, c, nil, events.NewFakeRecorder(50), nil)}
+}
+
+func (h handover) reconcile(name string) *pvrv1alpha1.SonarrDownloadClient {
+	h.t.Helper()
+	key := types.NamespacedName{Name: name, Namespace: "media"}
+	_, err := h.r.Reconcile(context.Background(), ctrl.Request{NamespacedName: key})
+	require.NoError(h.t, err)
+	var got pvrv1alpha1.SonarrDownloadClient
+	require.NoError(h.t, client.IgnoreNotFound(h.c.Get(context.Background(), key, &got)))
+	return &got
+}
+
+func ownedClients(dc *pvrv1alpha1.SonarrDownloadClient) []string {
+	return dc.Status.GetManagedResources()["downloadClients"]
+}
+
+func TestHandoverIgnoresTheIDOfTheHeirsLastItem(t *testing.T) {
+	heir := siblingDownloadClient("sonarr-qbittorrent", "qBittorrent")
+	heir.Status.ID = 5
+	h := newHandover(t, deleting(ownedDownloadClient("")), heir)
+	h.reconcile("tv-qbittorrent")
+
+	got := h.reconcile("sonarr-qbittorrent")
+	assert.Equal(t, []string{"qBittorrent"}, ownedClients(got))
+	assert.Equal(t, int32(7), got.Status.ID)
+	assert.Equal(t, []string{"qBittorrent"}, ownedClients(h.reconcile("sonarr-qbittorrent")), "a later pass disowned it")
+}
+
+// One commit can change both resources, and two workers then run them at once.
+func TestHandoverSurvivesAnOverlappingPassOverTheHeir(t *testing.T) {
+	old := ownedDownloadClient("")
+	old.Spec.Name = "qBit"
+	h := newHandover(t, old, siblingDownloadClient("sonarr-qbittorrent", "qBittorrent"))
+	base, ok := h.c.(client.WithWatch)
+	require.True(t, ok)
+	var overlap sync.Once
+	h.r.Client = interceptor.NewClient(base, interceptor.Funcs{SubResourcePatch: func(
+		ctx context.Context, c client.Client, subResource string, obj client.Object, patch client.Patch, opts ...client.SubResourcePatchOption,
+	) error {
+		if obj.GetName() == "sonarr-qbittorrent" {
+			overlap.Do(func() { h.reconcile("tv-qbittorrent") })
+		}
+		return c.SubResource(subResource).Patch(ctx, obj, patch, opts...)
+	}})
+	h.reconcile("sonarr-qbittorrent")
+
+	assert.Equal(t, []string{"qBittorrent"}, ownedClients(h.reconcile("sonarr-qbittorrent")))
+}
+
+func TestHandoverIsForTheSameItemOnly(t *testing.T) {
+	t.Run("replaced in the app before the heir syncs", func(t *testing.T) {
+		h := newHandover(t, deleting(ownedDownloadClient("")), siblingDownloadClient("sonarr-qbittorrent", "qBittorrent"))
+		h.reconcile("tv-qbittorrent")
+		h.app.existing["downloadclient"] = []map[string]any{{"id": float64(12), "name": "qBittorrent"}}
+
+		got := h.reconcile("sonarr-qbittorrent")
+		assert.Empty(t, ownedClients(got))
+		assert.Equal(t, int32(12), got.Status.ID)
+		h.app.existing["downloadclient"] = []map[string]any{{"id": float64(7), "name": "qBittorrent"}}
+		assert.Empty(t, ownedClients(h.reconcile("sonarr-qbittorrent")), "an old handover was used later")
+	})
+	t.Run("in another app", func(t *testing.T) {
+		h := newHandover(t, deleting(ownedDownloadClient("")), siblingDownloadClient("sonarr-qbittorrent", "qBittorrent"))
+		h.reconcile("tv-qbittorrent")
+		_, other := newFakeArr(t, "v3", map[string][]map[string]any{
+			"downloadclient": {{"id": float64(7), "name": "qBittorrent"}},
+		})
+		var instance pvrv1alpha1.Sonarr
+		require.NoError(t, h.c.Get(context.Background(), types.NamespacedName{Name: "tv", Namespace: "media"}, &instance))
+		instance.Spec.Connection.URL = other
+		require.NoError(t, h.c.Update(context.Background(), &instance))
+
+		assert.Empty(t, ownedClients(h.reconcile("sonarr-qbittorrent")))
+	})
+}
+
+func TestObjectOwnsWhatItCreatedWhenReadingTheIDFails(t *testing.T) {
+	var down atomic.Bool
+	clients := []map[string]any{{"id": 7, "name": "qBit"}}
+	srv := testnet.Serve(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/system/status"):
+			_ = json.NewEncoder(w).Encode(map[string]any{"version": "4.0.0"})
+		case r.Method == http.MethodDelete:
+			clients = clients[1:]
+			down.Store(true)
+		case r.Method == http.MethodPost:
+			clients = append(clients, map[string]any{"id": 8, "name": "qBittorrent"})
+			_ = json.NewEncoder(w).Encode(clients[len(clients)-1])
+		case down.Load():
+			w.WriteHeader(http.StatusInternalServerError)
+		case strings.HasSuffix(r.URL.Path, "/downloadclient"):
+			_ = json.NewEncoder(w).Encode(clients)
+		default:
+			_ = json.NewEncoder(w).Encode([]any{})
+		}
+	}))
+	dc := ownedDownloadClient(srv.URL)
+	dc.Status.SetManagedResources(map[string][]string{"downloadClients": {"qBit"}})
+	c := objectClient(t, apiKeySecret(), sonarrInstanceAt(srv.URL, nil), dc)
+	h := handover{t: t, c: c, r: NewObjectReconciler(SonarrDownloadClients, c, nil, events.NewFakeRecorder(50), nil)}
+
+	assert.Zero(t, h.reconcile("tv-qbittorrent").Status.ID)
+	down.Store(false)
+	got := h.reconcile("tv-qbittorrent")
+	assert.Equal(t, []string{"qBittorrent"}, ownedClients(got))
+	assert.Equal(t, int32(8), got.Status.ID)
 }
 
 // drained joins the events recorded so far.

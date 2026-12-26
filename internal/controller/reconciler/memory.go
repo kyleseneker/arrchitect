@@ -1,15 +1,12 @@
 package reconciler
 
 import (
-	"cmp"
 	"reflect"
 	"slices"
 	"strings"
 	"sync"
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
-
-	"github.com/kyleseneker/arrchitect/internal/engine"
 )
 
 // ownerKey names obj in state the operator keeps between passes: the secrets
@@ -61,19 +58,6 @@ func remember(obj ConfigResource, o ownership, recorded bool) {
 	} else {
 		unrecorded.owned[ownerKey(obj)] = ownership{appURL: o.appURL, managed: cloneManaged(o.managed)}
 	}
-}
-
-// HandOver makes heir the owner of an item from created, so heir's deletion
-// policy applies to it. The next pass over heir records it in its status. An
-// heir that owns items at another address adopts this one instead.
-func HandOver(from, heir ConfigResource, kind, name string) {
-	address, own := from.GetConfigStatus().AppURL, owned(heir)
-	if moved(own.appURL, address) {
-		return
-	}
-	items := engine.NewOwnership("", own.managed)
-	items.Created(kind, name)
-	remember(heir, ownership{appURL: cmp.Or(address, own.appURL), managed: items.Managed()}, false)
 }
 
 // forgetOwnership drops what unrecorded holds for every incarnation of obj.

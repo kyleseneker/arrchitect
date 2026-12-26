@@ -103,12 +103,16 @@ func idOf(ctx context.Context, hc *httpapi.HTTPClient, path, name string) (int32
 	if err != nil {
 		return 0, false
 	}
+	return itemID(hc, items, name), true
+}
+
+func itemID(hc *httpapi.HTTPClient, items []map[string]any, name string) int32 {
 	item, found, err := engine.One(items, engine.Field("name"), name, hc.AppLabel(), "")
 	if !found || err != nil {
-		return 0, true
+		return 0
 	}
 	id, _ := item["id"].(float64)
-	return int32(id), true
+	return int32(id)
 }
 
 // objectsOf requeues the objects that name a changed instance.
@@ -272,6 +276,18 @@ type ObjectReconciler[O objectResource] struct {
 	Recorder  events.EventRecorder
 	Apps      appref.Apps
 	kind      ObjectKind[O]
+	// released maps each heldItem that a resource gave up to another one, and
+	// that the operator created, to its ID, until the other one's pass takes it
+	// over. An item whose record a restart loses is adopted, so it is never
+	// deleted.
+	released sync.Map
+}
+
+// heldItem is an item in the app an instance reaches at address.
+type heldItem struct{ namespace, instance, address, name string }
+
+func (c objectConn) item(name string) heldItem {
+	return heldItem{namespace: c.obj.GetNamespace(), instance: c.obj.InstanceName(), address: c.BaseURL(), name: name}
 }
 
 // NewObjectReconciler returns the reconciler for an object kind.
@@ -357,11 +373,22 @@ func (r *ObjectReconciler[O]) integration() reconciler.Integration[O, objectConn
 				return []error{err}
 			}
 			opts.App = k.app
-			if err := r.release(ctx, conn, pass.Owned, "Reconcile"); err != nil {
+			items, err := r.items(ctx, conn)
+			if err != nil {
 				return []error{err}
 			}
+			if err := r.release(ctx, conn, items, pass.Owned, "Reconcile"); err != nil {
+				return []error{err}
+			}
+			id := itemID(conn.hc, items, obj.ItemName())
+			if released, ok := r.released.LoadAndDelete(conn.item(obj.ItemName())); ok && released == id {
+				pass.Owned.Created(k.resource, obj.ItemName())
+			}
+			// Set before the writes too, so an item created now is never held
+			// against the ID of the one before it.
+			obj.SetItemID(id)
 			problems := Reconcile(ctx, conn.hc, nil, opts, pass)
-			if id, ok := idOf(ctx, conn.hc, "/api/"+k.app.APIVersion+k.path, obj.ItemName()); ok {
+			if id, ok := idOf(ctx, conn.hc, k.endpoint(), obj.ItemName()); ok {
 				obj.SetItemID(id)
 			}
 			return problems
@@ -372,7 +399,11 @@ func (r *ObjectReconciler[O]) integration() reconciler.Integration[O, objectConn
 					"%s %q is gone, so nothing was removed from it", k.app.Kind, conn.obj.InstanceName())
 				return nil
 			}
-			if err := r.release(ctx, conn, owned, "Delete"); err != nil {
+			items, err := r.items(ctx, conn)
+			if err != nil {
+				return err
+			}
+			if err := r.release(ctx, conn, items, owned, "Delete"); err != nil {
 				return err
 			}
 			return engine.DeleteManagedResources(ctx, conn.hc, def, owned)
@@ -385,23 +416,30 @@ func (r *ObjectReconciler[O]) integration() reconciler.Integration[O, objectConn
 	return in
 }
 
+func (k ObjectKind[O]) endpoint() string {
+	return "/api/" + k.app.APIVersion + k.path
+}
+
+// items lists what the app holds of the object's kind.
+func (r *ObjectReconciler[O]) items(ctx context.Context, conn objectConn) ([]map[string]any, error) {
+	items, err := conn.hc.GetJSONList(ctx, r.kind.endpoint())
+	if err != nil {
+		return nil, fmt.Errorf("%s: listing: %w", r.kind.resource, err)
+	}
+	return items, nil
+}
+
 // release gives up the items in owned that the object must not delete. One is
 // an item that took a recorded name in the app, told apart by its ID. The other
 // is an item another resource configures now, which takes over the ownership.
 // It reads the other resources past the cache, because a delete can't be
 // undone.
-func (r *ObjectReconciler[O]) release(ctx context.Context, conn objectConn, owned *engine.Ownership, action string) error {
+func (r *ObjectReconciler[O]) release(
+	ctx context.Context, conn objectConn, items []map[string]any, owned *engine.Ownership, action string,
+) error {
 	k, obj := r.kind, conn.obj
-	names := owned.Names(k.resource)
-	if len(names) == 0 {
-		return nil
-	}
 	if id := obj.ItemID(); id != 0 {
-		items, err := conn.hc.GetJSONList(ctx, "/api/"+k.app.APIVersion+k.path)
-		if err != nil {
-			return fmt.Errorf("%s: listing: %w", k.resource, err)
-		}
-		for _, name := range replaced(items, names, obj.ItemName(), id) {
+		for _, name := range replaced(items, owned.Names(k.resource), obj.ItemName(), id) {
 			owned.Disown(k.resource, name)
 			r.emit(obj, corev1.EventTypeWarning, reconciler.ReasonOwnershipReset, action,
 				"%s(%s) isn't the item the operator created, which had ID %d, so the resource no longer owns it", k.resource, name, id)
@@ -423,7 +461,9 @@ func (r *ObjectReconciler[O]) release(ctx context.Context, conn objectConn, owne
 		if i < 0 {
 			continue
 		}
-		reconciler.HandOver(obj, others[i], k.resource, name)
+		if id := itemID(conn.hc, items, name); id != 0 {
+			r.released.Store(conn.item(name), id)
+		}
 		owned.Disown(k.resource, name)
 		r.emit(obj, corev1.EventTypeNormal, reconciler.ReasonResourceKept, action,
 			"Kept %s(%s), which %q configures now", k.resource, name, others[i].GetName())

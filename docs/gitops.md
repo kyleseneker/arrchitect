@@ -97,17 +97,16 @@ The item stays in the app only if the new resource exists before the old one is
 deleted. Otherwise Arrchitect deletes the item, and the new resource creates it
 again.
 
-Flux and Helm create first. Argo CD deletes first, so turn on `PruneLast` in the
-Application before you rename.
+Flux and Helm create first, so one commit is enough. Argo CD deletes first, so
+use two:
 
-```yaml
-spec:
-  syncPolicy:
-    syncOptions:
-      - PruneLast=true
-```
+1. Add the resource under its new name and let Argo CD sync it. It reports
+   `NameConflict`, which the health check above shows as Degraded.
+2. Remove the old resource. The new one takes over the item.
 
-The new resource can report `NameConflict` until the old one is gone.
+`PruneLast=true` doesn't replace the first step. With the health check above,
+the new resource is Degraded until the old one is gone, so the sync fails before
+it deletes anything.
 
 ## Removing a Resource from Git
 

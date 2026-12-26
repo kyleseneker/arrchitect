@@ -121,9 +121,13 @@ It inherits that resource's connection, drift policy and interval.
   can be removed even with pruning off and `deletionPolicy: Orphan`.
   Orphan applies only when you delete the Kubernetes resource.
 - An item stays in the app when another resource configures it by the time
-  the first one lets go of it. The other resource then owns the item. To
-  rename a resource, create the new one before you delete the old one. See
+  the first one lets go of it. The other resource takes it over. To rename a
+  resource, create the new one before you delete the old one. See
   [how GitOps tools order this](gitops.md#renaming-an-indexer-or-download-client).
+- The other resource also owns the item if the operator had created it, so its
+  own `deletionPolicy` applies. It only adopts the item if you deleted the
+  first one with `deletionPolicy: Orphan`, or if the operator restarted before
+  the takeover finished. Check `status.managedResources` to see which.
 - If someone replaces the item in the app with another of the same name, its ID
   no longer matches `status.id`. Arrchitect adopts the replacement and never
   deletes it.
@@ -159,9 +163,9 @@ list removes neither. In Observe, prune candidates appear as differences.
     Ownership is tied to the app address and the recorded item key, often
     its name. If someone replaces an item with one of the same name at the
     same address, the replacement can still match the ownership record.
-    Check the app and `status.managedResources` before allowing cleanup.
-    Separate indexers and download clients also compare the item's ID, which
-    misses a replacement only if a rebuilt app gave it the same number.
+    Check the app and `status.managedResources` before renaming a client
+    or allowing cleanup. Separate indexers and download clients also compare
+    the item's ID, but a rebuilt app often gives out the same numbers again.
 
 | App | Pruned |
 |---|---|
