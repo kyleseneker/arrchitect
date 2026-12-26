@@ -99,10 +99,9 @@ produces `SecretNotFound` on the resource that needs it.
    add any missing keys there and point the references at it. Check for
    credentials in both files before copying the reviewed manifest into Git.
 
-If you keep several items, check that each resource has a unique
-`kind`, `metadata.namespace` and `metadata.name` combination. Names like
-`Seed Box` and `Seed-Box` can produce the same Kubernetes name. Change
-`metadata.name` on one client while keeping its `spec.name` intact.
+Names like `Seed Box` and `Seed-Box` produce the same Kubernetes name, so
+export adds a number to one of them and warns. You can change
+`metadata.name` to something clearer, but keep `spec.name` intact.
 
 ## Applying the Result
 
