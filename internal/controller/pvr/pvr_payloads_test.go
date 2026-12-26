@@ -2,6 +2,7 @@ package pvr
 
 import (
 	"encoding/json"
+	"maps"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -270,7 +271,7 @@ func TestBuildImportListPayload(t *testing.T) {
 			il: commonv1alpha1.ImportList{
 				Name: "Trakt", Implementation: "TraktListImport",
 				QualityProfileName: "HD-1080p", RootFolderPath: "/tv",
-				Monitor: "all", ListOrder: new(int32(1)),
+				Monitor: "all",
 			},
 			qpIDs:   map[string]int{"HD-1080p": 5},
 			monitor: sonarr,
@@ -279,7 +280,6 @@ func TestBuildImportListPayload(t *testing.T) {
 				assert.Equal(t, "/tv", p["rootFolderPath"])
 				assert.Equal(t, "all", p["shouldMonitor"], "Sonarr reads the monitor enum from shouldMonitor")
 				assert.NotContains(t, p, "monitor")
-				assert.Equal(t, int32(1), p["listOrder"])
 			},
 		},
 		{
@@ -344,6 +344,30 @@ func TestBuildImportListPayload(t *testing.T) {
 			}
 			p := buildImportListPayload(tt.il, qpIDs, tt.monitor, nil)
 			tt.check(t, p)
+		})
+	}
+}
+
+// A property the app drops, or works out for itself like listOrder, never reads
+// back as sent, so the list would be saved on every pass.
+func TestImportListsSendOnlyWhatTheAppKeeps(t *testing.T) {
+	il := commonv1alpha1.ImportList{
+		Name: "List", Implementation: "CustomImport", SeriesType: "anime", SeasonFolder: new(false),
+		MinimumAvailability: "released", ListOrder: new(int32(99)),
+	}
+	always := map[string]any{"name": "List", "implementation": "CustomImport", "configContract": "CustomImportSettings"}
+	for _, tt := range []struct {
+		app  App
+		want map[string]any
+	}{
+		{Sonarr, map[string]any{"seriesType": "anime", "seasonFolder": false}},
+		{Radarr, map[string]any{"minimumAvailability": "released"}},
+		{Lidarr, map[string]any{}},
+		{Readarr, map[string]any{}},
+	} {
+		t.Run(tt.app.Name, func(t *testing.T) {
+			maps.Copy(tt.want, always)
+			assert.Equal(t, tt.want, buildImportListPayload(il, nil, tt.app.ImportListFields, nil))
 		})
 	}
 }

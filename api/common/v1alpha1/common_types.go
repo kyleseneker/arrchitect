@@ -1167,7 +1167,8 @@ type ImportList struct {
 	// +optional
 	MonitorExisting *bool `json:"monitorExisting,omitempty"`
 
-	// listOrder controls the display order of this list.
+	// listOrder has no effect. The apps set the order from the list's type and
+	// ignore any other value.
 	// +optional
 	ListOrder *int32 `json:"listOrder,omitempty"`
 

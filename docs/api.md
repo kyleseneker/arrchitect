@@ -1300,7 +1300,7 @@ _Appears in:_
 | `searchOnAdd` _boolean_ | searchOnAdd searches for what the list adds (Sonarr's<br />searchForMissingEpisodes, Lidarr's and Readarr's shouldSearch). |  | Optional: \{\} <br /> |
 | `monitorNewItems` _string_ | monitorNewItems monitors seasons, albums or books added later to what the<br />list added: all or none, or in Lidarr and Readarr new. Sonarr, Lidarr and<br />Readarr only. |  | Enum: [all none new] <br />Optional: \{\} <br /> |
 | `monitorExisting` _boolean_ | monitorExisting also applies monitor to artists or authors already in the<br />library (Lidarr's and Readarr's shouldMonitorExisting). |  | Optional: \{\} <br /> |
-| `listOrder` _integer_ | listOrder controls the display order of this list. |  | Optional: \{\} <br /> |
+| `listOrder` _integer_ | listOrder has no effect. The apps set the order from the list's type and<br />ignore any other value. |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 

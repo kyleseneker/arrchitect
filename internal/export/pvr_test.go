@@ -55,7 +55,7 @@ var fakeSonarrAPI = map[string]string{
 	"/releaseprofile":      `[{"id":1,"name":"No x265","enabled":true,"required":[],"ignored":["x265"],"indexerId":1,"tags":[1]}]`,
 	"/importlist": `[{"id":1,"name":"Trakt","implementation":"TraktListImport","configContract":"TraktListSettings",
 		"enableAutomaticAdd":true,"shouldMonitor":"all","qualityProfileId":4,"rootFolderPath":"/tv","seasonFolder":true,
-		"seriesType":"standard","searchForMissingEpisodes":false,"monitorNewItems":"none","tags":[1],"fields":[{"name":"accessToken","value":"********","privacy":"password"}]}]`,
+		"seriesType":"standard","searchForMissingEpisodes":false,"monitorNewItems":"none","listOrder":3,"tags":[1],"fields":[{"name":"accessToken","value":"********","privacy":"password"}]}]`,
 	"/importlist/schema": `[{"implementation":"TraktListImport","fields":[]}]`,
 	"/autotagging": `[{"id":1,"name":"Anime HD","removeTagsAutomatically":true,"tags":[1],"specifications":[
 		{"name":"HD","implementation":"QualityProfileSpecification","negate":false,"required":true,"fields":[{"name":"value","value":4}]},
@@ -323,6 +323,7 @@ func TestPVRImportListUsesTheAppsPropertyNames(t *testing.T) {
 	assert.False(t, *il.SearchOnAdd, "Sonarr's searchForMissingEpisodes is exported as searchOnAdd")
 	assert.Equal(t, "none", il.MonitorNewItems)
 	assert.Nil(t, il.MonitorExisting, "Sonarr has no shouldMonitorExisting")
+	assert.Nil(t, il.ListOrder, "Sonarr sets listOrder itself")
 	assert.Equal(t, "HD", il.QualityProfileName)
 	assert.Equal(t, []string{"anime"}, il.TagLabels)
 	assert.Equal(t, "import-list-trakt-accesstoken", il.Fields[0].ValueFrom.SecretKeyRef.Key)
