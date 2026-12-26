@@ -438,5 +438,5 @@ func TestProwlarrLeavesOutANotificationEventItsSchemaLacks(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, payloads, 1)
 	assert.Equal(t, true, payloads[0]["onGrab"])
-	assert.NotContains(t, payloads[0], "onDownload", "Prowlarr drops it, so it would be rewritten on every pass")
+	assert.NotContains(t, payloads[0], "onHealthRestored", "Prowlarr drops it, so it would be rewritten on every pass")
 }
