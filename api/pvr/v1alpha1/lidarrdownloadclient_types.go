@@ -84,6 +84,9 @@ func (c *LidarrDownloadClient) InstanceName() string { return c.Spec.LidarrRef.N
 // ItemName is the download client's name in Lidarr.
 func (c *LidarrDownloadClient) ItemName() string { return c.Spec.Name }
 
+// ItemID is the download client's ID in Lidarr as last recorded, or 0.
+func (c *LidarrDownloadClient) ItemID() int32 { return c.Status.ID }
+
 // SetItemID records the download client's ID in Lidarr.
 func (c *LidarrDownloadClient) SetItemID(id int32) { c.Status.ID = id }
 

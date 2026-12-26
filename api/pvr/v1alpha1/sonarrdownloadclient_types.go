@@ -84,6 +84,9 @@ func (c *SonarrDownloadClient) InstanceName() string { return c.Spec.SonarrRef.N
 // ItemName is the download client's name in Sonarr.
 func (c *SonarrDownloadClient) ItemName() string { return c.Spec.Name }
 
+// ItemID is the download client's ID in Sonarr as last recorded, or 0.
+func (c *SonarrDownloadClient) ItemID() int32 { return c.Status.ID }
+
 // SetItemID records the download client's ID in Sonarr.
 func (c *SonarrDownloadClient) SetItemID(id int32) { c.Status.ID = id }
 

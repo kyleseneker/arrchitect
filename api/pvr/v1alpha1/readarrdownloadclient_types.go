@@ -84,6 +84,9 @@ func (c *ReadarrDownloadClient) InstanceName() string { return c.Spec.ReadarrRef
 // ItemName is the download client's name in Readarr.
 func (c *ReadarrDownloadClient) ItemName() string { return c.Spec.Name }
 
+// ItemID is the download client's ID in Readarr as last recorded, or 0.
+func (c *ReadarrDownloadClient) ItemID() int32 { return c.Status.ID }
+
 // SetItemID records the download client's ID in Readarr.
 func (c *ReadarrDownloadClient) SetItemID(id int32) { c.Status.ID = id }
 

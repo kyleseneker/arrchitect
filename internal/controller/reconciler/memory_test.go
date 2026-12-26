@@ -37,6 +37,43 @@ func TestRememberedOwnershipIsACopy(t *testing.T) {
 	forgetOwnership(obj)
 }
 
+func TestHandOverAddsToWhatTheHeirOwns(t *testing.T) {
+	const address = "http://sonarr:8989"
+	for name, tc := range map[string]struct {
+		from, heir string
+		managed    map[string][]string
+		want       ownership
+	}{
+		"to a resource that never synced": {
+			from: address, want: ownership{appURL: address, managed: map[string][]string{"tags": {"a"}}},
+		},
+		"to one that owns another item": {
+			from: address, heir: address, managed: map[string][]string{"tags": {"b"}},
+			want: ownership{appURL: address, managed: map[string][]string{"tags": {"b", "a"}}},
+		},
+		"to one that owns items at another address": {
+			from: address, heir: "http://old:8989", managed: map[string][]string{"tags": {"b"}},
+			want: ownership{appURL: "http://old:8989", managed: map[string][]string{"tags": {"b"}}},
+		},
+		"from one that recorded no address": {
+			heir: address, want: ownership{appURL: address, managed: map[string][]string{"tags": {"a"}}},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			from := &pvrv1alpha1.Sonarr{Name: "from", Namespace: "media", UID: "uid-1"}
+			from.Status.AppURL = tc.from
+			heir := &pvrv1alpha1.Sonarr{Name: t.Name(), Namespace: "media", UID: "uid-2"}
+			heir.Status.AppURL = tc.heir
+			heir.Status.SetManagedResources(tc.managed)
+
+			HandOver(from, heir, "tags", "a")
+
+			assert.Equal(t, tc.want, owned(heir))
+			forgetOwnership(heir)
+		})
+	}
+}
+
 func TestARecreatedResourceStartsWithoutTheOldOnesOwnership(t *testing.T) {
 	old := &pvrv1alpha1.Sonarr{Name: t.Name(), Namespace: "media", UID: "first"}
 	remember(old, ownership{managed: map[string][]string{"tags": {"a"}}}, false)

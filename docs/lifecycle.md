@@ -168,7 +168,8 @@ Then delete the app resources you selected. Verify the result in each app.
 | Event | Meaning |
 | --- | --- |
 | `ResourcePruned` | The operator removed the listed items. |
-| `ResourceKept` | The app refused removal, the name was ambiguous or the parent was observing. Read the event for details. |
+| `ResourceKept` | The app refused removal, the name was ambiguous, the parent was observing or another resource configures the item now. Read the event for details. |
+| `OwnershipReset` | The item belongs to another app address, or someone replaced it in the app. It was left alone. |
 | `InstanceMissing` | The owning app resource was gone, so cleanup couldn't reach the app. |
 | `CleanupFailed` | Cleanup will retry with backoff. Restore connectivity or the missing credentials. |
 | `FinalizerReleased` | A retry still failed after the ten-minute cleanup window. Check for items left behind. |

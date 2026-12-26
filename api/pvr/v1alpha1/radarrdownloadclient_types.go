@@ -84,6 +84,9 @@ func (c *RadarrDownloadClient) InstanceName() string { return c.Spec.RadarrRef.N
 // ItemName is the download client's name in Radarr.
 func (c *RadarrDownloadClient) ItemName() string { return c.Spec.Name }
 
+// ItemID is the download client's ID in Radarr as last recorded, or 0.
+func (c *RadarrDownloadClient) ItemID() int32 { return c.Status.ID }
+
 // SetItemID records the download client's ID in Radarr.
 func (c *RadarrDownloadClient) SetItemID(id int32) { c.Status.ID = id }
 

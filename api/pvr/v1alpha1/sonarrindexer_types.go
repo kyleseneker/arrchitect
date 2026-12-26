@@ -82,6 +82,9 @@ func (c *SonarrIndexer) InstanceName() string { return c.Spec.SonarrRef.Name }
 // ItemName is the indexer's name in Sonarr.
 func (c *SonarrIndexer) ItemName() string { return c.Spec.Name }
 
+// ItemID is the indexer's ID in Sonarr as last recorded, or 0.
+func (c *SonarrIndexer) ItemID() int32 { return c.Status.ID }
+
 // SetItemID records the indexer's ID in Sonarr.
 func (c *SonarrIndexer) SetItemID(id int32) { c.Status.ID = id }
 

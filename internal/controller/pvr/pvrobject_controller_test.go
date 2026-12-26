@@ -2,6 +2,7 @@ package pvr
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -222,6 +223,179 @@ func TestObjectDeletion(t *testing.T) {
 			assert.Equal(t, tc.deletes, fa.saw("DELETE", fa.path("downloadclient/7")))
 			assert.Nil(t, got, "the finalizer was not released")
 		})
+	}
+}
+
+// ownedDownloadClient is a download client resource that created qBittorrent,
+// with ID 7, and is older than the ones other tests put beside it.
+func ownedDownloadClient(url string) *pvrv1alpha1.SonarrDownloadClient {
+	dc := sonarrDownloadClient()
+	dc.UID = "tv-qbittorrent"
+	dc.CreationTimestamp = metav1.NewTime(time.Now().Add(-time.Hour))
+	dc.Finalizers = []string{reconciler.Finalizer}
+	dc.Status.ID = 7
+	dc.Status.AppURL = url
+	dc.Status.SetManagedResources(map[string][]string{"downloadClients": {"qBittorrent"}})
+	return dc
+}
+
+// siblingDownloadClient is a younger resource that configures item.
+func siblingDownloadClient(name, item string) *pvrv1alpha1.SonarrDownloadClient {
+	dc := sonarrDownloadClient()
+	dc.Name, dc.UID, dc.Spec.Name = name, types.UID(name), item
+	dc.CreationTimestamp = metav1.NewTime(time.Now())
+	return dc
+}
+
+func deleting(dc *pvrv1alpha1.SonarrDownloadClient) *pvrv1alpha1.SonarrDownloadClient {
+	now := metav1.Now()
+	dc.DeletionTimestamp = &now
+	return dc
+}
+
+func TestObjectLeavesItsItemToAnotherObjectThatConfiguresIt(t *testing.T) {
+	const kept = `Kept downloadClients(qBittorrent), which "sonarr-qbittorrent" configures now`
+	renamedItem := func(dc *pvrv1alpha1.SonarrDownloadClient) *pvrv1alpha1.SonarrDownloadClient {
+		dc.Spec.Name = "qBit"
+		return dc
+	}
+	otherInstance := siblingDownloadClient("anime-qbittorrent", "qBittorrent")
+	otherInstance.Spec.SonarrRef.Name = "anime"
+	gone := siblingDownloadClient("gone", "qBittorrent")
+	gone.Finalizers = []string{reconciler.Finalizer}
+
+	for name, tc := range map[string]struct {
+		change  func(*pvrv1alpha1.SonarrDownloadClient) *pvrv1alpha1.SonarrDownloadClient
+		others  []client.Object
+		policy  *commonv1alpha1.ReconcileConfig
+		deletes bool
+		owns    bool
+	}{
+		"deleted, with a new resource for the item": {
+			change: deleting, others: []client.Object{siblingDownloadClient("sonarr-qbittorrent", "qBittorrent")}, owns: true,
+		},
+		"pointed at another item, with a resource for the old one": {
+			change: renamedItem, others: []client.Object{siblingDownloadClient("sonarr-qbittorrent", "qBittorrent")}, owns: true,
+		},
+		"pointed at another item while its instance observes": {
+			change: renamedItem, others: []client.Object{siblingDownloadClient("sonarr-qbittorrent", "qBittorrent")}, owns: true,
+			policy: &commonv1alpha1.ReconcileConfig{DriftPolicy: "Observe"},
+		},
+		"deleted, with resources for other items only": {
+			change: deleting, others: []client.Object{siblingDownloadClient("sonarr-sabnzbd", "SABnzbd"), otherInstance}, deletes: true,
+		},
+		"deleted along with the other resource": {
+			change: deleting, others: []client.Object{deleting(gone)}, deletes: true,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fa, url := newFakeArr(t, "v3", map[string][]map[string]any{
+				"downloadclient": {{"id": float64(7), "name": "qBittorrent"}},
+			})
+			c := objectClient(t, append([]client.Object{apiKeySecret(), sonarrInstanceAt(url, tc.policy), tc.change(ownedDownloadClient(url))}, tc.others...)...)
+			recorder := events.NewFakeRecorder(50)
+			r := NewObjectReconciler(SonarrDownloadClients, c, nil, recorder, nil)
+			reconcile := func(name string) {
+				_, err := r.Reconcile(context.Background(), ctrl.Request{Name: name, Namespace: "media"})
+				require.NoError(t, err)
+			}
+			reconcile("tv-qbittorrent")
+
+			assert.Equal(t, tc.deletes, fa.saw("DELETE", fa.path("downloadclient/7")))
+			assert.Equal(t, tc.owns, strings.Contains(drained(recorder), kept))
+			var old pvrv1alpha1.SonarrDownloadClient
+			if err := c.Get(context.Background(), types.NamespacedName{Name: "tv-qbittorrent", Namespace: "media"}, &old); !apierrors.IsNotFound(err) {
+				require.NoError(t, err)
+				assert.NotContains(t, old.Status.GetManagedResources()["downloadClients"], "qBittorrent")
+				if cond := apimeta.FindStatusCondition(old.Status.Conditions, reconciler.ConditionDrifted); cond != nil {
+					assert.NotContains(t, cond.Message, "qBittorrent", "observe mode reported a deletion enforce mode wouldn't make")
+				}
+			}
+			if tc.owns {
+				reconcile("sonarr-qbittorrent")
+				var heir pvrv1alpha1.SonarrDownloadClient
+				require.NoError(t, c.Get(context.Background(), types.NamespacedName{Name: "sonarr-qbittorrent", Namespace: "media"}, &heir))
+				assert.Equal(t, []string{"qBittorrent"}, heir.Status.GetManagedResources()["downloadClients"],
+					"the new resource's deletionPolicy would no longer apply to an item the operator created")
+				assert.Equal(t, url, heir.Status.AppURL)
+			}
+		})
+	}
+}
+
+func TestObjectNeverDeletesAnItemThatReplacedItsOwn(t *testing.T) {
+	for name, change := range map[string]func(*pvrv1alpha1.SonarrDownloadClient) *pvrv1alpha1.SonarrDownloadClient{
+		"deleted": deleting,
+		"pointed at another item": func(dc *pvrv1alpha1.SonarrDownloadClient) *pvrv1alpha1.SonarrDownloadClient {
+			dc.Spec.Name = "qBit"
+			return dc
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fa, url := newFakeArr(t, "v3", map[string][]map[string]any{
+				"downloadclient": {{"id": float64(12), "name": "qBittorrent"}},
+			})
+			c := objectClient(t, apiKeySecret(), sonarrInstanceAt(url, nil), change(ownedDownloadClient(url)))
+			recorder := events.NewFakeRecorder(50)
+			r := NewObjectReconciler(SonarrDownloadClients, c, nil, recorder, nil)
+			_, err := r.Reconcile(context.Background(), ctrl.Request{Name: "tv-qbittorrent", Namespace: "media"})
+			require.NoError(t, err)
+
+			assert.False(t, fa.saw("DELETE", fa.path("downloadclient/12")))
+			assert.Contains(t, drained(recorder), "downloadClients(qBittorrent) isn't the item the operator created")
+		})
+	}
+}
+
+func TestObjectAdoptsAnItemThatReplacedItsOwn(t *testing.T) {
+	_, url := newFakeArr(t, "v3", map[string][]map[string]any{
+		"downloadclient": {{"id": float64(12), "name": "qBittorrent"}},
+	})
+	got := reconcileDownloadClient(t, apiKeySecret(), sonarrInstanceAt(url, nil), ownedDownloadClient(url))
+
+	assert.Equal(t, int32(12), got.Status.ID)
+	assert.Empty(t, got.Status.GetManagedResources()["downloadClients"])
+}
+
+func TestObjectStillOwnsAnItemTheAppLost(t *testing.T) {
+	fa, url := newFakeArr(t, "v3", nil)
+	got := reconcileDownloadClient(t, apiKeySecret(), sonarrInstanceAt(url, nil), ownedDownloadClient(url))
+
+	assert.True(t, fa.saw("POST", fa.path("downloadclient")))
+	assert.Equal(t, []string{"qBittorrent"}, got.Status.GetManagedResources()["downloadClients"])
+}
+
+// A failed delete leaves the old item owned after a rename, while the ID in
+// status is the current item's. The old one is still the operator's to delete.
+func TestObjectStillDeletesAnOlderItemItOwns(t *testing.T) {
+	for name, managed := range map[string][]string{
+		"beside an item it created": {"qBit", "qBittorrent"},
+		"beside an item it adopted": {"qBit"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fa, url := newFakeArr(t, "v3", map[string][]map[string]any{
+				"downloadclient": {{"id": float64(5), "name": "qBit"}, {"id": float64(7), "name": "qBittorrent"}},
+			})
+			dc := ownedDownloadClient(url)
+			dc.Status.SetManagedResources(map[string][]string{"downloadClients": managed})
+			got := reconcileDownloadClient(t, apiKeySecret(), sonarrInstanceAt(url, nil), dc)
+
+			assert.True(t, fa.saw("DELETE", fa.path("downloadclient/5")))
+			assert.NotContains(t, got.Status.GetManagedResources()["downloadClients"], "qBit")
+		})
+	}
+}
+
+// drained joins the events recorded so far.
+func drained(recorder *events.FakeRecorder) string {
+	var out []string
+	for {
+		select {
+		case e := <-recorder.Events:
+			out = append(out, e)
+		default:
+			return strings.Join(out, "\n")
+		}
 	}
 }
 

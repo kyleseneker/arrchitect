@@ -115,10 +115,18 @@ It inherits that resource's connection, drift policy and interval.
 
 - `spec.name` identifies the item in the app. `status.id` records the ID
   the app assigned it. If two resources claim the same item on the same
-  instance, the older resource wins. The other reports `NameConflict`.
+  instance, the older resource wins. The other reports `NameConflict`, and
+  takes the item over once the older one is gone.
 - Renaming `spec.name` replaces an item the operator created. The old item
   can be removed even with pruning off and `deletionPolicy: Orphan`.
   Orphan applies only when you delete the Kubernetes resource.
+- An item stays in the app when another resource configures it by the time
+  the first one lets go of it. The other resource then owns the item. To
+  rename a resource, create the new one before you delete the old one. See
+  [how GitOps tools order this](gitops.md#renaming-an-indexer-or-download-client).
+- If someone replaces the item in the app with another of the same name, its ID
+  no longer matches `status.id`. Arrchitect adopts the replacement and never
+  deletes it.
 - When the parent observes, its indexers and download clients have no
   Arrchitect finalizer. Deleting them during observation leaves the app alone.
 
@@ -151,8 +159,9 @@ list removes neither. In Observe, prune candidates appear as differences.
     Ownership is tied to the app address and the recorded item key, often
     its name. If someone replaces an item with one of the same name at the
     same address, the replacement can still match the ownership record.
-    Check the app and `status.managedResources` before renaming a client
-    or allowing cleanup.
+    Check the app and `status.managedResources` before allowing cleanup.
+    Separate indexers and download clients also compare the item's ID, which
+    misses a replacement only if a rebuilt app gave it the same number.
 
 | App | Pruned |
 |---|---|

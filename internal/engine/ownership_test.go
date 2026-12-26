@@ -152,6 +152,19 @@ func TestOwnershipRecordsWhatItCreatesOnce(t *testing.T) {
 	assert.Equal(t, map[string][]string{"feeds": {"a"}}, o.Managed())
 }
 
+func TestDisownedItemsAreNeverDeleted(t *testing.T) {
+	o := NewOwnership("ownership-test", map[string][]string{"feeds": {"a", "b"}})
+	o.Disown("feeds", "a")
+	assert.Equal(t, []string{"b"}, o.Names("feeds"))
+
+	o.Disown("feeds", "b")
+	assert.False(t, o.Owns("feeds"))
+	require.NoError(t, o.Cleanup("feeds", []string{"a", "b"}, func(name string) error {
+		assert.Fail(t, "deleted "+name)
+		return nil
+	}))
+}
+
 func TestOwnershipOwnsOnlyKindsWithCreatedItems(t *testing.T) {
 	o := NewOwnership("ownership-test", map[string][]string{"feeds": {"a"}, "lists": {}})
 	assert.True(t, o.Owns("feeds"))

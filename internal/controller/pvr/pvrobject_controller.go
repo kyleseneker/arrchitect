@@ -1,8 +1,10 @@
 package pvr
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 
@@ -42,12 +44,11 @@ type pvrInstance struct {
 	policy     *commonv1alpha1.ReconcileConfig
 }
 
-// objectConn is how an object reaches the instance it names: the instance's
-// client, or the object itself when the instance is missing, which leaves
-// nothing to remove from it.
+// objectConn is how obj reaches the instance it names. A nil client means the
+// instance is missing, which leaves nothing to remove from it.
 type objectConn struct {
-	hc     *httpapi.HTTPClient
-	orphan client.Object
+	hc  *httpapi.HTTPClient
+	obj objectResource
 }
 
 // BaseURL is the instance's address, or empty when the instance is missing.
@@ -62,38 +63,36 @@ func (c objectConn) BaseURL() string {
 // the same instance as obj. That one keeps the item, so two resources never
 // take turns rewriting it or delete it from under each other.
 func olderClaim(ctx context.Context, c client.Client, list client.ObjectList, obj objectResource) (string, error) {
-	if err := c.List(ctx, list, client.InNamespace(obj.GetNamespace())); err != nil {
+	others, err := claimants(ctx, c, list, obj, obj.ItemName())
+	if err != nil || len(others) == 0 || byAge(others[0], obj) > 0 {
 		return "", err
 	}
-	items, err := apimeta.ExtractList(list)
-	if err != nil {
-		return "", err
-	}
-	var claimant client.Object
-	for _, item := range items {
-		other, ok := item.(objectResource)
-		if !ok || other.GetName() == obj.GetName() || !older(other, obj) {
-			continue
-		}
-		if other.InstanceName() != obj.InstanceName() || other.ItemName() != obj.ItemName() {
-			continue
-		}
-		if claimant == nil || older(other, claimant) {
-			claimant = other
-		}
-	}
-	if claimant == nil {
-		return "", nil
-	}
-	return claimant.GetName(), nil
+	return others[0].GetName(), nil
 }
 
-func older(a, b client.Object) bool {
-	ta, tb := a.GetCreationTimestamp(), b.GetCreationTimestamp()
-	if !ta.Equal(&tb) {
-		return ta.Before(&tb)
+// claimants returns the resources in list, other than obj, that configure item
+// in the instance obj names, oldest first.
+func claimants(ctx context.Context, c client.Reader, list client.ObjectList, obj objectResource, item string) ([]objectResource, error) {
+	if err := c.List(ctx, list, client.InNamespace(obj.GetNamespace())); err != nil {
+		return nil, err
 	}
-	return a.GetName() < b.GetName()
+	listed, err := apimeta.ExtractList(list)
+	if err != nil {
+		return nil, err
+	}
+	var out []objectResource
+	for _, l := range listed {
+		other, ok := l.(objectResource)
+		if ok && other.GetName() != obj.GetName() && other.InstanceName() == obj.InstanceName() && other.ItemName() == item {
+			out = append(out, other)
+		}
+	}
+	slices.SortFunc(out, byAge)
+	return out, nil
+}
+
+func byAge(a, b objectResource) int {
+	return cmp.Or(a.GetCreationTimestamp().Compare(b.GetCreationTimestamp().Time), cmp.Compare(a.GetName(), b.GetName()))
 }
 
 // idOf finds the ID the app gave the object with this name: 0 when the app
@@ -175,6 +174,7 @@ type objectResource interface {
 	reconciler.ConfigResource
 	InstanceName() string
 	ItemName() string
+	ItemID() int32
 	SetItemID(int32)
 }
 
@@ -192,8 +192,10 @@ type instanceLookup func(ctx context.Context, c client.Client, namespace string,
 
 // ObjectKind is one kind of object resource, such as SonarrIndexer.
 type ObjectKind[O objectResource] struct {
-	app      App
-	path     string
+	app  App
+	path string
+	// resource is the item's kind in status.managedResources.
+	resource string
 	newObj   func() O
 	newList  func() client.ObjectList
 	instance client.Object
@@ -223,7 +225,7 @@ func indexerKind[T, L any, O interface {
 	client.ObjectList
 }](app App, instance client.Object, lookup instanceLookup) ObjectKind[O] {
 	return ObjectKind[O]{
-		app: app, path: "/indexer", instance: instance, lookup: lookup,
+		app: app, path: "/indexer", resource: "indexers", instance: instance, lookup: lookup,
 		newObj:  func() O { return O(new(T)) },
 		newList: func() client.ObjectList { return PL(new(L)) },
 		options: func(ctx context.Context, c client.Client, _ appref.Apps, obj O) (Options, error) {
@@ -242,7 +244,7 @@ func downloadClientKind[T, L any, O interface {
 	client.ObjectList
 }](app App, instance client.Object, lookup instanceLookup) ObjectKind[O] {
 	return ObjectKind[O]{
-		app: app, path: "/downloadclient", instance: instance, lookup: lookup,
+		app: app, path: "/downloadclient", resource: "downloadClients", instance: instance, lookup: lookup,
 		newObj:      func() O { return O(new(T)) },
 		newList:     func() client.ObjectList { return PL(new(L)) },
 		appRefKinds: []string{"QBittorrent", "Sabnzbd"},
@@ -313,8 +315,10 @@ func (r *ObjectReconciler[O]) integration() reconciler.Integration[O, objectConn
 			if err != nil {
 				return nil, err
 			}
-			return b.Watches(k.instance, handler.EnqueueRequestsFromMapFunc(objectsOf(r.Client, k.newList())),
-				builder.WithPredicates(instanceChanged())), nil
+			return b.
+				Watches(k.instance, handler.EnqueueRequestsFromMapFunc(objectsOf(r.Client, k.newList())),
+					builder.WithPredicates(instanceChanged())).
+				Watches(k.newObj(), handler.EnqueueRequestsFromMapFunc(r.waitingFor), builder.WithPredicates(deleted())), nil
 		},
 		Governor: func(ctx context.Context, obj O) (*commonv1alpha1.ReconcileConfig, error) {
 			instance, err := lookup(ctx, obj)
@@ -326,16 +330,16 @@ func (r *ObjectReconciler[O]) integration() reconciler.Integration[O, objectConn
 		Connect: func(ctx context.Context, obj O) (objectConn, error) {
 			instance, err := lookup(ctx, obj)
 			if apierrors.IsNotFound(err) {
-				return objectConn{orphan: obj}, nil
+				return objectConn{obj: obj}, nil
 			}
 			if err != nil {
 				return objectConn{}, err
 			}
 			hc, err := connectPVR(ctx, r.Client, obj.GetNamespace(), instance.connection, k.app)
-			return objectConn{hc: hc}, err
+			return objectConn{hc: hc, obj: obj}, err
 		},
 		Check: func(ctx context.Context, conn objectConn, obj O) error {
-			if conn.orphan != nil {
+			if conn.hc == nil {
 				return failure.ReferenceNotFound.Errorf("%s %q not found", k.app.Kind, obj.InstanceName())
 			}
 			claimant, err := olderClaim(ctx, r.Client, k.newList(), obj)
@@ -353,6 +357,9 @@ func (r *ObjectReconciler[O]) integration() reconciler.Integration[O, objectConn
 				return []error{err}
 			}
 			opts.App = k.app
+			if err := r.release(ctx, conn, pass.Owned, "Reconcile"); err != nil {
+				return []error{err}
+			}
 			problems := Reconcile(ctx, conn.hc, nil, opts, pass)
 			if id, ok := idOf(ctx, conn.hc, "/api/"+k.app.APIVersion+k.path, obj.ItemName()); ok {
 				obj.SetItemID(id)
@@ -360,12 +367,13 @@ func (r *ObjectReconciler[O]) integration() reconciler.Integration[O, objectConn
 			return problems
 		},
 		Cleanup: func(ctx context.Context, conn objectConn, owned *engine.Ownership) error {
-			if conn.orphan != nil {
-				if r.Recorder != nil {
-					r.Recorder.Eventf(conn.orphan, nil, corev1.EventTypeWarning, reconciler.ReasonInstanceMissing, "Delete",
-						"%s %q is gone, so nothing was removed from it", k.app.Kind, conn.orphan.(O).InstanceName())
-				}
+			if conn.hc == nil {
+				r.emit(conn.obj, corev1.EventTypeWarning, reconciler.ReasonInstanceMissing, "Delete",
+					"%s %q is gone, so nothing was removed from it", k.app.Kind, conn.obj.InstanceName())
 				return nil
+			}
+			if err := r.release(ctx, conn, owned, "Delete"); err != nil {
+				return err
 			}
 			return engine.DeleteManagedResources(ctx, conn.hc, def, owned)
 		},
@@ -375,6 +383,103 @@ func (r *ObjectReconciler[O]) integration() reconciler.Integration[O, objectConn
 		in.AppRefs, in.RefKinds = downloadClientAppRefs, k.appRefKinds
 	}
 	return in
+}
+
+// release gives up the items in owned that the object must not delete. One is
+// an item that took a recorded name in the app, told apart by its ID. The other
+// is an item another resource configures now, which takes over the ownership.
+// It reads the other resources past the cache, because a delete can't be
+// undone.
+func (r *ObjectReconciler[O]) release(ctx context.Context, conn objectConn, owned *engine.Ownership, action string) error {
+	k, obj := r.kind, conn.obj
+	names := owned.Names(k.resource)
+	if len(names) == 0 {
+		return nil
+	}
+	if id := obj.ItemID(); id != 0 {
+		items, err := conn.hc.GetJSONList(ctx, "/api/"+k.app.APIVersion+k.path)
+		if err != nil {
+			return fmt.Errorf("%s: listing: %w", k.resource, err)
+		}
+		for _, name := range replaced(items, names, obj.ItemName(), id) {
+			owned.Disown(k.resource, name)
+			r.emit(obj, corev1.EventTypeWarning, reconciler.ReasonOwnershipReset, action,
+				"%s(%s) isn't the item the operator created, which had ID %d, so the resource no longer owns it", k.resource, name, id)
+		}
+	}
+	var reader client.Reader = r.Client
+	if r.APIReader != nil {
+		reader = r.APIReader
+	}
+	for _, name := range owned.Names(k.resource) {
+		if name == obj.ItemName() && obj.GetDeletionTimestamp().IsZero() {
+			continue
+		}
+		others, err := claimants(ctx, reader, k.newList(), obj, name)
+		if err != nil {
+			return failure.Transient.Errorf("listing %s resources: %w", k.app.Kind, err)
+		}
+		i := slices.IndexFunc(others, func(o objectResource) bool { return o.GetDeletionTimestamp().IsZero() })
+		if i < 0 {
+			continue
+		}
+		reconciler.HandOver(obj, others[i], k.resource, name)
+		owned.Disown(k.resource, name)
+		r.emit(obj, corev1.EventTypeNormal, reconciler.ReasonResourceKept, action,
+			"Kept %s(%s), which %q configures now", k.resource, name, others[i].GetName())
+	}
+	return nil
+}
+
+// replaced lists the owned names that now belong to an item other than the one
+// with id. It lists none while current or an owned name still has id, since the
+// others are then items from before a rename.
+func replaced(items []map[string]any, owned []string, current string, id int32) []string {
+	var out []string
+	for _, item := range items {
+		name, _ := item["name"].(string)
+		mine := slices.Contains(owned, name)
+		if got, _ := item["id"].(float64); int32(got) == id && (mine || name == current) {
+			return nil
+		}
+		if mine && !slices.Contains(out, name) {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
+// waitingFor requeues the resources that configure a deleted resource's item,
+// which it held until now.
+func (r *ObjectReconciler[O]) waitingFor(ctx context.Context, o client.Object) []reconcile.Request {
+	obj, ok := o.(O)
+	if !ok {
+		return nil
+	}
+	others, err := claimants(ctx, r.Client, r.kind.newList(), obj, obj.ItemName())
+	if err != nil {
+		log.FromContext(ctx).Error(err, "listing the resources that configure a deleted resource's item")
+		return nil
+	}
+	reqs := make([]reconcile.Request, 0, len(others))
+	for _, other := range others {
+		reqs = append(reqs, reconcile.Request{NamespacedName: client.ObjectKeyFromObject(other)})
+	}
+	return reqs
+}
+
+func deleted() predicate.Predicate {
+	return predicate.Funcs{
+		CreateFunc:  func(event.CreateEvent) bool { return false },
+		UpdateFunc:  func(event.UpdateEvent) bool { return false },
+		GenericFunc: func(event.GenericEvent) bool { return false },
+	}
+}
+
+func (r *ObjectReconciler[O]) emit(obj client.Object, eventType, reason, action, note string, args ...any) {
+	if r.Recorder != nil {
+		r.Recorder.Eventf(obj, nil, eventType, reason, action, note, args...)
+	}
 }
 
 // instance reads the instance obj names. A failure other than its absence is

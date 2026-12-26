@@ -82,6 +82,9 @@ func (c *RadarrIndexer) InstanceName() string { return c.Spec.RadarrRef.Name }
 // ItemName is the indexer's name in Radarr.
 func (c *RadarrIndexer) ItemName() string { return c.Spec.Name }
 
+// ItemID is the indexer's ID in Radarr as last recorded, or 0.
+func (c *RadarrIndexer) ItemID() int32 { return c.Status.ID }
+
 // SetItemID records the indexer's ID in Radarr.
 func (c *RadarrIndexer) SetItemID(id int32) { c.Status.ID = id }
 

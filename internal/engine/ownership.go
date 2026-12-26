@@ -40,6 +40,19 @@ func (o *Ownership) Owns(kind string) bool {
 	return len(o.managed[kind]) > 0
 }
 
+// Names lists the owned items of kind.
+func (o *Ownership) Names(kind string) []string {
+	return slices.Clone(o.managed[kind])
+}
+
+// Disown gives up an item without deleting it.
+func (o *Ownership) Disown(kind, name string) {
+	o.managed[kind] = slices.DeleteFunc(o.managed[kind], func(n string) bool { return n == name })
+	if len(o.managed[kind]) == 0 {
+		delete(o.managed, kind)
+	}
+}
+
 // Candidates lists the owned items of kind that exist but are no longer
 // declared. A kind with nothing declared has none, so leaving a list out of a
 // resource never empties it.
@@ -107,10 +120,7 @@ func (o *Ownership) delete(kind string, names []string, remove func(name string)
 			}
 			return deleteErr
 		}
-		o.managed[kind] = slices.DeleteFunc(o.managed[kind], func(n string) bool { return n == name })
-		if len(o.managed[kind]) == 0 {
-			delete(o.managed, kind)
-		}
+		o.Disown(kind, name)
 		metrics.ResourcesPrunedTotal.WithLabelValues(o.app, kind).Inc()
 		o.pruned = append(o.pruned, PrunedResource{Type: kind, Name: name})
 	}

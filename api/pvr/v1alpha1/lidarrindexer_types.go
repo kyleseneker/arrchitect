@@ -82,6 +82,9 @@ func (c *LidarrIndexer) InstanceName() string { return c.Spec.LidarrRef.Name }
 // ItemName is the indexer's name in Lidarr.
 func (c *LidarrIndexer) ItemName() string { return c.Spec.Name }
 
+// ItemID is the indexer's ID in Lidarr as last recorded, or 0.
+func (c *LidarrIndexer) ItemID() int32 { return c.Status.ID }
+
 // SetItemID records the indexer's ID in Lidarr.
 func (c *LidarrIndexer) SetItemID(id int32) { c.Status.ID = id }
 
