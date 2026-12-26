@@ -15,8 +15,8 @@ kubectl -n arrchitect logs deployment/arrchitect --since=10m
 ### Operator Pod Isn't Ready
 
 Before it starts any controller, the operator loads every Arrchitect
-resource it watches. If it can't read one of them, no resource of any kind
-reconciles.
+resource it watches. If it can't read one of them, that pod reconciles
+nothing.
 
 1. Find the pod that isn't ready and read its own logs. During an upgrade,
    `kubectl logs deployment/arrchitect` shows the previous pod's instead.
@@ -26,13 +26,15 @@ reconciles.
     kubectl -n arrchitect logs <pod> --since=10m | grep "Failed to watch"
     ```
 
-2. The error names the kind and the reason, such as missing RBAC or a field
-   with the wrong type. A field's type can change between releases. List
-   that kind with `kubectl get <kind> -A -o yaml` and correct the stored
-   value.
+2. The error names the kind and the reason:
+    - For a field with the wrong type, list that kind with
+      `kubectl get <kind> -A -o yaml` and correct the stored value. A
+      field's type can change between releases.
+    - For `forbidden`, restore the operator's
+      [permissions](install.md#permissions-and-networking).
 
 The pod becomes ready on its own once the resources load. During an
-upgrade, the previous pod keeps running until then.
+upgrade, the previous pod keeps reconciling until then.
 
 ### No Resource or No Status
 
