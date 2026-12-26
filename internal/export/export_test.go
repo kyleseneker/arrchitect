@@ -3,6 +3,7 @@ package export
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -97,6 +98,49 @@ func TestObjectNameIsAValidResourceName(t *testing.T) {
 	assert.Equal(t, "tv-nzbgeek-prowlarr", objectName("tv", "NZBgeek (Prowlarr)", 0))
 	assert.Equal(t, "tv-3", objectName("tv", "!!!", 2))
 	assert.Len(t, objectName("tv", strings.Repeat("a", 300), 0), 253)
+}
+
+// Two items with one resource name would leave only the last one applied.
+func TestRunGivesEachObjectItsOwnName(t *testing.T) {
+	client := func(id int, name string) string {
+		return fmt.Sprintf(`{"id":%d,"name":%q,"protocol":"torrent","implementation":"QBittorrent","fields":[]}`, id, name)
+	}
+	named := func(clients ...string) (map[string]string, []string) {
+		_, res := exportSonarr(t, Options{}, map[string]string{"/downloadclient": "[" + strings.Join(clients, ",") + "]"})
+		names := map[string]string{}
+		for _, dc := range objectsOf[*pvrv1alpha1.SonarrDownloadClient](res) {
+			names[dc.Spec.Name] = dc.Name
+		}
+		return names, res.Warnings
+	}
+	box, dashed, second, other := client(1, "Seed Box"), client(2, "Seed-Box"), client(3, "Seed Box 2"), client(4, "Torznab")
+	want := map[string]string{
+		"Seed Box": "sonarr-seed-box", "Seed-Box": "sonarr-seed-box-3", "Seed Box 2": "sonarr-seed-box-2",
+		"Torznab": "sonarr-torznab",
+	}
+	warning := `SonarrDownloadClient "Seed-Box": named sonarr-seed-box-3, because "Seed Box" is already sonarr-seed-box`
+
+	got, warnings := named(box, dashed, second, other)
+	assert.Equal(t, want, got, "an indexer and a download client can share a name, and a name in use isn't taken")
+	assert.Contains(t, warnings, warning)
+	got, warnings = named(other, second, dashed, box)
+	assert.Equal(t, want, got, "the order the app lists them in changed the names")
+	assert.Contains(t, warnings, warning)
+
+	_, warnings = named(box, other)
+	assert.NotContains(t, strings.Join(warnings, "\n"), "is already")
+}
+
+func TestObjectNamesAreUnique(t *testing.T) {
+	r := &reader{}
+	assert.Equal(t, []string{"tv-3", "tv-qbit", "tv-3-2"}, r.objectNames("SonarrDownloadClient", "tv", []string{"3", "qBit", "日本"}),
+		"a name with nothing to keep becomes its position, which another item can be called")
+
+	long := strings.Repeat("a", 300)
+	names := r.objectNames("SonarrIndexer", "tv", []string{long + "b", long + "c", long + "d"})
+	assert.Len(t, names[0], 253)
+	assert.Equal(t, names[0][:251]+"-2", names[1])
+	assert.Equal(t, names[0][:251]+"-3", names[2])
 }
 
 func TestResultYAMLHasNoServerFields(t *testing.T) {

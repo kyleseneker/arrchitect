@@ -279,7 +279,7 @@ func Run(ctx context.Context, o Options) (Result, error) {
 		r.warn("connection.url is %s, which the operator won't reach from inside the cluster; pass --connection-url",
 			o.ConnectionURL)
 	}
-	objects, err := splitObjects(spec, a.objects, o)
+	objects, err := r.splitObjects(spec, a.objects, o)
 	if err != nil {
 		return Result{}, err
 	}
@@ -324,21 +324,26 @@ func withObjects(a app, objects map[string]objectKind) app {
 
 // splitObjects moves the items of each section that has a kind of its own out
 // of spec, into resources that name the instance.
-func splitObjects(spec map[string]any, kinds map[string]objectKind, o Options) ([]client.Object, error) {
+func (r *reader) splitObjects(spec map[string]any, kinds map[string]objectKind, o Options) ([]client.Object, error) {
 	var objects []client.Object
 	for _, section := range slices.Sorted(maps.Keys(kinds)) {
 		k := kinds[section]
 		items, _ := spec[section].([]any)
 		delete(spec, section)
+		names := make([]string, len(items))
+		for i, item := range items {
+			fields, _ := item.(map[string]any)
+			names[i], _ = fields["name"].(string)
+		}
+		resourceNames := r.objectNames(k.kind, o.Name, names)
 		for i, item := range items {
 			fields, _ := item.(map[string]any)
 			objSpec := maps.Clone(fields)
 			objSpec[k.ref] = map[string]any{"name": o.Name}
-			name, _ := fields["name"].(string)
 			raw, err := json.Marshal(map[string]any{
 				"apiVersion": "arrchitect.dev/v1alpha1",
 				"kind":       k.kind,
-				"metadata":   map[string]any{"name": objectName(o.Name, name, i), "namespace": o.Namespace},
+				"metadata":   map[string]any{"name": resourceNames[i], "namespace": o.Namespace},
 				"spec":       objSpec,
 			})
 			if err != nil {
@@ -346,12 +351,51 @@ func splitObjects(spec map[string]any, kinds map[string]objectKind, o Options) (
 			}
 			obj := k.newObj()
 			if err := decodeStrict(raw, obj); err != nil {
-				return nil, fmt.Errorf("reading %s %q into %T: %w", section, name, obj, err)
+				return nil, fmt.Errorf("reading %s %q into %T: %w", section, names[i], obj, err)
 			}
 			objects = append(objects, obj)
 		}
 	}
 	return objects, nil
+}
+
+// objectNames names the resource for each of a kind's items, given their names
+// in the app. Where two would match, such as "Seed Box" and "Seed-Box", the
+// first by name keeps it and the rest are numbered, so the order the app lists
+// them in doesn't matter.
+func (r *reader) objectNames(kind, instance string, names []string) []string {
+	out := make([]string, len(names))
+	order := make([]int, len(names))
+	used := map[string]bool{}
+	for i, name := range names {
+		out[i] = objectName(instance, name, i)
+		order[i] = i
+		used[out[i]] = true
+	}
+	slices.SortStableFunc(order, func(a, b int) int { return strings.Compare(names[a], names[b]) })
+
+	owner := map[string]string{}
+	for _, i := range order {
+		base := out[i]
+		first, clash := owner[base]
+		if !clash {
+			owner[base] = names[i]
+			continue
+		}
+		for n := 2; used[out[i]]; n++ {
+			suffix := fmt.Sprintf("-%d", n)
+			out[i] = truncateName(base, maxNameLength-len(suffix)) + suffix
+		}
+		used[out[i]] = true
+		r.warn("%s %q: named %s, because %q is already %s", kind, names[i], out[i], first, base)
+	}
+	return out
+}
+
+const maxNameLength = 253
+
+func truncateName(name string, length int) string {
+	return strings.TrimRight(name[:min(len(name), length)], "-")
 }
 
 var notNameChars = regexp.MustCompile(`[^a-z0-9]+`)
@@ -363,11 +407,7 @@ func objectName(instance, name string, index int) string {
 	if slug == "" {
 		slug = strconv.Itoa(index + 1)
 	}
-	out := instance + "-" + slug
-	if len(out) > 253 {
-		out = strings.TrimRight(out[:253], "-")
-	}
-	return out
+	return truncateName(instance+"-"+slug, maxNameLength)
 }
 
 // YAML renders the Secret and the config as one multi-document YAML stream.
