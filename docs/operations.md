@@ -1,7 +1,7 @@
 # Troubleshooting and Monitoring
 
-<a id="running-the-operator"></a>Start with the resource that owns the failing setting. A healthy operator
-pod only tells you that its process is running. A download client can
+<a id="running-the-operator"></a>Start with the resource that owns the failing setting. A ready operator
+pod only tells you that it could load your resources. A download client can
 fail while its parent Sonarr resource is ready.
 
 ```bash
@@ -11,6 +11,20 @@ kubectl -n arrchitect logs deployment/arrchitect --since=10m
 ```
 
 ## Troubleshooting
+
+### Operator Pod Isn't Ready
+
+The operator waits until it has loaded every resource it watches. If it
+can't read one of them, no resource of any kind reconciles.
+
+1. Search the operator logs for `Failed to watch`. The error names the kind
+   and the reason, such as missing RBAC or a field with the wrong type.
+2. For a field with the wrong type, list that kind with
+   `kubectl get <kind> -A -o yaml` and correct the stored value. This can
+   happen when a field's type changed between releases.
+
+The pod becomes ready on its own once every resource loads. During an
+upgrade, the previous pod keeps running until then.
 
 ### No Resource or No Status
 
