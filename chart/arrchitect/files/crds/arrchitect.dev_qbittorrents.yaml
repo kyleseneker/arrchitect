@@ -247,8 +247,8 @@ spec:
                       rule: self.all(a, isIP(a))
                   bypassAuthSubnetWhitelist:
                     description: |-
-                      bypassAuthSubnetWhitelist is the comma-separated list of subnets allowed to
-                      skip the WebUI login.
+                      bypassAuthSubnetWhitelist is the list of subnets allowed to skip the WebUI
+                      login, separated by commas or newlines.
                     minLength: 1
                     type: string
                   bypassAuthSubnetWhitelistEnabled:

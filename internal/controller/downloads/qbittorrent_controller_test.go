@@ -3,6 +3,7 @@ package downloads
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
@@ -94,6 +95,7 @@ func TestQBPreferencePayloadCoversEverySpecField(t *testing.T) {
 			p.ExcludedFileNames = []string{"*.lnk"}
 			p.WebUIDomainList = []string{"qbittorrent.example.com"}
 			p.WebUIReverseProxiesList = []string{"10.0.0.0/8"}
+			p.BypassAuthSubnetWhitelist = "10.0.0.0/8"
 			p.BannedIPs = []string{"10.0.0.1"}
 			p.AddTrackers = []string{"udp://tracker.example.com:1337/announce"}
 			p.RSSSmartEpisodeFilters = []string{`s(\d+)e(\d+)`}
@@ -111,6 +113,55 @@ func TestQBPreferencePayloadSendsBannedIPsAsQBittorrentStoresThem(t *testing.T) 
 
 	_, err = qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{BannedIPs: []string{"10.0.0.0/8"}}, nil)
 	assert.ErrorContains(t, err, `"10.0.0.0/8" isn't an IP address`)
+}
+
+// qBittorrent stores one subnet a line, each with its mask and without host
+// bits, so anything else would read back as a change on every pass.
+func TestQBPreferencePayloadSendsSubnetsAsQBittorrentStoresThem(t *testing.T) {
+	for _, tt := range []struct{ name, declared, want string }{
+		{"one", "10.0.0.0/8", "10.0.0.0/8"},
+		{"commas", "10.0.0.0/8, 192.168.0.0/16", "10.0.0.0/8\n192.168.0.0/16"},
+		{"lines", "10.0.0.0/8\n192.168.0.0/16\n", "10.0.0.0/8\n192.168.0.0/16"},
+		{"addresses", "10.0.0.5,2001:DB8:0:0::1", "10.0.0.5/32\n2001:db8::1/128"},
+		{"host bits", "10.1.2.3/8,2001:db8::1/32", "10.0.0.0/8\n2001:db8::/32"},
+		{"masks written out", "10.1.2.3/255.0.0.0,192.168.1.0/255.255.255.0", "10.0.0.0/8\n192.168.1.0/24"},
+		{"octets left off", "10,172.16/12,192.168.", "10.0.0.0/8\n172.16.0.0/12\n192.168.0.0/16"},
+		{"leading zeros", "010.0.0.01,192.168.0.0/016,172.16.0.0/255.240.000.000", "10.0.0.1/32\n192.168.0.0/16\n172.16.0.0/12"},
+		{"IPv6 zone", "fe80::1%eth0,fe80::1%eth0/64", "fe80::1%eth0/128\nfe80::%eth0/64"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{BypassAuthSubnetWhitelist: tt.declared}, nil)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got["bypass_auth_subnet_whitelist"])
+		})
+	}
+	for _, entry := range []string{"10.0.0.0/33", "10.0.0.256", "10.0.0.0.0", "10..0.1", "10.0.0.0/255.0.255.0", "10.0.0.0/255.255", "2001:db8::/129", "2001:db8::/255.0.0.0", "10.0.0.0/-1", "10.0.0.0/", "example.com"} {
+		t.Run(entry, func(t *testing.T) {
+			_, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{BypassAuthSubnetWhitelist: "10.0.0.0/8," + entry}, nil)
+			assert.ErrorContains(t, err, fmt.Sprintf("bypassAuthSubnetWhitelist: %q isn't a subnet", entry))
+		})
+	}
+}
+
+// qBittorrent writes some addresses differently, such as ::192.0.2.1 for
+// ::c000:201.
+func TestKeepSameSubnetsComparesWhatTheyMean(t *testing.T) {
+	const key = "bypass_auth_subnet_whitelist"
+	for _, tt := range []struct{ name, stored, want string }{
+		{"same subnets", "::192.0.2.1/128\n10.0.0.0/8", "::192.0.2.1/128\n10.0.0.0/8"},
+		{"another subnet", "::192.0.2.2/128\n10.0.0.0/8", "::c000:201/128\n10.0.0.0/8"},
+		{"none", "", "::c000:201/128\n10.0.0.0/8"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			payload, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{BypassAuthSubnetWhitelist: "::192.0.2.1,10.0.0.0/8"}, nil)
+			require.NoError(t, err)
+			keepSameSubnets(payload, map[string]any{key: tt.stored})
+			assert.Equal(t, tt.want, payload[key])
+		})
+	}
+	payload := map[string]any{}
+	keepSameSubnets(payload, map[string]any{key: ""})
+	assert.Empty(t, payload)
 }
 
 // A blank line starts a new tier in qBittorrent's list.

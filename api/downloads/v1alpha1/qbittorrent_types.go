@@ -151,8 +151,8 @@ type QBittorrentPreferences struct {
 	// +optional
 	BypassAuthSubnetWhitelistEnabled *bool `json:"bypassAuthSubnetWhitelistEnabled,omitempty"`
 
-	// bypassAuthSubnetWhitelist is the comma-separated list of subnets allowed to
-	// skip the WebUI login.
+	// bypassAuthSubnetWhitelist is the list of subnets allowed to skip the WebUI
+	// login, separated by commas or newlines.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	BypassAuthSubnetWhitelist string `json:"bypassAuthSubnetWhitelist,omitempty"`

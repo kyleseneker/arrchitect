@@ -79,6 +79,9 @@ right after the new CRDs.
 - Use a value from the app's own list for `monitor` or `shouldMonitor`,
   `monitorNewItems`, `seriesType` and `minimumAvailability`. The
   [API Reference](api.md) has them.
+- Fix any entry in qBittorrent's `bypassAuthSubnetWhitelist` that isn't a subnet
+  or an address. qBittorrent ignored it. Now the resource reports
+  `InvalidConfig` and applies none of its preferences until you fix it.
 
 | 0.12 | Sonarr | Radarr | Lidarr and Readarr |
 |------|--------|--------|--------------------|
