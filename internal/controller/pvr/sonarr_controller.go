@@ -40,7 +40,7 @@ func (r *SonarrReconciler) integration() reconciler.Integration[*pvrv1alpha1.Son
 	in := pvrIntegration(r.Client, r.Apps, Sonarr, func(config *pvrv1alpha1.Sonarr) pvrConfig {
 		s := config.Spec
 		return pvrConfig{spec: s, connection: s.Connection, options: Options{
-			RootFolders:        s.RootFolders,
+			RootFolders:        rootFolders(s.RootFolders, func(rf commonv1alpha1.RootFolder) RootFolder { return RootFolder{RootFolder: rf} }),
 			RemotePathMappings: s.RemotePathMappings,
 			QualityProfiles:    s.QualityProfiles,
 			CustomFormats:      s.CustomFormats,

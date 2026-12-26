@@ -2112,6 +2112,30 @@ _Appears in:_
 | `onHealthRestored` _boolean_ | onHealthRestored fires when a health check recovers. |  | Optional: \{\} <br /> |
 
 
+#### LidarrRootFolder
+
+
+
+LidarrRootFolder is a root folder in Lidarr, with the settings for what is added to
+it.
+
+
+
+_Appears in:_
+
+- [LidarrSpec](#lidarrspec)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `path` _string_ | path is the filesystem path for the root folder inside the container. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `name` _string_ | name labels the root folder. A new folder is named after the last element<br />of path unless this is set. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `defaultQualityProfileName` _string_ | defaultQualityProfileName is the quality profile for artists added to this<br />folder, resolved against the app on each reconciliation after declared<br />quality profiles are applied. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `defaultMetadataProfileName` _string_ | defaultMetadataProfileName is the metadata profile for artists added to<br />this folder, resolved against the app on each reconciliation. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `defaultMonitorOption` _string_ | defaultMonitorOption is what to monitor of an artist added to this folder. |  | Enum: [all future missing existing latest first none] <br />Optional: \{\} <br /> |
+| `defaultNewItemMonitorOption` _string_ | defaultNewItemMonitorOption is whether albums released later are monitored:<br />all, none or new. |  | Enum: [all none new] <br />Optional: \{\} <br /> |
+| `defaultTagLabels` _string array_ | defaultTagLabels tags artists added to this folder, by label. An empty list<br />clears the tags. |  | items:MinLength: 1 <br />items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
+
+
 #### LidarrSpec
 
 
@@ -2135,7 +2159,7 @@ _Appears in:_
 | `downloadClientConfig` _[LidarrDownloadClientConfig](#lidarrdownloadclientconfig)_ | downloadClientConfig configures global download client behavior. |  | Optional: \{\} <br /> |
 | `ui` _[LidarrUI](#lidarrui)_ | ui configures UI display settings. |  | Optional: \{\} <br /> |
 | `metadataProvider` _[LidarrMetadataProvider](#lidarrmetadataprovider)_ | metadataProvider configures the tags Lidarr writes into audio files and<br />the metadata server it uses. |  | Optional: \{\} <br /> |
-| `rootFolders` _[RootFolder](#rootfolder) array_ | rootFolders defines music library root folder paths. |  | Optional: \{\} <br /> |
+| `rootFolders` _[LidarrRootFolder](#lidarrrootfolder) array_ | rootFolders defines music library root folder paths. |  | Optional: \{\} <br /> |
 | `remotePathMappings` _[RemotePathMapping](#remotepathmapping) array_ | remotePathMappings translates paths reported by remote download clients.<br />Entries are matched by host and remotePath. Only operator-created entries can be pruned. |  | Optional: \{\} <br /> |
 | `qualityProfiles` _[QualityProfile](#qualityprofile) array_ | qualityProfiles defines quality profiles for controlling download quality preferences. |  | Optional: \{\} <br /> |
 | `customFormats` _[CustomFormat](#customformat) array_ | customFormats defines custom format scoring rules for release selection. |  | Optional: \{\} <br /> |
@@ -4411,6 +4435,30 @@ _Appears in:_
 | `onImportFailure` _boolean_ | onImportFailure fires when an import fails. |  | Optional: \{\} <br /> |
 
 
+#### ReadarrRootFolder
+
+
+
+ReadarrRootFolder is a root folder in Readarr, with the settings for what is added to
+it.
+
+
+
+_Appears in:_
+
+- [ReadarrSpec](#readarrspec)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `path` _string_ | path is the filesystem path for the root folder inside the container. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `name` _string_ | name labels the root folder. A new folder is named after the last element<br />of path unless this is set. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `defaultQualityProfileName` _string_ | defaultQualityProfileName is the quality profile for authors added to this<br />folder, resolved against the app on each reconciliation after declared<br />quality profiles are applied. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `defaultMetadataProfileName` _string_ | defaultMetadataProfileName is the metadata profile for authors added to<br />this folder, resolved against the app on each reconciliation. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `defaultMonitorOption` _string_ | defaultMonitorOption is what to monitor of an author added to this folder. |  | Enum: [all future missing existing latest first none] <br />Optional: \{\} <br /> |
+| `defaultNewItemMonitorOption` _string_ | defaultNewItemMonitorOption is whether books released later are monitored:<br />all, none or new. |  | Enum: [all none new] <br />Optional: \{\} <br /> |
+| `defaultTagLabels` _string array_ | defaultTagLabels tags authors added to this folder, by label. An empty list<br />clears the tags. |  | items:MinLength: 1 <br />items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
+
+
 #### ReadarrSpec
 
 
@@ -4435,7 +4483,7 @@ _Appears in:_
 | `ui` _[ReadarrUI](#readarrui)_ | ui configures UI display settings. |  | Optional: \{\} <br /> |
 | `metadataProvider` _[ReadarrMetadataProvider](#readarrmetadataprovider)_ | metadataProvider configures the metadata Readarr sends to Calibre and<br />writes into audio files. |  | Optional: \{\} <br /> |
 | `development` _[ReadarrDevelopment](#readarrdevelopment)_ | development holds the settings on Readarr's hidden development page. |  | Optional: \{\} <br /> |
-| `rootFolders` _[RootFolder](#rootfolder) array_ | rootFolders defines book library root folder paths. |  | Optional: \{\} <br /> |
+| `rootFolders` _[ReadarrRootFolder](#readarrrootfolder) array_ | rootFolders defines book library root folder paths. |  | Optional: \{\} <br /> |
 | `remotePathMappings` _[RemotePathMapping](#remotepathmapping) array_ | remotePathMappings translates paths reported by remote download clients.<br />Entries are matched by host and remotePath. Only operator-created entries can be pruned. |  | Optional: \{\} <br /> |
 | `qualityProfiles` _[QualityProfile](#qualityprofile) array_ | qualityProfiles defines quality profiles for controlling download quality preferences. |  | Optional: \{\} <br /> |
 | `customFormats` _[CustomFormat](#customformat) array_ | customFormats defines custom format scoring rules for release selection. |  | Optional: \{\} <br /> |
@@ -4580,26 +4628,20 @@ _Appears in:_
 
 
 
-RootFolder defines a media root folder path.
+RootFolder is a root folder, which Lidarr and Readarr add settings to.
 
 
 
 _Appears in:_
 
-- [LidarrSpec](#lidarrspec)
+- [LidarrRootFolder](#lidarrrootfolder)
 - [RadarrSpec](#radarrspec)
-- [ReadarrSpec](#readarrspec)
+- [ReadarrRootFolder](#readarrrootfolder)
 - [SonarrSpec](#sonarrspec)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `path` _string_ | path is the filesystem path for the root folder inside the container. |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `name` _string_ | name labels the root folder (Lidarr, Readarr). A new folder is named<br />after the last element of path unless this is set. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `defaultQualityProfileName` _string_ | defaultQualityProfileName is the quality profile for content added to<br />this folder (Lidarr, Readarr; required there), resolved against the app<br />on each reconciliation after declared quality profiles are applied. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `defaultMetadataProfileName` _string_ | defaultMetadataProfileName is the metadata profile for content added to<br />this folder (Lidarr, Readarr; required there), resolved against the app<br />on each reconciliation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `defaultMonitorOption` _string_ | defaultMonitorOption is what to monitor of an artist or author added to<br />this folder (Lidarr, Readarr). |  | Enum: [all future missing existing latest first none] <br />Optional: \{\} <br /> |
-| `defaultNewItemMonitorOption` _string_ | defaultNewItemMonitorOption is whether albums or books released later<br />are monitored: all, none or new (Lidarr, Readarr). |  | Enum: [all none new] <br />Optional: \{\} <br /> |
-| `defaultTagLabels` _string array_ | defaultTagLabels tags artists or authors added to this folder, by label<br />(Lidarr, Readarr). An empty list clears the tags. |  | items:MinLength: 1 <br />items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 
 
 #### Sabnzbd

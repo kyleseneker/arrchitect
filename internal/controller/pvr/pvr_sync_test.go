@@ -791,13 +791,13 @@ func TestLidarrRootFoldersKeepTheirNameAndTakeDefaults(t *testing.T) {
 	t.Cleanup(srv.Close)
 	hc, err := httpapi.NewHTTPClient(srv.URL, httpapi.AuthNone, httpapi.WithTransport(&http.Transport{}))
 	require.NoError(t, err)
-	folder := func(dir string) commonv1alpha1.RootFolder {
-		return commonv1alpha1.RootFolder{
+	folder := func(dir string) RootFolder {
+		return RootFolder{
 			Path: dir, DefaultQualityProfileName: "Lossless", DefaultMetadataProfileName: "Standard",
 			DefaultMonitorOption: "future", DefaultNewItemMonitorOption: "new", DefaultTagLabels: []string{"flac"},
 		}
 	}
-	opts := Options{App: Lidarr, RootFolders: []commonv1alpha1.RootFolder{folder("/music"), folder("/data/audiobooks")}}
+	opts := Options{App: Lidarr, RootFolders: []RootFolder{folder("/music"), folder("/data/audiobooks")}}
 
 	rfs, err := rootFolderResources(context.Background(), hc, "v1", opts, engine.NamedIDs{"flac": {7}})
 	require.NoError(t, err)

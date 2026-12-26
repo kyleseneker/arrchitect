@@ -59,9 +59,9 @@ removal. Deleting a CRD deletes **all** resources of that kind cluster-wide.
 
 ### Moving from 0.12 to 0.13
 
-Import lists and notifications in Sonarr, Radarr, Lidarr, Readarr and
-Prowlarr now accept only what their own app has, and import list settings use
-each app's own names. Check your manifests before upgrading, and apply them
+Import lists, notifications and root folders in Sonarr, Radarr, Lidarr, Readarr
+and Prowlarr now accept only what their own app has, and import list settings
+use each app's own names. Check your manifests before upgrading, and apply them
 right after the new CRDs.
 
 - **Set `enableAutomaticAdd: false` on any Sonarr, Lidarr or Readarr import
@@ -74,6 +74,8 @@ right after the new CRDs.
 - Remove import list settings and notification events that belong to another
   app, such as `minimumAvailability` in Sonarr or `onDownload` in Lidarr. They
   never had an effect.
+- Remove everything except `path` from root folders in Sonarr and Radarr. The
+  other settings are only for Lidarr and Readarr.
 - Use a value from the app's own list for `monitor` or `shouldMonitor`,
   `monitorNewItems`, `seriesType` and `minimumAvailability`. The
   [API Reference](api.md) has them.
@@ -117,6 +119,12 @@ stop reconciling when it reads objects saved in the 0.12 format. Pause
 GitOps reconciliation and follow the
 [0.12 rollback procedure](https://github.com/kyleseneker/arrchitect/releases/tag/v0.12.0#rolling-back)
 to stop the operator and restore compatible manifests in order.
+
+To go back from 0.13 to 0.12, roll back the chart and then apply your 0.12
+manifests, with any change you made since the upgrade. The 0.12 CRDs drop the
+import list names that 0.13 introduced. Until you apply the old ones, Arrchitect
+leaves those settings as they are in the app and `Ready` stays `True`. With
+`crds.enabled: false`, apply the 0.12 CRDs yourself before the manifests.
 
 Releases before 0.10 don't manage the `Stalled` condition. After a rollback
 to one of those versions, a stale `Stalled=True` can keep Flux reporting a

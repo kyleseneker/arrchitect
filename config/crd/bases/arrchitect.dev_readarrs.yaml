@@ -1271,19 +1271,19 @@ spec:
               rootFolders:
                 description: rootFolders defines book library root folder paths.
                 items:
-                  description: RootFolder defines a media root folder path.
+                  description: |-
+                    ReadarrRootFolder is a root folder in Readarr, with the settings for what is added to
+                    it.
                   properties:
                     defaultMetadataProfileName:
                       description: |-
-                        defaultMetadataProfileName is the metadata profile for content added to
-                        this folder (Lidarr, Readarr; required there), resolved against the app
-                        on each reconciliation.
+                        defaultMetadataProfileName is the metadata profile for authors added to
+                        this folder, resolved against the app on each reconciliation.
                       minLength: 1
                       type: string
                     defaultMonitorOption:
-                      description: |-
-                        defaultMonitorOption is what to monitor of an artist or author added to
-                        this folder (Lidarr, Readarr).
+                      description: defaultMonitorOption is what to monitor of an author
+                        added to this folder.
                       enum:
                       - all
                       - future
@@ -1295,8 +1295,8 @@ spec:
                       type: string
                     defaultNewItemMonitorOption:
                       description: |-
-                        defaultNewItemMonitorOption is whether albums or books released later
-                        are monitored: all, none or new (Lidarr, Readarr).
+                        defaultNewItemMonitorOption is whether books released later are monitored:
+                        all, none or new.
                       enum:
                       - all
                       - none
@@ -1304,15 +1304,15 @@ spec:
                       type: string
                     defaultQualityProfileName:
                       description: |-
-                        defaultQualityProfileName is the quality profile for content added to
-                        this folder (Lidarr, Readarr; required there), resolved against the app
-                        on each reconciliation after declared quality profiles are applied.
+                        defaultQualityProfileName is the quality profile for authors added to this
+                        folder, resolved against the app on each reconciliation after declared
+                        quality profiles are applied.
                       minLength: 1
                       type: string
                     defaultTagLabels:
                       description: |-
-                        defaultTagLabels tags artists or authors added to this folder, by label
-                        (Lidarr, Readarr). An empty list clears the tags.
+                        defaultTagLabels tags authors added to this folder, by label. An empty list
+                        clears the tags.
                       items:
                         minLength: 1
                         pattern: ^[a-zA-Z0-9-]+$
@@ -1321,8 +1321,8 @@ spec:
                       x-kubernetes-list-type: set
                     name:
                       description: |-
-                        name labels the root folder (Lidarr, Readarr). A new folder is named
-                        after the last element of path unless this is set.
+                        name labels the root folder. A new folder is named after the last element
+                        of path unless this is set.
                       minLength: 1
                       type: string
                     path:
@@ -1331,16 +1331,14 @@ spec:
                       minLength: 1
                       type: string
                   required:
+                  - defaultMetadataProfileName
+                  - defaultQualityProfileName
                   - path
                   type: object
                 type: array
                 x-kubernetes-list-map-keys:
                 - path
                 x-kubernetes-list-type: map
-                x-kubernetes-validations:
-                - message: Readarr root folders need defaultQualityProfileName and
-                    defaultMetadataProfileName
-                  rule: self.all(f, has(f.defaultQualityProfileName) && has(f.defaultMetadataProfileName))
               tags:
                 description: tags defines tags for linking resources together.
                 items:

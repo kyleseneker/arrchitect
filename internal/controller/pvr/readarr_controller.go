@@ -40,7 +40,7 @@ func (r *ReadarrReconciler) integration() reconciler.Integration[*pvrv1alpha1.Re
 	in := pvrIntegration(r.Client, r.Apps, Readarr, func(config *pvrv1alpha1.Readarr) pvrConfig {
 		s := config.Spec
 		return pvrConfig{spec: s, connection: s.Connection, options: Options{
-			RootFolders:        s.RootFolders,
+			RootFolders:        rootFolders(s.RootFolders, func(rf pvrv1alpha1.ReadarrRootFolder) RootFolder { return RootFolder(rf) }),
 			RemotePathMappings: s.RemotePathMappings,
 			QualityProfiles:    s.QualityProfiles,
 			CustomFormats:      s.CustomFormats,
