@@ -4089,7 +4089,7 @@ _Appears in:_
 | `enableColorImpairedMode` _boolean_ | enableColorImpairedMode enables color-impaired accessibility mode. |  | Optional: \{\} <br /> |
 | `uiLanguage` _integer_ | uiLanguage is the UI language ID. 1=English. |  | Optional: \{\} <br /> |
 | `movieRuntimeFormat` _string_ | movieRuntimeFormat controls how movie runtimes are displayed. |  | Enum: [hoursMinutes minutes] <br />Optional: \{\} <br /> |
-| `movieInfoLanguage` _integer_ | movieInfoLanguage is the language ID for movie information. -1=Original. |  | Optional: \{\} <br /> |
+| `movieInfoLanguage` _integer_ | movieInfoLanguage is the language ID for movie information. -2=Original,<br />which needs Radarr 7.1.1 or later. |  | Optional: \{\} <br /> |
 
 
 #### Readarr

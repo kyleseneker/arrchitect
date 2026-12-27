@@ -440,7 +440,8 @@ type RadarrUI struct {
 	// +kubebuilder:validation:Enum=hoursMinutes;minutes
 	MovieRuntimeFormat string `json:"movieRuntimeFormat,omitempty"`
 
-	// movieInfoLanguage is the language ID for movie information. -1=Original.
+	// movieInfoLanguage is the language ID for movie information. -2=Original,
+	// which needs Radarr 7.1.1 or later.
 	// +optional
 	MovieInfoLanguage *int32 `json:"movieInfoLanguage,omitempty"`
 }

@@ -1464,8 +1464,9 @@ spec:
                     minLength: 1
                     type: string
                   movieInfoLanguage:
-                    description: movieInfoLanguage is the language ID for movie information.
-                      -1=Original.
+                    description: |-
+                      movieInfoLanguage is the language ID for movie information. -2=Original,
+                      which needs Radarr 7.1.1 or later.
                     format: int32
                     type: integer
                   movieRuntimeFormat:
