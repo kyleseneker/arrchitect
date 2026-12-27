@@ -48,7 +48,7 @@ const (
 	// renovate: datasource=docker
 	plexImage = "docker.io/plexinc/pms-docker:1.43.6.11212-fa660d0cd"
 	// renovate: datasource=docker
-	qbittorrentImage = "lscr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls490"
+	qbittorrentImage = "lscr.io/linuxserver/qbittorrent:5.3.2_v2.1.3-ls496"
 )
 
 // oldestImages are the oldest release each app is supported at, run with
