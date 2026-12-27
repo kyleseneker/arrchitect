@@ -86,6 +86,8 @@ var tagLabelFields = map[string]bool{
 
 // urlPaths are fields named like URLs that hold a path.
 var urlPaths = map[string]bool{
+	"bazarrs .spec.sonarr.baseUrl":  true,
+	"bazarrs .spec.radarr.baseUrl":  true,
 	"seerrs .spec.sonarr[].baseUrl": true,
 	"seerrs .spec.radarr[].baseUrl": true,
 }

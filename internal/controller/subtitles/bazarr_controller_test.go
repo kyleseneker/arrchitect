@@ -592,7 +592,7 @@ func TestJellyfinLibraryIDsRefusesANameJellyfinHoldsTwice(t *testing.T) {
 	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
 }
 
-func TestBazarrBasePathIgnoresTheSlashesBazarrRewrites(t *testing.T) {
+func TestBazarrBaseURLIgnoresTheSlashesBazarrRewrites(t *testing.T) {
 	for _, tc := range []struct {
 		name, declared, stored string
 		changed                bool

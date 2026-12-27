@@ -216,15 +216,15 @@ func TestStructToFormData(t *testing.T) {
 
 func TestStructToFormDataUsesBazarrSettingNames(t *testing.T) {
 	conn := &subtitlesv1alpha1.BazarrAppConnection{
-		Host:     "arr-sonarr.arr.svc.cluster.local",
-		BasePath: "/sonarr",
+		Host:    "arr-sonarr.arr.svc.cluster.local",
+		BaseURL: "/sonarr",
 	}
 	form := StructToFormData("sonarr", conn)
 
 	assert.Equal(t, "arr-sonarr.arr.svc.cluster.local", form.Get("settings-sonarr-ip"))
 	assert.Equal(t, "/sonarr", form.Get("settings-sonarr-base_url"))
 	assert.Empty(t, form.Get("settings-sonarr-host"), "host is inert in Bazarr; the real key is ip")
-	assert.Empty(t, form.Get("settings-sonarr-basePath"))
+	assert.Empty(t, form.Get("settings-sonarr-baseUrl"))
 }
 
 func TestSettingNameConvertsCamelCaseAndHonoursOverrides(t *testing.T) {

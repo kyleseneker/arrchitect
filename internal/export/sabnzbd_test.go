@@ -44,8 +44,8 @@ func TestSabnzbdExportsMiscServersAndCategories(t *testing.T) {
 				"ssl_ciphers":"AES128"}],
 			"categories":[{"name":"*","dir":"","script":"None","priority":0,"pp":"3"},
 				{"name":"tv","dir":"tv","script":"","priority":-100,"pp":""}]}`)
-	assert.Equal(t, &downloadsv1alpha1.SabnzbdFolders{CompleteDir: "/done", IncompleteDir: "/incomplete", ScriptDir: "/scripts"}, cfg.Spec.Folders)
-	assert.Equal(t, "50M", cfg.Spec.General.DownloadSpeedLimit)
+	assert.Equal(t, &downloadsv1alpha1.SabnzbdFolders{CompleteDir: "/done", DownloadDir: "/incomplete", ScriptDir: "/scripts"}, cfg.Spec.Folders)
+	assert.Equal(t, "50M", cfg.Spec.General.BandwidthMax)
 	assert.True(t, *cfg.Spec.General.PreCheck)
 	assert.False(t, *cfg.Spec.General.PauseOnPostProcessing)
 	assert.True(t, *cfg.Spec.General.AutoSort)
@@ -90,9 +90,9 @@ func TestSabnzbdExportsLoginQuotaAndDuplicates(t *testing.T) {
 	general := cfg.Spec.General
 	assert.Equal(t, "tag", general.DuplicateDetection)
 	assert.Equal(t, "pause", general.SmartDuplicateDetection)
-	assert.False(t, *general.AllowProperDuplicates)
+	assert.False(t, *general.AllowProperReleases)
 	assert.Equal(t, "check.sh", general.PreQueueScript)
-	assert.Equal(t, "None", general.QueueCompleteScript)
+	assert.Equal(t, "None", general.EndQueueScript)
 
 	assert.Equal(t, downloadsv1alpha1.SabnzbdQuota{
 		Size: "500G", Period: "week", ResetDay: 3, ResetTime: "04:30", Resume: new(true),

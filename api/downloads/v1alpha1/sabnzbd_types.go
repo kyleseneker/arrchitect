@@ -107,10 +107,10 @@ type SabnzbdQuota struct {
 
 // SabnzbdGeneral configures general SABnzbd settings.
 type SabnzbdGeneral struct {
-	// downloadSpeedLimit is the download speed limit (e.g., "100M", "0" for unlimited).
+	// bandwidthMax is the maximum line speed (e.g., "100M", "0" for unlimited).
 	// +optional
 	// +kubebuilder:validation:MinLength=1
-	DownloadSpeedLimit string `json:"downloadSpeedLimit,omitempty"`
+	BandwidthMax string `json:"bandwidthMax,omitempty"`
 
 	// pauseOnPostProcessing pauses downloading during post-processing.
 	// +optional
@@ -254,10 +254,10 @@ type SabnzbdGeneral struct {
 	// +kubebuilder:validation:Enum=off;discard;pause;fail;tag
 	SmartDuplicateDetection string `json:"smartDuplicateDetection,omitempty"`
 
-	// allowProperDuplicates lets a PROPER, REAL or REPACK release past smart
+	// allowProperReleases lets a PROPER, REAL or REPACK release past smart
 	// duplicate detection.
 	// +optional
-	AllowProperDuplicates *bool `json:"allowProperDuplicates,omitempty"`
+	AllowProperReleases *bool `json:"allowProperReleases,omitempty"`
 
 	// preQueueScript is the script, in folders.scriptDir, that runs before an
 	// NZB enters the queue. None runs no script.
@@ -265,11 +265,11 @@ type SabnzbdGeneral struct {
 	// +kubebuilder:validation:MinLength=1
 	PreQueueScript string `json:"preQueueScript,omitempty"`
 
-	// queueCompleteScript is the script, in folders.scriptDir, that runs when
+	// endQueueScript is the script, in folders.scriptDir, that runs when
 	// the queue finishes downloading. None runs no script.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
-	QueueCompleteScript string `json:"queueCompleteScript,omitempty"`
+	EndQueueScript string `json:"endQueueScript,omitempty"`
 }
 
 // SabnzbdServer defines a Usenet server connection.
@@ -414,10 +414,10 @@ type SabnzbdFolders struct {
 	// +kubebuilder:validation:MinLength=1
 	CompleteDir string `json:"completeDir,omitempty"`
 
-	// incompleteDir is the path for incomplete downloads.
+	// downloadDir is the temporary download folder, for incomplete downloads.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
-	IncompleteDir string `json:"incompleteDir,omitempty"`
+	DownloadDir string `json:"downloadDir,omitempty"`
 
 	// nzbBackupDir is the path for NZB backups.
 	// +optional

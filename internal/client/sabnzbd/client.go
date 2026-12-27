@@ -13,7 +13,7 @@ import (
 
 // Folders maps SabnzbdFolders fields to their misc keys.
 var Folders = map[string]string{
-	"completeDir": "complete_dir", "incompleteDir": "download_dir",
+	"completeDir": "complete_dir", "downloadDir": "download_dir",
 	"nzbBackupDir": "nzb_backup_dir", "scriptDir": "script_dir",
 }
 
@@ -32,19 +32,19 @@ var Switches = map[string]string{
 	"ignoreSamples":             "ignore_samples",
 	"deobfuscateFinalFilenames": "deobfuscate_final_filenames",
 	"scriptCanFail":             "script_can_fail",
-	"allowProperDuplicates":     "dupes_propercheck",
+	"allowProperReleases":       "dupes_propercheck",
 }
 
 // Texts maps SabnzbdGeneral's text settings to their misc keys.
 var Texts = map[string]string{
-	"downloadSpeedLimit":  "bandwidth_max",
-	"historyRetention":    "history_retention_option",
-	"permissions":         "permissions",
-	"downloadFree":        "download_free",
-	"completeFree":        "complete_free",
-	"cacheLimit":          "cache_limit",
-	"preQueueScript":      "pre_script",
-	"queueCompleteScript": "end_queue_script",
+	"bandwidthMax":     "bandwidth_max",
+	"historyRetention": "history_retention_option",
+	"permissions":      "permissions",
+	"downloadFree":     "download_free",
+	"completeFree":     "complete_free",
+	"cacheLimit":       "cache_limit",
+	"preQueueScript":   "pre_script",
+	"endQueueScript":   "end_queue_script",
 }
 
 // Numbers maps SabnzbdGeneral's number settings to their misc keys.

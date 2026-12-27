@@ -237,8 +237,8 @@ var settingNameOverrides = map[string]map[string]string{
 		"seriesDefaultProfileName": "serie_default_profile", "movieDefaultProfileName": "movie_default_profile",
 		"seriesTagEnabled": "serie_tag_enabled",
 	},
-	"sonarr": {"host": "ip", "basePath": "base_url", "syncInterval": "series_sync"},
-	"radarr": {"host": "ip", "basePath": "base_url", "syncInterval": "movies_sync"},
+	"sonarr": {"host": "ip", "syncInterval": "series_sync"},
+	"radarr": {"host": "ip", "syncInterval": "movies_sync"},
 }
 
 // SettingName converts a spec field name to the key Bazarr stores it under.

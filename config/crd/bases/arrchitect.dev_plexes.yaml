@@ -389,14 +389,14 @@ spec:
                     - scheduled
                     - asap
                     type: string
+                  runPartialScan:
+                    description: |-
+                      runPartialScan scans only the folders that changed when changes
+                      are detected.
+                    type: boolean
                   scanMyLibraryAutomatically:
                     description: scanMyLibraryAutomatically enables automatic library
                       scanning.
-                    type: boolean
-                  scanMyLibraryPartially:
-                    description: |-
-                      scanMyLibraryPartially scans only the folders that changed when changes
-                      are detected.
                     type: boolean
                   scanMyLibraryPeriodically:
                     description: scanMyLibraryPeriodically enables periodic library
@@ -429,6 +429,15 @@ spec:
                       are kept.
                     minLength: 1
                     type: string
+                  hardwareAcceleratedCodecs:
+                    description: |-
+                      hardwareAcceleratedCodecs has Plex use hardware acceleration for
+                      transcoding when available.
+                    type: boolean
+                  hardwareAcceleratedEncoders:
+                    description: hardwareAcceleratedEncoders has Plex use hardware-accelerated
+                      video encoding.
+                    type: boolean
                   hardwareAccelerationType:
                     description: hardwareAccelerationType sets the HW acceleration
                       type.
@@ -439,13 +448,6 @@ spec:
                       transcodes. 0 = unlimited.
                     format: int32
                     type: integer
-                  transcodeHwEncodingEnabled:
-                    description: transcodeHwEncodingEnabled enables hardware encoding.
-                    type: boolean
-                  transcodeHwRequested:
-                    description: transcodeHwRequested enables hardware-accelerated
-                      transcoding.
-                    type: boolean
                   transcoderH264BackgroundPreset:
                     description: |-
                       transcoderH264BackgroundPreset is the encoder preset for background

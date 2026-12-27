@@ -431,7 +431,7 @@ type SeerrServiceConnection struct {
 	// +optional
 	UseSSL *bool `json:"useSsl,omitempty"`
 
-	// baseUrl is the URL base path for the service.
+	// baseUrl is the URL base path for the service, such as /sonarr.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	BaseURL string `json:"baseUrl,omitempty"`

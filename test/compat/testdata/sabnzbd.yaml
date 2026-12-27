@@ -9,7 +9,7 @@ spec:
       name: compat-credentials
       key: api-key
   general:
-    downloadSpeedLimit: "50M"
+    bandwidthMax: "50M"
     pauseOnPostProcessing: true
     autoSort: true
     preCheck: true
@@ -44,12 +44,12 @@ spec:
       - sabnzbd.media
     duplicateDetection: tag
     smartDuplicateDetection: pause
-    allowProperDuplicates: false
+    allowProperReleases: false
     preQueueScript: check.sh
-    queueCompleteScript: done.sh
+    endQueueScript: done.sh
   folders:
     completeDir: /downloads/complete
-    incompleteDir: /downloads/incomplete
+    downloadDir: /downloads/incomplete
     nzbBackupDir: /downloads/nzb-backup
     scriptDir: /config/scripts
   servers:

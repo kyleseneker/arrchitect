@@ -220,6 +220,14 @@ Never edit these by hand. Change the source, then regenerate.
   snake_case or lowercase, write initialisms as words: `useAutoTmm`,
   `transcodeCpu`. `test/consistency` rejects capitals in a row unless the name
   copies the app's key and is listed in `mirroredCapitals`.
+- When the key is cryptic, use the label from the app's settings page instead.
+  Plex's `FSEventLibraryUpdatesEnabled` is `scanMyLibraryAutomatically`. Don't
+  make up a third name.
+- A setting the app takes as one string is a string here, even when it holds
+  several values. A few, such as Autobrr's `tags`, are lists that the operator
+  joins.
+- A connection field for a host name is always `host`, even where the app calls
+  it `hostname`.
 - Use `enable` or `enabled`, whichever the app uses.
 - A reference to another item in the same app ends in `Name`, such as
   `downloadClientName`. `Ref` is only for Kubernetes object references, such as

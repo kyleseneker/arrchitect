@@ -284,10 +284,10 @@ type BazarrPathMapping struct {
 
 // BazarrAppConnection defines a connection to a Sonarr or Radarr instance from Bazarr.
 // +kubebuilder:validation:MinProperties=1
-// +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.host) && !has(self.port) && !has(self.basePath) && !has(self.ssl) && !has(self.apiKeySecretRef) : has(self.host) && has(self.port) && has(self.apiKeySecretRef)",message="set appRef, or host, port and apiKeySecretRef, not both"
+// +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.host) && !has(self.port) && !has(self.baseUrl) && !has(self.ssl) && !has(self.apiKeySecretRef) : has(self.host) && has(self.port) && has(self.apiKeySecretRef)",message="set appRef, or host, port and apiKeySecretRef, not both"
 type BazarrAppConnection struct {
 	// appRef names the application's resource, whose connection is used in
-	// place of host, port, basePath, ssl and apiKeySecretRef.
+	// place of host, port, baseUrl, ssl and apiKeySecretRef.
 	// +optional
 	AppRef *commonv1alpha1.AppRef `json:"appRef,omitempty"`
 
@@ -302,10 +302,10 @@ type BazarrAppConnection struct {
 	// +kubebuilder:validation:Maximum=65535
 	Port int32 `json:"port,omitempty"`
 
-	// basePath is the URL base path of the application.
+	// baseUrl is the URL base path of the application, such as /sonarr.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
-	BasePath string `json:"basePath,omitempty"`
+	BaseURL string `json:"baseUrl,omitempty"`
 
 	// ssl enables HTTPS connections to the application.
 	// +optional

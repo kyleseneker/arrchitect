@@ -225,8 +225,9 @@ spec:
                     description: completeDir is the path for completed downloads.
                     minLength: 1
                     type: string
-                  incompleteDir:
-                    description: incompleteDir is the path for incomplete downloads.
+                  downloadDir:
+                    description: downloadDir is the temporary download folder, for
+                      incomplete downloads.
                     minLength: 1
                     type: string
                   nzbBackupDir:
@@ -241,15 +242,20 @@ spec:
               general:
                 description: general configures general SABnzbd settings.
                 properties:
-                  allowProperDuplicates:
+                  allowProperReleases:
                     description: |-
-                      allowProperDuplicates lets a PROPER, REAL or REPACK release past smart
+                      allowProperReleases lets a PROPER, REAL or REPACK release past smart
                       duplicate detection.
                     type: boolean
                   autoSort:
                     description: autoSort sorts the queue by age whenever an NZB is
                       added.
                     type: boolean
+                  bandwidthMax:
+                    description: bandwidthMax is the maximum line speed (e.g., "100M",
+                      "0" for unlimited).
+                    minLength: 1
+                    type: string
                   cacheLimit:
                     description: cacheLimit is the memory used to cache articles,
                       such as 1G.
@@ -281,11 +287,6 @@ spec:
                       downloading, such as 500M.
                     minLength: 1
                     type: string
-                  downloadSpeedLimit:
-                    description: downloadSpeedLimit is the download speed limit (e.g.,
-                      "100M", "0" for unlimited).
-                    minLength: 1
-                    type: string
                   duplicateDetection:
                     description: |-
                       duplicateDetection is what SABnzbd does with a job whose name or NZB
@@ -311,6 +312,12 @@ spec:
                     - "off"
                     - pause
                     - fail
+                    type: string
+                  endQueueScript:
+                    description: |-
+                      endQueueScript is the script, in folders.scriptDir, that runs when
+                      the queue finishes downloading. None runs no script.
+                    minLength: 1
                     type: string
                   failHopelessJobs:
                     description: failHopelessJobs fails a job as soon as it can't
@@ -375,12 +382,6 @@ spec:
                     format: int32
                     minimum: 0
                     type: integer
-                  queueCompleteScript:
-                    description: |-
-                      queueCompleteScript is the script, in folders.scriptDir, that runs when
-                      the queue finishes downloading. None runs no script.
-                    minLength: 1
-                    type: string
                   safePostProcessing:
                     description: safePostProcessing post-processes only jobs that
                       passed verification.
