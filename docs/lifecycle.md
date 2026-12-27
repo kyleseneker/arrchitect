@@ -60,15 +60,15 @@ removal. Deleting a CRD deletes **all** resources of that kind cluster-wide.
 ### Moving from 0.12 to 0.13
 
 Import lists, notifications and root folders in Sonarr, Radarr, Lidarr, Readarr
-and Prowlarr now accept only what their own app has, and import list settings
-use each app's own names. Check your manifests before upgrading, and apply them
-right after the new CRDs.
+and Prowlarr now accept only what their own app has. Import list settings, and
+some settings in Plex, SABnzbd and Bazarr, now use the app's own names. Check
+your manifests before upgrading, and apply them right after the new CRDs.
 
 - **Set `enableAutomaticAdd: false` on any Sonarr, Lidarr or Readarr import
   list with `enabled: false`, before you upgrade.** Only Radarr can turn a list
   off. The others lose `enabled`, and a list that relied on it can start
   adding items.
-- Rename the import list settings below.
+- Rename the settings in the two tables below.
 - Remove `listOrder` and `enabled: true` from import lists. Radarr keeps
   `enabled`.
 - Remove import list settings and notification events that belong to another
@@ -89,6 +89,17 @@ right after the new CRDs.
 | `searchOnAdd` | `searchForMissingEpisodes` | No change | `shouldSearch` |
 | `monitor` | `shouldMonitor` | No change | `shouldMonitor` |
 | `monitorExisting` | Removed | Removed | `shouldMonitorExisting` |
+
+| Resource | 0.12 | 0.13 |
+|----------|------|------|
+| Plex `server` | `scanMyLibraryPartially` | `runPartialScan` |
+| Plex `transcoder` | `transcodeHwRequested` | `hardwareAcceleratedCodecs` |
+| Plex `transcoder` | `transcodeHwEncodingEnabled` | `hardwareAcceleratedEncoders` |
+| Sabnzbd `folders` | `incompleteDir` | `downloadDir` |
+| Sabnzbd `general` | `downloadSpeedLimit` | `bandwidthMax` |
+| Sabnzbd `general` | `queueCompleteScript` | `endQueueScript` |
+| Sabnzbd `general` | `allowProperDuplicates` | `allowProperReleases` |
+| Bazarr `sonarr` and `radarr` | `basePath` | `baseUrl` |
 
 With server-side apply or `--validate=strict`, a manifest that still has an
 old field is refused. Otherwise the API server drops the field, and Arrchitect
@@ -125,8 +136,8 @@ to stop the operator and restore compatible manifests in order.
 
 To go back from 0.13 to 0.12, roll back the chart and then apply your 0.12
 manifests, with any change you made since the upgrade. The 0.12 CRDs drop the
-import list names that 0.13 introduced. Until you apply the old ones, Arrchitect
-leaves those settings as they are in the app and `Ready` stays `True`. With
+names that 0.13 introduced. Until you apply the old ones, Arrchitect leaves
+those settings as they are in the app and `Ready` stays `True`. With
 `crds.enabled: false`, apply the 0.12 CRDs yourself before the manifests.
 
 0.12 tracks indexers and download clients by name only. If someone replaced one

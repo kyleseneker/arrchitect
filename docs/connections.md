@@ -106,7 +106,7 @@ admission or, for notification provider fields, reports `InvalidConfig`.
 | Seerr `sonarr`, `radarr` | `Sonarr` in `sonarr`, `Radarr` in `radarr` | `host`, `port`, `useSsl`, `baseUrl`, `apiKeySecretRef` |
 | Seerr `jellyfinAuth` | `Jellyfin` | the address and the admin user |
 | Seerr `plexAuth` | `Plex` | the address and the token |
-| Bazarr `sonarr`, `radarr` | `Sonarr`, `Radarr` | `host`, `port`, `ssl`, `basePath`, `apiKeySecretRef` |
+| Bazarr `sonarr`, `radarr` | `Sonarr`, `Radarr` | `host`, `port`, `ssl`, `baseUrl`, `apiKeySecretRef` |
 | Bazarr `jellyfin` | `Jellyfin` | `url`, `apiKeySecretRef` |
 | Maintainerr `sonarr`, `radarr` | `Sonarr` in `sonarr`, `Radarr` in `radarr` | `url`, `apiKeySecretRef` |
 | Maintainerr `seerr` | `Seerr` | `url`, `apiKeySecretRef` |

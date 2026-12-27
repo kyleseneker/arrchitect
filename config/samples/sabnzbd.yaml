@@ -22,7 +22,7 @@ spec:
     permissions: "775"
   folders:
     completeDir: /data/usenet/complete
-    incompleteDir: /data/usenet/incomplete
+    downloadDir: /data/usenet/incomplete
   servers:
     - name: Primary
       host: news.example.com

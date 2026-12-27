@@ -749,7 +749,7 @@ spec:
                   appRef:
                     description: |-
                       appRef names the application's resource, whose connection is used in
-                      place of host, port, basePath, ssl and apiKeySecretRef.
+                      place of host, port, baseUrl, ssl and apiKeySecretRef.
                     properties:
                       group:
                         default: arrchitect.dev
@@ -781,8 +781,9 @@ spec:
                     - kind
                     - name
                     type: object
-                  basePath:
-                    description: basePath is the URL base path of the application.
+                  baseUrl:
+                    description: baseUrl is the URL base path of the application,
+                      such as /sonarr.
                     minLength: 1
                     type: string
                   excludeSeasonZero:
@@ -863,7 +864,7 @@ spec:
                   rule: '!has(self.appRef) || self.appRef.kind == ''Radarr'''
                 - message: set appRef, or host, port and apiKeySecretRef, not both
                   rule: 'has(self.appRef) ? !has(self.host) && !has(self.port) &&
-                    !has(self.basePath) && !has(self.ssl) && !has(self.apiKeySecretRef)
+                    !has(self.baseUrl) && !has(self.ssl) && !has(self.apiKeySecretRef)
                     : has(self.host) && has(self.port) && has(self.apiKeySecretRef)'
               reconcile:
                 description: reconcile configures reconciliation behavior (e.g., sync
@@ -942,7 +943,7 @@ spec:
                   appRef:
                     description: |-
                       appRef names the application's resource, whose connection is used in
-                      place of host, port, basePath, ssl and apiKeySecretRef.
+                      place of host, port, baseUrl, ssl and apiKeySecretRef.
                     properties:
                       group:
                         default: arrchitect.dev
@@ -974,8 +975,9 @@ spec:
                     - kind
                     - name
                     type: object
-                  basePath:
-                    description: basePath is the URL base path of the application.
+                  baseUrl:
+                    description: baseUrl is the URL base path of the application,
+                      such as /sonarr.
                     minLength: 1
                     type: string
                   excludeSeasonZero:
@@ -1056,7 +1058,7 @@ spec:
                   rule: '!has(self.appRef) || self.appRef.kind == ''Sonarr'''
                 - message: set appRef, or host, port and apiKeySecretRef, not both
                   rule: 'has(self.appRef) ? !has(self.host) && !has(self.port) &&
-                    !has(self.basePath) && !has(self.ssl) && !has(self.apiKeySecretRef)
+                    !has(self.baseUrl) && !has(self.ssl) && !has(self.apiKeySecretRef)
                     : has(self.host) && has(self.port) && has(self.apiKeySecretRef)'
               subSync:
                 description: subSync configures subtitle synchronization settings.

@@ -738,7 +738,8 @@ spec:
                       - name
                       type: object
                     baseUrl:
-                      description: baseUrl is the URL base path for the service.
+                      description: baseUrl is the URL base path for the service, such
+                        as /sonarr.
                       minLength: 1
                       type: string
                     enableSeasonFolders:
@@ -973,7 +974,8 @@ spec:
                       - name
                       type: object
                     baseUrl:
-                      description: baseUrl is the URL base path for the service.
+                      description: baseUrl is the URL base path for the service, such
+                        as /sonarr.
                       minLength: 1
                       type: string
                     enableSeasonFolders:

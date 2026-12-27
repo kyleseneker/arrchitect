@@ -651,10 +651,10 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `appRef` _[AppRef](#appref)_ | appRef names the application's resource, whose connection is used in<br />place of host, port, basePath, ssl and apiKeySecretRef. |  | Optional: \{\} <br /> |
+| `appRef` _[AppRef](#appref)_ | appRef names the application's resource, whose connection is used in<br />place of host, port, baseUrl, ssl and apiKeySecretRef. |  | Optional: \{\} <br /> |
 | `host` _string_ | host is the hostname or IP of the application. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `port` _integer_ | port is the port of the application. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
-| `basePath` _string_ | basePath is the URL base path of the application. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `baseUrl` _string_ | baseUrl is the URL base path of the application, such as /sonarr. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `ssl` _boolean_ | ssl enables HTTPS connections to the application. |  | Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the application's API key. |  | Optional: \{\} <br /> |
 | `httpTimeout` _integer_ | httpTimeout is the HTTP request timeout in seconds. |  | Enum: [60 120 180 240 300 600] <br />Optional: \{\} <br /> |
@@ -2868,7 +2868,7 @@ _Appears in:_
 | `autoEmptyTrash` _boolean_ | autoEmptyTrash automatically empties the trash. |  | Optional: \{\} <br /> |
 | `scanMyLibraryAutomatically` _boolean_ | scanMyLibraryAutomatically enables automatic library scanning. |  | Optional: \{\} <br /> |
 | `scanMyLibraryPeriodically` _boolean_ | scanMyLibraryPeriodically enables periodic library scanning. |  | Optional: \{\} <br /> |
-| `scanMyLibraryPartially` _boolean_ | scanMyLibraryPartially scans only the folders that changed when changes<br />are detected. |  | Optional: \{\} <br /> |
+| `runPartialScan` _boolean_ | runPartialScan scans only the folders that changed when changes<br />are detected. |  | Optional: \{\} <br /> |
 | `libraryScanInterval` _integer_ | libraryScanInterval is how often, in seconds, scanMyLibraryPeriodically scans. |  | Enum: [900 1800 3600 7200 21600 43200 86400] <br />Optional: \{\} <br /> |
 | `scannerLowPriority` _boolean_ | scannerLowPriority runs scans at a lower priority. |  | Optional: \{\} <br /> |
 | `allowMediaDeletion` _boolean_ | allowMediaDeletion lets the server owner delete media from Plex apps. |  | Optional: \{\} <br /> |
@@ -2952,10 +2952,10 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `transcodeHwRequested` _boolean_ | transcodeHwRequested enables hardware-accelerated transcoding. |  | Optional: \{\} <br /> |
+| `hardwareAcceleratedCodecs` _boolean_ | hardwareAcceleratedCodecs has Plex use hardware acceleration for<br />transcoding when available. |  | Optional: \{\} <br /> |
 | `hardwareAccelerationType` _string_ | hardwareAccelerationType sets the HW acceleration type. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `maxSimultaneousVideoTranscodes` _integer_ | maxSimultaneousVideoTranscodes limits concurrent transcodes. 0 = unlimited. |  | Optional: \{\} <br /> |
-| `transcodeHwEncodingEnabled` _boolean_ | transcodeHwEncodingEnabled enables hardware encoding. |  | Optional: \{\} <br /> |
+| `hardwareAcceleratedEncoders` _boolean_ | hardwareAcceleratedEncoders has Plex use hardware-accelerated video encoding. |  | Optional: \{\} <br /> |
 | `transcoderTempDirectory` _string_ | transcoderTempDirectory sets the transcoder temporary directory. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `transcoderQuality` _string_ | transcoderQuality trades encoding speed for quality. maximumQuality is<br />what Plex calls "make my CPU hurt". |  | Enum: [automatic preferSpeed preferQuality maximumQuality] <br />Optional: \{\} <br /> |
 | `transcoderThrottleBuffer` _integer_ | transcoderThrottleBuffer is how many seconds ahead of playback the<br />transcoder works before slowing down. |  | Minimum: 0 <br />Optional: \{\} <br /> |
@@ -4776,7 +4776,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `completeDir` _string_ | completeDir is the path for completed downloads. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `incompleteDir` _string_ | incompleteDir is the path for incomplete downloads. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `downloadDir` _string_ | downloadDir is the temporary download folder, for incomplete downloads. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `nzbBackupDir` _string_ | nzbBackupDir is the path for NZB backups. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `scriptDir` _string_ | scriptDir is the path for scripts. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 
@@ -4795,7 +4795,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `downloadSpeedLimit` _string_ | downloadSpeedLimit is the download speed limit (e.g., "100M", "0" for unlimited). |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `bandwidthMax` _string_ | bandwidthMax is the maximum line speed (e.g., "100M", "0" for unlimited). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `pauseOnPostProcessing` _boolean_ | pauseOnPostProcessing pauses downloading during post-processing. |  | Optional: \{\} <br /> |
 | `autoSort` _boolean_ | autoSort sorts the queue by age whenever an NZB is added. |  | Optional: \{\} <br /> |
 | `preCheck` _boolean_ | preCheck enables NZB pre-check for completion. |  | Optional: \{\} <br /> |
@@ -4825,9 +4825,9 @@ _Appears in:_
 | `hostWhitelist` _string array_ | hostWhitelist lists the host names SABnzbd answers on besides IP<br />addresses, localhost and names ending in .local, which cover<br />*.svc.cluster.local. It replaces SABnzbd's list, so it must include the<br />host in connection.url unless that is one of those. |  | Optional: \{\} <br /> |
 | `duplicateDetection` _string_ | duplicateDetection is what SABnzbd does with a job whose name or NZB<br />matches one it has downloaded before. |  | Enum: [off discard pause fail tag] <br />Optional: \{\} <br /> |
 | `smartDuplicateDetection` _string_ | smartDuplicateDetection is what SABnzbd does with a job its file name<br />analysis finds is a duplicate, such as the same episode in another release. |  | Enum: [off discard pause fail tag] <br />Optional: \{\} <br /> |
-| `allowProperDuplicates` _boolean_ | allowProperDuplicates lets a PROPER, REAL or REPACK release past smart<br />duplicate detection. |  | Optional: \{\} <br /> |
+| `allowProperReleases` _boolean_ | allowProperReleases lets a PROPER, REAL or REPACK release past smart<br />duplicate detection. |  | Optional: \{\} <br /> |
 | `preQueueScript` _string_ | preQueueScript is the script, in folders.scriptDir, that runs before an<br />NZB enters the queue. None runs no script. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `queueCompleteScript` _string_ | queueCompleteScript is the script, in folders.scriptDir, that runs when<br />the queue finishes downloading. None runs no script. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `endQueueScript` _string_ | endQueueScript is the script, in folders.scriptDir, that runs when<br />the queue finishes downloading. None runs no script. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 
 
 #### SabnzbdLogin
@@ -5265,7 +5265,7 @@ _Appears in:_
 | `port` _integer_ | port is the service port. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the service API key. |  | Optional: \{\} <br /> |
 | `useSsl` _boolean_ | useSsl enables SSL for the service connection. |  | Optional: \{\} <br /> |
-| `baseUrl` _string_ | baseUrl is the URL base path for the service. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `baseUrl` _string_ | baseUrl is the URL base path for the service, such as /sonarr. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `activeProfileName` _string_ | activeProfileName is the quality profile's name, resolved against the<br />server on each reconciliation. A missing or ambiguous name blocks writes. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `activeDirectory` _string_ | activeDirectory is the root folder path for media. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `is4k` _boolean_ | is4k indicates this is a 4K instance. |  | Optional: \{\} <br /> |

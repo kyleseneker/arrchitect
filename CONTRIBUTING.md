@@ -89,6 +89,14 @@ and in a resource.
   `use_auto_tmm` becomes `useAutoTmm` and `transcodecpu` becomes
   `transcodeCpu`. `test/consistency` rejects a field name with capitals in a
   row unless it copies the app's key and is listed in `mirroredCapitals`.
+- When the app's key is cryptic, use the label from its settings page instead.
+  Plex's `FSEventLibraryUpdatesEnabled` is `scanMyLibraryAutomatically`, after
+  "Scan my library automatically".
+- A setting the app takes as one string is a string here too, even when it
+  holds several values. A few, such as Autobrr's `tags`, are lists that the
+  operator joins.
+- A connection field for a host name is always `host`, even where the app calls
+  it `hostname`.
 - A reference to another item in the same app ends in `Name`, such as
   `downloadClientName`. `Ref` is for Kubernetes objects, such as `appRef` and
   `apiKeySecretRef`.

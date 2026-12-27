@@ -181,7 +181,7 @@ spec:
     scanMyLibraryPeriodically: true
     autoEmptyTrash: true
   transcoder:
-    transcodeHwRequested: true
+    hardwareAcceleratedCodecs: true
     hardwareAccelerationType: vaapi
   libraries:
     - name: Movies

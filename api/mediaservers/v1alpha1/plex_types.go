@@ -84,10 +84,10 @@ type PlexServer struct {
 	// +optional
 	ScanMyLibraryPeriodically *bool `json:"scanMyLibraryPeriodically,omitempty"`
 
-	// scanMyLibraryPartially scans only the folders that changed when changes
+	// runPartialScan scans only the folders that changed when changes
 	// are detected.
 	// +optional
-	ScanMyLibraryPartially *bool `json:"scanMyLibraryPartially,omitempty"`
+	RunPartialScan *bool `json:"runPartialScan,omitempty"`
 
 	// libraryScanInterval is how often, in seconds, scanMyLibraryPeriodically scans.
 	// +optional
@@ -191,9 +191,10 @@ type PlexServer struct {
 
 // PlexTranscoder configures transcoding settings.
 type PlexTranscoder struct {
-	// transcodeHwRequested enables hardware-accelerated transcoding.
+	// hardwareAcceleratedCodecs has Plex use hardware acceleration for
+	// transcoding when available.
 	// +optional
-	TranscodeHwRequested *bool `json:"transcodeHwRequested,omitempty"`
+	HardwareAcceleratedCodecs *bool `json:"hardwareAcceleratedCodecs,omitempty"`
 
 	// hardwareAccelerationType sets the HW acceleration type.
 	// +optional
@@ -204,9 +205,9 @@ type PlexTranscoder struct {
 	// +optional
 	MaxSimultaneousVideoTranscodes *int32 `json:"maxSimultaneousVideoTranscodes,omitempty"`
 
-	// transcodeHwEncodingEnabled enables hardware encoding.
+	// hardwareAcceleratedEncoders has Plex use hardware-accelerated video encoding.
 	// +optional
-	TranscodeHwEncodingEnabled *bool `json:"transcodeHwEncodingEnabled,omitempty"`
+	HardwareAcceleratedEncoders *bool `json:"hardwareAcceleratedEncoders,omitempty"`
 
 	// transcoderTempDirectory sets the transcoder temporary directory.
 	// +optional

@@ -179,7 +179,7 @@ func (r *BazarrReconciler) bazarrDesired(ctx context.Context, config *subtitlesv
 		conn.ExcludedTags = engine.TagLabels(conn.ExcludedTags)
 		merge(bazarrclient.StructToFormData(c.section, conn))
 		if conn.AppRef != nil {
-			form.Set(fmt.Sprintf("settings-%s-%s", c.section, bazarrclient.SettingName(c.section, "basePath")), conn.BasePath)
+			form.Set(fmt.Sprintf("settings-%s-%s", c.section, bazarrclient.SettingName(c.section, "baseUrl")), conn.BaseURL)
 		}
 		form.Set(fmt.Sprintf("settings-%s-apikey", c.section), key)
 	}
@@ -222,7 +222,7 @@ func (r *BazarrReconciler) resolveConnection(
 		if err != nil {
 			return conn, fmt.Errorf("appRef: %w", err)
 		}
-		conn.Host, conn.Port, conn.SSL, conn.BasePath, conn.APIKeySecretRef = addr.Host, addr.Port, &addr.TLS, addr.Base, app.APIKeySecretRef
+		conn.Host, conn.Port, conn.SSL, conn.BaseURL, conn.APIKeySecretRef = addr.Host, addr.Port, &addr.TLS, addr.Base, app.APIKeySecretRef
 	}
 	if conn.APIKeySecretRef == nil {
 		return conn, failure.InvalidConfig.Errorf("no API key Secret")
@@ -534,7 +534,7 @@ func bazarrChanges(desired url.Values, settings map[string]any, profiles []map[s
 		}
 		section, name, _ := strings.Cut(strings.TrimPrefix(key, "settings-"), "-")
 		current, _ := settings[section].(map[string]any)
-		if (section == "sonarr" || section == "radarr") && name == "base_url" && sameBazarrBasePath(current[name], values[0]) {
+		if (section == "sonarr" || section == "radarr") && name == "base_url" && sameBazarrBaseURL(current[name], values[0]) {
 			continue
 		}
 		if !bazarrSettingMatches(current[name], values) {
@@ -544,9 +544,9 @@ func bazarrChanges(desired url.Values, settings map[string]any, profiles []map[s
 	return changes
 }
 
-// sameBazarrBasePath compares base paths without their outer slashes, which
+// sameBazarrBaseURL compares base paths without their outer slashes, which
 // Bazarr adds and trims in its own settings each time it builds an app's URL.
-func sameBazarrBasePath(current any, want string) bool {
+func sameBazarrBaseURL(current any, want string) bool {
 	return strings.Trim(bazarrScalarText(current), "/") == strings.Trim(want, "/")
 }
 

@@ -15,7 +15,7 @@ spec:
     autoEmptyTrash: true
     scanMyLibraryAutomatically: true
     scanMyLibraryPeriodically: true
-    scanMyLibraryPartially: true
+    runPartialScan: true
     libraryScanInterval: 21600
     scannerLowPriority: true
     allowMediaDeletion: false
@@ -39,9 +39,9 @@ spec:
     sendCrashReports: false
     logVerbose: false
   transcoder:
-    transcodeHwRequested: false
+    hardwareAcceleratedCodecs: false
     maxSimultaneousVideoTranscodes: 2
-    transcodeHwEncodingEnabled: false
+    hardwareAcceleratedEncoders: false
     transcoderTempDirectory: /transcode
     transcoderQuality: preferQuality
     transcoderThrottleBuffer: 120

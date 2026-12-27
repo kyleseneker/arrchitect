@@ -499,7 +499,7 @@ func TestSabnzbdQuotaValuesUseSABnzbdsForms(t *testing.T) {
 func TestSabnzbdPlanWritesFoldersBeforeScripts(t *testing.T) {
 	spec := downloadsv1alpha1.SabnzbdSpec{
 		Folders: &downloadsv1alpha1.SabnzbdFolders{ScriptDir: "/scripts"},
-		General: &downloadsv1alpha1.SabnzbdGeneral{PreQueueScript: "check.sh", QueueCompleteScript: "done.sh"},
+		General: &downloadsv1alpha1.SabnzbdGeneral{PreQueueScript: "check.sh", EndQueueScript: "done.sh"},
 	}
 	writes := planSabnzbd(map[string]any{}, spec, nil, "scripts")
 	names := make([]string, 0, len(writes))

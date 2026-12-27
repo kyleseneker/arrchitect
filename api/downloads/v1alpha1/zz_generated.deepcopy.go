@@ -879,8 +879,8 @@ func (in *SabnzbdGeneral) DeepCopyInto(out *SabnzbdGeneral) {
 		*out = make([]string, len(*in))
 		copy(*out, *in)
 	}
-	if in.AllowProperDuplicates != nil {
-		in, out := &in.AllowProperDuplicates, &out.AllowProperDuplicates
+	if in.AllowProperReleases != nil {
+		in, out := &in.AllowProperReleases, &out.AllowProperReleases
 		*out = new(bool)
 		**out = **in
 	}

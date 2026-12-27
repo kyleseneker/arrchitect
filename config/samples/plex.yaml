@@ -12,15 +12,15 @@ spec:
     friendlyName: Plex
     scanMyLibraryAutomatically: true
     scanMyLibraryPeriodically: true
-    scanMyLibraryPartially: true
+    runPartialScan: true
     autoEmptyTrash: true
     generateVideoPreviewThumbnails: scheduled
     butlerStartHour: 2
     butlerEndHour: 6
     dlnaEnabled: false
   transcoder:
-    transcodeHwRequested: true
-    transcodeHwEncodingEnabled: true
+    hardwareAcceleratedCodecs: true
+    hardwareAcceleratedEncoders: true
     maxSimultaneousVideoTranscodes: 0
     transcoderTempDirectory: /transcode
   network:
