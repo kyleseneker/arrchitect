@@ -902,6 +902,35 @@ func TestAutobrrListWithoutFilterNamesKeepsItsFilters(t *testing.T) {
 		"a list stored before filterNames keeps the filters Autobrr has")
 }
 
+// Autobrr returns a list's filters by name, and a network's channels by name
+// or as they were stored, whatever order they were sent in.
+func TestAutobrrIgnoresTheOrderAutobrrReturns(t *testing.T) {
+	app := &fakeAutobrr{existing: map[string][]map[string]any{
+		"filters": {{"id": float64(7), "name": "TV"}, {"id": float64(9), "name": "Movies"}},
+		"lists": {{
+			"id": float64(3), "name": "Shows", "type": "PLAINTEXT", "enabled": true, "url": "http://list",
+			"filters": []any{map[string]any{"id": float64(9), "name": "Movies"}, map[string]any{"id": float64(7), "name": "TV"}},
+		}},
+		"irc": {{
+			"id": float64(1), "name": "Net", "server": "irc.example", "port": float64(6697), "nick": "bot", "enabled": true,
+			"channels": []any{map[string]any{"name": "#c"}, map[string]any{"name": "#a"}, map[string]any{"name": "#b"}},
+		}},
+	}}
+	cfg := autobrrConfig(app.serve(t))
+	cfg.Spec.Lists = []automationv1alpha1.AutobrrTitleList{{
+		Name: "Shows", Type: "Plaintext", URL: "http://list", FilterNames: []string{"TV", "Movies"},
+	}}
+	cfg.Spec.IRCNetworks = []automationv1alpha1.AutobrrIRCNetwork{{
+		Name: "Net", Server: "irc.example", Port: 6697, Nick: "bot",
+		Channels: []automationv1alpha1.AutobrrIRCChannel{{Name: "#b"}, {Name: "#c"}, {Name: "#a"}},
+	}}
+
+	c := runAutobrr(t, cfg, true)
+
+	assert.Equal(t, conditionTrue, autobrrReady(t, c))
+	assert.Empty(t, autobrrWrites(app))
+}
+
 func TestAutobrrListRefusesAFilterAutobrrDoesNotHave(t *testing.T) {
 	app := &fakeAutobrr{}
 	cfg := autobrrConfig(app.serve(t))
