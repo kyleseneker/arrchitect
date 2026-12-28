@@ -415,6 +415,10 @@ func (c *HTTPClient) DoRaw(ctx context.Context, method, path string, body io.Rea
 		req.Header.Set("Content-Type", contentType)
 	}
 	c.applyAuth(req)
+	if err := checkHeaders(req.Header); err != nil {
+		outcome = outcomeError
+		return nil, err
+	}
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
@@ -531,6 +535,21 @@ func (c *HTTPClient) applyAuth(req *http.Request) {
 		}
 		// Cookie jar handles session cookies automatically
 	}
+}
+
+// checkHeaders refuses a credential a header can't hold. Sending it would fail
+// before reaching the app, which reads as the app being unreachable. Like
+// net/http, it allows a tab and anything outside ASCII.
+func checkHeaders(headers http.Header) error {
+	for name, values := range headers {
+		for _, value := range values {
+			if strings.ContainsFunc(value, func(r rune) bool { return r < ' ' && r != '\t' || r == 0x7f }) {
+				return failure.InvalidConfig.Errorf(
+					"%s can't hold a line break or control character; check the credential for a trailing newline", name)
+			}
+		}
+	}
+	return nil
 }
 
 // Ping checks the app answers at the given path. A 404 there means the URL
