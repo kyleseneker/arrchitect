@@ -19,7 +19,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/metrics"
@@ -539,11 +538,12 @@ func (c *HTTPClient) applyAuth(req *http.Request) {
 }
 
 // checkHeaders refuses a credential a header can't hold. Sending it would fail
-// before reaching the app, which reads as the app being unreachable.
+// before reaching the app, which reads as the app being unreachable. Like
+// net/http, it allows a tab and anything outside ASCII.
 func checkHeaders(headers http.Header) error {
 	for name, values := range headers {
 		for _, value := range values {
-			if strings.ContainsFunc(value, unicode.IsControl) {
+			if strings.ContainsFunc(value, func(r rune) bool { return r < ' ' && r != '\t' || r == 0x7f }) {
 				return failure.InvalidConfig.Errorf(
 					"%s can't hold a line break or control character; check the credential for a trailing newline", name)
 			}

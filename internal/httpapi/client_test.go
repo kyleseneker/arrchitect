@@ -521,8 +521,6 @@ func TestAuthHeaderSent(t *testing.T) {
 	assert.Equal(t, "test-key", capturedHeader)
 }
 
-// TestDo_RecordsErrorMetric verifies non-2xx responses increment the error counter
-// with the correct status class label.
 // A Secret made from a file often ends in a newline, which a header can't hold.
 func TestACredentialAHeaderCantHoldIsInvalidConfig(t *testing.T) {
 	for _, tc := range []struct {
@@ -545,6 +543,18 @@ func TestACredentialAHeaderCantHoldIsInvalidConfig(t *testing.T) {
 	}
 }
 
+func TestACredentialAHeaderCanHoldIsSent(t *testing.T) {
+	const key = "tab\there-é-\u0085"
+	var got string
+	hc := newTestServer(t, func(_ http.ResponseWriter, r *http.Request) { got = r.Header.Get("X-Api-Key") })
+	hc.SetAPIKey(key)
+	_, err := hc.Do(context.Background(), http.MethodGet, "/", nil)
+	require.NoError(t, err)
+	assert.Equal(t, key, got)
+}
+
+// TestDo_RecordsErrorMetric verifies non-2xx responses increment the error counter
+// with the correct status class label.
 func TestDo_RecordsErrorMetric(t *testing.T) {
 	tests := []struct {
 		name       string
