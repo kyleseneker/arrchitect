@@ -51,6 +51,7 @@ func TestSonarr(t *testing.T) {
 	qbit, qbitPassword := startQBittorrent(t)
 	fakes := startFakes(t)
 	proxy := newRecordingProxy(t, sonarr.url())
+	gone := ownedGone(testnet.Client(t, sonarr.url(), key), pvr.Definition(pvr.Sonarr))
 
 	checkCompat(t, compatCase{
 		fixture: "sonarr.yaml",
@@ -143,7 +144,19 @@ func TestSonarr(t *testing.T) {
 			assert.InDelta(t, 30, profiles["default"]["usenetDelay"], 0)
 			assert.InDelta(t, 10, profiles["default"]["torrentDelay"], 0)
 		},
-		cleanup: ownedGone(testnet.Client(t, sonarr.url(), key), pvr.Definition(pvr.Sonarr)),
+		prune: `[
+			{"op": "replace", "path": "/spec/notifications/0/name", "value": "Renamed Webhook"},
+			{"op": "replace", "path": "/spec/remotePathMappings/0/remotePath", "value": "/downloads/series"},
+			{"op": "remove", "path": "/spec/delayProfiles/0"},
+			{"op": "remove", "path": "/spec/qualityProfiles/0/formatItems/1"},
+			{"op": "remove", "path": "/spec/customFormats/1"}
+		]`,
+		pruned: func(t *testing.T, pruned map[string][]string) {
+			gone(t, pruned)
+			// Sonarr had this one before the operator did, so it was never owned.
+			requireNamed(t, testnet.Client(t, sonarr.url(), key), "/api/v3/customformat", "WEBDL")
+		},
+		cleanup: gone,
 	})
 }
 
@@ -154,6 +167,7 @@ func TestRadarr(t *testing.T) {
 	qbit, qbitPassword := startQBittorrent(t)
 	fakes := startFakes(t)
 	proxy := newRecordingProxy(t, radarr.url())
+	gone := ownedGone(testnet.Client(t, radarr.url(), key), pvr.Definition(pvr.Radarr))
 
 	checkCompat(t, compatCase{
 		fixture: "radarr.yaml",
@@ -231,7 +245,13 @@ func TestRadarr(t *testing.T) {
 			assert.InDelta(t, 120, profiles["kids,uhd"]["usenetDelay"], 0)
 			assert.Equal(t, false, profiles["default"]["bypassIfHighestQuality"])
 		},
-		cleanup: ownedGone(testnet.Client(t, radarr.url(), key), pvr.Definition(pvr.Radarr)),
+		prune: `[
+			{"op": "replace", "path": "/spec/notifications/0/name", "value": "Renamed Webhook"},
+			{"op": "replace", "path": "/spec/remotePathMappings/0/remotePath", "value": "/downloads/films"},
+			{"op": "remove", "path": "/spec/delayProfiles/0"}
+		]`,
+		pruned:  gone,
+		cleanup: gone,
 	})
 }
 
@@ -330,6 +350,13 @@ func TestLidarr(t *testing.T) {
 			assert.InDelta(t, 5, list(profiles["live"]["items"])[0]["delay"], 0)
 			assert.InDelta(t, 30, list(profiles["default"]["items"])[0]["delay"], 0)
 		},
+		prune: `[
+			{"op": "replace", "path": "/spec/notifications/0/name", "value": "Renamed Webhook"},
+			{"op": "replace", "path": "/spec/remotePathMappings/0/remotePath", "value": "/downloads/albums"},
+			{"op": "remove", "path": "/spec/delayProfiles/0"},
+			{"op": "remove", "path": "/spec/releaseProfiles/1"}
+		]`,
+		pruned: ownedGone(testnet.Client(t, lidarr.url(), key), pvr.Definition(pvr.Lidarr)),
 		// The root folder defaults to this profile and is never deleted.
 		// The root folder defaults to these, so the app keeps them.
 		cleanup: ownedGone(testnet.Client(t, lidarr.url(), key), pvr.Definition(pvr.Lidarr),
@@ -408,6 +435,13 @@ func TestReadarr(t *testing.T) {
 			assert.InDelta(t, 30, profiles["favorites"]["torrentDelay"], 0)
 			assert.InDelta(t, 15, profiles["default"]["usenetDelay"], 0)
 		},
+		prune: `[
+			{"op": "replace", "path": "/spec/notifications/0/name", "value": "Renamed Webhook"},
+			{"op": "replace", "path": "/spec/remotePathMappings/0/remotePath", "value": "/downloads/ebooks"},
+			{"op": "remove", "path": "/spec/delayProfiles/0"},
+			{"op": "remove", "path": "/spec/releaseProfiles/1"}
+		]`,
+		pruned: ownedGone(testnet.Client(t, readarr.url(), key), pvr.Definition(pvr.Readarr)),
 		// The root folder defaults to this profile and is never deleted.
 		// The root folder defaults to these, so the app keeps them.
 		cleanup: ownedGone(testnet.Client(t, readarr.url(), key), pvr.Definition(pvr.Readarr),

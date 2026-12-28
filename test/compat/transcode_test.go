@@ -114,6 +114,10 @@ func TestTdarr(t *testing.T) {
 			assert.Equal(t, "http://discord.invalid/hook", globals["notificationsDiscordWebhook"])
 			assert.Equal(t, "compat", globals["notificationsCustomText"])
 		},
+		prune: `[{"op": "remove", "path": "/spec/libraries/0/variables/0"}]`,
+		pruned: func(t *testing.T, _ map[string][]string) {
+			assert.Equal(t, map[string]any{"api_key": "compat-new-variable"}, compatMoviesVariables(t, tc))
+		},
 		cleanup: func(t *testing.T, _ map[string][]string) {
 			assert.Empty(t, compatMoviesVariables(t, tc), "the library variables the operator created are still there")
 		},

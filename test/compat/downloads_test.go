@@ -8,8 +8,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"testing"
 	"time"
 
@@ -111,6 +113,17 @@ func TestSabnzbd(t *testing.T) {
 				names = append(names, c["name"])
 			}
 			assert.Subset(t, names, []any{"tv", "movies"})
+		},
+		prune: `[
+			{"op": "replace", "path": "/spec/servers/0/name", "value": "Renamed"},
+			{"op": "remove", "path": "/spec/categories/1"}
+		]`,
+		pruned: func(t *testing.T, _ map[string][]string) {
+			cfg := sabnzbdConfigOf(t, sab.url(), key)
+			require.Len(t, cfg.Servers, 1, "the old server is still there")
+			assert.Equal(t, "Renamed", cfg.Servers[0]["name"])
+			assert.NotNil(t, named(cfg.Categories, "tv"))
+			assert.Nil(t, named(cfg.Categories, "movies"), "the removed category is still there")
 		},
 		cleanup: func(t *testing.T, _ map[string][]string) {
 			cfg := sabnzbdConfigOf(t, sab.url(), key)
@@ -247,6 +260,21 @@ func TestQBittorrent(t *testing.T) {
 			assert.Equal(t, "tv", params["category"])
 			assert.Equal(t, []any{"rss"}, params["tags"])
 			assert.Equal(t, "Subfolder", params["content_layout"])
+		},
+		prune: `[
+			{"op": "remove", "path": "/spec/categories/1"},
+			{"op": "remove", "path": "/spec/rssFeeds/1"},
+			{"op": "replace", "path": "/spec/rssRules/0/name", "value": "Renamed Rule"}
+		]`,
+		pruned: func(t *testing.T, _ map[string][]string) {
+			hc := qbittorrentClient(t, qbit.url(), password)
+			categories, err := hc.GetJSON(context.Background(), "/api/v2/torrents/categories")
+			require.NoError(t, err)
+			assert.Equal(t, []string{"tv"}, slices.Collect(maps.Keys(categories)))
+			assert.Equal(t, map[string]string{`Compat\Shows`: "https://shows.example.invalid/rss"}, qbittorrentFeeds(t, hc))
+			rules, err := hc.GetJSON(context.Background(), "/api/v2/rss/rules")
+			require.NoError(t, err)
+			assert.Equal(t, []string{"Renamed Rule"}, slices.Collect(maps.Keys(rules)))
 		},
 		cleanup: func(t *testing.T, _ map[string][]string) {
 			hc := qbittorrentClient(t, qbit.url(), password)

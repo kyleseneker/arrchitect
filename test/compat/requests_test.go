@@ -82,6 +82,13 @@ func TestSeerr(t *testing.T) {
 		fixture:      "seerr.yaml",
 		export:       "seerr",
 		exportAPIKey: seerrAPIKey,
+		prune:        `[{"op": "remove", "path": "/spec/sonarr/1"}]`,
+		pruned: func(t *testing.T, _ map[string][]string) {
+			servers, err := testnet.Client(t, seerr.url(), seerrAPIKey(t)).GetJSONList(ctx, "/api/v1/settings/sonarr")
+			require.NoError(t, err)
+			require.Len(t, servers, 1, "the removed server is still there")
+			assert.Equal(t, "Sonarr", servers[0]["name"])
+		},
 		cleanup: func(t *testing.T, _ map[string][]string) {
 			hc := testnet.Client(t, seerr.url(), seerrAPIKey(t))
 			for _, kind := range []string{"sonarr", "radarr"} {

@@ -5,7 +5,8 @@
 // operator reaches Ready, the application reflects the declared settings, and a
 // second pass makes no writes, so nothing the operator sends is rewritten by the
 // application into a value the operator then sees as drift. A case with an
-// update also proves the application takes a change to an item it already has.
+// update also proves the application takes a change to an item it already has,
+// and one with a prune that it deletes an item the resource no longer declares.
 //
 // Run with `make test-compat`. Containers run through testcontainers-go, on docker
 // or, with CONTAINER_TOOL=podman, on the podman machine.
@@ -164,6 +165,12 @@ type compatCase struct {
 	// exportAPIKey supplies the API key export reads with, where the fixture
 	// signs in another way.
 	exportAPIKey func(t *testing.T) string
+	// prune is a JSON patch to the case's own resource that removes or renames
+	// items the operator created. With spec.reconcile.prune on, the operator
+	// then deletes the old ones. pruned checks the application for them; gone
+	// is what the resource no longer owns.
+	prune  string
+	pruned func(t *testing.T, gone map[string][]string)
 	// cleanup, for an integration that supports deletionPolicy: Delete, checks
 	// the application after the resources are deleted with that policy. owned
 	// is what they recorded creating, read just before the delete.
@@ -302,6 +309,9 @@ func checkCompat(t *testing.T, tc compatCase) {
 	if tc.export != "" {
 		checkExport(t, tc, fixture, read)
 	}
+	if tc.prune != "" {
+		checkPrune(t, tc, resources, read)
+	}
 	if tc.cleanup != nil {
 		checkCleanup(t, tc, resources)
 	}
@@ -326,6 +336,41 @@ func checkUpdate(t *testing.T, tc compatCase, resources []resource, read isRead)
 	require.True(t, reconcileAll(t, resources, "reconcile after update", false))
 	writes := tc.proxy.writes(read)
 	assert.Empty(t, writes, "the reconcile after the update wrote again:\n%s", formatRequests(writes))
+}
+
+// checkPrune applies the case's prune patch with prune on and reconciles: what
+// the resource no longer owns is gone from the application, and the pass after
+// it writes nothing.
+func checkPrune(t *testing.T, tc compatCase, resources []resource, read isRead) {
+	t.Helper()
+	ctx := context.Background()
+	instance := resources[0]
+	before := instance.newObjAt(t).GetConfigStatus().GetManagedResources()
+	enable := client.RawPatch(types.MergePatchType,
+		[]byte(`{"spec":{"reconcile":{"driftPolicy":"Enforce","prune":true}}}`))
+	require.NoError(t, k8s.Patch(ctx, instance.newObjAt(t), enable), "turning prune on")
+	patch := client.RawPatch(types.JSONPatchType, []byte(tc.prune))
+	require.NoError(t, k8s.Patch(ctx, instance.newObjAt(t), patch), "removing items")
+	tc.proxy.reset()
+	if !reconcileAll(t, resources, "prune reconcile", false) {
+		t.Logf("requests during the prune reconcile:\n%s", formatRequests(tc.proxy.all()))
+		t.FailNow()
+	}
+	after := instance.newObjAt(t).GetConfigStatus().GetManagedResources()
+	gone := map[string][]string{}
+	for kind, names := range before {
+		for _, name := range names {
+			if !slices.Contains(after[kind], name) {
+				gone[kind] = append(gone[kind], name)
+			}
+		}
+	}
+	require.NotEmpty(t, gone, "the prune reconcile pruned nothing")
+	tc.pruned(t, gone)
+	tc.proxy.reset()
+	require.True(t, reconcileAll(t, resources, "reconcile after prune", false))
+	writes := tc.proxy.writes(read)
+	assert.Empty(t, writes, "the reconcile after the prune wrote again:\n%s", formatRequests(writes))
 }
 
 // newObjAt reads the resource as stored.

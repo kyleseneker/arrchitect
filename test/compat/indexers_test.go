@@ -32,6 +32,7 @@ func TestProwlarr(t *testing.T) {
 	qbit, qbitPassword := startQBittorrent(t)
 	fakes := startFakes(t)
 	proxy := newRecordingProxy(t, prowlarr.url())
+	gone := ownedGone(testnet.Client(t, prowlarr.url(), key), indexers.ProwlarrDefinition())
 
 	checkCompat(t, compatCase{
 		fixture: "prowlarr.yaml",
@@ -89,7 +90,12 @@ func TestProwlarr(t *testing.T) {
 				return fmt.Errorf("sonarr has %d indexers, none synced from Prowlarr", len(items))
 			})
 		},
-		cleanup: ownedGone(testnet.Client(t, prowlarr.url(), key), indexers.ProwlarrDefinition()),
+		prune: `[
+			{"op": "replace", "path": "/spec/notifications/0/name", "value": "Renamed Webhook"},
+			{"op": "replace", "path": "/spec/proxies/0/name", "value": "Renamed Proxy"}
+		]`,
+		pruned:  gone,
+		cleanup: gone,
 	})
 }
 
@@ -103,6 +109,13 @@ func TestFlareSolverr(t *testing.T) {
 		return err
 	})
 	proxy := newRecordingProxy(t, fs.url())
+	gone := func(t *testing.T, owned map[string][]string) {
+		sessions, err := flaresolverrSessions(fs.url())
+		require.NoError(t, err)
+		for _, name := range owned["sessions"] {
+			assert.NotContains(t, sessions, name, "a session the operator created is still there")
+		}
+	}
 
 	checkCompat(t, compatCase{
 		fixture: "flaresolverr.yaml",
@@ -123,13 +136,9 @@ func TestFlareSolverr(t *testing.T) {
 			require.NoError(t, err)
 			assert.Subset(t, sessions, []string{"prowlarr", "compat"})
 		},
-		cleanup: func(t *testing.T, owned map[string][]string) {
-			sessions, err := flaresolverrSessions(fs.url())
-			require.NoError(t, err)
-			for _, name := range owned["sessions"] {
-				assert.NotContains(t, sessions, name, "a session the operator created is still there")
-			}
-		},
+		prune:   `[{"op": "remove", "path": "/spec/sessions/1"}]`,
+		pruned:  gone,
+		cleanup: gone,
 	})
 }
 

@@ -247,8 +247,8 @@ Never edit these by hand. Change the source, then regenerate.
   it to the kind's sample when the sample shows similar fields. If only newer
   releases of the app have it, list it in the case's `newerFields`. A compat
   case (`compatCase` in `test/compat/main_test.go`) has a fixture, an `update`
-  patch that changes what the first reconcile created, `newerFields`, and an
-  `export` check.
+  patch that changes what the first reconcile created, a `prune` patch that
+  removes or renames some of it, `newerFields`, and an `export` check.
 - A value the app refuses and admission can see goes in a CEL rule, tested in
   `TestAdmissionRules` in `test/envtest/apply_test.go`. Rules run against a
   cost budget, and one that walks a list of objects can exceed it.
