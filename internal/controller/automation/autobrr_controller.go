@@ -2,6 +2,7 @@
 package automation
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -519,8 +520,16 @@ func (s *autobrrSync) ircNetwork(ctx context.Context, irc automationv1alpha1.Aut
 	}
 
 	if len(irc.Channels) > 0 {
-		channels := make([]map[string]any, 0, len(irc.Channels))
-		for _, ch := range irc.Channels {
+		// Autobrr returns the channels by name or as stored, depending on the
+		// network's state, so both sides are compared by name.
+		for _, network := range existing {
+			sortBy[string](network["channels"], "name")
+		}
+		declared := slices.SortedFunc(slices.Values(irc.Channels), func(a, b automationv1alpha1.AutobrrIRCChannel) int {
+			return strings.Compare(a.Name, b.Name)
+		})
+		channels := make([]map[string]any, 0, len(declared))
+		for _, ch := range declared {
 			chObj := map[string]any{"name": ch.Name}
 			if ch.PasswordSecretRef != nil {
 				val, err := secrets.ResolveSecretKeyRef(ctx, s.c, s.namespace, *ch.PasswordSecretRef)
@@ -802,7 +811,12 @@ func (s *autobrrSync) titleList(ctx context.Context, l automationv1alpha1.Autobr
 			case !found:
 				return failure.ReferenceNotFound.Errorf("references filter %q, which does not exist", name)
 			}
-			refs = append(refs, map[string]any{"id": id, "name": name})
+			refs = append(refs, map[string]any{"id": float64(id), "name": name})
+		}
+		// Autobrr returns a list's filters by name, whatever order they're sent in.
+		sortByID(refs)
+		for _, list := range existing {
+			sortByID(list["filters"])
 		}
 		obj["filters"] = refs
 	}
@@ -1332,11 +1346,14 @@ func mergedOver(current, obj map[string]any) (map[string]any, error) {
 	return merged, err
 }
 
-func sortByID(list any) {
+func sortByID(list any) { sortBy[float64](list, "id") }
+
+// sortBy orders a decoded list's items by a field.
+func sortBy[T cmp.Ordered](list any, field string) {
 	items, _ := list.([]any)
 	slices.SortFunc(items, func(a, b any) int {
-		ai, _ := a.(map[string]any)["id"].(float64)
-		bi, _ := b.(map[string]any)["id"].(float64)
-		return int(ai - bi)
+		av, _ := a.(map[string]any)[field].(T)
+		bv, _ := b.(map[string]any)[field].(T)
+		return cmp.Compare(av, bv)
 	})
 }
