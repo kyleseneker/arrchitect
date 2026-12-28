@@ -520,6 +520,7 @@ func TestControllersPersistStatusAndReleaseOnDelete(t *testing.T) {
 			assert.NotNil(t, apimeta.FindStatusCondition(conditions, reconciler.ConditionReady),
 				"no Ready condition persisted; the status subresource write did not land")
 			require.Empty(t, got.GetFinalizers(), "an orphan resource must not wait on the operator to be deleted")
+			assert.Equal(t, cr.GetGeneration(), got.GetGeneration(), "reconciling changed the spec")
 
 			require.NoError(t, c.Delete(ctx, got), "deleting CR")
 			err = c.Get(ctx, key, tc.newObj())
@@ -613,6 +614,54 @@ func TestDeletePolicyReleasesTheObject(t *testing.T) {
 		_, _ = r.Reconcile(ctx, req)
 		return apierrors.IsNotFound(c.Get(ctx, req.NamespacedName, &transcodev1alpha1.Tdarr{}))
 	}, 30*time.Second, 200*time.Millisecond, "the resource is still present after deletion")
+}
+
+// Adding or removing the finalizer leaves the stored spec as the user wrote it.
+// An empty list, which here clears the client's tags, is easily lost on the way
+// through the Go types.
+func TestFinalizerWritesLeaveTheSpecAlone(t *testing.T) {
+	c := startAPIServerWith(t, pvrv1alpha1.AddToScheme)
+	ctx := context.Background()
+	url, _ := fakeDownloadClientServer(t)
+	require.NoError(t, c.Create(ctx, &corev1.Secret{
+		ObjectMeta: meta("app-credentials"), Data: map[string][]byte{"api-key": []byte("k")},
+	}))
+	require.NoError(t, c.Create(ctx, &pvrv1alpha1.Sonarr{
+		ObjectMeta: meta("tv"), Spec: pvrv1alpha1.SonarrSpec{Connection: appConn(url), Reconcile: orphan()},
+	}))
+	dc := &unstructured.Unstructured{Object: map[string]any{
+		"apiVersion": "arrchitect.dev/v1alpha1",
+		"kind":       "SonarrDownloadClient",
+		"metadata":   map[string]any{"name": "qbittorrent", "namespace": "default"},
+		"spec": map[string]any{
+			"sonarrRef": map[string]any{"name": "tv"}, "deletionPolicy": "Delete",
+			"name": "qBittorrent", "implementation": "QBittorrent", "protocol": "torrent",
+			"host": "qbittorrent", "port": int64(8080), "tagLabels": []any{},
+		},
+	}}
+	require.NoError(t, c.Create(ctx, dc))
+	r := pvr.NewObjectReconciler(pvr.SonarrDownloadClients, c, c, events.NewFakeRecorder(50), nil)
+	reconciled := func() *unstructured.Unstructured {
+		t.Helper()
+		_, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(dc)})
+		require.NoError(t, err)
+		got := &unstructured.Unstructured{}
+		got.SetGroupVersionKind(dc.GroupVersionKind())
+		require.NoError(t, c.Get(ctx, client.ObjectKeyFromObject(dc), got))
+		return got
+	}
+
+	got := reconciled()
+	require.Equal(t, []string{reconciler.Finalizer}, got.GetFinalizers())
+	assert.Equal(t, dc.Object["spec"], got.Object["spec"], "adding the finalizer changed the spec")
+	assert.Equal(t, dc.GetGeneration(), got.GetGeneration())
+
+	toOrphan := client.RawPatch(types.MergePatchType, []byte(`{"spec":{"deletionPolicy":"Orphan"}}`))
+	require.NoError(t, c.Patch(ctx, dc, toOrphan))
+	got = reconciled()
+	require.Empty(t, got.GetFinalizers())
+	assert.Equal(t, dc.Object["spec"], got.Object["spec"], "removing the finalizer changed the spec")
+	assert.Equal(t, dc.GetGeneration(), got.GetGeneration())
 }
 
 // An object waiting on its instance is reconciled as soon as the instance
