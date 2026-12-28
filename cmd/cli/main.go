@@ -68,13 +68,13 @@ func exportCommand(ctx context.Context, args []string, stdout, stderr io.Writer)
 	var o export.Options
 	fs.StringVar(&o.URL, "url", "", "URL to read the app from")
 	fs.StringVar(&o.ConnectionURL, "connection-url", "", "URL the operator should reach the app at, if not --url")
-	fs.StringVar(&o.APIKey, "api-key", os.Getenv("ARRCHITECT_API_KEY"),
+	fs.StringVar(&o.APIKey, "api-key", "",
 		"the app's API key (default $ARRCHITECT_API_KEY)")
-	fs.StringVar(&o.Username, "username", os.Getenv("ARRCHITECT_USERNAME"),
+	fs.StringVar(&o.Username, "username", "",
 		"username to sign in with, for apps without an API key (default $ARRCHITECT_USERNAME)")
-	fs.StringVar(&o.Password, "password", os.Getenv("ARRCHITECT_PASSWORD"),
+	fs.StringVar(&o.Password, "password", "",
 		"password to sign in with (default $ARRCHITECT_PASSWORD)")
-	fs.StringVar(&o.Token, "token", os.Getenv("ARRCHITECT_TOKEN"),
+	fs.StringVar(&o.Token, "token", "",
 		"the app's token, for Plex (default $ARRCHITECT_TOKEN)")
 	fs.StringVar(&o.Name, "name", "", "name of the config (default: the app)")
 	fs.StringVar(&o.Namespace, "namespace", "", "namespace for the config and Secret")
@@ -85,6 +85,11 @@ func exportCommand(ctx context.Context, args []string, stdout, stderr io.Writer)
 	fs.BoolVar(&o.Enforce, "enforce", false,
 		"leave out observe mode, so the operator writes to the app as soon as the config is applied")
 	secretFile := fs.String("secret-file", "", "write the Secret to this file instead of with the config")
+	// Not as the flags' defaults, which the usage prints.
+	o.APIKey = os.Getenv("ARRCHITECT_API_KEY")
+	o.Username = os.Getenv("ARRCHITECT_USERNAME")
+	o.Password = os.Getenv("ARRCHITECT_PASSWORD")
+	o.Token = os.Getenv("ARRCHITECT_TOKEN")
 
 	if len(args) > 0 && (args[0] == "-h" || args[0] == "--help") {
 		fs.Usage()
