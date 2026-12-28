@@ -523,6 +523,28 @@ func TestAuthHeaderSent(t *testing.T) {
 
 // TestDo_RecordsErrorMetric verifies non-2xx responses increment the error counter
 // with the correct status class label.
+// A Secret made from a file often ends in a newline, which a header can't hold.
+func TestACredentialAHeaderCantHoldIsInvalidConfig(t *testing.T) {
+	for _, tc := range []struct {
+		name, header string
+		auth         AuthType
+		opts         []HTTPClientOption
+	}{
+		{"API key", "X-Api-Key", AuthAPIKey, []HTTPClientOption{WithAPIKey("abc123\n"), WithAPIKeyHeader("X-Api-Key")}},
+		{"session API key", "X-Api-Key", AuthSession, []HTTPClientOption{WithAPIKey("abc123\n")}},
+		{"Plex token", "X-Plex-Token", AuthPlexToken, []HTTPClientOption{WithPlexToken("abc123\r\n")}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, err := NewHTTPClient("http://app.invalid", tc.auth, append(tc.opts, WithTransport(&http.Transport{}))...)
+			require.NoError(t, err)
+			_, err = c.Do(context.Background(), http.MethodGet, "/", nil)
+			require.ErrorContains(t, err, tc.header+" can't hold a line break or control character")
+			assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
+			assert.NotContains(t, err.Error(), "abc123")
+		})
+	}
+}
+
 func TestDo_RecordsErrorMetric(t *testing.T) {
 	tests := []struct {
 		name       string
