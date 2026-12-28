@@ -141,7 +141,7 @@ func exportCommand(ctx context.Context, args []string, stdout, stderr io.Writer)
 		if secret, err = res.SecretYAML(); err != nil {
 			return err
 		}
-		if err := os.WriteFile(*secretFile, secret, 0o600); err != nil {
+		if err := writePrivate(*secretFile, secret); err != nil {
 			return err
 		}
 		out, err = res.ConfigYAML()
@@ -160,4 +160,32 @@ func exportCommand(ctx context.Context, args []string, stdout, stderr io.Writer)
 			o.App, res.Secret.Name, strings.Join(res.Unfilled, ", "))
 	}
 	return nil
+}
+
+// writePrivate writes a file that no other user can read. os.WriteFile sets the
+// mode of a file it creates, and leaves an existing one readable by others. An
+// existing file is emptied only once it's private, so a refusal loses nothing.
+func writePrivate(name string, data []byte) error {
+	f, err := os.OpenFile(name, os.O_WRONLY|os.O_CREATE, 0o600)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = f.Close() }()
+	info, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	// A pipe or a device, such as /dev/stdout, keeps its mode.
+	if info.Mode().IsRegular() {
+		if err := f.Chmod(info.Mode().Perm() & 0o600); err != nil {
+			return err
+		}
+		if err := f.Truncate(0); err != nil {
+			return err
+		}
+	}
+	if _, err := f.Write(data); err != nil {
+		return err
+	}
+	return f.Close()
 }
