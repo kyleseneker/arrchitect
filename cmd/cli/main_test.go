@@ -71,6 +71,30 @@ func TestExportRequiresATokenForPlex(t *testing.T) {
 	require.EqualError(t, err, "plex needs --token or $ARRCHITECT_TOKEN")
 }
 
+func TestExportUsageHidesCredentialsFromTheEnvironment(t *testing.T) {
+	for _, name := range []string{"API_KEY", "USERNAME", "PASSWORD", "TOKEN"} {
+		t.Setenv("ARRCHITECT_"+name, "from-env")
+	}
+	for _, args := range [][]string{
+		{"export"},
+		{"export", "-h"},
+		{"export", "sonarr", "-h"},
+		{"export", "sonarr", "--no-such-flag"},
+	} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			stdout, stderr, _ := runCLI(t, args...)
+			assert.Contains(t, stderr, "$ARRCHITECT_API_KEY", "the usage was never printed")
+			assert.NotContains(t, stdout+stderr, "from-env")
+		})
+	}
+}
+
+func TestExportFlagsOverrideTheEnvironment(t *testing.T) {
+	t.Setenv("ARRCHITECT_API_KEY", "from-env")
+	_, _, err := runCLI(t, "export", "sonarr", "--url", "http://sonarr", "--api-key", "")
+	require.EqualError(t, err, "--api-key or $ARRCHITECT_API_KEY is required")
+}
+
 func TestExportPrintsTheSecretAndConfig(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.Contains(r.URL.Path, "/config/") {
