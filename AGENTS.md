@@ -211,6 +211,7 @@ Never edit these by hand. Change the source, then regenerate.
 | --- | --- | --- |
 | `api/**/zz_generated.deepcopy.go` | the API types | `make generate` |
 | `config/crd/bases/*.yaml` | the API types and markers | `make manifests` |
+| `config/rbac/role.yaml` | the controllers' `kubebuilder:rbac` markers | `make manifests` |
 | `chart/arrchitect/files/crds/*.yaml` | `config/crd/bases/` | `make sync-crds` |
 | `docs/api.md` | the API doc comments | `make api-docs` |
 
