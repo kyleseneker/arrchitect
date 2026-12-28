@@ -77,7 +77,7 @@ spec:
       dir: tv
       priority: normal
       postProcessing: unpack
-    - name: movies
+    - name: Movies
       dir: movies
       priority: high
   apprise:

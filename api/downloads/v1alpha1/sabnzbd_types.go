@@ -353,7 +353,7 @@ type SabnzbdServer struct {
 
 // SabnzbdCategory defines a download category.
 type SabnzbdCategory struct {
-	// name is the category name.
+	// name is the category name. SABnzbd keeps it in lowercase.
 	// +required
 	// +kubebuilder:validation:MinLength=1
 	Name string `json:"name,omitempty"`
