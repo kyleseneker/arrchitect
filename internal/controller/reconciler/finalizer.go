@@ -112,12 +112,21 @@ func setFinalizer(ctx context.Context, c client.Client, obj ConfigResource, want
 	if controllerutil.ContainsFinalizer(obj, Finalizer) == want {
 		return nil
 	}
+	return patchFinalizer(ctx, c, obj, want)
+}
+
+// patchFinalizer writes obj's finalizers and nothing else. An update would send
+// the spec as the Go types hold it, without the lists the user declared empty.
+// The patch fails on a resource that has changed since it was read, so it never
+// drops a finalizer someone else added.
+func patchFinalizer(ctx context.Context, c client.Client, obj ConfigResource, want bool) error {
+	before := obj.DeepCopyObject().(client.Object)
 	if want {
 		controllerutil.AddFinalizer(obj, Finalizer)
 	} else {
 		controllerutil.RemoveFinalizer(obj, Finalizer)
 	}
-	return c.Update(ctx, obj)
+	return c.Patch(ctx, obj, client.MergeFromWithOptions(before, client.MergeFromWithOptimisticLock{}))
 }
 
 // handleDeletion runs when the resource is being deleted. It calls remove only
@@ -164,8 +173,7 @@ func handleDeletion(ctx context.Context, c client.Client, recorder events.EventR
 	// still land, or deletion outlasts deletionGiveUpAfter.
 	releaseCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), statusWriteTimeout)
 	defer cancel()
-	controllerutil.RemoveFinalizer(obj, Finalizer)
-	if err := c.Update(releaseCtx, obj); client.IgnoreNotFound(err) != nil {
+	if err := patchFinalizer(releaseCtx, c, obj, false); client.IgnoreNotFound(err) != nil {
 		return fmt.Errorf("releasing finalizer: %w", err)
 	}
 	return nil
