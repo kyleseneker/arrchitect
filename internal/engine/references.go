@@ -99,18 +99,23 @@ func duplicatedMessage(app, kind, name string, n int) string {
 	return fmt.Sprintf("%s has %d %s named %q", who, n, kind, name)
 }
 
-// PlannedID stands for an item observe mode found the resource declares and
-// the app lacks. A payload naming it differs from what the app has, so the
-// item that refers to it is reported as a difference; observe mode writes
-// nothing, so the ID never reaches the app.
-const PlannedID = -1
-
-// Plan adds the names among declared that ids lacks, as PlannedID. Only
-// observe mode plans: enforcing creates the items before they are referenced.
+// Plan adds the names among declared that ids lacks, each under a negative ID
+// of its own. It stands for an item observe mode found the resource declares
+// and the app lacks. A payload naming one differs from what the app has, so the
+// item that refers to it is reported as a difference. Only observe mode plans,
+// and it writes nothing, so the ID never reaches the app. Enforcing creates the
+// items before they are referenced.
 func (ids NamedIDs) Plan(declared ...string) {
+	lowest := 0
+	for _, values := range ids {
+		for _, id := range values {
+			lowest = min(lowest, id)
+		}
+	}
 	for _, name := range declared {
 		if _, ok := ids[name]; !ok {
-			ids[name] = []int{PlannedID}
+			lowest--
+			ids[name] = []int{lowest}
 		}
 	}
 }
@@ -123,7 +128,7 @@ func (ids NamedIDs) Resolve(name string) (int, error) {
 		return 0, err
 	case !found:
 		return 0, failure.ReferenceNotFound.Errorf("the app has no item named %q", name)
-	case id <= 0 && id != PlannedID:
+	case id == 0:
 		return 0, fmt.Errorf("reference %q has an invalid ID", name)
 	}
 	return id, nil

@@ -243,7 +243,7 @@ type Options struct {
 	// schemas caches each provider kind's /schema listing for one reconcile.
 	schemas map[string][]map[string]any
 	// planned names, by kind, what observe mode may find missing that the
-	// resource declares, so references to them resolve; see engine.PlannedID.
+	// resource declares, so references to them resolve; see engine.NamedIDs.Plan.
 	planned map[string][]string
 }
 

@@ -35,6 +35,20 @@ func TestResolveTags(t *testing.T) {
 
 // A name the app lacks may yet be added there, so it waits as a missing
 // reference. A name the app holds twice needs someone to change the app.
+// A planned name is told apart from every other, so two of them never look like
+// one item.
+func TestPlanGivesEachMissingNameItsOwnID(t *testing.T) {
+	ids := NamedIDs{"4k": {3}}
+	ids.Plan("4k", "anime")
+	ids.Plan("kids", "anime")
+	resolved, err := ids.ResolveTags([]string{"4k", "anime", "kids"})
+	require.NoError(t, err)
+	require.Len(t, resolved, 3)
+	assert.Equal(t, 3, resolved[0])
+	assert.Negative(t, resolved[1])
+	assert.Negative(t, resolved[2])
+}
+
 func TestResolveMarksWhatAReferenceLacks(t *testing.T) {
 	ids := NamedIDs{"HD": {1}, "Twice": {2, 3}}
 	_, err := ids.Resolve("Missing")
