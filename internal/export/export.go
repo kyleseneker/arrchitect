@@ -641,7 +641,11 @@ func holdsPlainCredential(value any) bool {
 	case []any:
 		return slices.ContainsFunc(v, holdsPlainCredential)
 	case map[string]any:
-		return slices.ContainsFunc(slices.Collect(maps.Values(v)), holdsPlainCredential)
+		for key, item := range v {
+			if holdsPlainCredential(key) || holdsPlainCredential(item) {
+				return true
+			}
+		}
 	}
 	return false
 }
@@ -799,8 +803,8 @@ func isSecret(name, value string) bool {
 }
 
 var (
-	urlLogin     = regexp.MustCompile(`://[^/?#\s]*@`)
-	urlParameter = regexp.MustCompile(`[?&;]([^?&;=#\s]+)=[^?&;=#\s]`)
+	urlLogin     = regexp.MustCompile(`^[^/?#\s]*@`)
+	urlParameter = regexp.MustCompile(`[?&;]([^?&;=#\s]+)=`)
 )
 
 // holdsURLCredential reports whether text has a URL, or the end of one such as
@@ -808,17 +812,26 @@ var (
 // doesn't parse the URL, because url.Parse and url.ParseQuery drop what they
 // can't read, such as a parameter that ends in a semicolon.
 func holdsURLCredential(text string) bool {
-	if urlLogin.MatchString(text) {
+	// A URL inside another one's parameter is encoded.
+	if decoded, err := url.QueryUnescape(text); err == nil && decoded != text && holdsURLCredential(decoded) {
 		return true
 	}
-	text, _, _ = strings.Cut(text, "#")
-	return slices.ContainsFunc(urlParameter.FindAllStringSubmatch(text, -1), func(m []string) bool {
-		name, err := url.QueryUnescape(m[1])
-		if err != nil {
-			name = m[1]
+	for i, part := range strings.Split(text, "://") {
+		if i > 0 && urlLogin.MatchString(part) {
+			return true
 		}
-		return isCredential(name)
-	})
+		part, _, _ = strings.Cut(part, "#")
+		for _, m := range urlParameter.FindAllStringSubmatchIndex(part, -1) {
+			name, value := part[m[2]:m[3]], part[m[1]:]
+			if decoded, err := url.QueryUnescape(name); err == nil {
+				name = decoded
+			}
+			if value != "" && !strings.ContainsAny(value[:1], "&; \t\r\n") && isCredential(name) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // holdsCredential reports whether value is a list of keys and values, such as

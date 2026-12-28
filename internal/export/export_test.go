@@ -219,12 +219,16 @@ func TestHoldsURLCredential(t *testing.T) {
 		"&apikey=abc", "https://example.com/rss?torrent_pass=abc#top",
 		"https://example.com/rss?apikey=abc;cat=5", "https://example.com/rss?cat=5;apikey=abc", "https://example.com/rss?apikey=a%zz",
 		"https://example.com/rss?%74oken=abc", "https://example.com/rss?%zztoken=abc",
+		"https://example.com/rss?token==abc", "https://example.com/rss?token=?abc", "https://example.com/rss?q=?token=abc",
+		`Anime #1\https://example.com/rss?passkey=abc`, "https://example.com/#top https://example.com/rss?passkey=abc",
+		"https://proxy.example/?url=https%3A%2F%2Fexample.com%2Frss%3Fpasskey%3Dabc",
 		`Anime\https://me:hunter2@example.com/rss`, "curl https://example.com https://me:hunter2@example.com",
 	} {
 		assert.True(t, holdsURLCredential(value), value)
 	}
 	for _, value := range []string{
 		"", "http://hook.example.com", "https://example.com/rss?cat=5000", "https://example.com/rss?apikey=", "&cat=5000", "password=hunter2",
+		"https://example.com/rss?apikey=&cat=5", "https://example.com/rss?apikey=#top",
 		"https://example.com/@me", "https://example.com/rss?to=me@example.com",
 		"https://example.com/rss#help?token=public",
 	} {
@@ -263,6 +267,16 @@ func TestExportWarnsAboutCredentialsLeftInURLs(t *testing.T) {
 	assert.Equal(t, warning+"spec.rssFeeds[0], spec.rssFeeds[2], spec.rssRules[0]", warned())
 	assert.Equal(t, warning+"spec.rssRules[0]", warned("rssFeeds"))
 	assert.Empty(t, warned("rssFeeds", "rssRules"))
+}
+
+func TestHoldsPlainCredentialReadsKeysAndNestedValues(t *testing.T) {
+	const secret, public = "https://example.com/rss?token=abc", "https://example.com/rss"
+	for _, value := range []any{secret, []any{public, secret}, map[string]any{"a": []any{map[string]any{"b": secret}}}, map[string]any{secret: 1.0}} {
+		assert.True(t, holdsPlainCredential(value), "%v", value)
+	}
+	for _, value := range []any{nil, 1.0, public, "&token=abc", []any{public}, map[string]any{public: public}} {
+		assert.False(t, holdsPlainCredential(value), "%v", value)
+	}
 }
 
 func TestFieldsMoveCredentialsNamedByNeitherKeyNorMaskToTheSecret(t *testing.T) {
