@@ -661,6 +661,42 @@ func TestOversizedResponseIsRefused(t *testing.T) {
 	assert.ErrorContains(t, err, "is larger than 32 MiB")
 }
 
+// Bazarr takes Jellyfin's API key in the query, and an error can end up in a
+// resource's status, so no error repeats the query.
+func TestErrorsLeaveOutTheQuery(t *testing.T) {
+	const query = "?apikey=jellyfin-secret"
+	closed := httptest.NewServer(http.NotFoundHandler())
+	closed.Close()
+	unreachable, err := NewHTTPClient(closed.URL, AuthNone, WithTransport(&http.Transport{}))
+	require.NoError(t, err)
+	answering := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/elsewhere":
+			http.Redirect(w, r, "http://other.invalid/api"+query, http.StatusFound)
+		case "/huge":
+			_, _ = w.Write(make([]byte, maxResponseBytes+1))
+		}
+	})
+
+	for _, tc := range []struct {
+		name   string
+		client *HTTPClient
+		path   string
+		want   string
+	}{
+		{"no answer", unreachable, "/api", closed.URL + "/api"},
+		{"refused redirect", answering, "/elsewhere", "refusing a redirect to another host"},
+		{"oversized answer", answering, "/huge", "response from /huge is larger"},
+		{"malformed path", answering, "/%zz", "/%zz"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := tc.client.Do(context.Background(), http.MethodGet, tc.path+query, nil)
+			require.ErrorContains(t, err, tc.want)
+			assert.NotContains(t, err.Error(), "jellyfin-secret")
+		})
+	}
+}
+
 func TestNewHTTPTransport(t *testing.T) {
 	tests := []struct {
 		name   string
