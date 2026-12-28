@@ -48,6 +48,14 @@ func (e *APIError) DetailedMessage() string {
 	return fmt.Sprintf("API returned %d: %s", e.StatusCode, secrets.Redact(string(e.Body)))
 }
 
+// RefusedError is an app declining a request it understood, from an app that
+// answers a refusal with a successful status and gives the reason in the body.
+type RefusedError struct {
+	Reason string
+}
+
+func (e *RefusedError) Error() string { return e.Reason }
+
 // maxErrorDetail caps the app's reason in an error.
 const maxErrorDetail = 300
 

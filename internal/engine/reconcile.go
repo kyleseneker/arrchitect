@@ -384,6 +384,9 @@ func DeleteManagedResources(ctx context.Context, client *httpapi.HTTPClient, def
 // with the reason it gave. Authentication failures, rate limits and timeouts
 // are not refusals; they may succeed on a retry.
 func Refusal(err error) (string, bool) {
+	if refused, ok := errors.AsType[*httpapi.RefusedError](err); ok {
+		return secrets.Redact(refused.Reason), true
+	}
 	var apiErr *httpapi.APIError
 	if !errors.As(err, &apiErr) || apiErr.StatusCode < 400 || apiErr.StatusCode >= 500 {
 		return "", false
