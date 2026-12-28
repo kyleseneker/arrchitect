@@ -33,8 +33,6 @@ func TestResolveTags(t *testing.T) {
 	assert.ErrorContains(t, err, "missing")
 }
 
-// A name the app lacks may yet be added there, so it waits as a missing
-// reference. A name the app holds twice needs someone to change the app.
 // A planned name is told apart from every other, so two of them never look like
 // one item.
 func TestPlanGivesEachMissingNameItsOwnID(t *testing.T) {
@@ -49,6 +47,8 @@ func TestPlanGivesEachMissingNameItsOwnID(t *testing.T) {
 	assert.Negative(t, resolved[2])
 }
 
+// A name the app lacks may yet be added there, so it waits as a missing
+// reference. A name the app holds twice needs someone to change the app.
 func TestResolveMarksWhatAReferenceLacks(t *testing.T) {
 	ids := NamedIDs{"HD": {1}, "Twice": {2, 3}}
 	_, err := ids.Resolve("Missing")
