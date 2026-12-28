@@ -168,6 +168,12 @@ func qualityProfileResources(
 		if err := checkQualities(qp.Items, qualities); err != nil {
 			return nil, fmt.Errorf("qualityProfiles(%s): %w", qp.Name, err)
 		}
+		if qp.Cutoff != "" {
+			if _, ok := findCutoffID(qp.Items, qp.Cutoff, qualities); !ok {
+				return nil, failure.InvalidConfig.Errorf(
+					"qualityProfiles(%s): cutoff %q must be a quality or group at the top level of items", qp.Name, qp.Cutoff)
+			}
+		}
 		payload := buildQualityProfilePayload(qp, cfIDs, qualities)
 		if items, ok := payload["items"].([]map[string]any); ok {
 			if profile, ok := existing[qp.Name]; ok {
