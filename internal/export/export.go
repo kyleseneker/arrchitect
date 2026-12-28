@@ -803,7 +803,13 @@ func holdsURLCredential(text string) bool {
 		return true
 	}
 	text, _, _ = strings.Cut(text, "#")
-	return slices.ContainsFunc(urlParameter.FindAllStringSubmatch(text, -1), func(m []string) bool { return isCredential(m[1]) })
+	return slices.ContainsFunc(urlParameter.FindAllStringSubmatch(text, -1), func(m []string) bool {
+		name, err := url.QueryUnescape(m[1])
+		if err != nil {
+			name = m[1]
+		}
+		return isCredential(name)
+	})
 }
 
 // holdsCredential reports whether value is a list of keys and values, such as

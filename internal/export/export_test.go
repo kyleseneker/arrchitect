@@ -218,6 +218,7 @@ func TestHoldsURLCredential(t *testing.T) {
 		"http://me:hunter2@hook.example.com", "https://token@hook.example.com", "https://example.com/rss?passkey=abc", "https://example.com/api?t=search&apikey=abc",
 		"&apikey=abc", "https://example.com/rss?torrent_pass=abc#top",
 		"https://example.com/rss?apikey=abc;cat=5", "https://example.com/rss?cat=5;apikey=abc", "https://example.com/rss?apikey=a%zz",
+		"https://example.com/rss?%74oken=abc", "https://example.com/rss?%zztoken=abc",
 		`Anime\https://me:hunter2@example.com/rss`, "curl https://example.com https://me:hunter2@example.com",
 	} {
 		assert.True(t, holdsURLCredential(value), value)
