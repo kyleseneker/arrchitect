@@ -400,7 +400,7 @@ func (c *HTTPClient) DoRaw(ctx context.Context, method, path string, body io.Rea
 	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, body)
 	if err != nil {
 		outcome = outcomeError
-		return nil, fmt.Errorf("creating request: %w", err)
+		return nil, fmt.Errorf("creating request: %w", withoutQuery(err))
 	}
 
 	if contentType != "" {
@@ -412,7 +412,7 @@ func (c *HTTPClient) DoRaw(ctx context.Context, method, path string, body io.Rea
 	if err != nil {
 		outcome = outcomeError
 		metrics.AppAPIErrorsTotal.WithLabelValues(c.appLabel, "network").Inc()
-		return nil, transportFailure(fmt.Errorf("executing request: %w", err))
+		return nil, transportFailure(fmt.Errorf("executing request: %w", withoutQuery(err)))
 	}
 	defer func() { _ = resp.Body.Close() }()
 
@@ -423,7 +423,8 @@ func (c *HTTPClient) DoRaw(ctx context.Context, method, path string, body io.Rea
 	}
 	if len(respBody) > maxResponseBytes {
 		outcome = outcomeError
-		return nil, fmt.Errorf("response from %s is larger than %d MiB", path, maxResponseBytes>>20)
+		endpoint, _, _ := strings.Cut(path, "?")
+		return nil, fmt.Errorf("response from %s is larger than %d MiB", endpoint, maxResponseBytes>>20)
 	}
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -433,6 +434,15 @@ func (c *HTTPClient) DoRaw(ctx context.Context, method, path string, body io.Rea
 	}
 
 	return respBody, nil
+}
+
+// withoutQuery drops the query from the URL a failed request's error names.
+// Some apps take a credential there, and the error can reach a status or a log.
+func withoutQuery(err error) error {
+	if urlErr, ok := errors.AsType[*url.Error](err); ok {
+		urlErr.URL, _, _ = strings.Cut(urlErr.URL, "?")
+	}
+	return err
 }
 
 // transportFailure marks a request that got no answer. A certificate the
