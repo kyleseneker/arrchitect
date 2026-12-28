@@ -301,6 +301,9 @@ func Run(ctx context.Context, o Options) (Result, error) {
 		Name: o.SecretName, Namespace: o.Namespace,
 		StringData: map[string]string{},
 	}
+	if err := r.warnPlainCredentials(append([]client.Object{obj}, objects...)); err != nil {
+		return Result{}, err
+	}
 	var unfilled []string
 	for _, key := range referencedKeys(append([]client.Object{obj}, objects...), o.SecretName) {
 		if value := r.creds.values[key]; value != "" {
@@ -593,19 +596,45 @@ func (r *reader) warn(format string, args ...any) {
 	r.warnings = append(r.warnings, fmt.Sprintf(format, args...))
 }
 
-// feedURL warns about a feed whose URL holds a credential, which the config can
-// only hold as plain text. It names the host, because qBittorrent names a feed
-// after its whole URL by default.
-func (r *reader) feedURL(value any) {
-	text, _ := value.(string)
-	if !holdsURLCredential(text) {
-		return
+// warnPlainCredentials warns about the URLs in the finished config that still
+// hold a credential, such as an RSS feed's. It names the fields and not the
+// items, because an app may name an item after its URL.
+func (r *reader) warnPlainCredentials(objs []client.Object) error {
+	for _, obj := range objs {
+		raw, err := json.Marshal(obj)
+		if err != nil {
+			return err
+		}
+		var doc map[string]any
+		if err := json.Unmarshal(raw, &doc); err != nil {
+			return err
+		}
+		if fields := plainCredentials(doc["spec"], "spec"); len(fields) > 0 {
+			r.warn("%v: these hold a URL with a credential, which the config can't read from a Secret; keep the config out of Git: %s",
+				doc["kind"], strings.Join(fields, ", "))
+		}
 	}
-	host := ""
-	if u, err := url.Parse(text); err == nil {
-		host = u.Host
+	return nil
+}
+
+// plainCredentials returns the path of each URL in value that holds a credential.
+func plainCredentials(value any, path string) []string {
+	var found []string
+	switch v := value.(type) {
+	case string:
+		if strings.Contains(v, "://") && holdsURLCredential(v) {
+			found = append(found, path)
+		}
+	case []any:
+		for i, item := range v {
+			found = append(found, plainCredentials(item, fmt.Sprintf("%s[%d]", path, i))...)
+		}
+	case map[string]any:
+		for _, key := range slices.Sorted(maps.Keys(v)) {
+			found = append(found, plainCredentials(v[key], path+"."+key)...)
+		}
 	}
-	r.warn("a feed on %q has a credential in its URL, which the config can't read from a Secret; keep the config out of Git", host)
+	return found
 }
 
 func (r *reader) list(path string) ([]map[string]any, error) {
@@ -760,24 +789,21 @@ func isSecret(name, value string) bool {
 	return isCredential(name) || holdsURLCredential(value)
 }
 
-// holdsURLCredential reports whether text is a URL, or the end of one such as
-// &apikey=..., with a login or a parameter whose name marks a credential.
+var (
+	urlLogin     = regexp.MustCompile(`://[^/?#\s]*@`)
+	urlParameter = regexp.MustCompile(`[?&;]([^?&;=#\s]+)=[^?&;=#\s]`)
+)
+
+// holdsURLCredential reports whether text has a URL, or the end of one such as
+// &apikey=..., with a login or a parameter whose name marks a credential. It
+// doesn't parse the URL, because url.Parse and url.ParseQuery drop what they
+// can't read, such as a parameter that ends in a semicolon.
 func holdsURLCredential(text string) bool {
-	text, _, _ = strings.Cut(text, "#")
-	_, query, _ := strings.Cut(text, "?")
-	if strings.HasPrefix(text, "&") {
-		query = text
-	}
-	if u, err := url.Parse(text); err == nil && u.User != nil {
+	if urlLogin.MatchString(text) {
 		return true
 	}
-	params, _ := url.ParseQuery(query)
-	for name, values := range params {
-		if isCredential(name) && slices.ContainsFunc(values, func(v string) bool { return v != "" }) {
-			return true
-		}
-	}
-	return false
+	text, _, _ = strings.Cut(text, "#")
+	return slices.ContainsFunc(urlParameter.FindAllStringSubmatch(text, -1), func(m []string) bool { return isCredential(m[1]) })
 }
 
 // holdsCredential reports whether value is a list of keys and values, such as

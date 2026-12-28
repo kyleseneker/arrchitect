@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -216,24 +217,51 @@ func TestHoldsURLCredential(t *testing.T) {
 	for _, value := range []string{
 		"http://me:hunter2@hook.example.com", "https://token@hook.example.com", "https://example.com/rss?passkey=abc", "https://example.com/api?t=search&apikey=abc",
 		"&apikey=abc", "https://example.com/rss?torrent_pass=abc#top",
+		"https://example.com/rss?apikey=abc;cat=5", "https://example.com/rss?cat=5;apikey=abc", "https://example.com/rss?apikey=a%zz",
+		`Anime\https://me:hunter2@example.com/rss`, "curl https://example.com https://me:hunter2@example.com",
 	} {
 		assert.True(t, holdsURLCredential(value), value)
 	}
 	for _, value := range []string{
 		"", "http://hook.example.com", "https://example.com/rss?cat=5000", "https://example.com/rss?apikey=", "&cat=5000", "password=hunter2",
+		"https://example.com/@me", "https://example.com/rss?to=me@example.com",
 		"https://example.com/rss#help?token=public",
 	} {
 		assert.False(t, holdsURLCredential(value), value)
 	}
 }
 
-func TestFeedURLWarnsAboutACredential(t *testing.T) {
-	r := &reader{}
-	r.feedURL("https://shows.example/rss?cat=5")
-	assert.Empty(t, r.warnings)
-	r.feedURL("https://me:hunter2@shows.example/rss?passkey=abc123")
-	assert.Equal(t, []string{`a feed on "shows.example" has a credential in its URL, which the config can't read from a Secret; ` +
-		"keep the config out of Git"}, r.warnings)
+func TestExportWarnsAboutCredentialsLeftInURLs(t *testing.T) {
+	const feed = "https://shows.example/rss?passkey=abc123"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v2/auth/login":
+			http.SetCookie(w, &http.Cookie{Name: "SID", Value: "session", Path: "/"})
+			_, _ = w.Write([]byte("Ok."))
+		case "/api/v2/rss/items":
+			_, _ = w.Write([]byte(`{"Moved":{"url":"https://me:hunter2@moved.example/rss"},"Open":{"url":"https://open.example/rss?cat=5"},` +
+				`"` + feed + `":{"url":"https://shows.example/rss"}}`))
+		case "/api/v2/rss/rules":
+			_, _ = w.Write([]byte(`{"Show":{"affectedFeeds":["https://open.example/rss","` + feed + `"]}}`))
+		default:
+			_, _ = w.Write([]byte(`{}`))
+		}
+	}))
+	t.Cleanup(srv.Close)
+	warned := func(exclude ...string) string {
+		res, err := Run(context.Background(), Options{App: "qbittorrent", URL: srv.URL, Username: "u", Password: "p", Exclude: exclude})
+		require.NoError(t, err)
+		i := slices.IndexFunc(res.Warnings, func(w string) bool { return strings.Contains(w, "keep the config out of Git") })
+		if i < 0 {
+			return ""
+		}
+		return res.Warnings[i]
+	}
+
+	const warning = "QBittorrent: these hold a URL with a credential, which the config can't read from a Secret; keep the config out of Git: "
+	assert.Equal(t, warning+"spec.rssFeeds[0].url, spec.rssFeeds[2].name, spec.rssRules[0].affectedFeeds[1]", warned())
+	assert.Equal(t, warning+"spec.rssRules[0].affectedFeeds[1]", warned("rssFeeds"))
+	assert.Empty(t, warned("rssFeeds", "rssRules"))
 }
 
 func TestFieldsMoveCredentialsNamedByNeitherKeyNorMaskToTheSecret(t *testing.T) {

@@ -199,7 +199,6 @@ func (r *reader) autobrrIRCNetwork(n map[string]any, proxyNames map[float64]any)
 func (r *reader) autobrrFeed(f map[string]any) map[string]any {
 	name, _ := f["name"].(string)
 	feed := pick(f, "name", "url")
-	r.feedURL(f["url"])
 	feed["type"] = crdName(autobrrFeedTypes, f["type"])
 	feed["enabled"] = f["enabled"]
 	if interval := num(f["interval"]); interval != 0 {

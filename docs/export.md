@@ -82,7 +82,9 @@ produces `SecretNotFound` on the resource that needs it.
 
 A URL with a login or a key in it goes to the Secret where the field can
 read one. An RSS feed's URL can't, so export leaves it in the config and
-warns. Keep that config out of Git.
+lists the field in a warning. Keep that config out of Git. Export can't
+recognize a key inside a URL's path, such as a tracker's announce URL, so
+check the URLs yourself.
 
 ### Keep Just One Download Client
 
