@@ -90,14 +90,16 @@ sync-crds: manifests ## Copy the generated CRDs into the chart, kept on uninstal
 	done
 	@echo "CRDs synced into $(CHART_CRDS)"
 
+GENERATED := config/crd/bases config/rbac $(CHART_CRDS) ':(glob)api/**/zz_generated.deepcopy.go'
+
 .PHONY: verify-crds
-verify-crds: sync-crds ## Fail if the chart's CRDs differ from the generated ones.
-	@if [ -n "$$(git status --porcelain $(CHART_CRDS))" ]; then \
-		echo "chart CRDs are out of date; run 'make sync-crds' and commit"; \
-		git --no-pager diff --stat $(CHART_CRDS); \
+verify-crds: generate sync-crds ## Fail if the CRDs, ClusterRole or DeepCopy methods differ from the generated ones.
+	@if [ -n "$$(git status --porcelain $(GENERATED))" ]; then \
+		echo "generated files are out of date; run 'make manifests generate sync-crds' and commit"; \
+		git --no-pager diff --stat $(GENERATED); \
 		exit 1; \
 	fi
-	@echo "chart CRDs are up to date"
+	@echo "generated CRDs, ClusterRole and DeepCopy methods are up to date"
 
 .PHONY: api-docs
 api-docs: crd-ref-docs ## Generate the API reference in docs/api.md from the API types.

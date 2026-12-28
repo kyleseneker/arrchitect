@@ -33,7 +33,7 @@ of the same name.
 | --- | --- | --- |
 | `make test` | Unit tests against fakes, with the race detector; envtest tests against a real kube-apiserver for every sample, admission rule and controller; and `test/consistency`, which checks that the chart, Renovate, the README's supported apps table and `docs/api.md` agree with the code | Go, Helm |
 | `make test-chart` | The chart's templates, with the helm-unittest suites in `chart/arrchitect/tests`. CI also runs `ct lint` | Helm |
-| `make verify-crds` | That the chart carries the generated CRDs | |
+| `make verify-crds` | That the CRDs, the chart's copies of them, the ClusterRole and the DeepCopy methods match what the code generates | |
 | `make verify-api-docs` | That `docs/api.md` matches the API types | |
 | `make docs` | That the docs site builds with no broken links. Titles and headings in `docs/` use title case | Python 3.11 or later |
 | `make verify-crd-compat` | crdify's report of CRD changes since the last release that existing resources could break on. In CI it shows as a warning, not a failure, while the API is v1alpha1 | git history |
