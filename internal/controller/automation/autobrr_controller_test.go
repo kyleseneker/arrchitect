@@ -597,6 +597,21 @@ func TestAutobrrFilterAndActionSendTheirCriteriaUnderAutobrrKeys(t *testing.T) {
 	}
 }
 
+// A scoped API key may not be allowed to list the download clients.
+func TestAutobrrFilterListsDownloadClientsOnlyForAnActionNamingOne(t *testing.T) {
+	app := &fakeAutobrr{forbidden: []string{"downloaders"}}
+	cfg := autobrrConfig(app.serve(t))
+	cfg.Spec.Filters = []automationv1alpha1.AutobrrFilter{{
+		Name: "TV", Actions: []automationv1alpha1.AutobrrFilterAction{{Name: "Run", Type: "Exec"}},
+	}}
+
+	c := runAutobrr(t, cfg, true)
+
+	assert.True(t, app.saw(http.MethodPost, "/api/actions"))
+	assert.False(t, app.saw(http.MethodGet, "/api/downloaders"))
+	assert.Equal(t, conditionTrue, autobrrReady(t, c))
+}
+
 func TestAutobrrActionReadsItsWebhookURLAndHeadersFromSecrets(t *testing.T) {
 	app := &fakeAutobrr{}
 	cfg := autobrrConfig(app.serve(t))
