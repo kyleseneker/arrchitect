@@ -276,6 +276,7 @@ type DownloadClient struct {
 
 // QualityProfile defines a quality profile that controls which qualities are acceptable
 // and when upgrades should occur.
+// +kubebuilder:validation:XValidation:rule="!has(self.cutoff) || (has(self.items) && self.items.exists(i, has(i.quality) ? i.quality.name == self.cutoff : i.name == self.cutoff))",message="cutoff must be a quality or group at the top level of items"
 type QualityProfile struct {
 	// name is the display name of the quality profile.
 	// +required
@@ -290,6 +291,7 @@ type QualityProfile struct {
 	// Must match a quality name or group name in the items list.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=100
 	Cutoff string `json:"cutoff,omitempty"`
 
 	// minFormatScore is the minimum custom format score required to grab a release.
@@ -315,6 +317,7 @@ type QualityProfile struct {
 	// an individual quality (with quality set) or a quality group (with name and items set).
 	// +optional
 	// +listType=atomic
+	// +kubebuilder:validation:MaxItems=100
 	Items []QualityProfileItem `json:"items,omitempty"`
 
 	// formatItems assigns custom format scores within this profile.

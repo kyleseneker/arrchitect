@@ -138,6 +138,19 @@ func TestAdmissionRules(t *testing.T) {
 		{name: "two delay profiles without tags", kind: "Sonarr", spec: conn + `
   delayProfiles: [{usenetDelay: 30}, {tagLabels: []}]`,
 			rejected: "only one delay profile can be without tags"},
+		{name: "a cutoff naming a quality", kind: "Radarr", spec: conn + `
+  qualityProfiles: [{name: HD, cutoff: Bluray-1080p, items: [{quality: {name: Bluray-1080p}}]}]`},
+		{name: "a cutoff naming a group", kind: "Sonarr", spec: conn + `
+  qualityProfiles: [{name: HD, cutoff: WEB, items: [{name: WEB, items: [{quality: {name: WEBDL-1080p}}]}]}]`},
+		{name: "a cutoff its items lack", kind: "Lidarr", spec: conn + `
+  qualityProfiles: [{name: HD, cutoff: FLAC, items: [{quality: {name: MP3-320}}]}]`,
+			rejected: "cutoff must be a quality or group at the top level of items"},
+		{name: "a cutoff inside a group", kind: "Readarr", spec: conn + `
+  qualityProfiles: [{name: HD, cutoff: EPUB, items: [{name: Books, items: [{quality: {name: EPUB}}]}]}]`,
+			rejected: "cutoff must be a quality or group at the top level of items"},
+		{name: "a cutoff without items", kind: "Radarr", spec: conn + `
+  qualityProfiles: [{name: HD, cutoff: Bluray-1080p}]`,
+			rejected: "cutoff must be a quality or group at the top level of items"},
 		{name: "duplicate notification names", kind: "Radarr", spec: conn + `
   notifications: [{name: Hook, implementation: Webhook}, {name: Hook, implementation: Discord}]`,
 			rejected: "Duplicate value"},

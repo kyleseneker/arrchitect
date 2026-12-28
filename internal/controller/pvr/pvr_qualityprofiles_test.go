@@ -3,6 +3,7 @@ package pvr
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -16,6 +17,7 @@ import (
 
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 	"github.com/kyleseneker/arrchitect/internal/engine"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
 )
 
@@ -484,6 +486,44 @@ func TestQualityProfileLanguageIsLookedUpByName(t *testing.T) {
 	mu.Lock()
 	defer mu.Unlock()
 	assert.NotContains(t, paths, "/api/v3/language", "the languages are read only for a profile that names one")
+}
+
+func TestQualityProfileRefusesACutoffItsItemsLack(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/qualitydefinition") {
+			_, _ = w.Write([]byte(`[{"quality": {"id": 3, "name": "WEBDL-1080p"}}, {"quality": {"id": 7, "name": "Bluray-1080p"}}]`))
+			return
+		}
+		_, _ = w.Write([]byte(`[]`))
+	}))
+	t.Cleanup(srv.Close)
+	hc, err := httpapi.NewHTTPClient(srv.URL, httpapi.AuthNone, httpapi.WithTransport(&http.Transport{}))
+	require.NoError(t, err)
+	web := commonv1alpha1.QualityReference{Name: "WEBDL-1080p"}
+	group := commonv1alpha1.QualityProfileItem{Name: "WEB 1080p", Items: []commonv1alpha1.QualityProfileGroupItem{{Quality: web}}}
+
+	for _, tc := range []struct {
+		name, cutoff string
+		items        []commonv1alpha1.QualityProfileItem
+		refused      bool
+	}{
+		{name: "a declared quality", cutoff: "WEBDL-1080p", items: []commonv1alpha1.QualityProfileItem{{Quality: web}}},
+		{name: "a declared group", cutoff: "WEB 1080p", items: []commonv1alpha1.QualityProfileItem{group}},
+		{name: "a quality left out", cutoff: "Bluray-1080p", items: []commonv1alpha1.QualityProfileItem{{Quality: web}}, refused: true},
+		{name: "a quality inside a group", cutoff: "WEBDL-1080p", items: []commonv1alpha1.QualityProfileItem{group}, refused: true},
+		{name: "no items", cutoff: "WEBDL-1080p", refused: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := qualityProfileResources(context.Background(), hc, "v3",
+				[]commonv1alpha1.QualityProfile{{Name: "HD", Cutoff: tc.cutoff, Items: tc.items}}, nil)
+			if !tc.refused {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorContains(t, err, fmt.Sprintf("qualityProfiles(HD): cutoff %q must be a quality or group at the top level of items", tc.cutoff))
+			assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
+		})
+	}
 }
 
 func TestCheckQualitiesTakesTheAppsIDs(t *testing.T) {

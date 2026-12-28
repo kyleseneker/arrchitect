@@ -60,6 +60,7 @@ type SonarrSpec struct {
 	// +listType=map
 	// +listMapKey=name
 	// +kubebuilder:validation:XValidation:rule="self.all(p, !has(p.language))",message="only Radarr quality profiles take a language"
+	// +kubebuilder:validation:MaxItems=50
 	QualityProfiles []commonv1alpha1.QualityProfile `json:"qualityProfiles,omitempty"`
 
 	// customFormats defines custom format scoring rules for release selection.

@@ -2188,7 +2188,7 @@ _Appears in:_
 | `metadataProvider` _[LidarrMetadataProvider](#lidarrmetadataprovider)_ | metadataProvider configures the tags Lidarr writes into audio files and<br />the metadata server it uses. |  | Optional: \{\} <br /> |
 | `rootFolders` _[LidarrRootFolder](#lidarrrootfolder) array_ | rootFolders defines music library root folder paths. |  | Optional: \{\} <br /> |
 | `remotePathMappings` _[RemotePathMapping](#remotepathmapping) array_ | remotePathMappings translates paths reported by remote download clients.<br />Entries are matched by host and remotePath. Only operator-created entries can be pruned. |  | Optional: \{\} <br /> |
-| `qualityProfiles` _[QualityProfile](#qualityprofile) array_ | qualityProfiles defines quality profiles for controlling download quality preferences. |  | Optional: \{\} <br /> |
+| `qualityProfiles` _[QualityProfile](#qualityprofile) array_ | qualityProfiles defines quality profiles for controlling download quality preferences. |  | MaxItems: 50 <br />Optional: \{\} <br /> |
 | `customFormats` _[CustomFormat](#customformat) array_ | customFormats defines custom format scoring rules for release selection. |  | Optional: \{\} <br /> |
 | `qualityDefinitions` _[QualityDefinition](#qualitydefinition) array_ | qualityDefinitions sets the size limits of the app's qualities. The app<br />has a fixed set of qualities, so none is created or pruned, and qualities<br />left out keep their limits. |  | Optional: \{\} <br /> |
 | `metadataConsumers` _[MetadataConsumer](#metadataconsumer) array_ | metadataConsumers configures the app's metadata writers, which it keeps<br />one of per type: none is created or pruned, and consumers left out keep<br />their settings. |  | Optional: \{\} <br /> |
@@ -3544,12 +3544,12 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `name` _string_ | name is the display name of the quality profile. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `upgradeAllowed` _boolean_ | upgradeAllowed controls whether upgrades to better qualities are allowed. |  | Optional: \{\} <br /> |
-| `cutoff` _string_ | cutoff is the quality or group name at which quality upgrades stop.<br />Must match a quality name or group name in the items list. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `cutoff` _string_ | cutoff is the quality or group name at which quality upgrades stop.<br />Must match a quality name or group name in the items list. |  | MaxLength: 100 <br />MinLength: 1 <br />Optional: \{\} <br /> |
 | `minFormatScore` _integer_ | minFormatScore is the minimum custom format score required to grab a release. |  | Optional: \{\} <br /> |
 | `cutoffFormatScore` _integer_ | cutoffFormatScore is the custom format score at which upgrades stop. |  | Optional: \{\} <br /> |
 | `minUpgradeFormatScore` _integer_ | minUpgradeFormatScore is the minimum score improvement required for a format-based upgrade. |  | Optional: \{\} <br /> |
 | `language` _string_ | language is the language a release must be in, by the name Radarr gives<br />it, such as English, Original or Any. Radarr only. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `items` _[QualityProfileItem](#qualityprofileitem) array_ | items defines the quality ordering and allowed states.<br />Items at the end of the list are higher priority. Each item is either<br />an individual quality (with quality set) or a quality group (with name and items set). |  | ExactlyOneOf: [name quality] <br />Optional: \{\} <br /> |
+| `items` _[QualityProfileItem](#qualityprofileitem) array_ | items defines the quality ordering and allowed states.<br />Items at the end of the list are higher priority. Each item is either<br />an individual quality (with quality set) or a quality group (with name and items set). |  | ExactlyOneOf: [name quality] <br />MaxItems: 100 <br />Optional: \{\} <br /> |
 | `formatItems` _[QualityProfileFormatItem](#qualityprofileformatitem) array_ | formatItems assigns custom format scores within this profile.<br />Reference custom formats by name; IDs are resolved automatically. |  | Optional: \{\} <br /> |
 
 
@@ -4031,7 +4031,7 @@ _Appears in:_
 | `importListConfig` _[RadarrImportListConfig](#radarrimportlistconfig)_ | importListConfig configures what Radarr does with a movie its import<br />lists no longer have. |  | Optional: \{\} <br /> |
 | `rootFolders` _[RootFolder](#rootfolder) array_ | rootFolders defines media library root folder paths. |  | Optional: \{\} <br /> |
 | `remotePathMappings` _[RemotePathMapping](#remotepathmapping) array_ | remotePathMappings translates paths reported by remote download clients.<br />Entries are matched by host and remotePath. Only operator-created entries can be pruned. |  | Optional: \{\} <br /> |
-| `qualityProfiles` _[QualityProfile](#qualityprofile) array_ | qualityProfiles defines quality profiles for controlling download quality preferences. |  | Optional: \{\} <br /> |
+| `qualityProfiles` _[QualityProfile](#qualityprofile) array_ | qualityProfiles defines quality profiles for controlling download quality preferences. |  | MaxItems: 50 <br />Optional: \{\} <br /> |
 | `customFormats` _[CustomFormat](#customformat) array_ | customFormats defines custom format scoring rules for release selection. |  | Optional: \{\} <br /> |
 | `qualityDefinitions` _[QualityDefinition](#qualitydefinition) array_ | qualityDefinitions sets the size limits of the app's qualities. The app<br />has a fixed set of qualities, so none is created or pruned, and qualities<br />left out keep their limits. |  | Optional: \{\} <br /> |
 | `metadataConsumers` _[MetadataConsumer](#metadataconsumer) array_ | metadataConsumers configures the app's metadata writers, which it keeps<br />one of per type: none is created or pruned, and consumers left out keep<br />their settings. |  | Optional: \{\} <br /> |
@@ -4542,7 +4542,7 @@ _Appears in:_
 | `development` _[ReadarrDevelopment](#readarrdevelopment)_ | development holds the settings on Readarr's hidden development page. |  | Optional: \{\} <br /> |
 | `rootFolders` _[ReadarrRootFolder](#readarrrootfolder) array_ | rootFolders defines book library root folder paths. |  | Optional: \{\} <br /> |
 | `remotePathMappings` _[RemotePathMapping](#remotepathmapping) array_ | remotePathMappings translates paths reported by remote download clients.<br />Entries are matched by host and remotePath. Only operator-created entries can be pruned. |  | Optional: \{\} <br /> |
-| `qualityProfiles` _[QualityProfile](#qualityprofile) array_ | qualityProfiles defines quality profiles for controlling download quality preferences. |  | Optional: \{\} <br /> |
+| `qualityProfiles` _[QualityProfile](#qualityprofile) array_ | qualityProfiles defines quality profiles for controlling download quality preferences. |  | MaxItems: 50 <br />Optional: \{\} <br /> |
 | `customFormats` _[CustomFormat](#customformat) array_ | customFormats defines custom format scoring rules for release selection. |  | Optional: \{\} <br /> |
 | `qualityDefinitions` _[QualityDefinition](#qualitydefinition) array_ | qualityDefinitions sets the size limits of the app's qualities. The app<br />has a fixed set of qualities, so none is created or pruned, and qualities<br />left out keep their limits. |  | Optional: \{\} <br /> |
 | `delayProfiles` _[DelayProfile](#delayprofile) array_ | delayProfiles defines delay profiles. The app checks tagged profiles in<br />the order listed, and the default profile, the one without tags, last.<br />Only operator-created profiles can be pruned, so the default never is. |  | MaxItems: 50 <br />Optional: \{\} <br /> |
@@ -5720,7 +5720,7 @@ _Appears in:_
 | `importListConfig` _[SonarrImportListConfig](#sonarrimportlistconfig)_ | importListConfig configures what Sonarr does with a series its import<br />lists no longer have. |  | Optional: \{\} <br /> |
 | `rootFolders` _[RootFolder](#rootfolder) array_ | rootFolders defines media library root folder paths. |  | Optional: \{\} <br /> |
 | `remotePathMappings` _[RemotePathMapping](#remotepathmapping) array_ | remotePathMappings translates paths reported by remote download clients.<br />Entries are matched by host and remotePath. Only operator-created entries can be pruned. |  | Optional: \{\} <br /> |
-| `qualityProfiles` _[QualityProfile](#qualityprofile) array_ | qualityProfiles defines quality profiles for controlling download quality preferences. |  | Optional: \{\} <br /> |
+| `qualityProfiles` _[QualityProfile](#qualityprofile) array_ | qualityProfiles defines quality profiles for controlling download quality preferences. |  | MaxItems: 50 <br />Optional: \{\} <br /> |
 | `customFormats` _[CustomFormat](#customformat) array_ | customFormats defines custom format scoring rules for release selection. |  | Optional: \{\} <br /> |
 | `qualityDefinitions` _[QualityDefinition](#qualitydefinition) array_ | qualityDefinitions sets the size limits of the app's qualities. The app<br />has a fixed set of qualities, so none is created or pruned, and qualities<br />left out keep their limits. |  | Optional: \{\} <br /> |
 | `metadataConsumers` _[MetadataConsumer](#metadataconsumer) array_ | metadataConsumers configures the app's metadata writers, which it keeps<br />one of per type: none is created or pruned, and consumers left out keep<br />their settings. |  | Optional: \{\} <br /> |

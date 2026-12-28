@@ -63,6 +63,7 @@ type RadarrSpec struct {
 	// +optional
 	// +listType=map
 	// +listMapKey=name
+	// +kubebuilder:validation:MaxItems=50
 	QualityProfiles []commonv1alpha1.QualityProfile `json:"qualityProfiles,omitempty"`
 
 	// customFormats defines custom format scoring rules for release selection.
