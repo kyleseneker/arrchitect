@@ -407,6 +407,16 @@ func TestSabnzbdAServerWithoutItsSecretHoldsBackOnlyServerPrune(t *testing.T) {
 	assert.Equal(t, []string{"old"}, managed["servers"])
 }
 
+func TestSabnzbdCategoryNameIsLowercasedAsPythonDoes(t *testing.T) {
+	for name, want := range map[string]string{
+		"Movies":  "movies",
+		"İndir":   "i\u0307ndir",
+		"ΤΑΙΝΙΕΣ": "ταινιες",
+	} {
+		assert.Equal(t, want, sabnzbdCategoryName(downloadsv1alpha1.SabnzbdCategory{Name: name}))
+	}
+}
+
 func TestSabnzbdPruneKeepsACategoryDeclaredWithCapitals(t *testing.T) {
 	app := &fakeSabnzbd{config: map[string]any{"categories": sabnzbdEntries("*", "movies", "stale")}}
 	cfg := sabnzbdConfig(app.serve(t))

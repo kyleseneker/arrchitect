@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 
+	"golang.org/x/text/cases"
+	"golang.org/x/text/language"
 	"k8s.io/client-go/tools/events"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -595,9 +597,10 @@ func withServerQuota(current map[string]any, name string, vals map[string]string
 	return vals
 }
 
-// sabnzbdCategoryName is the category's name as SABnzbd saves it.
+// sabnzbdCategoryName is the category's name as SABnzbd saves it. Unlike
+// strings.ToLower, cases.Lower matches the Python str.lower SABnzbd uses.
 func sabnzbdCategoryName(cat downloadsv1alpha1.SabnzbdCategory) string {
-	return strings.ToLower(cat.Name)
+	return cases.Lower(language.Und).String(cat.Name)
 }
 
 func sabnzbdCategoryValues(cat downloadsv1alpha1.SabnzbdCategory) map[string]string {
