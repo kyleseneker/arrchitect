@@ -95,6 +95,31 @@ func TestExportFlagsOverrideTheEnvironment(t *testing.T) {
 	require.EqualError(t, err, "--api-key or $ARRCHITECT_API_KEY is required")
 }
 
+func TestExportMakesAnExistingSecretFilePrivate(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "/config/") {
+			_, _ = w.Write([]byte(`{}`))
+			return
+		}
+		_, _ = w.Write([]byte(`[]`))
+	}))
+	t.Cleanup(srv.Close)
+	file := filepath.Join(t.TempDir(), "secret.yaml")
+	require.NoError(t, os.WriteFile(file, []byte(strings.Repeat("old\n", 1000)), 0o600))
+	require.NoError(t, os.Chmod(file, 0o644))
+
+	_, _, err := runCLI(t, "export", "sonarr", "--url", srv.URL, "--api-key", "k", "--secret-file", file)
+	require.NoError(t, err)
+
+	info, err := os.Stat(file)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+	written, err := os.ReadFile(file)
+	require.NoError(t, err)
+	assert.Contains(t, string(written), "kind: Secret")
+	assert.NotContains(t, string(written), "old")
+}
+
 func TestExportPrintsTheSecretAndConfig(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.Contains(r.URL.Path, "/config/") {
