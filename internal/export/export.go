@@ -805,7 +805,17 @@ func isSecret(name, value string) bool {
 var (
 	urlLogin     = regexp.MustCompile(`^[^/?#\s]*@`)
 	urlParameter = regexp.MustCompile(`[?&;]([^?&;=#\s]+)=`)
+	urlEscape    = regexp.MustCompile(`%[0-9A-Fa-f]{2}`)
 )
+
+// unescape decodes text's valid escapes and leaves the rest as it is, where
+// url.QueryUnescape gives up on the whole text.
+func unescape(text string) string {
+	return urlEscape.ReplaceAllStringFunc(text, func(escape string) string {
+		decoded, _ := url.PathUnescape(escape)
+		return decoded
+	})
+}
 
 // holdsURLCredential reports whether text has a URL, or the end of one such as
 // &apikey=..., with a login or a parameter whose name marks a credential. It
@@ -813,19 +823,16 @@ var (
 // can't read, such as a parameter that ends in a semicolon.
 func holdsURLCredential(text string) bool {
 	// A URL inside another one's parameter is encoded.
-	if decoded, err := url.QueryUnescape(text); err == nil && decoded != text && holdsURLCredential(decoded) {
+	if decoded := unescape(text); decoded != text && holdsURLCredential(decoded) {
 		return true
 	}
-	for i, part := range strings.Split(text, "://") {
+	for i, part := range strings.SplitAfter(text, "://") {
 		if i > 0 && urlLogin.MatchString(part) {
 			return true
 		}
 		part, _, _ = strings.Cut(part, "#")
 		for _, m := range urlParameter.FindAllStringSubmatchIndex(part, -1) {
-			name, value := part[m[2]:m[3]], part[m[1]:]
-			if decoded, err := url.QueryUnescape(name); err == nil {
-				name = decoded
-			}
+			name, value := unescape(part[m[2]:m[3]]), part[m[1]:]
 			if value != "" && !strings.ContainsAny(value[:1], "&; \t\r\n") && isCredential(name) {
 				return true
 			}
