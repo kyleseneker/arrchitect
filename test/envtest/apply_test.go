@@ -227,6 +227,9 @@ func TestAdmissionRules(t *testing.T) {
   qualityProfiles:
     - name: HD
       items: [{quality: {name: Bluray-1080p}}, {name: WEB, items: [{quality: {name: WEBDL-1080p}}]}]`},
+		{name: "a quality profile item with both a name and a quality", kind: "Sonarr", spec: conn + `
+  qualityProfiles: [{name: HD, items: [{name: WEB, quality: {name: WEBDL-1080p}}]}]`,
+			rejected: "exactly one of the fields in [name quality] must be set"},
 		{name: "a quality with only an ID", kind: "Sonarr", spec: conn + `
   qualityProfiles: [{name: HD, items: [{quality: {id: 7}}]}]`,
 			rejected: "Required value"},
@@ -281,6 +284,13 @@ func TestAdmissionRules(t *testing.T) {
     passwordSecretRef: {name: app, key: password}
   scheduledTasks: [{key: RefreshLibrary, triggers: [{type: IntervalTrigger, intervalMinutes: 60, dayOfWeek: Monday}]}]`,
 			rejected: "dayOfWeek goes with a WeeklyTrigger"},
+		{name: "a Jellyfin startup trigger with an interval", kind: "Jellyfin", spec: `
+  connection: {url: http://jellyfin:8096}
+  adminUser:
+    usernameSecretRef: {name: app, key: username}
+    passwordSecretRef: {name: app, key: password}
+  scheduledTasks: [{key: RefreshLibrary, triggers: [{type: StartupTrigger, intervalMinutes: 60}]}]`,
+			rejected: "intervalMinutes goes with an IntervalTrigger"},
 		{name: "a Jellyfin trigger time past midnight", kind: "Jellyfin", spec: `
   connection: {url: http://jellyfin:8096}
   adminUser:
@@ -301,6 +311,13 @@ func TestAdmissionRules(t *testing.T) {
     passwordSecretRef: {name: app, key: password}
   reconcile: {prune: true}`,
 			rejected: "Jellyfin doesn't support prune"},
+		{name: "deletionPolicy Delete on Jellyfin", kind: "Jellyfin", spec: `
+  connection: {url: http://jellyfin:8096}
+  adminUser:
+    usernameSecretRef: {name: app, key: username}
+    passwordSecretRef: {name: app, key: password}
+  reconcile: {deletionPolicy: Delete}`,
+			rejected: "Jellyfin doesn't support deletionPolicy Delete"},
 		{name: "Jellyfin fetchers for the types a library holds", kind: "Jellyfin", spec: `
   connection: {url: http://jellyfin:8096}
   adminUser:
@@ -450,6 +467,12 @@ func TestAdmissionRules(t *testing.T) {
 		{name: "a SABnzbd server timeout SABnzbd raises to 20", kind: "Sabnzbd", spec: conn + `
   servers: [{name: Primary, host: news.example.com, port: 563, timeout: 10}]`,
 			rejected: "should be greater than or equal to 20"},
+		{name: "prune on Plex", kind: "Plex", spec: `
+  connection:
+    url: http://plex:32400
+    tokenSecretRef: {name: app, key: token}
+  reconcile: {prune: true}`,
+			rejected: "Plex doesn't support prune"},
 		{name: "deletionPolicy Delete on Plex", kind: "Plex", spec: `
   connection:
     url: http://plex:32400
@@ -600,6 +623,18 @@ func TestAdmissionRules(t *testing.T) {
       tagLabels: [a]
       specifications: [{name: t, implementation: TagSpecification, qualityProfileName: HD}]`,
 			rejected: "qualityProfileName is for a QualityProfileSpecification"},
+		{name: "an auto tag naming a tag on a profile condition", kind: "Sonarr", spec: conn + `
+  autoTags:
+    - name: x
+      tagLabels: [a]
+      specifications: [{name: t, implementation: QualityProfileSpecification, tagLabel: anime}]`,
+			rejected: "tagLabel is for a TagSpecification"},
+		{name: "an auto tag naming a metadata profile on a tag condition", kind: "Lidarr", spec: conn + `
+  autoTags:
+    - name: x
+      tagLabels: [a]
+      specifications: [{name: t, implementation: TagSpecification, metadataProfileName: Standard}]`,
+			rejected: "metadataProfileName is for a MetadataProfileSpecification"},
 		{name: "a Lidarr auto tag naming a metadata profile", kind: "Lidarr", spec: conn + `
   autoTags:
     - name: x
@@ -697,6 +732,18 @@ func TestAdmissionRules(t *testing.T) {
   connection: {url: http://seerr:5055}
   sonarr: [{name: Sonarr, appRef: {kind: Radarr, name: radarr}}]`,
 			rejected: "a sonarr server refers to a Sonarr"},
+		{name: "a Seerr server by reference and host", kind: "Seerr", spec: `
+  connection: {url: http://seerr:5055}
+  sonarr: [{name: Sonarr, appRef: {kind: Sonarr, name: sonarr}, host: sonarr}]`,
+			rejected: "set appRef, or host, port and apiKeySecretRef, not both"},
+		{name: "a Seerr jellyfinAuth referring to Plex", kind: "Seerr", spec: `
+  connection: {url: http://seerr:5055}
+  jellyfinAuth: {appRef: {kind: Plex, name: plex}}`,
+			rejected: "jellyfinAuth refers to a Jellyfin"},
+		{name: "a Seerr jellyfinAuth by reference and host", kind: "Seerr", spec: `
+  connection: {url: http://seerr:5055}
+  jellyfinAuth: {appRef: {kind: Jellyfin, name: jellyfin}, host: jellyfin}`,
+			rejected: "set appRef, or host, port, usernameSecretRef and passwordSecretRef, not both"},
 		{name: "an empty Seerr jellyfinAuth", kind: "Seerr", spec: `
   connection: {url: http://seerr:5055}
   jellyfinAuth: {}`,
@@ -713,6 +760,10 @@ func TestAdmissionRules(t *testing.T) {
   connection: {url: http://seerr:5055}
   jellyfinAuth: {appRef: {kind: Jellyfin, name: jellyfin}}
   main: {mediaServerLogin: true}`},
+		{name: "Seerr library names without a media server", kind: "Seerr", spec: `
+  connection: {url: http://seerr:5055, apiKeySecretRef: {name: seerr, key: api-key}}
+  libraryNames: [Movies]`,
+			rejected: "libraryNames needs jellyfinAuth or plexAuth"},
 		{name: "Seerr discovery, blocklist and quota settings", kind: "Seerr", spec: `
   connection: {url: http://seerr:5055}
   main:
@@ -732,6 +783,10 @@ func TestAdmissionRules(t *testing.T) {
   connection: {url: http://seerr:5055}
   sonarr: [{name: Sonarr, host: sonarr, port: 0, apiKeySecretRef: {name: app, key: k}}]`,
 			rejected: "should be greater than or equal to 1"},
+		{name: "a Seerr plexAuth referring to Jellyfin", kind: "Seerr", spec: `
+  connection: {url: http://seerr:5055}
+  plexAuth: {appRef: {kind: Jellyfin, name: jellyfin}}`,
+			rejected: "plexAuth refers to a Plex"},
 		{name: "a Seerr plexAuth by reference and host", kind: "Seerr", spec: `
   connection: {url: http://seerr:5055}
   plexAuth: {appRef: {kind: Plex, name: plex}, host: plex}`,
@@ -742,6 +797,12 @@ func TestAdmissionRules(t *testing.T) {
 		{name: "a Bazarr sonarr connection referring to Radarr", kind: "Bazarr", spec: conn + `
   sonarr: {appRef: {kind: Radarr, name: radarr}}`,
 			rejected: "sonarr refers to a Sonarr"},
+		{name: "a Bazarr radarr connection referring to Sonarr", kind: "Bazarr", spec: conn + `
+  radarr: {appRef: {kind: Sonarr, name: sonarr}}`,
+			rejected: "radarr refers to a Radarr"},
+		{name: "a Bazarr sonarr connection by reference and host", kind: "Bazarr", spec: conn + `
+  sonarr: {appRef: {kind: Sonarr, name: sonarr}, host: sonarr}`,
+			rejected: "set appRef, or host, port and apiKeySecretRef, not both"},
 		{name: "Bazarr Jellyfin by reference", kind: "Bazarr", spec: conn + `
   jellyfin:
     appRef: {kind: Jellyfin, name: jellyfin}
@@ -764,6 +825,20 @@ func TestAdmissionRules(t *testing.T) {
   mediaServer: {plex: {appRef: {kind: Plex, name: plex}}}
   radarr: [{name: Radarr, appRef: {kind: Radarr, name: radarr}}]
   seerr: {appRef: {kind: Seerr, name: seerr}}`},
+		{name: "Maintainerr with both media servers", kind: "Maintainerr", spec: `
+  connection: {url: http://maintainerr:6246}
+  mediaServer:
+    plex: {appRef: {kind: Plex, name: plex}}
+    jellyfin: {appRef: {kind: Jellyfin, name: jellyfin}}`,
+			rejected: "set exactly one of plex or jellyfin"},
+		{name: "Maintainerr's Plex referring to Jellyfin", kind: "Maintainerr", spec: `
+  connection: {url: http://maintainerr:6246}
+  mediaServer: {plex: {appRef: {kind: Jellyfin, name: jellyfin}}}`,
+			rejected: "plex refers to a Plex"},
+		{name: "Maintainerr's Plex by reference and host", kind: "Maintainerr", spec: `
+  connection: {url: http://maintainerr:6246}
+  mediaServer: {plex: {appRef: {kind: Plex, name: plex}, host: plex}}`,
+			rejected: "set appRef, or host and tokenSecretRef, not both"},
 		{name: "Maintainerr's Jellyfin by reference", kind: "Maintainerr", spec: `
   connection: {url: http://maintainerr:6246}
   mediaServer: {jellyfin: {appRef: {kind: Jellyfin, name: jellyfin}, userId: abc}}`},
@@ -774,6 +849,18 @@ func TestAdmissionRules(t *testing.T) {
 		{name: "Maintainerr's Jellyfin by reference and URL", kind: "Maintainerr", spec: `
   connection: {url: http://maintainerr:6246}
   mediaServer: {jellyfin: {appRef: {kind: Jellyfin, name: jellyfin}, url: http://jellyfin:8096}}`,
+			rejected: "set appRef, or url and apiKeySecretRef, not both"},
+		{name: "Maintainerr's Seerr referring to Sonarr", kind: "Maintainerr", spec: `
+  connection: {url: http://maintainerr:6246}
+  seerr: {appRef: {kind: Sonarr, name: sonarr}}`,
+			rejected: "seerr refers to a Seerr"},
+		{name: "Maintainerr's Seerr by reference and URL", kind: "Maintainerr", spec: `
+  connection: {url: http://maintainerr:6246}
+  seerr: {appRef: {kind: Seerr, name: seerr}, url: http://seerr:5055}`,
+			rejected: "set appRef, or url and apiKeySecretRef, not both"},
+		{name: "a Maintainerr radarr server by reference and URL", kind: "Maintainerr", spec: `
+  connection: {url: http://maintainerr:6246}
+  radarr: [{name: Radarr, appRef: {kind: Radarr, name: radarr}, url: http://radarr:7878}]`,
 			rejected: "set appRef, or url and apiKeySecretRef, not both"},
 		{name: "a Jellyfin with an API key", kind: "Jellyfin", spec: `
   connection:
@@ -844,6 +931,9 @@ func TestAdmissionRules(t *testing.T) {
 			rejected: "a download client refers to a QBittorrent or Sabnzbd"},
 		{name: "an Autobrr download client by reference", kind: "Autobrr", spec: conn + `
   downloadClients: [{name: Radarr, appRef: {kind: Radarr, name: radarr}}]`},
+		{name: "an Autobrr download client by reference and host", kind: "Autobrr", spec: conn + `
+  downloadClients: [{name: Radarr, appRef: {kind: Radarr, name: radarr}, host: radarr}]`,
+			rejected: "set appRef, or type and host, not both"},
 		{name: "an Autobrr download client on port 0", kind: "Autobrr", spec: conn + `
   downloadClients: [{name: qBit, type: qBittorrent, host: "https://qbit:8443", port: 0}]`},
 		{name: "an Autobrr download client on a negative port", kind: "Autobrr", spec: conn + `
