@@ -27,7 +27,7 @@ type Stages struct {
 	// any kind that names them.
 	TagPath string
 	// PlannedTags are the tag labels observe mode may find missing that the
-	// resource declares; see PlannedID.
+	// resource declares; see NamedIDs.Plan.
 	PlannedTags []string
 }
 

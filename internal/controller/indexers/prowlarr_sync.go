@@ -221,7 +221,7 @@ func taggedKind[T any](
 // indexerPayload builds an indexer's payload with the ID of the app profile it
 // names, reading Prowlarr's profiles the first time one does. In observe mode,
 // profiles the resource declares resolve even when Prowlarr lacks them; see
-// engine.PlannedID.
+// engine.NamedIDs.Plan.
 func (o prowlarrOptions) indexerPayload(
 	ctx context.Context, client *httpapi.HTTPClient, observe bool,
 ) func(indexersv1alpha1.ProwlarrIndexer, []int) (map[string]any, error) {

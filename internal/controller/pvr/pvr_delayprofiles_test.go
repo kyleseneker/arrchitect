@@ -195,10 +195,10 @@ func (a *delayAPI) client(t *testing.T) *httpapi.HTTPClient {
 	return hc
 }
 
-func (a *delayAPI) reconcile(t *testing.T, hc *httpapi.HTTPClient, declared []commonv1alpha1.DelayProfile, policy engine.SyncPolicy, managed map[string][]string) outcome {
+func (a *delayAPI) reconcile(t *testing.T, hc *httpapi.HTTPClient, declared []commonv1alpha1.DelayProfile, policy engine.SyncPolicy, managed map[string][]string, plannedTags ...string) outcome {
 	t.Helper()
 	pass := engine.NewPass(hc.AppLabel(), "", policy, managed)
-	errs := reconcileDelayProfiles(context.Background(), hc, "v3", declared, pass, nil)
+	errs := reconcileDelayProfiles(context.Background(), hc, "v3", declared, pass, plannedTags)
 	return outcome{
 		Synced: pass.SyncedItems(), Errors: messages(errs), Drift: pass.Drift(), Pruned: pass.Owned.Pruned(), Managed: pass.Owned.Managed(),
 	}
@@ -610,6 +610,24 @@ func TestDelayProfilesObserveOrdersAProfileItWouldCreate(t *testing.T) {
 			assert.Less(t, app.byTags(1)["order"].(float64), app.profile(live)["order"].(float64))
 		})
 	}
+}
+
+// Observe mode creates no tags, so it stands in for the ones a first pass
+// would create.
+func TestDelayProfilesObserveTellsNewTagsApart(t *testing.T) {
+	app := newDelayAPI(false)
+	result := app.reconcile(t, app.client(t), []commonv1alpha1.DelayProfile{
+		{TagLabels: []string{"anime"}}, {TagLabels: []string{"kids", "family"}},
+	}, engine.SyncPolicy{Observe: true}, nil, "anime", "kids", "family")
+	require.Empty(t, result.Errors)
+	assert.Empty(t, app.writeLog())
+	assert.Subset(t, result.Drift, []string{"delayProfiles(anime)", "delayProfiles(kids,family)"})
+
+	result = app.reconcile(t, app.client(t), []commonv1alpha1.DelayProfile{
+		{TagLabels: []string{"anime"}}, {TagLabels: []string{"kids", "anime"}},
+	}, engine.SyncPolicy{Observe: true}, nil, "anime", "kids")
+	require.Len(t, result.Errors, 1)
+	assert.Contains(t, result.Errors[0], "shares a tag with anime")
 }
 
 func TestDelayProfilesWithProtocolItems(t *testing.T) {

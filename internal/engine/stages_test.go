@@ -224,5 +224,6 @@ func TestStagesPlanDeclaredTagsInObserveMode(t *testing.T) {
 	}
 
 	require.Empty(t, stages.Reconcile(context.Background(), hc, stagesDefinition(), NewPass("test", "", SyncPolicy{Observe: true}, nil)))
-	assert.Equal(t, []int{PlannedID}, got)
+	require.Len(t, got, 1)
+	assert.Negative(t, got[0])
 }
