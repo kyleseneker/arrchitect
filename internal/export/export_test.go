@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -210,6 +211,98 @@ func TestIsCredential(t *testing.T) {
 	} {
 		assert.False(t, isCredential(name), name)
 	}
+}
+
+func TestHoldsURLCredential(t *testing.T) {
+	for _, value := range []string{
+		"http://me:hunter2@hook.example.com", "https://token@hook.example.com", "https://example.com/rss?passkey=abc", "https://example.com/api?t=search&apikey=abc",
+		"&apikey=abc", "https://example.com/rss?torrent_pass=abc#top",
+		"https://example.com/rss?apikey=abc;cat=5", "https://example.com/rss?cat=5;apikey=abc", "https://example.com/rss?apikey=a%zz",
+		"https://example.com/rss?%74oken=abc", "https://example.com/rss?%zztoken=abc",
+		"https://example.com/rss?token==abc", "https://example.com/rss?token=?abc", "https://example.com/rss?q=?token=abc",
+		`Anime #1\https://example.com/rss?passkey=abc`, "https://example.com/#top https://example.com/rss?passkey=abc",
+		"https://proxy.example/?url=https%3A%2F%2Fexample.com%2Frss%3Fpasskey%3Dabc", "https://example.com/rss?token=://abc",
+		"https://proxy.example/?url=https%3A%2F%2Fexample.com%2Frss%3Fpasskey%3Dabc&label=%zz",
+		`Anime\https://me:hunter2@example.com/rss`, "curl https://example.com https://me:hunter2@example.com",
+	} {
+		assert.True(t, holdsURLCredential(value), value)
+	}
+	for _, value := range []string{
+		"", "http://hook.example.com", "https://example.com/rss?cat=5000", "https://example.com/rss?apikey=", "&cat=5000", "password=hunter2",
+		"https://example.com/rss?apikey=&cat=5", "https://example.com/rss?apikey=#top",
+		"https://example.com/@me", "https://example.com/rss?to=me@example.com",
+		"https://example.com/rss#help?token=public",
+	} {
+		assert.False(t, holdsURLCredential(value), value)
+	}
+}
+
+func TestExportWarnsAboutCredentialsLeftInURLs(t *testing.T) {
+	const feed = "https://shows.example/rss?passkey=abc123"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v2/auth/login":
+			http.SetCookie(w, &http.Cookie{Name: "SID", Value: "session", Path: "/"})
+			_, _ = w.Write([]byte("Ok."))
+		case "/api/v2/rss/items":
+			_, _ = w.Write([]byte(`{"Moved":{"url":"https://me:hunter2@moved.example/rss"},"Open":{"url":"https://open.example/rss?cat=5"},` +
+				`"` + feed + `":{"url":"https://shows.example/rss"}}`))
+		case "/api/v2/rss/rules":
+			_, _ = w.Write([]byte(`{"Show":{"affectedFeeds":["https://open.example/rss","` + feed + `"]}}`))
+		default:
+			_, _ = w.Write([]byte(`{}`))
+		}
+	}))
+	t.Cleanup(srv.Close)
+	warned := func(exclude ...string) string {
+		res, err := Run(context.Background(), Options{App: "qbittorrent", URL: srv.URL, Username: "u", Password: "p", Exclude: exclude})
+		require.NoError(t, err)
+		i := slices.IndexFunc(res.Warnings, func(w string) bool { return strings.Contains(w, "keep the config out of Git") })
+		if i < 0 {
+			return ""
+		}
+		return res.Warnings[i]
+	}
+
+	const warning = "QBittorrent: these have a credential in a URL, which the config can't read from a Secret; keep the config out of Git: "
+	assert.Equal(t, warning+"spec.rssFeeds[0], spec.rssFeeds[2], spec.rssRules[0]", warned())
+	assert.Equal(t, warning+"spec.rssRules[0]", warned("rssFeeds"))
+	assert.Empty(t, warned("rssFeeds", "rssRules"))
+}
+
+func TestHoldsPlainCredentialReadsKeysAndNestedValues(t *testing.T) {
+	const secret, public = "https://example.com/rss?token=abc", "https://example.com/rss"
+	for _, value := range []any{secret, []any{public, secret}, map[string]any{"a": []any{map[string]any{"b": secret}}}, map[string]any{secret: 1.0}} {
+		assert.True(t, holdsPlainCredential(value), "%v", value)
+	}
+	for _, value := range []any{nil, 1.0, public, "&token=abc", []any{public}, map[string]any{public: public}} {
+		assert.False(t, holdsPlainCredential(value), "%v", value)
+	}
+}
+
+func TestFieldsMoveCredentialsNamedByNeitherKeyNorMaskToTheSecret(t *testing.T) {
+	item := map[string]any{"name": "Hook", "implementation": "Webhook", "fields": []any{
+		map[string]any{"name": "url", "value": "https://hook.example.com/?token=abc", "privacy": "normal"},
+		map[string]any{"name": "senderId", "value": "me", "privacy": "userName"},
+		map[string]any{"name": "statelessUrls", "value": "discord://id/token"},
+		map[string]any{"name": "method", "value": "post", "privacy": "normal"},
+	}}
+	r := &reader{creds: &credentials{secret: "sonarr-credentials", values: map[string]string{}}}
+
+	fields := r.fields(item, nil, nil, "notification", true)
+
+	ref := func(key string) map[string]any {
+		return map[string]any{"secretKeyRef": map[string]any{"name": "sonarr-credentials", "key": key}}
+	}
+	assert.ElementsMatch(t, []any{
+		map[string]any{"name": "url", "valueFrom": ref("notification-hook-url")},
+		map[string]any{"name": "senderId", "valueFrom": ref("notification-hook-senderid")},
+		map[string]any{"name": "statelessUrls", "valueFrom": ref("notification-hook-statelessurls")},
+		map[string]any{"name": "method", "value": "post"},
+	}, fields)
+
+	assert.Equal(t, []any{map[string]any{"name": "method", "value": "post"}}, r.fields(item, nil, nil, "notification", false))
+	assert.Len(t, r.warnings, 3)
 }
 
 func TestDownloadClientConnectionKeepsReadableCredentialsInTheSecret(t *testing.T) {

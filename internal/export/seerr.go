@@ -157,7 +157,7 @@ func (r *reader) seerrOptions(agent string, v any) (map[string]any, map[string]a
 		case string:
 			switch {
 			case x == "":
-			case isCredential(key):
+			case isSecret(key, x):
 				secrets[key] = r.creds.ref(x, "notification", agent, key)
 			default:
 				options[key] = x
