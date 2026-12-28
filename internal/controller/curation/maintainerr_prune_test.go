@@ -2,14 +2,19 @@ package curation
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/prometheus/client_golang/prometheus/testutil"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/tools/events"
 
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
+	curationv1alpha1 "github.com/kyleseneker/arrchitect/api/curation/v1alpha1"
 	"github.com/kyleseneker/arrchitect/internal/controller/reconciler"
 	"github.com/kyleseneker/arrchitect/internal/metrics"
 )
@@ -64,6 +69,41 @@ func TestMaintainerrDeletionPolicyRemovesRuleGroupsBeforeServers(t *testing.T) {
 	assert.Empty(t, app.groups)
 	require.Len(t, app.servers["radarr"], 1)
 	assert.Equal(t, "hand-made", app.servers["radarr"][0]["serverName"])
+}
+
+// A rule group the user made can use a server the operator created, and
+// Maintainerr then won't delete the server however often it's asked.
+func TestMaintainerrDeletionKeepsAServerInUse(t *testing.T) {
+	app := newFakeMaintainerr()
+	spec := jellyfinSpec(app.serve(t))
+	spec.Sonarr = []curationv1alpha1.MaintainerrArrServer{{
+		Name: "Sonarr", URL: "http://sonarr:8989", APIKeySecretRef: new(secretRef("radarr-api-key")),
+	}}
+	spec.Reconcile = &commonv1alpha1.ReconcileConfig{DeletionPolicy: reconciler.DeletionPolicyDelete}
+	run := newMaintainerrRun(t, spec)
+	run.reconcile(t)
+	require.Len(t, app.servers["sonarr"], 1)
+	app.groups = append(app.groups, map[string]any{
+		"id": 70, "name": "hand-made", "collection": map[string]any{"sonarrSettingsId": app.servers["sonarr"][0]["id"]},
+	})
+	recorder := events.NewFakeRecorder(10)
+	run.r.Recorder = recorder
+
+	require.NoError(t, run.c.Delete(context.Background(), run.get(t)))
+	run.reconcile(t)
+
+	assert.Equal(t, []any{"hand-made"}, groupNames(app.groups))
+	assert.Len(t, app.servers["sonarr"], 1)
+	assert.Empty(t, app.servers["radarr"], "the kind after the refused one was left behind")
+	err := run.c.Get(context.Background(), types.NamespacedName{Name: "maintainerr", Namespace: "media"}, &curationv1alpha1.Maintainerr{})
+	assert.True(t, apierrors.IsNotFound(err), "the resource is still there: %v", err)
+	close(recorder.Events)
+	var recorded []string
+	for event := range recorder.Events {
+		recorded = append(recorded, event)
+	}
+	assert.Contains(t, strings.Join(recorded, "\n"),
+		"sonarr(Sonarr): Maintainerr refused to delete it: Cannot delete setting with associated collections")
 }
 
 func TestMaintainerrObserveReportsWhatPruneWouldDelete(t *testing.T) {

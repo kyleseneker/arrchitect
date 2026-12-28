@@ -246,6 +246,9 @@ func TestRefusalLeavesRetryableFailuresOut(t *testing.T) {
 	}
 	_, got := Refusal(errors.New("connection refused"))
 	assert.False(t, got)
+	reason, got := Refusal(fmt.Errorf("deleting: %w", &httpapi.RefusedError{Reason: "in use"}))
+	assert.True(t, got)
+	assert.Equal(t, "in use", reason)
 }
 
 // Observe mode reports what differs in the result, so status can say so; a

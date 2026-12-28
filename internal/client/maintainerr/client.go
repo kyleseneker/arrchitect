@@ -217,8 +217,13 @@ func (c *Client) post(ctx context.Context, path string, body map[string]any) err
 	return c.checked(c.hc.Do(ctx, http.MethodPost, path, body))
 }
 
+// serverInUse is Maintainerr's reason for keeping a Sonarr or Radarr server a
+// rule group's collection uses.
+const serverInUse = "Cannot delete setting with associated collections"
+
 // checked turns a {code: 0} body into an error. Bodies without a code, such as
-// a bare true, are successes.
+// a bare true, are successes. Only serverInUse is a refusal: Maintainerr answers
+// its own failures the same way, and those may pass on a retry.
 func (c *Client) checked(data []byte, err error) error {
 	if err != nil {
 		return err
@@ -232,6 +237,9 @@ func (c *Client) checked(data []byte, err error) error {
 	}
 	if result.Message == "" {
 		result.Message = "no reason given"
+	}
+	if result.Message == serverInUse {
+		return fmt.Errorf("Maintainerr refused the change: %w", &httpapi.RefusedError{Reason: serverInUse})
 	}
 	return fmt.Errorf("Maintainerr refused the change: %s", secrets.Redact(result.Message))
 }

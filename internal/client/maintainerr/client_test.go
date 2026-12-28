@@ -129,6 +129,19 @@ func TestDeleteArrReportsAServerInUse(t *testing.T) {
 	})
 	err := c.DeleteArr(context.Background(), Radarr, 3)
 	require.ErrorContains(t, err, "associated collections")
+	var refused *httpapi.RefusedError
+	assert.ErrorAs(t, err, &refused)
+}
+
+// Maintainerr answers a failure of its own as it answers a refusal.
+func TestDeleteArrLeavesAFailureToRetry(t *testing.T) {
+	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{"status": "NOK", "code": 0, "message": "Failure"})
+	})
+	err := c.DeleteArr(context.Background(), Radarr, 3)
+	require.ErrorContains(t, err, "Failure")
+	var refused *httpapi.RefusedError
+	assert.NotErrorAs(t, err, &refused)
 }
 
 func TestDeleteRuleGroupPath(t *testing.T) {
