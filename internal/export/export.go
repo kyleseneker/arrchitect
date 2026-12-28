@@ -596,45 +596,54 @@ func (r *reader) warn(format string, args ...any) {
 	r.warnings = append(r.warnings, fmt.Sprintf(format, args...))
 }
 
-// warnPlainCredentials warns about the URLs in the finished config that still
-// hold a credential, such as an RSS feed's. It names the fields and not the
-// items, because an app may name an item after its URL.
+// warnPlainCredentials warns about the parts of the finished config that still
+// have a credential in a URL, such as an RSS feed. It gives only the section and
+// position, because names and nested keys come from the app and may hold one too.
 func (r *reader) warnPlainCredentials(objs []client.Object) error {
 	for _, obj := range objs {
 		raw, err := json.Marshal(obj)
 		if err != nil {
 			return err
 		}
-		var doc map[string]any
+		var doc struct {
+			Kind string         `json:"kind"`
+			Spec map[string]any `json:"spec"`
+		}
 		if err := json.Unmarshal(raw, &doc); err != nil {
 			return err
 		}
-		if fields := plainCredentials(doc["spec"], "spec"); len(fields) > 0 {
-			r.warn("%v: these hold a URL with a credential, which the config can't read from a Secret; keep the config out of Git: %s",
-				doc["kind"], strings.Join(fields, ", "))
+		var places []string
+		for _, section := range slices.Sorted(maps.Keys(doc.Spec)) {
+			items, ok := doc.Spec[section].([]any)
+			if !ok && holdsPlainCredential(doc.Spec[section]) {
+				places = append(places, "spec."+section)
+			}
+			for i, item := range items {
+				if holdsPlainCredential(item) {
+					places = append(places, fmt.Sprintf("spec.%s[%d]", section, i))
+				}
+			}
+		}
+		if len(places) > 0 {
+			r.warn("%s: these have a credential in a URL, which the config can't read from a Secret; keep the config out of Git: %s",
+				doc.Kind, strings.Join(places, ", "))
 		}
 	}
 	return nil
 }
 
-// plainCredentials returns the path of each URL in value that holds a credential.
-func plainCredentials(value any, path string) []string {
-	var found []string
+// holdsPlainCredential reports whether value has a URL with a credential
+// anywhere in it.
+func holdsPlainCredential(value any) bool {
 	switch v := value.(type) {
 	case string:
-		if strings.Contains(v, "://") && holdsURLCredential(v) {
-			found = append(found, path)
-		}
+		return strings.Contains(v, "://") && holdsURLCredential(v)
 	case []any:
-		for i, item := range v {
-			found = append(found, plainCredentials(item, fmt.Sprintf("%s[%d]", path, i))...)
-		}
+		return slices.ContainsFunc(v, holdsPlainCredential)
 	case map[string]any:
-		for _, key := range slices.Sorted(maps.Keys(v)) {
-			found = append(found, plainCredentials(v[key], path+"."+key)...)
-		}
+		return slices.ContainsFunc(slices.Collect(maps.Values(v)), holdsPlainCredential)
 	}
-	return found
+	return false
 }
 
 func (r *reader) list(path string) ([]map[string]any, error) {

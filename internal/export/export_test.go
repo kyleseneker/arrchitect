@@ -259,9 +259,9 @@ func TestExportWarnsAboutCredentialsLeftInURLs(t *testing.T) {
 		return res.Warnings[i]
 	}
 
-	const warning = "QBittorrent: these hold a URL with a credential, which the config can't read from a Secret; keep the config out of Git: "
-	assert.Equal(t, warning+"spec.rssFeeds[0].url, spec.rssFeeds[2].name, spec.rssRules[0].affectedFeeds[1]", warned())
-	assert.Equal(t, warning+"spec.rssRules[0].affectedFeeds[1]", warned("rssFeeds"))
+	const warning = "QBittorrent: these have a credential in a URL, which the config can't read from a Secret; keep the config out of Git: "
+	assert.Equal(t, warning+"spec.rssFeeds[0], spec.rssFeeds[2], spec.rssRules[0]", warned())
+	assert.Equal(t, warning+"spec.rssRules[0]", warned("rssFeeds"))
 	assert.Empty(t, warned("rssFeeds", "rssRules"))
 }
 
