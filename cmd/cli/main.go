@@ -163,9 +163,10 @@ func exportCommand(ctx context.Context, args []string, stdout, stderr io.Writer)
 }
 
 // writePrivate writes a file only its owner can read. os.WriteFile sets the
-// mode of a file it creates, and leaves an existing one readable by others.
+// mode of a file it creates, and leaves an existing one readable by others. An
+// existing file is emptied only once it's private, so a refusal loses nothing.
 func writePrivate(name string, data []byte) error {
-	f, err := os.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	f, err := os.OpenFile(name, os.O_WRONLY|os.O_CREATE, 0o600)
 	if err != nil {
 		return err
 	}
@@ -177,6 +178,9 @@ func writePrivate(name string, data []byte) error {
 	// A pipe or a device, such as /dev/stdout, keeps its mode.
 	if info.Mode().IsRegular() {
 		if err := f.Chmod(0o600); err != nil {
+			return err
+		}
+		if err := f.Truncate(0); err != nil {
 			return err
 		}
 	}
