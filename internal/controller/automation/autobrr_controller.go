@@ -886,11 +886,16 @@ func (s *autobrrSync) filter(ctx context.Context, filter automationv1alpha1.Auto
 	if err != nil {
 		return fmt.Errorf("listing filters: %w", err)
 	}
-	downloaders, err := s.ac.ListDownloadClients(ctx)
-	if err != nil {
-		return fmt.Errorf("listing download clients: %w", err)
+	// Listed only for an action that names one, because a scoped API key may not
+	// be allowed to.
+	var clientIDs engine.NamedIDs
+	if slices.ContainsFunc(filter.Actions, func(a automationv1alpha1.AutobrrFilterAction) bool { return a.DownloadClientName != "" }) {
+		downloaders, err := s.ac.ListDownloadClients(ctx)
+		if err != nil {
+			return fmt.Errorf("listing download clients: %w", err)
+		}
+		clientIDs = engine.NamedIDsOf(downloaders, "name")
 	}
-	clientIDs := engine.NamedIDsOf(downloaders, "name")
 
 	obj, err := autobrrFields(filter, autobrrclient.FilterFields)
 	if err != nil {
