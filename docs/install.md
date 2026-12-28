@@ -11,10 +11,12 @@ and RBAC.
 
 ## Choose Namespaces and Controllers
 
-Keep the operator in its own namespace. If you delete an app namespace, the
-operator can then still release the finalizers in it. It usually can't clean
-up the apps, because Kubernetes deletes their Secrets too. If you want that
-cleanup, [remove the resources first](lifecycle.md#remove-the-items-arrchitect-created).
+Keep the operator in its own namespace, so deleting an app namespace doesn't
+remove it. Before you delete an app namespace,
+[remove the resources in it](lifecycle.md#remove-the-items-arrchitect-created).
+Deleting the namespace also deletes the Secrets that cleanup needs. If
+`watchNamespace` is set, it deletes the operator's permissions there too, and
+the namespace can get stuck terminating.
 
 Create the namespaces you want to watch first. For a new stack, create
 `media` with `kubectl create namespace media`.

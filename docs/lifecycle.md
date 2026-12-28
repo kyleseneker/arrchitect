@@ -186,8 +186,14 @@ first. Delete indexer and download client resources before their parent.
 Then delete the app resources you selected. Verify the result in each app.
 
 Finish this before you delete the namespace. Deleting it also deletes the
-Secrets, and the apps if they run there. Cleanup then fails, and the
-operator releases the finalizers after the ten-minute cleanup window.
+Secrets, and the apps if they run there, so cleanup fails. What happens next
+depends on `watchNamespace`:
+
+- If it's empty, the operator releases the finalizers after the ten-minute
+  cleanup window.
+- If it's set, the operator's permissions in that namespace are deleted too.
+  It can't release the finalizers, and the namespace can stay terminating until
+  you [remove them by hand](#remove-the-chart-last).
 
 | Event | Meaning |
 | --- | --- |
