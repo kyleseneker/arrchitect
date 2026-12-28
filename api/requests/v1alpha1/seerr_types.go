@@ -8,6 +8,7 @@ import (
 // SeerrSpec defines the desired state of Seerr.
 // +kubebuilder:validation:XValidation:rule="!(has(self.jellyfinAuth) && has(self.plexAuth))",message="jellyfinAuth and plexAuth are mutually exclusive"
 // +kubebuilder:validation:XValidation:rule="!has(self.libraryNames) || has(self.jellyfinAuth) || has(self.plexAuth)",message="libraryNames needs jellyfinAuth or plexAuth"
+// +kubebuilder:validation:XValidation:rule="!has(self.main) || !has(self.main.mediaServerLogin) || self.main.mediaServerLogin || has(self.connection.apiKeySecretRef)",message="main.mediaServerLogin: false needs connection.apiKeySecretRef, because Seerr then refuses the operator's sign-in too"
 type SeerrSpec struct {
 	// connection defines how to connect to the Seerr instance.
 	// +required
@@ -259,7 +260,9 @@ type SeerrMain struct {
 	// +optional
 	LocalLogin *bool `json:"localLogin,omitempty"`
 
-	// mediaServerLogin enables login via the media server (Jellyfin).
+	// mediaServerLogin enables login via the media server (Jellyfin or Plex).
+	// The operator signs in the same way, so false needs
+	// connection.apiKeySecretRef.
 	// +optional
 	MediaServerLogin *bool `json:"mediaServerLogin,omitempty"`
 

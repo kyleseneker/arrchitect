@@ -5126,7 +5126,7 @@ _Appears in:_
 | `applicationUrl` _string_ | applicationUrl is the external URL for the application. |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
 | `hideAvailable` _boolean_ | hideAvailable hides already-available media from discovery. |  | Optional: \{\} <br /> |
 | `localLogin` _boolean_ | localLogin enables local user login. |  | Optional: \{\} <br /> |
-| `mediaServerLogin` _boolean_ | mediaServerLogin enables login via the media server (Jellyfin). |  | Optional: \{\} <br /> |
+| `mediaServerLogin` _boolean_ | mediaServerLogin enables login via the media server (Jellyfin or Plex).<br />The operator signs in the same way, so false needs<br />connection.apiKeySecretRef. |  | Optional: \{\} <br /> |
 | `defaultPermissions` _integer_ | defaultPermissions is the default permission bitmask for new users. |  | Optional: \{\} <br /> |
 | `partialRequestsEnabled` _boolean_ | partialRequestsEnabled enables partial season/episode requests. |  | Optional: \{\} <br /> |
 | `locale` _string_ | locale is the application locale (e.g., "en"). |  | MinLength: 1 <br />Optional: \{\} <br /> |

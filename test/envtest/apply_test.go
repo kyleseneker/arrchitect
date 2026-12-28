@@ -688,6 +688,18 @@ func TestAdmissionRules(t *testing.T) {
   connection: {url: http://seerr:5055}
   jellyfinAuth: {}`,
 			rejected: "should have at least 1 properties"},
+		{name: "Seerr without media server sign-in or an API key", kind: "Seerr", spec: `
+  connection: {url: http://seerr:5055}
+  jellyfinAuth: {appRef: {kind: Jellyfin, name: jellyfin}}
+  main: {mediaServerLogin: false}`,
+			rejected: "main.mediaServerLogin: false needs connection.apiKeySecretRef"},
+		{name: "Seerr without media server sign-in", kind: "Seerr", spec: `
+  connection: {url: http://seerr:5055, apiKeySecretRef: {name: seerr, key: api-key}}
+  main: {mediaServerLogin: false}`},
+		{name: "Seerr with media server sign-in", kind: "Seerr", spec: `
+  connection: {url: http://seerr:5055}
+  jellyfinAuth: {appRef: {kind: Jellyfin, name: jellyfin}}
+  main: {mediaServerLogin: true}`},
 		{name: "Seerr discovery, blocklist and quota settings", kind: "Seerr", spec: `
   connection: {url: http://seerr:5055}
   main:
