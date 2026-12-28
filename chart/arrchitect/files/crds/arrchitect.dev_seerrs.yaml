@@ -404,8 +404,10 @@ spec:
                     minLength: 1
                     type: string
                   mediaServerLogin:
-                    description: mediaServerLogin enables login via the media server
-                      (Jellyfin).
+                    description: |-
+                      mediaServerLogin enables login via the media server (Jellyfin or Plex).
+                      The operator signs in the same way, so false needs
+                      connection.apiKeySecretRef.
                     type: boolean
                   newMediaServerLogin:
                     description: |-
@@ -1071,6 +1073,10 @@ spec:
               rule: '!(has(self.jellyfinAuth) && has(self.plexAuth))'
             - message: libraryNames needs jellyfinAuth or plexAuth
               rule: '!has(self.libraryNames) || has(self.jellyfinAuth) || has(self.plexAuth)'
+            - message: 'main.mediaServerLogin: false needs connection.apiKeySecretRef,
+                because Seerr then refuses the operator''s sign-in too'
+              rule: '!has(self.main) || !has(self.main.mediaServerLogin) || self.main.mediaServerLogin
+                || has(self.connection.apiKeySecretRef)'
           status:
             description: status is the observed state of the Seerr.
             minProperties: 1
