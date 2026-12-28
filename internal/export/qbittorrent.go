@@ -109,6 +109,7 @@ func exportQBRSS(r *reader, qb *qbclient.Client, spec map[string]any) error {
 	}
 	var feedList []any
 	for _, path := range slices.Sorted(maps.Keys(feeds)) {
+		r.feedURL(path, feeds[path])
 		feedList = append(feedList, map[string]any{"name": path, "url": feeds[path]})
 	}
 	if len(feedList) > 0 {

@@ -593,6 +593,14 @@ func (r *reader) warn(format string, args ...any) {
 	r.warnings = append(r.warnings, fmt.Sprintf(format, args...))
 }
 
+// feedURL warns about a feed whose URL holds a credential, which the config can
+// only hold as plain text.
+func (r *reader) feedURL(name string, value any) {
+	if text, _ := value.(string); holdsURLCredential(text) {
+		r.warn("feed %q: its URL holds a credential and the config can't read it from a Secret; keep the config out of Git", name)
+	}
+}
+
 func (r *reader) list(path string) ([]map[string]any, error) {
 	return r.hc.GetJSONList(r.ctx, r.prefix+path)
 }
@@ -699,15 +707,18 @@ func (r *reader) fields(item map[string]any, defaults map[string]map[string]any,
 		key, _ := f["name"].(string)
 		value := f["value"]
 		text, _ := value.(string)
+		// The PVR apps and Prowlarr say which fields are a credential.
+		privacy, _ := f["privacy"].(string)
+		sensitive := isSecret(key, text) || privacy != "" && privacy != "normal"
 		switch {
 		case skip[key]:
 		case secrets.IsMasked(value) && readsSecrets:
 			out = append(out, map[string]any{"name": key, "valueFrom": map[string]any{"secretKeyRef": r.creds.ref("", kind, name, key)}})
 		case secrets.IsMasked(value):
 			r.warn("%s %q: the app hides %s and the config can't read it from a Secret; set it in the app", kind, name, key)
-		case text != "" && isCredential(key) && readsSecrets:
+		case text != "" && sensitive && readsSecrets:
 			out = append(out, map[string]any{"name": key, "valueFrom": map[string]any{"secretKeyRef": r.creds.ref(text, kind, name, key)}})
-		case text != "" && isCredential(key):
+		case text != "" && sensitive:
 			r.warn("%s %q: %s is a credential and the config can't read it from a Secret; set it in the app", kind, name, key)
 		case holdsCredential(value):
 			r.warn("%s %q: %s holds a credential and the config can't read a list from a Secret; set it in the app", kind, name, key)
@@ -720,7 +731,7 @@ func (r *reader) fields(item map[string]any, defaults map[string]map[string]any,
 }
 
 var (
-	credentialNames    = []string{"username", "authusername", "login", "email", "pin"}
+	credentialNames    = []string{"username", "authusername", "login", "email", "pin", "statelessurls"}
 	credentialSuffixes = []string{"user", "password", "passwd", "pass", "key", "token", "secret", "cookie", "cookies", "webhookurl", "botapi", "authheader", "authorization"}
 )
 
@@ -735,6 +746,31 @@ func isCredential(name string) bool {
 		return -1
 	}, strings.ToLower(name))
 	return slices.Contains(credentialNames, n) || slices.ContainsFunc(credentialSuffixes, func(s string) bool { return strings.HasSuffix(n, s) })
+}
+
+// isSecret reports whether a setting's name or value makes it a credential.
+func isSecret(name, value string) bool {
+	return isCredential(name) || holdsURLCredential(value)
+}
+
+// holdsURLCredential reports whether text is a URL, or the end of one such as
+// &apikey=..., with a login or a parameter whose name marks a credential.
+func holdsURLCredential(text string) bool {
+	_, query, _ := strings.Cut(text, "?")
+	if strings.HasPrefix(text, "&") {
+		query = text
+	}
+	if u, err := url.Parse(text); err == nil && u.User != nil {
+		return true
+	}
+	query, _, _ = strings.Cut(query, "#")
+	params, _ := url.ParseQuery(query)
+	for name, values := range params {
+		if isCredential(name) && slices.ContainsFunc(values, func(v string) bool { return v != "" }) {
+			return true
+		}
+	}
+	return false
 }
 
 // holdsCredential reports whether value is a list of keys and values, such as

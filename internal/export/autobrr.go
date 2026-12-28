@@ -199,6 +199,7 @@ func (r *reader) autobrrIRCNetwork(n map[string]any, proxyNames map[float64]any)
 func (r *reader) autobrrFeed(f map[string]any) map[string]any {
 	name, _ := f["name"].(string)
 	feed := pick(f, "name", "url")
+	r.feedURL(name, f["url"])
 	feed["type"] = crdName(autobrrFeedTypes, f["type"])
 	feed["enabled"] = f["enabled"]
 	if interval := num(f["interval"]); interval != 0 {
@@ -464,7 +465,7 @@ func (r *reader) autobrrActionWebhook(action, a map[string]any) {
 			r.warn("action %q: header %q isn't Name=Value, so it isn't exported", name, header)
 			continue
 		}
-		if isCredential(key) && value != "" {
+		if isSecret(key, value) && value != "" {
 			refs[key] = r.creds.ref(value, "action", name, key)
 			delete(values, key)
 		} else {

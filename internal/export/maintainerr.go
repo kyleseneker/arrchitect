@@ -235,7 +235,7 @@ func (e *maintainerrExport) exportNotifications(spec map[string]any) error {
 			text, isText := value.(string)
 			switch {
 			case value == nil || text == "" && isText:
-			case isText && isCredential(key):
+			case isText && isSecret(key, text):
 				secrets[key] = e.creds.ref(text, "notification", name, key)
 			default:
 				options[key] = value

@@ -212,6 +212,55 @@ func TestIsCredential(t *testing.T) {
 	}
 }
 
+func TestHoldsURLCredential(t *testing.T) {
+	for _, value := range []string{
+		"http://me:hunter2@hook.example.com", "https://token@hook.example.com", "https://example.com/rss?passkey=abc", "https://example.com/api?t=search&apikey=abc",
+		"&apikey=abc", "https://example.com/rss?torrent_pass=abc#top",
+	} {
+		assert.True(t, holdsURLCredential(value), value)
+	}
+	for _, value := range []string{
+		"", "http://hook.example.com", "https://example.com/rss?cat=5000", "https://example.com/rss?apikey=", "&cat=5000", "password=hunter2",
+	} {
+		assert.False(t, holdsURLCredential(value), value)
+	}
+}
+
+func TestFeedURLWarnsAboutACredential(t *testing.T) {
+	r := &reader{}
+	r.feedURL("Shows", "https://shows.example/rss?cat=5")
+	assert.Empty(t, r.warnings)
+	r.feedURL("Shows", "https://shows.example/rss?passkey=abc123")
+	require.Len(t, r.warnings, 1)
+	assert.Contains(t, r.warnings[0], `feed "Shows"`)
+	assert.NotContains(t, r.warnings[0], "abc123")
+}
+
+func TestFieldsMoveCredentialsNamedByNeitherKeyNorMaskToTheSecret(t *testing.T) {
+	item := map[string]any{"name": "Hook", "implementation": "Webhook", "fields": []any{
+		map[string]any{"name": "url", "value": "https://hook.example.com/?token=abc", "privacy": "normal"},
+		map[string]any{"name": "senderId", "value": "me", "privacy": "userName"},
+		map[string]any{"name": "statelessUrls", "value": "discord://id/token"},
+		map[string]any{"name": "method", "value": "post", "privacy": "normal"},
+	}}
+	r := &reader{creds: &credentials{secret: "sonarr-credentials", values: map[string]string{}}}
+
+	fields := r.fields(item, nil, nil, "notification", true)
+
+	ref := func(key string) map[string]any {
+		return map[string]any{"secretKeyRef": map[string]any{"name": "sonarr-credentials", "key": key}}
+	}
+	assert.ElementsMatch(t, []any{
+		map[string]any{"name": "url", "valueFrom": ref("notification-hook-url")},
+		map[string]any{"name": "senderId", "valueFrom": ref("notification-hook-senderid")},
+		map[string]any{"name": "statelessUrls", "valueFrom": ref("notification-hook-statelessurls")},
+		map[string]any{"name": "method", "value": "post"},
+	}, fields)
+
+	assert.Equal(t, []any{map[string]any{"name": "method", "value": "post"}}, r.fields(item, nil, nil, "notification", false))
+	assert.Len(t, r.warnings, 3)
+}
+
 func TestDownloadClientConnectionKeepsReadableCredentialsInTheSecret(t *testing.T) {
 	r := &reader{creds: &credentials{secret: "prowlarr-credentials", values: map[string]string{}}}
 	dc := map[string]any{}

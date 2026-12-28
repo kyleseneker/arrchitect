@@ -208,7 +208,7 @@ func (r *reader) bazarrProviderSettings(provider string, values map[string]any) 
 		if text == "" || text == "[]" {
 			continue
 		}
-		if isCredential(key) {
+		if isSecret(key, text) {
 			if secrets.IsMasked(text) {
 				text = ""
 			}
