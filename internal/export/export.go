@@ -594,11 +594,18 @@ func (r *reader) warn(format string, args ...any) {
 }
 
 // feedURL warns about a feed whose URL holds a credential, which the config can
-// only hold as plain text.
-func (r *reader) feedURL(name string, value any) {
-	if text, _ := value.(string); holdsURLCredential(text) {
-		r.warn("feed %q: its URL holds a credential and the config can't read it from a Secret; keep the config out of Git", name)
+// only hold as plain text. It names the host, because qBittorrent names a feed
+// after its whole URL by default.
+func (r *reader) feedURL(value any) {
+	text, _ := value.(string)
+	if !holdsURLCredential(text) {
+		return
 	}
+	host := ""
+	if u, err := url.Parse(text); err == nil {
+		host = u.Host
+	}
+	r.warn("a feed on %q has a credential in its URL, which the config can't read from a Secret; keep the config out of Git", host)
 }
 
 func (r *reader) list(path string) ([]map[string]any, error) {
@@ -756,6 +763,7 @@ func isSecret(name, value string) bool {
 // holdsURLCredential reports whether text is a URL, or the end of one such as
 // &apikey=..., with a login or a parameter whose name marks a credential.
 func holdsURLCredential(text string) bool {
+	text, _, _ = strings.Cut(text, "#")
 	_, query, _ := strings.Cut(text, "?")
 	if strings.HasPrefix(text, "&") {
 		query = text
@@ -763,7 +771,6 @@ func holdsURLCredential(text string) bool {
 	if u, err := url.Parse(text); err == nil && u.User != nil {
 		return true
 	}
-	query, _, _ = strings.Cut(query, "#")
 	params, _ := url.ParseQuery(query)
 	for name, values := range params {
 		if isCredential(name) && slices.ContainsFunc(values, func(v string) bool { return v != "" }) {

@@ -221,6 +221,7 @@ func TestHoldsURLCredential(t *testing.T) {
 	}
 	for _, value := range []string{
 		"", "http://hook.example.com", "https://example.com/rss?cat=5000", "https://example.com/rss?apikey=", "&cat=5000", "password=hunter2",
+		"https://example.com/rss#help?token=public",
 	} {
 		assert.False(t, holdsURLCredential(value), value)
 	}
@@ -228,12 +229,11 @@ func TestHoldsURLCredential(t *testing.T) {
 
 func TestFeedURLWarnsAboutACredential(t *testing.T) {
 	r := &reader{}
-	r.feedURL("Shows", "https://shows.example/rss?cat=5")
+	r.feedURL("https://shows.example/rss?cat=5")
 	assert.Empty(t, r.warnings)
-	r.feedURL("Shows", "https://shows.example/rss?passkey=abc123")
-	require.Len(t, r.warnings, 1)
-	assert.Contains(t, r.warnings[0], `feed "Shows"`)
-	assert.NotContains(t, r.warnings[0], "abc123")
+	r.feedURL("https://me:hunter2@shows.example/rss?passkey=abc123")
+	assert.Equal(t, []string{`a feed on "shows.example" has a credential in its URL, which the config can't read from a Secret; ` +
+		"keep the config out of Git"}, r.warnings)
 }
 
 func TestFieldsMoveCredentialsNamedByNeitherKeyNorMaskToTheSecret(t *testing.T) {
