@@ -185,6 +185,10 @@ enforcing. Switching to Enforce can apply pending changes, so review them
 first. Delete indexer and download client resources before their parent.
 Then delete the app resources you selected. Verify the result in each app.
 
+Finish this before you delete the namespace. Deleting it also deletes the
+Secrets, and the apps if they run there. Cleanup then fails, and the
+operator releases the finalizers after the ten-minute cleanup window.
+
 | Event | Meaning |
 | --- | --- |
 | `ResourcePruned` | The operator removed the listed items. |

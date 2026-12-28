@@ -11,9 +11,13 @@ and RBAC.
 
 ## Choose Namespaces and Controllers
 
-Keep the operator in its own namespace so it can finish cleanup if you
-delete an app namespace. Create the namespaces you want to watch first.
-For a new stack, create `media` with `kubectl create namespace media`.
+Keep the operator in its own namespace. If you delete an app namespace, the
+operator can then still release the finalizers in it. It usually can't clean
+up the apps, because Kubernetes deletes their Secrets too. If you want that
+cleanup, [remove the resources first](lifecycle.md#remove-the-items-arrchitect-created).
+
+Create the namespaces you want to watch first. For a new stack, create
+`media` with `kubectl create namespace media`.
 
 Save the following as `arrchitect-values.yaml`. This example watches only
 `media` and enables Sonarr, Prowlarr and qBittorrent.
