@@ -62,12 +62,14 @@ removal. Deleting a CRD deletes **all** resources of that kind cluster-wide.
 This release has three kinds of breaking change. Check your manifests for all
 three before upgrading.
 
-1. [Renamed and removed settings](#renamed-and-removed-settings), which you
-   change right after the new CRDs are installed.
-2. [Settings that are now refused](#settings-that-are-now-refused), which you
-   can fix before you upgrade.
+1. [Renamed and removed settings](#renamed-and-removed-settings). Change these
+   right after the new CRDs are installed, apart from the first item, which has
+   to come before the upgrade.
+2. [Settings that are now refused](#settings-that-are-now-refused). You can fix
+   these before you upgrade.
 3. [Settings that now work differently](#settings-that-now-work-differently).
-   Some of these change your apps on the first sync.
+   Change these before you upgrade, because some of them change your apps on the
+   first sync.
 
 #### Renamed and Removed Settings
 
@@ -142,8 +144,9 @@ already stored with one report `InvalidConfig` until you fix it.
     - `main.mediaServerLogin: false` without `connection.apiKeySecretRef`. The
       operator can't sign in through the media server once that's off. The key is
       under Settings > General in Seerr.
-    - Two default servers in `sonarr` or in `radarr`. Keep one, plus one more
-      with `is4k: true`. A server that leaves out `is4k` counts as not 4K.
+    - Two default servers of the same kind in `sonarr` or in `radarr`. Each list
+      can have one default 4K server and one default that isn't 4K. A server
+      without `is4k` counts as not 4K.
 - **Bazarr:** a provider named `auth` or `general`. Move `general` settings to
   `spec.general`. The operator doesn't manage Bazarr's `auth` settings, so set
   those in Bazarr.
@@ -155,8 +158,13 @@ already stored with one report `InvalidConfig` until you fix it.
 
 #### Settings That Now Work Differently
 
+**Apply any changes for this section before you upgrade.** The operator syncs the
+stored resources as soon as the new version starts, so a later edit can be too
+late. 0.12 accepts all of these changes.
+
 - **Lists set to `[]` are now cleared in the app.** 0.12 ignored `[]` in the lists
-  below. Remove the field to keep what the app has.
+  below. To keep what the app has, remove the field from the resource before you
+  upgrade.
 
     | Resource | Lists |
     |----------|-------|
@@ -168,9 +176,9 @@ already stored with one report `InvalidConfig` until you fix it.
     | Autobrr `filters` | Every list except `actions` |
     | Tdarr `libraries` | `pluginStack` |
 
-    An empty `remoteIPFilter` in Jellyfin lets every address in, unless
-    `enableRemoteAccess` is off. An Autobrr filter with fewer conditions can match
-    more releases, and one with no indexers matches nothing.
+    Check `remoteIPFilter` first. An empty one lets every address into Jellyfin,
+    unless `enableRemoteAccess` is off. An Autobrr filter with fewer conditions can
+    match more releases, and one with no indexers matches nothing.
 
 - **A Readarr download client's `category` now takes effect.** Readarr only
   follows its own category, so let downloads in the old one finish before you
