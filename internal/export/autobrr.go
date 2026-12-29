@@ -445,32 +445,11 @@ func (r *reader) autobrrSecret(out map[string]any, field string, value any, part
 }
 
 // autobrrActionWebhook moves an action's webhook URL to the Secret, as webhook
-// URLs often carry a token, and writes its headers as fields, with the ones
-// that look like credentials in the Secret.
+// URLs often carry a token.
 func (r *reader) autobrrActionWebhook(action, a map[string]any) {
 	name, _ := a["name"].(string)
 	delete(action, "webhookUrl")
 	r.autobrrSecret(action, "webhookUrlSecretRef", a["webhook_host"], "action", name, "webhook-url")
-	values, refs := map[string]any{}, map[string]any{}
-	headers, _ := a["webhook_headers"].([]any)
-	for _, raw := range headers {
-		header, _ := raw.(string)
-		key, value, ok := strings.Cut(header, "=")
-		if !ok || key == "" {
-			r.warn("action %q: header %q isn't Name=Value, so it isn't exported", name, header)
-			continue
-		}
-		if isSecret(key, value) && value != "" {
-			refs[key] = r.creds.ref(value, "action", name, key)
-			delete(values, key)
-		} else {
-			values[key] = value
-			delete(refs, key)
-		}
-	}
-	if len(values)+len(refs) > 0 {
-		action["webhookHeaders"] = configFields(values, refs)
-	}
 }
 
 func crdName(names map[string]string, value any) any {

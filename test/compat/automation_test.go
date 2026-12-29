@@ -98,7 +98,7 @@ func TestAutobrr(t *testing.T) {
 			"sonarr-api-key": randomKey(), "ipt-passkey": randomKey(), "torznab-api-key": randomKey(),
 			"gotify-token": randomKey(), "proxy-username": "compat", "proxy-password": randomKey(),
 			"edge-username": "compat", "edge-password": randomKey(), "feed-cookie": "session=" + randomKey(),
-			"irc-server-password": randomKey(),
+			"irc-server-password": randomKey(), "push-url": "http://push.example.invalid/hook?token=compat",
 		},
 		newObj: func() reconciler.ConfigResource { return &automationv1alpha1.Autobrr{} },
 		reconciler: func(c client.Client) reconcile.Reconciler {
@@ -167,6 +167,11 @@ func TestAutobrr(t *testing.T) {
 			assert.Equal(t, named(downloaders, "qBittorrent")["id"], action["client_id"])
 			movies := autobrrFilter(t, hc, "Movies - 1080p")
 			assert.Equal(t, "movies", autobrrAction(t, movies, "Send to qBittorrent")["category"])
+			push := autobrrAction(t, autobrrFilter(t, hc, "Push to a webhook"), "Push")
+			assert.Equal(t, "http://push.example.invalid/hook?token=compat", push["webhook_host"])
+			assert.Equal(t, "JSON", push["webhook_type"])
+			assert.Equal(t, "POST", push["webhook_method"])
+			assert.JSONEq(t, `{"title": "{{ .TorrentName }}"}`, fmt.Sprint(push["webhook_data"]))
 			assert.Equal(t, []any{"DV"}, filter["match_hdr"])
 			assert.Equal(t, "cam,ts", filter["except_tags"])
 			assert.Equal(t, "DAY", filter["max_downloads_unit"])
@@ -220,7 +225,7 @@ func autobrrFilter(t *testing.T, hc *httpapi.HTTPClient, name string) map[string
 	t.Helper()
 	filters, err := hc.GetJSONList(context.Background(), "/api/filters")
 	require.NoError(t, err)
-	require.Len(t, filters, 2)
+	require.Len(t, filters, 3)
 	filter, err := hc.GetJSON(context.Background(), fmt.Sprintf("/api/filters/%.0f", named(filters, name)["id"]))
 	require.NoError(t, err)
 	return filter

@@ -142,6 +142,16 @@ spec:
           type: qBittorrent
           downloadClientName: qBittorrent
           category: movies
+    - name: Push to a webhook
+      actions:
+        - name: Push
+          type: Webhook
+          webhookUrlSecretRef:
+            name: compat-credentials
+            key: push-url
+          webhookType: JSON
+          webhookMethod: POST
+          webhookData: '{"title": "{{ .TorrentName }}"}'
   notifications:
     - name: Compat Gotify
       type: Gotify
