@@ -272,6 +272,9 @@ func (r *SeerrReconciler) reconcileServiceConnections(
 	if err != nil {
 		return []error{fmt.Errorf("%s: listing connections: %w", kind, err)}
 	}
+	if err := seerrDefaultClash(declared, existing); err != nil {
+		return []error{fmt.Errorf("%s: %w", kind, err)}
+	}
 	var problems []error
 	for i := range declared {
 		svc := &declared[i]
@@ -280,6 +283,33 @@ func (r *SeerrReconciler) reconcileServiceConnections(
 		}
 	}
 	return problems
+}
+
+// seerrDefaultClash refuses two default servers that are both 4K or both not.
+// Seerr keeps one of each, so every pass would move the default between them.
+// Admission can't see the is4k a server keeps from Seerr when it's left out.
+func seerrDefaultClash(declared []requestsv1alpha1.SeerrServiceConnection, existing []map[string]any) error {
+	defaults := map[bool]string{}
+	for _, svc := range declared {
+		if svc.IsDefault == nil || !*svc.IsDefault {
+			continue
+		}
+		var is4k bool
+		if svc.Is4k != nil {
+			is4k = *svc.Is4k
+		} else if i := slices.IndexFunc(existing, func(e map[string]any) bool { return e["name"] == svc.Name }); i >= 0 {
+			is4k, _ = existing[i]["is4k"].(bool)
+		}
+		if other, ok := defaults[is4k]; ok {
+			kind := "default server"
+			if is4k {
+				kind = "default 4K server"
+			}
+			return failure.InvalidConfig.Errorf("%q and %q can't both be the %s; set is4k on each, or isDefault on only one", other, svc.Name, kind)
+		}
+		defaults[is4k] = svc.Name
+	}
+	return nil
 }
 
 // seerrServiceCreateDefaults are values Seerr needs for a new server that a

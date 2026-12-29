@@ -436,6 +436,23 @@ func TestSabnzbdCategoryNameIsLowercasedAsPythonDoes(t *testing.T) {
 	}
 }
 
+// Admission compares only ASCII letters without regard to case.
+func TestSabnzbdRefusesCategoriesItWouldSaveUnderOneName(t *testing.T) {
+	app := &fakeSabnzbd{config: map[string]any{"categories": sabnzbdEntries("*", "stale")}}
+	cfg := sabnzbdConfig(app.serve(t))
+	cfg.Spec.Servers = []downloadsv1alpha1.SabnzbdServer{{Name: "Primary", Host: "news", Port: 563}}
+	cfg.Spec.Categories = []downloadsv1alpha1.SabnzbdCategory{{Name: "Émissions", Dir: "a"}, {Name: "émissions", Dir: "b"}}
+	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true)}
+	cfg.Status.SetManagedResources(map[string][]string{"categories": {"stale"}})
+
+	managed := runSabnzbdConfig(t, cfg)
+
+	assert.Empty(t, app.wrote("categories", "émissions", "dir"), "picked one of the two categories")
+	assert.False(t, app.deleted("stale"), "pruned categories while two of them conflict")
+	assert.Equal(t, map[string][]string{"servers": {"Primary"}, "categories": {"stale"}}, managed,
+		"the conflict held back more than the categories")
+}
+
 func TestSabnzbdPruneKeepsACategoryDeclaredWithCapitals(t *testing.T) {
 	app := &fakeSabnzbd{config: map[string]any{"categories": sabnzbdEntries("*", "movies", "stale")}}
 	cfg := sabnzbdConfig(app.serve(t))

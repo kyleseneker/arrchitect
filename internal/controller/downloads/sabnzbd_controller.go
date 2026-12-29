@@ -96,6 +96,12 @@ func (r *SabnzbdReconciler) sync(ctx context.Context, sc *sabnzbdclient.Client, 
 	}
 	servers, problems := r.resolveSabnzbdServers(ctx, config)
 	failed := map[string]bool{"servers": len(problems) > 0}
+	spec := config.Spec
+	if err := sabnzbdCategoryClash(spec.Categories); err != nil {
+		problems = append(problems, fmt.Errorf("categories: %w", err))
+		failed["categories"] = true
+		spec.Categories = nil
+	}
 	apprise, err := r.sabnzbdAppriseValues(ctx, config)
 	if err != nil {
 		problems = append(problems, fmt.Errorf("apprise: %w", err))
@@ -105,7 +111,7 @@ func (r *SabnzbdReconciler) sync(ctx context.Context, sc *sabnzbdclient.Client, 
 		problems = append(problems, fmt.Errorf("login: %w", err))
 	}
 	plan := func(current map[string]any) []sabWrite {
-		writes := planSabnzbd(current, config.Spec, servers, pass.Owner)
+		writes := planSabnzbd(current, spec, servers, pass.Owner)
 		writes = append(writes, planKeywords(current, "apprise", apprise)...)
 		return append(writes, planLogin(current, login, pass.Owner, pass.Observe)...)
 	}
@@ -130,7 +136,7 @@ func (r *SabnzbdReconciler) sync(ctx context.Context, sc *sabnzbdclient.Client, 
 			return append(problems, fmt.Errorf("reading config to prune: %w", err))
 		}
 	}
-	return append(problems, pruneSabnzbd(ctx, sc, current, config.Spec, pass, failed)...)
+	return append(problems, pruneSabnzbd(ctx, sc, current, spec, pass, failed)...)
 }
 
 func buildSabnzbdFolderValues(f *downloadsv1alpha1.SabnzbdFolders) map[string]string {
@@ -613,6 +619,20 @@ func withServerQuota(current map[string]any, name string, vals map[string]string
 // strings.ToLower, cases.Lower matches the Python str.lower SABnzbd uses.
 func sabnzbdCategoryName(cat downloadsv1alpha1.SabnzbdCategory) string {
 	return cases.Lower(language.Und).String(cat.Name)
+}
+
+// sabnzbdCategoryClash refuses two categories SABnzbd would save under one
+// name. Admission catches the ones that differ only in ASCII capitals.
+func sabnzbdCategoryClash(categories []downloadsv1alpha1.SabnzbdCategory) error {
+	saved := map[string]string{}
+	for _, c := range categories {
+		name := sabnzbdCategoryName(c)
+		if other, ok := saved[name]; ok {
+			return failure.InvalidConfig.Errorf("SABnzbd saves both %q and %q as %q; keep one of them", other, c.Name, name)
+		}
+		saved[name] = c.Name
+	}
+	return nil
 }
 
 func sabnzbdCategoryValues(cat downloadsv1alpha1.SabnzbdCategory) map[string]string {
