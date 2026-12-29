@@ -261,11 +261,17 @@ func TestPlexPreferencesUseCurrentPlexNames(t *testing.T) {
 	}, prefs)
 }
 
-func TestPlexSendsAnEmptyPreferredNetworkInterface(t *testing.T) {
-	prefs := buildPlexPreferences(mediaserversv1alpha1.PlexSpec{
-		Network: &mediaserversv1alpha1.PlexNetwork{PreferredNetworkInterface: new("")},
-	})
-	assert.Equal(t, map[string]string{"PreferredNetworkInterface": ""}, prefs, "an empty interface means any")
+func TestPlexSendsASettingDeclaredEmpty(t *testing.T) {
+	var spec mediaserversv1alpha1.PlexSpec
+	require.NoError(t, json.Unmarshal([]byte(`{
+		"server": {"friendlyName": ""},
+		"transcoder": {"transcoderTempDirectory": "", "downloadsTempDirectory": ""},
+		"network": {"customServerAccessUrls": "", "allowedNetworks": "", "preferredNetworkInterface": ""}
+	}`), &spec))
+	assert.Equal(t, map[string]string{
+		"FriendlyName": "", "TranscoderTempDirectory": "", "DownloadsTempDirectory": "",
+		"customConnections": "", "allowedNetworks": "", "PreferredNetworkInterface": "",
+	}, buildPlexPreferences(spec))
 }
 
 // Plex accepts a preferences PUT for keys it does not recognise and answers 200,

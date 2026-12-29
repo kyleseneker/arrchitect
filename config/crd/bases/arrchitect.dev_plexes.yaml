@@ -165,14 +165,14 @@ spec:
                 description: network configures network settings.
                 properties:
                   allowedNetworks:
-                    description: allowedNetworks is a comma-separated list of networks
-                      allowed without auth.
-                    minLength: 1
+                    description: |-
+                      allowedNetworks is a comma-separated list of networks allowed without auth.
+                      An empty string allows none.
                     type: string
                   customServerAccessUrls:
-                    description: customServerAccessUrls is a comma-separated list
-                      of custom access URLs.
-                    minLength: 1
+                    description: |-
+                      customServerAccessUrls is a comma-separated list of custom access URLs. An
+                      empty string clears the list.
                     type: string
                   enableIPv6:
                     description: enableIPv6 enables IPv6 support.
@@ -343,8 +343,9 @@ spec:
                       local network.
                     type: boolean
                   friendlyName:
-                    description: friendlyName is the server's display name.
-                    minLength: 1
+                    description: |-
+                      friendlyName is the server's display name. An empty string means the
+                      computer's name.
                     type: string
                   generateChapterThumbnails:
                     description: generateChapterThumbnails is when Plex makes chapter
@@ -425,9 +426,9 @@ spec:
                 description: transcoder configures transcoding and hardware acceleration.
                 properties:
                   downloadsTempDirectory:
-                    description: downloadsTempDirectory is where transcodes for downloads
-                      are kept.
-                    minLength: 1
+                    description: |-
+                      downloadsTempDirectory is where transcodes for downloads are kept. An
+                      empty string means Plex's default.
                     type: string
                   hardwareAcceleratedCodecs:
                     description: |-
@@ -477,9 +478,9 @@ spec:
                     - maximumQuality
                     type: string
                   transcoderTempDirectory:
-                    description: transcoderTempDirectory sets the transcoder temporary
-                      directory.
-                    minLength: 1
+                    description: |-
+                      transcoderTempDirectory sets the transcoder temporary directory. An empty
+                      string means Plex's default.
                     type: string
                   transcoderThrottleBuffer:
                     description: |-

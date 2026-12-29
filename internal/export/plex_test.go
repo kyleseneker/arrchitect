@@ -37,7 +37,7 @@ func TestPlexExportsListedPreferencesAndLibraries(t *testing.T) {
 	require.NoError(t, err)
 	cfg, ok := res.Config.(*mediaserversv1alpha1.Plex)
 	require.True(t, ok)
-	assert.Equal(t, "home", cfg.Spec.Server.FriendlyName)
+	assert.Equal(t, "home", *cfg.Spec.Server.FriendlyName)
 	assert.False(t, *cfg.Spec.Server.LogDebug)
 	assert.True(t, *cfg.Spec.Server.ScanMyLibraryAutomatically)
 	assert.Equal(t, int32(4), *cfg.Spec.Transcoder.MaxSimultaneousVideoTranscodes)

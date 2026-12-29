@@ -491,6 +491,11 @@ func TestAdmissionRules(t *testing.T) {
 		{name: "a SABnzbd server timeout SABnzbd raises to 20", kind: "Sabnzbd", spec: conn + `
   servers: [{name: Primary, host: news.example.com, port: 563, timeout: 10}]`,
 			rejected: "should be greater than or equal to 20"},
+		{name: "Plex network lists cleared", kind: "Plex", spec: `
+  connection:
+    url: http://plex:32400
+    tokenSecretRef: {name: app, key: token}
+  network: {allowedNetworks: "", customServerAccessUrls: ""}`},
 		{name: "prune on Plex", kind: "Plex", spec: `
   connection:
     url: http://plex:32400

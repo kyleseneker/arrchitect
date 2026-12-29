@@ -59,10 +59,10 @@ type PlexConnection struct {
 
 // PlexServer configures Plex server settings.
 type PlexServer struct {
-	// friendlyName is the server's display name.
+	// friendlyName is the server's display name. An empty string means the
+	// computer's name.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	FriendlyName string `json:"friendlyName,omitempty"`
+	FriendlyName *string `json:"friendlyName,omitempty"`
 
 	// enableRemoteAccess allows access from outside the local network.
 	// +optional
@@ -209,10 +209,10 @@ type PlexTranscoder struct {
 	// +optional
 	HardwareAcceleratedEncoders *bool `json:"hardwareAcceleratedEncoders,omitempty"`
 
-	// transcoderTempDirectory sets the transcoder temporary directory.
+	// transcoderTempDirectory sets the transcoder temporary directory. An empty
+	// string means Plex's default.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	TranscoderTempDirectory string `json:"transcoderTempDirectory,omitempty"`
+	TranscoderTempDirectory *string `json:"transcoderTempDirectory,omitempty"`
 
 	// transcoderQuality trades encoding speed for quality. maximumQuality is
 	// what Plex calls "make my CPU hurt".
@@ -236,10 +236,10 @@ type PlexTranscoder struct {
 	// +optional
 	TranscoderHevcEncoding *bool `json:"transcoderHevcEncoding,omitempty"`
 
-	// downloadsTempDirectory is where transcodes for downloads are kept.
+	// downloadsTempDirectory is where transcodes for downloads are kept. An
+	// empty string means Plex's default.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	DownloadsTempDirectory string `json:"downloadsTempDirectory,omitempty"`
+	DownloadsTempDirectory *string `json:"downloadsTempDirectory,omitempty"`
 }
 
 // PlexLibrary defines a Plex media library.
@@ -283,15 +283,15 @@ type PlexNetwork struct {
 	// +kubebuilder:validation:Enum=required;preferred;disabled
 	SecureConnections string `json:"secureConnections,omitempty"`
 
-	// customServerAccessUrls is a comma-separated list of custom access URLs.
+	// customServerAccessUrls is a comma-separated list of custom access URLs. An
+	// empty string clears the list.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	CustomServerAccessUrls string `json:"customServerAccessUrls,omitempty"`
+	CustomServerAccessUrls *string `json:"customServerAccessUrls,omitempty"`
 
 	// allowedNetworks is a comma-separated list of networks allowed without auth.
+	// An empty string allows none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	AllowedNetworks string `json:"allowedNetworks,omitempty"`
+	AllowedNetworks *string `json:"allowedNetworks,omitempty"`
 
 	// enableIPv6 enables IPv6 support.
 	// +optional

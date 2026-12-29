@@ -282,8 +282,40 @@ func TestPlex(t *testing.T) {
 	checkCompat(t, compatCase{
 		fixture: "plex.yaml",
 		update: `[
-			{"op": "replace", "path": "/spec/libraries/0/language", "value": "en-GB"}
+			{"op": "replace", "path": "/spec/libraries/0/language", "value": "en-GB"},
+			{"op": "replace", "path": "/spec/server/friendlyName", "value": ""},
+			{"op": "replace", "path": "/spec/transcoder/transcoderTempDirectory", "value": ""},
+			{"op": "replace", "path": "/spec/transcoder/downloadsTempDirectory", "value": ""},
+			{"op": "replace", "path": "/spec/network/customServerAccessUrls", "value": ""}
 		]`,
+		verifyUpdate: func(t *testing.T) {
+			req, err := http.NewRequest(http.MethodGet, plex.url()+"/:/prefs", nil)
+			require.NoError(t, err)
+			req.Header.Set("Accept", "application/json")
+			resp, err := http.DefaultClient.Do(req)
+			require.NoError(t, err)
+			defer func() { _ = resp.Body.Close() }()
+			var prefs struct {
+				MediaContainer struct {
+					Setting []struct {
+						ID             string
+						Value, Default any
+					}
+				}
+			}
+			require.NoError(t, jsonDecode(resp, &prefs))
+			cleared := map[string]any{}
+			for _, s := range prefs.MediaContainer.Setting {
+				switch s.ID {
+				case "FriendlyName", "TranscoderTempDirectory", "DownloadsTempDirectory", "customConnections":
+					cleared[s.ID] = s.Value
+					assert.Equal(t, s.Default, s.Value, "an empty %s isn't Plex's default", s.ID)
+				}
+			}
+			assert.Equal(t, map[string]any{
+				"FriendlyName": "", "TranscoderTempDirectory": "", "DownloadsTempDirectory": "", "customConnections": "",
+			}, cleared)
+		},
 		export:  "plex",
 		vars:    map[string]string{"URL": proxy.url(), "ALLOWED_NETWORKS": plexAllowedNetworks},
 		secrets: map[string]string{"token": "unclaimed"},
