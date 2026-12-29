@@ -149,7 +149,7 @@ _Appears in:_
 | `qualityProfileName` _string_ | qualityProfileName names the quality profile a<br />QualityProfileSpecification matches, in place of its value field. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `metadataProfileName` _string_ | metadataProfileName names the metadata profile a Lidarr<br />MetadataProfileSpecification matches, in place of its value field. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabel` _string_ | tagLabel names the tag a TagSpecification matches, in place of its value<br />field. |  | MinLength: 1 <br />Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields sets the condition's other values, such as a genre list in value,<br />a root folder path in value, or min and max for a year. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields sets the condition's other values, such as a genre list in value,<br />a root folder path in value, or min and max for a year. |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### Autobrr
@@ -466,7 +466,7 @@ _Appears in:_
 | `identifier` _string_ | identifier is the Autobrr indexer definition, such as "ipt" or "btn", or<br />"torznab", "newznab" or "rss" for an indexer that a feed reads from. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `baseUrl` _string_ | baseUrl is the tracker's site URL. It defaults to the definition's first URL. |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
 | `proxyName` _string_ | proxyName names the proxy the indexer, and a feed on it, connects<br />through. An empty string means no proxy. |  | Optional: \{\} <br /> |
-| `settings` _[ConfigField](#configfield) array_ | settings are the definition's settings, such as passkey or rsskey. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `settings` _[ConfigField](#configfield) array_ | settings are the definition's settings, such as passkey or rsskey. |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### AutobrrNotification
@@ -487,7 +487,7 @@ _Appears in:_
 | `type` _string_ | type is the service. Webhook needs Autobrr 1.72.0 or later, and Bark<br />1.89.0 or later. |  | Enum: [Discord Notifiarr Pushover Slack Telegram Gotify Ntfy LunaSea Shoutrrr Webhook Bark] <br />Required: \{\} <br /> |
 | `enabled` _boolean_ | enabled turns the notification on. A new notification is enabled unless<br />this is false. |  | Optional: \{\} <br /> |
 | `events` _string array_ | events are the events it sends. |  | items:Enum: [pushApproved pushRejected pushError ircDisconnected ircReconnected ircUnhealthy ircHealthy listRefreshSuccess listRefreshError feedRefreshSuccess feedRefreshError releaseNew appUpdateAvailable] <br />Optional: \{\} <br /> |
-| `options` _[ConfigField](#configfield) array_ | options are the service's settings under Autobrr's names: webhook,<br />token, api_key, channel, host, username, password, title, icon, rooms,<br />targets, devices, priority, topic, sound, method and headers; method and<br />headers need Autobrr 1.72.0 or later. Take secrets from a Secret with<br />valueFrom. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `options` _[ConfigField](#configfield) array_ | options are the service's settings under Autobrr's names: webhook,<br />token, api_key, channel, host, username, password, title, icon, rooms,<br />targets, devices, priority, topic, sound, method and headers; method and<br />headers need Autobrr 1.72.0 or later. Take secrets from a Secret with<br />valueFrom. |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### AutobrrProxy
@@ -839,7 +839,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `name` _string_ | name is the provider key (e.g., opensubtitlescom, addic7ed). |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `enabled` _boolean_ | enabled turns the provider on or off, and defaults to on. Taking a<br />provider out of the list doesn't turn it off. |  | Optional: \{\} <br /> |
-| `settings` _[ConfigField](#configfield) array_ | settings are the provider's settings, each a text value or read from a<br />Secret in the resource's namespace, such as a password or API key. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `settings` _[ConfigField](#configfield) array_ | settings are the provider's settings, each a text value or read from a<br />Secret in the resource's namespace, such as a password or API key. |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### BazarrSpec
@@ -917,11 +917,12 @@ _Appears in:_
 
 
 ConfigField is a named field of a provider's configuration. It sets value
-or valueFrom, not both.
+or valueFrom, and not both.
 
 _Validation:_
 
 - MaxProperties: 2
+- MinProperties: 2
 
 _Appears in:_
 
@@ -960,7 +961,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `name` _string_ | name is the field name. |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `value` _[FieldValue](#fieldvalue)_ | value is the field value: a string, number, boolean or list. |  | Type:  <br />Optional: \{\} <br /> |
+| `value` _[FieldValue](#fieldvalue)_ | value is the field value: a string, number, boolean or list. An empty<br />string clears text and unsets an optional number, such as a seed ratio. |  | Type:  <br />Optional: \{\} <br /> |
 | `valueFrom` _[ValueSource](#valuesource)_ | valueFrom reads the field value from a source. |  | Optional: \{\} <br /> |
 
 
@@ -1049,7 +1050,7 @@ _Appears in:_
 | `implementation` _string_ | implementation is the specification type.<br />Common values: ReleaseTitleSpecification, SourceSpecification, ResolutionSpecification,<br />QualityModifierSpecification, LanguageSpecification, ReleaseGroupSpecification,<br />EditionSpecification (Radarr), ReleaseTypeSpecification (Sonarr), SizeSpecification,<br />IndexerFlagSpecification. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `negate` _boolean_ | negate inverts the match logic. If true, the spec matches when the condition is NOT met. |  | Optional: \{\} <br /> |
 | `required` _boolean_ | required makes this spec mandatory. If true, the custom format only matches when<br />this spec matches. If false, this spec participates in OR logic with other non-required specs. |  | Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines the specification's configuration values.<br />Most specs have a single field named "value" (e.g., a regex pattern or enum int).<br />SizeSpecification has "min" and "max" fields (floats in GB). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the specification's configuration values.<br />Most specs have a single field named "value" (e.g., a regex pattern or enum int).<br />SizeSpecification has "min" and "max" fields (floats in GB). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### Decimal
@@ -1137,7 +1138,7 @@ _Appears in:_
 | `passwordSecretRef` _[SecretKeyRef](#secretkeyref)_ | passwordSecretRef references a Secret containing the password for authentication. |  | Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the API key (for Usenet clients like SABnzbd/NzbGet). |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines additional implementation-specific configuration fields.<br />Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines additional implementation-specific configuration fields.<br />Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### FieldValue
@@ -1279,7 +1280,7 @@ _Appears in:_
 | `qualityProfileName` _string_ | qualityProfileName is the quality profile for imported items, resolved<br />against the app on each reconciliation. It must match an existing quality<br />profile. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `rootFolderPath` _string_ | rootFolderPath is the root folder path for imported items. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### Indexer
@@ -1310,7 +1311,7 @@ _Appears in:_
 | `enableInteractiveSearch` _boolean_ | enableInteractiveSearch enables interactive (manual) search for this<br />indexer. A new indexer allows it unless this or enable is false. |  | Optional: \{\} <br /> |
 | `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. An empty string<br />lets the app pick a client for the release's protocol, as it does for a new<br />indexer. |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### ItemStatus
@@ -1826,7 +1827,7 @@ _Appears in:_
 | `passwordSecretRef` _[SecretKeyRef](#secretkeyref)_ | passwordSecretRef references a Secret containing the password for authentication. |  | Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the API key (for Usenet clients like SABnzbd/NzbGet). |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines additional implementation-specific configuration fields.<br />Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines additional implementation-specific configuration fields.<br />Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### LidarrDownloadClientStatus
@@ -1874,7 +1875,7 @@ _Appears in:_
 | `qualityProfileName` _string_ | qualityProfileName is the quality profile for imported items, resolved<br />against the app on each reconciliation. It must match an existing quality<br />profile. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `rootFolderPath` _string_ | rootFolderPath is the root folder path for imported items. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 | `enableAutomaticAdd` _boolean_ | enableAutomaticAdd adds artists and albums from this list automatically. Lidarr can't<br />turn a list off, so set this to false to keep one from adding anything. |  | Optional: \{\} <br /> |
 | `shouldSearch` _boolean_ | shouldSearch searches for what this list adds. |  | Optional: \{\} <br /> |
 | `shouldMonitor` _string_ | shouldMonitor controls how imported artists are monitored. |  | Enum: [entireArtist specificAlbum none] <br />Optional: \{\} <br /> |
@@ -1949,7 +1950,7 @@ _Appears in:_
 | `enableInteractiveSearch` _boolean_ | enableInteractiveSearch enables interactive (manual) search for this<br />indexer. A new indexer allows it unless this or enable is false. |  | Optional: \{\} <br /> |
 | `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. An empty string<br />lets the app pick a client for the release's protocol, as it does for a new<br />indexer. |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### LidarrIndexerStatus
@@ -2096,7 +2097,7 @@ _Appears in:_
 | `implementation` _string_ | implementation is the notification type (e.g., Discord, Slack, Webhook, Email). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 | `onGrab` _boolean_ | onGrab fires when a release is grabbed (sent to download client). |  | Optional: \{\} <br /> |
 | `onHealthIssue` _boolean_ | onHealthIssue fires when a health check fails. |  | Optional: \{\} <br /> |
 | `includeHealthWarnings` _boolean_ | includeHealthWarnings includes health warnings (not just errors) in notifications. |  | Optional: \{\} <br /> |
@@ -2404,7 +2405,7 @@ _Appears in:_
 | `enabled` _boolean_ | enabled turns the notification on. A new one is on unless this says otherwise. |  | Optional: \{\} <br /> |
 | `types` _string array_ | types are the events that send a notification. |  | items:Enum: [mediaAddedToCollection mediaRemovedFromCollection mediaAboutToBeHandled mediaHandled ruleHandlingFailed collectionHandlingFailed overlayApplied overlayReverted updateAvailable] <br />Optional: \{\} <br /> |
 | `aboutScale` _integer_ | aboutScale is how many days before media is handled mediaAboutToBeHandled<br />is sent. |  | Minimum: 1 <br />Optional: \{\} <br /> |
-| `options` _[ConfigField](#configfield) array_ | options are the agent's settings, such as botUsername or jsonPayload,<br />each a value or read from a Secret, such as webhookUrl or authPass.<br />Values keep their type. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `options` _[ConfigField](#configfield) array_ | options are the agent's settings, such as botUsername or jsonPayload,<br />each a value or read from a Secret, such as webhookUrl or authPass.<br />Values keep their type. |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### MaintainerrPlex
@@ -2732,7 +2733,7 @@ _Appears in:_
 | `implementation` _string_ | implementation is the notification type (e.g., Discord, Slack, Webhook, Email). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 | `onGrab` _boolean_ | onGrab fires when a release is grabbed (sent to download client). |  | Optional: \{\} <br /> |
 | `onHealthIssue` _boolean_ | onHealthIssue fires when a health check fails. |  | Optional: \{\} <br /> |
 | `includeHealthWarnings` _boolean_ | includeHealthWarnings includes health warnings (not just errors) in notifications. |  | Optional: \{\} <br /> |
@@ -3043,7 +3044,7 @@ _Appears in:_
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the API key (for Usenet clients like SABnzbd). |  | Optional: \{\} <br /> |
 | `categories` _[ProwlarrDownloadClientCategory](#prowlarrdownloadclientcategory) array_ | categories defines the category mappings for this download client. |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against Prowlarr on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines additional implementation-specific configuration fields.<br />Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines additional implementation-specific configuration fields.<br />Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### ProwlarrDownloadClientCategory
@@ -3084,7 +3085,7 @@ _Appears in:_
 | `enable` _boolean_ | enable controls whether this indexer is active. A new indexer is enabled<br />unless this is false. |  | Optional: \{\} <br /> |
 | `appProfileName` _string_ | appProfileName is the sync profile's name, resolved against Prowlarr on<br />each reconciliation. A missing or ambiguous name blocks writes. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `priority` _integer_ | priority is the indexer priority. Lower values are higher priority. |  | Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines configuration fields for the indexer. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines configuration fields for the indexer. |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against Prowlarr on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 
 
@@ -3106,7 +3107,7 @@ _Appears in:_
 | `implementation` _string_ | implementation is the notification type (e.g., Discord, Slack, Webhook, Email). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 | `onGrab` _boolean_ | onGrab fires when a release is grabbed (sent to download client). |  | Optional: \{\} <br /> |
 | `onHealthIssue` _boolean_ | onHealthIssue fires when a health check fails. |  | Optional: \{\} <br /> |
 | `includeHealthWarnings` _boolean_ | includeHealthWarnings includes health warnings (not just errors) in notifications. |  | Optional: \{\} <br /> |
@@ -3701,7 +3702,7 @@ _Appears in:_
 | `passwordSecretRef` _[SecretKeyRef](#secretkeyref)_ | passwordSecretRef references a Secret containing the password for authentication. |  | Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the API key (for Usenet clients like SABnzbd/NzbGet). |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines additional implementation-specific configuration fields.<br />Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines additional implementation-specific configuration fields.<br />Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### RadarrDownloadClientStatus
@@ -3749,7 +3750,7 @@ _Appears in:_
 | `qualityProfileName` _string_ | qualityProfileName is the quality profile for imported items, resolved<br />against the app on each reconciliation. It must match an existing quality<br />profile. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `rootFolderPath` _string_ | rootFolderPath is the root folder path for imported items. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 | `enabled` _boolean_ | enabled controls whether this import list is active. A new import list is<br />enabled unless this is false. |  | Optional: \{\} <br /> |
 | `enableAuto` _boolean_ | enableAuto adds movies from this list automatically. |  | Optional: \{\} <br /> |
 | `searchOnAdd` _boolean_ | searchOnAdd searches for the movies this list adds. |  | Optional: \{\} <br /> |
@@ -3844,7 +3845,7 @@ _Appears in:_
 | `enableInteractiveSearch` _boolean_ | enableInteractiveSearch enables interactive (manual) search for this<br />indexer. A new indexer allows it unless this or enable is false. |  | Optional: \{\} <br /> |
 | `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. An empty string<br />lets the app pick a client for the release's protocol, as it does for a new<br />indexer. |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### RadarrIndexerStatus
@@ -3965,7 +3966,7 @@ _Appears in:_
 | `implementation` _string_ | implementation is the notification type (e.g., Discord, Slack, Webhook, Email). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 | `onGrab` _boolean_ | onGrab fires when a release is grabbed (sent to download client). |  | Optional: \{\} <br /> |
 | `onHealthIssue` _boolean_ | onHealthIssue fires when a health check fails. |  | Optional: \{\} <br /> |
 | `includeHealthWarnings` _boolean_ | includeHealthWarnings includes health warnings (not just errors) in notifications. |  | Optional: \{\} <br /> |
@@ -4179,7 +4180,7 @@ _Appears in:_
 | `passwordSecretRef` _[SecretKeyRef](#secretkeyref)_ | passwordSecretRef references a Secret containing the password for authentication. |  | Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the API key (for Usenet clients like SABnzbd/NzbGet). |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines additional implementation-specific configuration fields.<br />Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines additional implementation-specific configuration fields.<br />Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### ReadarrDownloadClientStatus
@@ -4227,7 +4228,7 @@ _Appears in:_
 | `qualityProfileName` _string_ | qualityProfileName is the quality profile for imported items, resolved<br />against the app on each reconciliation. It must match an existing quality<br />profile. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `rootFolderPath` _string_ | rootFolderPath is the root folder path for imported items. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 | `enableAutomaticAdd` _boolean_ | enableAutomaticAdd adds authors and books from this list automatically. Readarr can't<br />turn a list off, so set this to false to keep one from adding anything. |  | Optional: \{\} <br /> |
 | `shouldSearch` _boolean_ | shouldSearch searches for what this list adds. |  | Optional: \{\} <br /> |
 | `shouldMonitor` _string_ | shouldMonitor controls how imported authors are monitored. |  | Enum: [entireAuthor specificBook none] <br />Optional: \{\} <br /> |
@@ -4302,7 +4303,7 @@ _Appears in:_
 | `enableInteractiveSearch` _boolean_ | enableInteractiveSearch enables interactive (manual) search for this<br />indexer. A new indexer allows it unless this or enable is false. |  | Optional: \{\} <br /> |
 | `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. An empty string<br />lets the app pick a client for the release's protocol, as it does for a new<br />indexer. |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### ReadarrIndexerStatus
@@ -4450,7 +4451,7 @@ _Appears in:_
 | `implementation` _string_ | implementation is the notification type (e.g., Discord, Slack, Webhook, Email). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 | `onGrab` _boolean_ | onGrab fires when a release is grabbed (sent to download client). |  | Optional: \{\} <br /> |
 | `onHealthIssue` _boolean_ | onHealthIssue fires when a health check fails. |  | Optional: \{\} <br /> |
 | `includeHealthWarnings` _boolean_ | includeHealthWarnings includes health warnings (not just errors) in notifications. |  | Optional: \{\} <br /> |
@@ -5178,7 +5179,7 @@ _Appears in:_
 | `agent` _string_ | agent is the notification agent type.<br />Supported values: discord, slack, telegram, pushover, email, webhook,<br />gotify, ntfy, pushbullet, webpush. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `enabled` _boolean_ | enabled enables this notification agent. |  | Optional: \{\} <br /> |
 | `types` _string array_ | types are the events that send a notification. An empty list sends none. |  | items:Enum: [mediaPending mediaApproved mediaAutoApproved mediaAutoRequested mediaAvailable mediaFailed mediaDeclined issueCreated issueComment issueResolved issueReopened] <br />Optional: \{\} <br /> |
-| `options` _[ConfigField](#configfield) array_ | options are the agent's settings, such as botUsername or chatId, each a<br />value or read from a Secret, such as webhookUrl or botAPI. Values keep<br />their type, so enableMentions: false is off. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `options` _[ConfigField](#configfield) array_ | options are the agent's settings, such as botUsername or chatId, each a<br />value or read from a Secret, such as webhookUrl or botAPI. Values keep<br />their type, so enableMentions: false is off. |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### SeerrPlexAuth
@@ -5404,7 +5405,7 @@ _Appears in:_
 | `passwordSecretRef` _[SecretKeyRef](#secretkeyref)_ | passwordSecretRef references a Secret containing the password for authentication. |  | Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the API key (for Usenet clients like SABnzbd/NzbGet). |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines additional implementation-specific configuration fields.<br />Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines additional implementation-specific configuration fields.<br />Use these for settings not covered by first-class fields (e.g., initialState, sequentialOrder). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### SonarrDownloadClientStatus
@@ -5452,7 +5453,7 @@ _Appears in:_
 | `qualityProfileName` _string_ | qualityProfileName is the quality profile for imported items, resolved<br />against the app on each reconciliation. It must match an existing quality<br />profile. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `rootFolderPath` _string_ | rootFolderPath is the root folder path for imported items. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the import list's configuration fields (e.g., API URL, access token, list ID). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 | `enableAutomaticAdd` _boolean_ | enableAutomaticAdd adds series from this list automatically. Sonarr can't<br />turn a list off, so set this to false to keep one from adding anything. |  | Optional: \{\} <br /> |
 | `searchForMissingEpisodes` _boolean_ | searchForMissingEpisodes searches for the episodes of series this list adds. |  | Optional: \{\} <br /> |
 | `shouldMonitor` _string_ | shouldMonitor controls how imported series are monitored. |  | Enum: [all future missing existing firstSeason lastSeason latestSeason pilot recent monitorSpecials unmonitorSpecials none] <br />Optional: \{\} <br /> |
@@ -5545,7 +5546,7 @@ _Appears in:_
 | `enableInteractiveSearch` _boolean_ | enableInteractiveSearch enables interactive (manual) search for this<br />indexer. A new indexer allows it unless this or enable is false. |  | Optional: \{\} <br /> |
 | `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. An empty string<br />lets the app pick a client for the release's protocol, as it does for a new<br />indexer. |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### SonarrIndexerStatus
@@ -5654,7 +5655,7 @@ _Appears in:_
 | `implementation` _string_ | implementation is the notification type (e.g., Discord, Slack, Webhook, Email). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `configContract` _string_ | configContract is the configuration contract name for the implementation.<br />Defaults to the contract the app's schema lists for the implementation. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[ConfigField](#configfield) array_ | fields defines the notification's configuration fields (e.g., webhook URL, API token). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 | `onGrab` _boolean_ | onGrab fires when a release is grabbed (sent to download client). |  | Optional: \{\} <br /> |
 | `onHealthIssue` _boolean_ | onHealthIssue fires when a health check fails. |  | Optional: \{\} <br /> |
 | `includeHealthWarnings` _boolean_ | includeHealthWarnings includes health warnings (not just errors) in notifications. |  | Optional: \{\} <br /> |
@@ -5884,7 +5885,7 @@ _Appears in:_
 | `priority` _integer_ | priority is the processing priority for this library. Lower values are higher priority. |  | Optional: \{\} <br /> |
 | `flowId` _string_ | flowId is the Tdarr flow this library processes files with. Flows are the<br />current mechanism; classic plugin stacks are the older alternative. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `pluginStack` _string array_ | pluginStack lists the community plugin IDs to run, in order, for libraries<br />not using a flow. An empty list removes them all. |  | Optional: \{\} <br /> |
-| `variables` _[TdarrVariables](#tdarrvariables)_ | variables are user-defined library variables. Flows read them as<br />\{\{\{args.variables.user.&lt;name&gt;\}\}\}, which is how community flows are<br />configured without editing the flow itself. Take secrets from a Secret<br />with valueFrom. A variable removed from this list is deleted from Tdarr<br />only with spec.reconcile.prune, and only if the operator created it. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
+| `variables` _[TdarrVariables](#tdarrvariables)_ | variables are user-defined library variables. Flows read them as<br />\{\{\{args.variables.user.&lt;name&gt;\}\}\}, which is how community flows are<br />configured without editing the flow itself. Take secrets from a Secret<br />with valueFrom. A variable removed from this list is deleted from Tdarr<br />only with spec.reconcile.prune, and only if the operator created it. |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
 
 #### TdarrSettings
@@ -5986,6 +5987,7 @@ values the field used to be, so a resource stored that way still reconciles.
 _Validation:_
 
 - MaxProperties: 2
+- MinProperties: 2
 
 _Appears in:_
 
@@ -5994,7 +5996,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `name` _string_ | name is the field name. |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `value` _[FieldValue](#fieldvalue)_ | value is the field value: a string, number, boolean or list. |  | Type:  <br />Optional: \{\} <br /> |
+| `value` _[FieldValue](#fieldvalue)_ | value is the field value: a string, number, boolean or list. An empty<br />string clears text and unsets an optional number, such as a seed ratio. |  | Type:  <br />Optional: \{\} <br /> |
 | `valueFrom` _[ValueSource](#valuesource)_ | valueFrom reads the field value from a source. |  | Optional: \{\} <br /> |
 
 

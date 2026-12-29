@@ -48,6 +48,13 @@ func TestResolveConfigFieldsRejectsBothValueAndValueFrom(t *testing.T) {
 	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err), "only a spec change fixes it")
 }
 
+func TestResolveConfigFieldsRejectsAFieldWithNoValue(t *testing.T) {
+	_, err := ResolveConfigFields(context.Background(), newSecretClient().Build(), "arr", "fields",
+		[]commonv1alpha1.ConfigField{{Name: "apiKey"}})
+	require.EqualError(t, err, `fields "apiKey": set value or valueFrom, and not both`)
+	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err), "only a spec change fixes it")
+}
+
 func TestResolveConfigFieldsMissingSecret(t *testing.T) {
 	c := newSecretClient().Build()
 	fields := []commonv1alpha1.ConfigField{

@@ -40,7 +40,7 @@ func validateOptionFields(ctx context.Context, client *httpapi.HTTPClient, apiVe
 		if len(fields) == 0 {
 			return
 		}
-		if err := provider.ValidateFieldNames(schema, implementation, provider.FieldNames(fields)); err != nil {
+		if err := provider.ValidateFields(schema, implementation, fields); err != nil {
 			problems = append(problems, fmt.Errorf("%s(%s): %w", kind, name, err))
 		}
 	}

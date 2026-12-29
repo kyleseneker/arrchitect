@@ -3,6 +3,7 @@ package jsondiff
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"testing"
 
@@ -172,6 +173,32 @@ func TestMergeAppliesFieldValueChange(t *testing.T) {
 	f := merged["fields"].([]any)[0].(map[string]any)
 	assert.Equal(t, float64(9), f["value"], "value not applied")
 	assert.Equal(t, float64(1), f["order"], "metadata lost while applying a change: %v", f)
+}
+
+func TestMergeSettlesAFieldClearedWithAnEmptyValue(t *testing.T) {
+	desired := map[string]any{"fields": []any{map[string]any{"name": "seedCriteria.seedRatio", "value": ""}}}
+	field := func(extra map[string]any) map[string]any {
+		f := map[string]any{"name": "seedCriteria.seedRatio", "type": "number"}
+		maps.Copy(f, extra)
+		return map[string]any{"fields": []any{f}}
+	}
+
+	merged, changed, err := MergeDesiredOverCurrent(field(map[string]any{"value": 1.5}), desired)
+	require.NoError(t, err)
+	assert.True(t, changed, "the ratio has to be cleared")
+	assert.Empty(t, merged["fields"].([]any)[0].(map[string]any)["value"])
+
+	_, changed, err = MergeDesiredOverCurrent(field(map[string]any{"value": float64(0)}), desired)
+	require.NoError(t, err)
+	assert.True(t, changed, "a ratio of 0 isn't an unset one")
+
+	_, changed, err = MergeDesiredOverCurrent(field(nil), desired)
+	require.NoError(t, err)
+	assert.False(t, changed, "the app leaves out the value of an unset field, so clearing it again rewrites it on every pass")
+
+	_, changed, err = MergeDesiredOverCurrent(map[string]any{"name": "x"}, map[string]any{"serverName": ""})
+	require.NoError(t, err)
+	assert.True(t, changed, "a setting the app doesn't return isn't known to be empty")
 }
 
 func TestMergeAppendsNewFieldEntry(t *testing.T) {

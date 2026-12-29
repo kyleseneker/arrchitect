@@ -40,6 +40,7 @@ func TestProwlarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/appProfiles/0/minimumSeeders", "value": 3},
 			{"op": "replace", "path": "/spec/applications/0/syncCategories", "value": [5000, 5030, 5040]},
 			{"op": "replace", "path": "/spec/indexers/0/priority", "value": 25},
+			{"op": "replace", "path": "/spec/indexers/0/fields/3/value", "value": ""},
 			{"op": "replace", "path": "/spec/downloadClients/0/priority", "value": 2},
 			{"op": "replace", "path": "/spec/notifications/0/onGrab", "value": false},
 			{"op": "replace", "path": "/spec/proxies/0/port", "value": 3129},
@@ -50,6 +51,8 @@ func TestProwlarr(t *testing.T) {
 			hc := testnet.Client(t, prowlarr.url(), key)
 			assert.Contains(t, namedFields(requireNamed(t, hc, "/api/v1/downloadclient", "qBittorrent")), "category=",
 				"the category wasn't cleared")
+			assert.Contains(t, namedFields(requireNamed(t, hc, "/api/v1/indexer", "Compat Torznab")),
+				"torrentBaseSettings.seedRatio=<nil>", "the seed ratio wasn't cleared")
 		},
 		export: "prowlarr",
 		vars: map[string]string{
