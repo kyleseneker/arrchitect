@@ -374,6 +374,63 @@ func TestBazarrProviderSecretSettingsReadFromASecret(t *testing.T) {
 	assert.Equal(t, "sonarr-key", form.Get("settings-opensubtitlescom-password"))
 }
 
+func TestBazarrLeavesProvidersItDoesntDeclareAsTheyAre(t *testing.T) {
+	const field = "settings-general-enabled_providers"
+	on, off := new(true), new(false)
+	for _, tc := range []struct {
+		name     string
+		declared []subtitlesv1alpha1.BazarrProvider
+		stored   []any
+		// want is the list sent, nil when nothing should be.
+		want []string
+	}{
+		{
+			name:     "one turned on in Bazarr stays on",
+			declared: []subtitlesv1alpha1.BazarrProvider{{Name: "podnapisi", Enabled: on}},
+			stored:   []any{"addic7ed"},
+			want:     []string{"addic7ed", "podnapisi"},
+		},
+		{
+			name:     "and isn't a change once the declared ones are on",
+			declared: []subtitlesv1alpha1.BazarrProvider{{Name: "podnapisi"}},
+			stored:   []any{"podnapisi", "addic7ed"},
+		},
+		{
+			name:     "a declared one is turned off by itself",
+			declared: []subtitlesv1alpha1.BazarrProvider{{Name: "podnapisi", Enabled: off}},
+			stored:   []any{"podnapisi", "addic7ed"},
+			want:     []string{"addic7ed"},
+		},
+		{
+			name:     "turning off the last one sends an empty list",
+			declared: []subtitlesv1alpha1.BazarrProvider{{Name: "podnapisi", Enabled: off}},
+			stored:   []any{"podnapisi"},
+			want:     []string{""},
+		},
+		{
+			name:     "one that's off already isn't a change",
+			declared: []subtitlesv1alpha1.BazarrProvider{{Name: "podnapisi", Enabled: off}},
+			stored:   []any{},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app := &fakeBazarr{settings: map[string]any{"general": map[string]any{"enabled_providers": tc.stored}}}
+			cfg := bazarrConfig(app.serve(t))
+			cfg.Spec.Providers = tc.declared
+
+			runBazarr(t, cfg, bazarrSecrets())
+
+			app.mu.Lock()
+			defer app.mu.Unlock()
+			var sent []string
+			for _, form := range app.forms {
+				sent = append(sent, form[field]...)
+			}
+			assert.Equal(t, tc.want, sent)
+		})
+	}
+}
+
 // A reference sets the whole address, so one at the root clears a base path
 // Bazarr has from before.
 func TestBazarrAppRefUsesTheReferencedConnection(t *testing.T) {

@@ -862,7 +862,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `name` _string_ | name is the provider key (e.g., opensubtitlescom, addic7ed). |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `enabled` _boolean_ | enabled controls whether this provider is active. |  | Optional: \{\} <br /> |
+| `enabled` _boolean_ | enabled turns the provider on or off, and defaults to on. Taking a<br />provider out of the list doesn't turn it off. |  | Optional: \{\} <br /> |
 | `settings` _[ConfigField](#configfield) array_ | settings are the provider's settings, each a text value or read from a<br />Secret in the resource's namespace, such as a password or API key. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 
@@ -888,7 +888,7 @@ _Appears in:_
 | `jellyfin` _[BazarrJellyfin](#bazarrjellyfin)_ | jellyfin has Bazarr refresh a movie or episode in Jellyfin after its<br />subtitles change, so they show without waiting for a library scan.<br />Setting it turns Bazarr's Jellyfin integration on. Needs Bazarr 1.6.0 or<br />later. |  | Optional: \{\} <br /> |
 | `subSync` _[BazarrSubSync](#bazarrsubsync)_ | subSync configures subtitle synchronization settings. |  | Optional: \{\} <br /> |
 | `notifications` _[BazarrNotification](#bazarrnotification) array_ | notifications sets up Bazarr's notification providers, matched by name.<br />Bazarr lists every provider Apprise supports, and one left out keeps its<br />settings. |  | MinProperties: 2 <br />Optional: \{\} <br /> |
-| `providers` _[BazarrProvider](#bazarrprovider) array_ | providers defines subtitle provider configurations. |  | Optional: \{\} <br /> |
+| `providers` _[BazarrProvider](#bazarrprovider) array_ | providers sets up subtitle providers, matched by name. One left out keeps<br />its settings, and stays on or off as Bazarr has it. |  | Optional: \{\} <br /> |
 | `languages` _[BazarrLanguages](#bazarrlanguages)_ | languages configures language settings and profiles. |  | Optional: \{\} <br /> |
 
 

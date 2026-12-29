@@ -115,6 +115,7 @@ func (r *BazarrReconciler) sync(ctx context.Context, bc *bazarrclient.Client, co
 	if err := resolveBazarrJellyfinLibraries(ctx, bc, desired); err != nil {
 		problems = append(problems, fmt.Errorf("jellyfin: %w", err))
 	}
+	keepBazarrProviders(config.Spec.Providers, settings, desired)
 	changes := bazarrChanges(desired, settings, profiles.stored(), enabled)
 	if items, err := r.bazarrNotificationChanges(ctx, config.Namespace, config.Spec.Notifications, settings); err != nil {
 		problems = append(problems, fmt.Errorf("notifications: %w", err))
@@ -447,11 +448,16 @@ func resolveBazarrDefaultProfiles(ctx context.Context, bc *bazarrclient.Client, 
 	return failure.Join(errs...)
 }
 
+// enabledProvidersField is Bazarr's list of the providers that are on.
+const enabledProvidersField = "settings-general-enabled_providers"
+
+// bazarrProviderForm renders the declared providers' settings and lists the
+// ones to turn on; keepBazarrProviders adds the rest of Bazarr's list.
 func (r *BazarrReconciler) bazarrProviderForm(ctx context.Context, namespace string, providers []subtitlesv1alpha1.BazarrProvider) (url.Values, error) {
-	form := url.Values{}
+	form := url.Values{enabledProvidersField: {}}
 	for _, p := range providers {
 		if p.Enabled == nil || *p.Enabled {
-			form.Add("settings-general-enabled_providers", p.Name)
+			form.Add(enabledProvidersField, p.Name)
 		}
 		values, err := secretref.FieldValues(ctx, r.Client, namespace, "settings", p.Settings)
 		if err != nil {
@@ -466,6 +472,29 @@ func (r *BazarrReconciler) bazarrProviderForm(ctx context.Context, namespace str
 		}
 	}
 	return form, nil
+}
+
+// keepBazarrProviders adds the providers Bazarr has on that aren't declared.
+// Bazarr replaces the whole list, so one missing from it would be turned off.
+// Its form sends an empty list as one empty value.
+func keepBazarrProviders(declared []subtitlesv1alpha1.BazarrProvider, settings map[string]any, form url.Values) {
+	if !form.Has(enabledProvidersField) {
+		return
+	}
+	general, _ := settings[bazarrGeneral].(map[string]any)
+	stored, _ := general["enabled_providers"].([]any)
+	var enabled []string
+	for _, v := range stored {
+		name := fmt.Sprint(v)
+		if !slices.ContainsFunc(declared, func(p subtitlesv1alpha1.BazarrProvider) bool { return p.Name == name }) {
+			enabled = append(enabled, name)
+		}
+	}
+	enabled = append(enabled, form[enabledProvidersField]...)
+	if len(enabled) == 0 {
+		enabled = []string{""}
+	}
+	form[enabledProvidersField] = enabled
 }
 
 // bazarrChanges returns the desired form fields whose value differs from what
