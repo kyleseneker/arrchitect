@@ -660,12 +660,16 @@ spec:
                 - name
                 x-kubernetes-list-type: map
               providers:
-                description: providers defines subtitle provider configurations.
+                description: |-
+                  providers sets up subtitle providers, matched by name. One left out keeps
+                  its settings, and stays on or off as Bazarr has it.
                 items:
                   description: BazarrProvider defines a subtitle provider configuration.
                   properties:
                     enabled:
-                      description: enabled controls whether this provider is active.
+                      description: |-
+                        enabled turns the provider on or off, and defaults to on. Taking a
+                        provider out of the list doesn't turn it off.
                       type: boolean
                     name:
                       description: name is the provider key (e.g., opensubtitlescom,

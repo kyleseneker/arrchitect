@@ -88,7 +88,8 @@ the sync.
 | [Maintainerr](api.md#maintainerrspec) | Servers, rule groups, jobs and notifications | None for Maintainerr itself | [YAML](https://github.com/kyleseneker/arrchitect/blob/main/config/samples/maintainerr.yaml) |
 
 Bazarr identifies language profiles by `profileId`. Check assignments after
-a rebuild. Point Tdarr at its server API, typically port 8266. Review flow
+a rebuild. Subtitle providers that aren't in `providers` stay on or off as
+Bazarr has them, so set `enabled: false` to turn one off. Point Tdarr at its server API, typically port 8266. Review flow
 steps, file replacement and worker settings on copies of your media before
 allowing a flow to process a library. Review Maintainerr's actions and
 exclusions before enabling scheduled cleanup.

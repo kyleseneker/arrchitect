@@ -50,6 +50,9 @@ func TestBazarr(t *testing.T) {
 			`"audio_only_include":"False"}]}]`,
 	}})
 	require.NoError(t, err, "creating a hand-made language profile")
+	_, err = hc.DoForm(context.Background(), "/api/system/settings",
+		url.Values{"settings-general-enabled_providers": {"supersubtitles"}})
+	require.NoError(t, err, "turning on a provider by hand")
 	// Enhanced profiles arrived in 1.6.3.
 	enhanced := bazarrProfile(t, hc, "Hand-made")["profileType"] != nil
 	if enhanced {
@@ -67,12 +70,18 @@ func TestBazarr(t *testing.T) {
 		update: `[
 			{"op": "replace", "path": "/spec/general/minimumScore", "value": 85},
 			{"op": "replace", "path": "/spec/notifications/0/enabled", "value": false},
+			{"op": "replace", "path": "/spec/providers/2/enabled", "value": false},
 			{"op": "replace", "path": "/spec/languages/profiles/0/cutoff", "value": "es"},
 			{"op": "add", "path": "/spec/languages/profiles/-",
 				"value": {"profileId": 2, "name": "Spanish", "items": [{"language": "es"}]}}
 		]`,
 		verifyUpdate: func(t *testing.T) {
 			assert.Equal(t, float64(2), bazarrProfile(t, hc, "English")["cutoff"])
+			settings, err := hc.GetJSON(context.Background(), "/api/system/settings")
+			require.NoError(t, err)
+			general, _ := settings["general"].(map[string]any)
+			assert.ElementsMatch(t, []any{"supersubtitles", "podnapisi", "yifysubtitles"}, general["enabled_providers"],
+				"only the provider set to false is turned off")
 		},
 		export: "bazarr",
 		// Bazarr's Jellyfin integration arrived in 1.6.0.
@@ -99,7 +108,8 @@ func TestBazarr(t *testing.T) {
 			assert.Equal(t, float64(90), general["minimum_score"])
 			sonarrSettings, _ := settings["sonarr"].(map[string]any)
 			assert.Equal(t, hostIP, sonarrSettings["ip"])
-			assert.Contains(t, general["enabled_providers"], "podnapisi")
+			assert.ElementsMatch(t, []any{"supersubtitles", "podnapisi", "yifysubtitles", "tvsubtitles"},
+				general["enabled_providers"], "the declared providers, and the one turned on by hand")
 			assert.Equal(t, []any{[]any{"/data/media/tv", "/media/tv"}, []any{"/anime", "/media/anime"}},
 				general["path_mappings"])
 			assert.Equal(t, true, general["serie_default_enabled"])

@@ -48,7 +48,8 @@ type BazarrSpec struct {
 	// +listMapKey=name
 	Notifications []BazarrNotification `json:"notifications,omitempty"`
 
-	// providers defines subtitle provider configurations.
+	// providers sets up subtitle providers, matched by name. One left out keeps
+	// its settings, and stays on or off as Bazarr has it.
 	// +optional
 	// +listType=map
 	// +listMapKey=name
@@ -451,7 +452,8 @@ type BazarrProvider struct {
 	// +kubebuilder:validation:MinLength=1
 	Name string `json:"name,omitempty"`
 
-	// enabled controls whether this provider is active.
+	// enabled turns the provider on or off, and defaults to on. Taking a
+	// provider out of the list doesn't turn it off.
 	// +optional
 	Enabled *bool `json:"enabled,omitempty"`
 
