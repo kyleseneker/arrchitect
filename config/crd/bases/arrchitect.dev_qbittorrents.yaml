@@ -67,8 +67,9 @@ spec:
                       minLength: 1
                       type: string
                     savePath:
-                      description: savePath is the save path for this category.
-                      minLength: 1
+                      description: |-
+                        savePath is the save path for this category. An empty string means a folder
+                        named after the category in the default save path.
                       type: string
                   required:
                   - name
@@ -162,13 +163,13 @@ spec:
                     description: addStoppedEnabled adds new torrents stopped.
                     type: boolean
                   addTrackers:
-                    description: addTrackers are tracker URLs added to new torrents,
-                      each in its own tier.
+                    description: |-
+                      addTrackers are tracker URLs added to new torrents, each in its own tier.
+                      An empty list means none.
                     items:
                       minLength: 1
                       pattern: ^\S+$
                       type: string
-                    minItems: 1
                     type: array
                     x-kubernetes-list-type: set
                   addTrackersEnabled:
@@ -183,9 +184,8 @@ spec:
                   addTrackersUrl:
                     description: |-
                       addTrackersUrl is a tracker list qBittorrent downloads, one tracker a
-                      line.
-                    minLength: 1
-                    pattern: ^https?://
+                      line. An empty string means none.
+                    pattern: ^$|^https?://
                     type: string
                   altDlLimit:
                     description: |-
@@ -223,22 +223,21 @@ spec:
                     description: |-
                       autorunOnTorrentAddedProgram is the command run when a torrent is added,
                       with qBittorrent's parameters such as %N for its name and %I for its hash.
-                    minLength: 1
+                      An empty string means none.
                     type: string
                   autorunProgram:
                     description: |-
                       autorunProgram is the command run when a torrent finishes, with the same
-                      parameters as autorunOnTorrentAddedProgram.
-                    minLength: 1
+                      parameters as autorunOnTorrentAddedProgram. An empty string means none.
                     type: string
                   bannedIps:
-                    description: bannedIps are peer addresses qBittorrent refuses,
-                      IPv4 or IPv6.
+                    description: |-
+                      bannedIps are peer addresses qBittorrent refuses, IPv4 or IPv6. An empty
+                      list unbans them all.
                     items:
                       maxLength: 45
                       type: string
                     maxItems: 1000
-                    minItems: 1
                     type: array
                     x-kubernetes-list-type: set
                     x-kubernetes-validations:
@@ -247,8 +246,7 @@ spec:
                   bypassAuthSubnetWhitelist:
                     description: |-
                       bypassAuthSubnetWhitelist is the list of subnets allowed to skip the WebUI
-                      login, separated by commas or newlines.
-                    minLength: 1
+                      login, separated by commas or newlines. An empty string allows none.
                     type: string
                   bypassAuthSubnetWhitelistEnabled:
                     description: |-
@@ -308,8 +306,7 @@ spec:
                   ipFilterPath:
                     description: |-
                       ipFilterPath is the blocklist file, in .dat, .p2p or .p2b format, as
-                      qBittorrent sees it.
-                    minLength: 1
+                      qBittorrent sees it. An empty string means none.
                     type: string
                   ipFilterTrackers:
                     description: ipFilterTrackers applies the IP filter to trackers
@@ -446,8 +443,8 @@ spec:
                       names.
                     type: boolean
                   proxyIp:
-                    description: proxyIp is the proxy's host name or address.
-                    minLength: 1
+                    description: proxyIp is the proxy's host name or address. An empty
+                      string clears it.
                     type: string
                   proxyMisc:
                     description: |-
@@ -897,8 +894,7 @@ spec:
                         savePath:
                           description: |-
                             savePath is where the torrents are saved, in place of the category's or
-                            the default path.
-                          minLength: 1
+                            the default path. An empty string means one of those.
                           type: string
                         stopped:
                           description: stopped adds the torrents stopped.

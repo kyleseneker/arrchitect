@@ -113,8 +113,8 @@ func qbPreferencePayload(prefs *downloadsv1alpha1.QBittorrentPreferences, secret
 	if prefs.TempPath != "" {
 		out["temp_path"] = qbPath(prefs.TempPath)
 	}
-	if prefs.BypassAuthSubnetWhitelist != "" {
-		subnets, err := qbSubnets(prefs.BypassAuthSubnetWhitelist)
+	if prefs.BypassAuthSubnetWhitelist != nil {
+		subnets, err := qbSubnets(*prefs.BypassAuthSubnetWhitelist)
 		if err != nil {
 			return nil, err
 		}
@@ -129,14 +129,14 @@ func qbPreferencePayload(prefs *downloadsv1alpha1.QBittorrentPreferences, secret
 	if prefs.WebUIReverseProxiesList != nil {
 		out["web_ui_reverse_proxies_list"] = strings.Join(prefs.WebUIReverseProxiesList, ";")
 	}
-	if len(prefs.BannedIPs) > 0 {
+	if prefs.BannedIPs != nil {
 		ips, err := qbBannedIPs(prefs.BannedIPs)
 		if err != nil {
 			return nil, err
 		}
 		out["banned_IPs"] = ips
 	}
-	if len(prefs.AddTrackers) > 0 {
+	if prefs.AddTrackers != nil {
 		out["add_trackers"] = strings.Join(prefs.AddTrackers, "\n\n")
 	}
 	if prefs.RSSSmartEpisodeFilters != nil {
@@ -429,19 +429,23 @@ func reconcileQBCategory(
 	ctx context.Context, qb *qbclient.Client, pass *engine.Pass, existing map[string]any, cat downloadsv1alpha1.QBittorrentCategory,
 ) error {
 	current, exists := existing[cat.Name].(map[string]any)
+	var savePath string
+	if cat.SavePath != nil {
+		savePath = qbPath(*cat.SavePath)
+	}
 	if !exists {
 		return pass.Apply("categories", cat.Name, func() error {
-			if err := qb.CreateCategory(ctx, cat.Name, qbPath(cat.SavePath)); err != nil {
+			if err := qb.CreateCategory(ctx, cat.Name, savePath); err != nil {
 				return err
 			}
 			pass.Owned.Created("categories", cat.Name)
 			return nil
 		})
 	}
-	if cat.SavePath == "" {
+	if cat.SavePath == nil {
 		return nil
 	}
-	return pass.Sync("categories", cat.Name, current, map[string]any{"savePath": qbPath(cat.SavePath)}, func(map[string]any) error {
-		return qb.EditCategory(ctx, cat.Name, qbPath(cat.SavePath), current)
+	return pass.Sync("categories", cat.Name, current, map[string]any{"savePath": savePath}, func(map[string]any) error {
+		return qb.EditCategory(ctx, cat.Name, savePath, current)
 	})
 }

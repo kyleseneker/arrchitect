@@ -3247,7 +3247,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `name` _string_ | name is the category name. |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `savePath` _string_ | savePath is the save path for this category. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `savePath` _string_ | savePath is the save path for this category. An empty string means a folder<br />named after the category in the default save path. |  | Optional: \{\} <br /> |
 
 
 #### QBittorrentConnection
@@ -3304,7 +3304,7 @@ _Appears in:_
 | `locale` _string_ | locale is the UI locale (e.g., "en"). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `webUiPort` _integer_ | webUiPort is the Web UI listening port. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `bypassAuthSubnetWhitelistEnabled` _boolean_ | bypassAuthSubnetWhitelistEnabled lets clients in the whitelisted subnets skip<br />the WebUI login, so an authenticating proxy does not produce a second prompt. |  | Optional: \{\} <br /> |
-| `bypassAuthSubnetWhitelist` _string_ | bypassAuthSubnetWhitelist is the list of subnets allowed to skip the WebUI<br />login, separated by commas or newlines. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `bypassAuthSubnetWhitelist` _string_ | bypassAuthSubnetWhitelist is the list of subnets allowed to skip the WebUI<br />login, separated by commas or newlines. An empty string allows none. |  | Optional: \{\} <br /> |
 | `bypassLocalAuth` _boolean_ | bypassLocalAuth lets clients on localhost skip the WebUI login, such as a<br />VPN sidecar that sets listenPort to the port the VPN forwards. |  | Optional: \{\} <br /> |
 | `webUiHostHeaderValidationEnabled` _boolean_ | webUiHostHeaderValidationEnabled has the Web UI refuse requests whose<br />Host header names another port than its own, or a host not in<br />webUiDomainList. List the Service name the operator connects through<br />there as well, and give the Service the Web UI's port, or the operator's<br />requests are refused too. |  | Optional: \{\} <br /> |
 | `webUiDomainList` _string array_ | webUiDomainList are the host names the Web UI accepts when Host header<br />validation is on; * accepts any. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
@@ -3354,7 +3354,7 @@ _Appears in:_
 | `maxInactiveSeedingTimeEnabled` _boolean_ | maxInactiveSeedingTimeEnabled enables the global limit on seeding time<br />without uploads. |  | Optional: \{\} <br /> |
 | `maxInactiveSeedingTime` _integer_ | maxInactiveSeedingTime is the global inactive seeding time limit in<br />minutes. It applies while maxInactiveSeedingTimeEnabled is true, here or<br />in qBittorrent. |  | Optional: \{\} <br /> |
 | `proxyType` _string_ | proxyType is the kind of proxy qBittorrent connects through. None turns<br />the proxy off. |  | Enum: [None HTTP SOCKS5 SOCKS4] <br />Optional: \{\} <br /> |
-| `proxyIp` _string_ | proxyIp is the proxy's host name or address. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `proxyIp` _string_ | proxyIp is the proxy's host name or address. An empty string clears it. |  | Optional: \{\} <br /> |
 | `proxyPort` _integer_ | proxyPort is the proxy's port. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `proxyAuthEnabled` _boolean_ | proxyAuthEnabled signs in to the proxy with proxyUsernameSecretRef and<br />proxyPasswordSecretRef. SOCKS4 has no sign-in. |  | Optional: \{\} <br /> |
 | `proxyUsernameSecretRef` _[SecretKeyRef](#secretkeyref)_ | proxyUsernameSecretRef references a Secret containing the proxy's username. |  | Optional: \{\} <br /> |
@@ -3372,17 +3372,17 @@ _Appears in:_
 | `rssDownloadRepackProperEpisodes` _boolean_ | rssDownloadRepackProperEpisodes downloads REPACK and PROPER releases of<br />episodes a rule with the smart filter already matched. |  | Optional: \{\} <br /> |
 | `rssSmartEpisodeFilters` _string array_ | rssSmartEpisodeFilters are the regular expressions the smart filter finds<br />season and episode numbers with. An empty list finds none, so the smart<br />filter lets every episode through. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
 | `ipFilterEnabled` _boolean_ | ipFilterEnabled blocks the peers ipFilterPath lists. |  | Optional: \{\} <br /> |
-| `ipFilterPath` _string_ | ipFilterPath is the blocklist file, in .dat, .p2p or .p2b format, as<br />qBittorrent sees it. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `ipFilterPath` _string_ | ipFilterPath is the blocklist file, in .dat, .p2p or .p2b format, as<br />qBittorrent sees it. An empty string means none. |  | Optional: \{\} <br /> |
 | `ipFilterTrackers` _boolean_ | ipFilterTrackers applies the IP filter to trackers as well as peers. |  | Optional: \{\} <br /> |
-| `bannedIps` _string array_ | bannedIps are peer addresses qBittorrent refuses, IPv4 or IPv6. |  | MaxItems: 1000 <br />MinItems: 1 <br />items:MaxLength: 45 <br />Optional: \{\} <br /> |
+| `bannedIps` _string array_ | bannedIps are peer addresses qBittorrent refuses, IPv4 or IPv6. An empty<br />list unbans them all. |  | MaxItems: 1000 <br />items:MaxLength: 45 <br />Optional: \{\} <br /> |
 | `autorunOnTorrentAddedEnabled` _boolean_ | autorunOnTorrentAddedEnabled runs autorunOnTorrentAddedProgram when a<br />torrent is added. |  | Optional: \{\} <br /> |
-| `autorunOnTorrentAddedProgram` _string_ | autorunOnTorrentAddedProgram is the command run when a torrent is added,<br />with qBittorrent's parameters such as %N for its name and %I for its hash. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `autorunOnTorrentAddedProgram` _string_ | autorunOnTorrentAddedProgram is the command run when a torrent is added,<br />with qBittorrent's parameters such as %N for its name and %I for its hash.<br />An empty string means none. |  | Optional: \{\} <br /> |
 | `autorunEnabled` _boolean_ | autorunEnabled runs autorunProgram when a torrent finishes. |  | Optional: \{\} <br /> |
-| `autorunProgram` _string_ | autorunProgram is the command run when a torrent finishes, with the same<br />parameters as autorunOnTorrentAddedProgram. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `autorunProgram` _string_ | autorunProgram is the command run when a torrent finishes, with the same<br />parameters as autorunOnTorrentAddedProgram. An empty string means none. |  | Optional: \{\} <br /> |
 | `addTrackersEnabled` _boolean_ | addTrackersEnabled adds addTrackers to every new torrent. |  | Optional: \{\} <br /> |
-| `addTrackers` _string array_ | addTrackers are tracker URLs added to new torrents, each in its own tier. |  | MinItems: 1 <br />items:MinLength: 1 <br />items:Pattern: `^\S+$` <br />Optional: \{\} <br /> |
+| `addTrackers` _string array_ | addTrackers are tracker URLs added to new torrents, each in its own tier.<br />An empty list means none. |  | items:MinLength: 1 <br />items:Pattern: `^\S+$` <br />Optional: \{\} <br /> |
 | `addTrackersFromUrlEnabled` _boolean_ | addTrackersFromUrlEnabled adds the trackers listed at addTrackersUrl to<br />every new torrent. |  | Optional: \{\} <br /> |
-| `addTrackersUrl` _string_ | addTrackersUrl is a tracker list qBittorrent downloads, one tracker a<br />line. |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
+| `addTrackersUrl` _string_ | addTrackersUrl is a tracker list qBittorrent downloads, one tracker a<br />line. An empty string means none. |  | Pattern: `^$\|^https?://` <br />Optional: \{\} <br /> |
 
 
 #### QBittorrentRSSFeed
@@ -3448,7 +3448,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `category` _string_ | category is the category the torrents get. |  | Optional: \{\} <br /> |
 | `tags` _string array_ | tags are the tags the torrents get. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
-| `savePath` _string_ | savePath is where the torrents are saved, in place of the category's or<br />the default path. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `savePath` _string_ | savePath is where the torrents are saved, in place of the category's or<br />the default path. An empty string means one of those. |  | Optional: \{\} <br /> |
 | `useAutoTmm` _boolean_ | useAutoTmm has automatic torrent management choose the torrents' paths<br />from their category. |  | Optional: \{\} <br /> |
 | `stopped` _boolean_ | stopped adds the torrents stopped. |  | Optional: \{\} <br /> |
 | `addToTopOfQueue` _boolean_ | addToTopOfQueue puts the torrents first in the queue. |  | Optional: \{\} <br /> |

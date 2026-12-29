@@ -414,6 +414,13 @@ func TestAdmissionRules(t *testing.T) {
     passwordSecretRef: {name: app, key: password}
   preferences: {webUiDomainList: []}`,
 			rejected: "use * to accept any"},
+		{name: "qBittorrent settings cleared", kind: "QBittorrent", spec: `
+  connection:
+    url: http://qbittorrent:8080
+    usernameSecretRef: {name: app, key: username}
+    passwordSecretRef: {name: app, key: password}
+  preferences: {bannedIps: [], addTrackers: [], addTrackersUrl: "", bypassAuthSubnetWhitelist: ""}
+  categories: [{name: tv, savePath: ""}]`},
 		{name: "a qBittorrent web UI port out of range", kind: "QBittorrent", spec: `
   connection:
     url: http://qbittorrent:8080
