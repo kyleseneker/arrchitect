@@ -371,6 +371,11 @@ func TestReadarr(t *testing.T) {
 	t.Parallel()
 	readarr, key := startPVR(t, "readarr", readarrImage, 8787, "v1")
 	readarr.exec(t, "mkdir -p /data/media/books && chown -R abc:abc /data")
+	// Readarr waits for a login answer qBittorrent 5.2 and later don't send, so
+	// qBittorrent lets its address in without one. Going through the host would
+	// hide that address, so Readarr connects to the container.
+	qbit, _ := startQBittorrent(t,
+		`WebUI\AuthSubnetWhitelistEnabled=true`, `WebUI\AuthSubnetWhitelist=`+readarr.ip(t)+"/32")
 	fakes := startFakes(t)
 	proxy := newRecordingProxy(t, readarr.url())
 
@@ -386,10 +391,14 @@ func TestReadarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/metadataProvider/writeBookTags", "value": "newFiles"},
 			{"op": "add", "path": "/spec/releaseProfiles/0/enabled", "value": false}
 		]`,
-		export:  "readarr",
-		vars:    map[string]string{"URL": proxy.url(), "HOST": hostIP, "FAKES": fakes},
-		secrets: map[string]string{"api-key": key, "plex-token": "compat-plex-token"},
-		newObj:  func() reconciler.ConfigResource { return &pvrv1alpha1.Readarr{} },
+		export: "readarr",
+		vars: map[string]string{
+			"URL": proxy.url(), "HOST": hostIP, "FAKES": fakes, "QBITTORRENT_HOST": qbit.ip(t),
+		},
+		secrets: map[string]string{
+			"api-key": key, "plex-token": "compat-plex-token",
+		},
+		newObj: func() reconciler.ConfigResource { return &pvrv1alpha1.Readarr{} },
 		reconciler: func(c client.Client) reconcile.Reconciler {
 			return &pvr.ReadarrReconciler{Client: c, Recorder: events.NewFakeRecorder(100)}
 		},
@@ -420,6 +429,8 @@ func TestReadarr(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, fakes+"/bookinfo", development["metadataSource"])
 			requireNamed(t, hc, "/api/v1/rootfolder", "books")
+			qbittorrent := requireNamed(t, hc, "/api/v1/downloadclient", "qBittorrent")
+			assert.Contains(t, namedFields(qbittorrent), "musicCategory=books", "the category didn't reach Readarr")
 			requireNamed(t, hc, "/api/v1/indexer", "Compat Torznab")
 			requireNamed(t, hc, "/api/v1/qualityprofile", "Books")
 			requireNamed(t, hc, "/api/v1/notification", "Compat Webhook")
@@ -512,6 +523,17 @@ func requireMediaServerNotification(t *testing.T, hc interface {
 	assert.Equal(t, urlBase, fields["urlBase"], "%s urlBase", name)
 	assert.Equal(t, hostIP, fields["host"], "%s host", name)
 	assert.Equal(t, true, fields["updateLibrary"], "%s keeps its own fields", name)
+}
+
+// namedFields lists a provider's fields as name=value.
+func namedFields(item map[string]any) []string {
+	fields, _ := item["fields"].([]any)
+	out := make([]string, 0, len(fields))
+	for _, f := range fields {
+		field, _ := f.(map[string]any)
+		out = append(out, fmt.Sprintf("%v=%v", field["name"], field["value"]))
+	}
+	return out
 }
 
 func requireNamed(t *testing.T, hc interface {

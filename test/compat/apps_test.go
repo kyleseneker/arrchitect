@@ -61,7 +61,7 @@ const qbittorrentUser = "admin"
 // startQBittorrent seeds the WebUI credentials so the first boot needs no
 // temporary password from the logs, and disables Host header validation because
 // the operator reaches it through the recording proxy.
-func startQBittorrent(t *testing.T) (*container, string) {
+func startQBittorrent(t *testing.T, preferences ...string) (*container, string) {
 	t.Helper()
 	password := randomKey()
 	salt := make([]byte, 16)
@@ -82,7 +82,9 @@ WebUI\Username=%s
 WebUI\Password_PBKDF2="@ByteArray(%s:%s)"
 WebUI\HostHeaderValidation=false
 WebUI\LocalHostAuth=false
-`, qbittorrentUser, base64.StdEncoding.EncodeToString(salt), base64.StdEncoding.EncodeToString(hash))
+%s
+`, qbittorrentUser, base64.StdEncoding.EncodeToString(salt), base64.StdEncoding.EncodeToString(hash),
+		strings.Join(preferences, "\n"))
 
 	c := startContainer(t, containerSpec{
 		name: "qbittorrent", image: qbittorrentImage, port: 8080,

@@ -77,7 +77,7 @@ var (
 		ImportListSettings: bookAndMusicImportListSettings, Choices: bookAndMusicChoices, Sections: []string{"metadataProvider"},
 	}
 	Readarr = App{
-		Name: "readarr", Kind: "Readarr", APIVersion: "v1", CategoryField: "bookCategory", MetadataProfiles: true,
+		Name: "readarr", Kind: "Readarr", APIVersion: "v1", CategoryField: "musicCategory", MetadataProfiles: true,
 		ImportListSettings: bookAndMusicImportListSettings, Choices: bookAndMusicChoices,
 		Sections: []string{"metadataProvider", "development"},
 	}

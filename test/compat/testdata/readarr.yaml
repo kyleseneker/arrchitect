@@ -81,8 +81,6 @@ spec:
       localPath: /data/media/books
   tags:
     - label: favorites
-  # No download client: Readarr is retired upstream and its qBittorrent client
-  # cannot log in to qBittorrent 5, which answers a login with an empty 204.
   qualityProfiles:
     - name: Books
       upgradeAllowed: true
@@ -169,6 +167,25 @@ spec:
         - abridged
 ---
 apiVersion: arrchitect.dev/v1alpha1
+kind: ReadarrDownloadClient
+metadata:
+  name: readarr-qbittorrent
+spec:
+  readarrRef:
+    name: readarr
+  name: qBittorrent
+  protocol: torrent
+  implementation: QBittorrent
+  host: ${QBITTORRENT_HOST}
+  port: 8080
+  category: books
+  priority: 1
+  removeCompletedDownloads: true
+  removeFailedDownloads: true
+  tagLabels:
+    - favorites
+---
+apiVersion: arrchitect.dev/v1alpha1
 kind: ReadarrIndexer
 metadata:
   name: readarr-compat-torznab
@@ -177,6 +194,7 @@ spec:
     name: readarr
   name: Compat Torznab
   protocol: torrent
+  downloadClientName: qBittorrent
   implementation: Torznab
   enableRss: true
   enableAutomaticSearch: true

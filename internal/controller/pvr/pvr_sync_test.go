@@ -311,7 +311,8 @@ func (a *rebuildAPI) client(t *testing.T) *httpapi.HTTPClient {
 		a.mu.Lock()
 		defer a.mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
-		resource := strings.TrimPrefix(r.URL.Path, "/api/v3/")
+		// Lidarr and Readarr answer under v1, Sonarr and Radarr under v3.
+		resource := strings.TrimPrefix(strings.TrimPrefix(r.URL.Path, "/api/v1/"), "/api/v3/")
 		if r.Method == http.MethodGet {
 			if resource == a.fail {
 				http.Error(w, "unavailable", http.StatusServiceUnavailable)
@@ -528,6 +529,33 @@ func TestRemotePathMappingLifecycle(t *testing.T) {
 	require.NoError(t, engine.DeleteManagedResources(ctx, hc, Definition(Sonarr), engine.NewOwnership("sonarr", result.Managed)))
 	require.Len(t, app.items["remotepathmapping"], 1)
 	require.Equal(t, "manual", app.items["remotepathmapping"][0]["host"])
+}
+
+// Readarr was made from Lidarr and still calls the field musicCategory.
+func TestReadarrDownloadClientCategoryIsMusicCategory(t *testing.T) {
+	app := &rebuildAPI{items: map[string][]map[string]any{"downloadclient": {{
+		"id": float64(1), "name": "qBit", "protocol": "torrent", "implementation": "QBittorrent", "configContract": "QBittorrentSettings",
+		"fields": []any{
+			map[string]any{"name": "host", "value": "qbit"},
+			map[string]any{"name": "port", "value": float64(8080)},
+			map[string]any{"name": "musicCategory", "value": "readarr"},
+		},
+	}}}}
+
+	hc := app.client(t)
+	opts := Options{App: Readarr, DownloadClients: []commonv1alpha1.DownloadClient{{
+		Name: "qBit", Protocol: "torrent", Implementation: "QBittorrent", Host: "qbit", Port: 8080, Category: "books",
+	}}}
+
+	require.Empty(t, reconcileOnce(context.Background(), hc, opts, engine.SyncPolicy{}, nil).Errors)
+	require.Empty(t, reconcileOnce(context.Background(), hc, opts, engine.SyncPolicy{}, nil).Errors)
+
+	assert.Equal(t, []string{"PUT downloadclient/1"}, app.writes, "the second pass has nothing left to write")
+	assert.Equal(t, []any{
+		map[string]any{"name": "host", "value": "qbit"},
+		map[string]any{"name": "port", "value": float64(8080)},
+		map[string]any{"name": "musicCategory", "value": "books"},
+	}, app.items["downloadclient"][0]["fields"])
 }
 
 func TestExistingItemsKeepWhatTheResourceLeavesOut(t *testing.T) {
