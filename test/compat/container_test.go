@@ -112,6 +112,15 @@ func (c *container) logs(t *testing.T) string {
 	return string(data)
 }
 
+// ip is the container's own address, which only other containers reach.
+func (c *container) ip(t *testing.T) string {
+	t.Helper()
+	ip, err := c.ctr.ContainerIP(context.Background())
+	require.NoError(t, err)
+	require.NotEmpty(t, ip, "the container isn't on exactly one network")
+	return ip
+}
+
 // url is the application address as both the operator and other containers
 // reach it: the host's outbound IP and the published port.
 func (c *container) url() string {

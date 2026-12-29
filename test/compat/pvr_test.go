@@ -372,8 +372,10 @@ func TestReadarr(t *testing.T) {
 	readarr, key := startPVR(t, "readarr", readarrImage, 8787, "v1")
 	readarr.exec(t, "mkdir -p /data/media/books && chown -R abc:abc /data")
 	// Readarr waits for a login answer qBittorrent 5.2 and later don't send, so
-	// it connects without credentials.
-	qbit, _ := startQBittorrent(t, `WebUI\AuthSubnetWhitelistEnabled=true`, `WebUI\AuthSubnetWhitelist=0.0.0.0/0`)
+	// qBittorrent lets its address in without one. Going through the host would
+	// hide that address, so Readarr connects to the container.
+	qbit, _ := startQBittorrent(t,
+		`WebUI\AuthSubnetWhitelistEnabled=true`, `WebUI\AuthSubnetWhitelist=`+readarr.ip(t)+"/32")
 	fakes := startFakes(t)
 	proxy := newRecordingProxy(t, readarr.url())
 
@@ -391,7 +393,7 @@ func TestReadarr(t *testing.T) {
 		]`,
 		export: "readarr",
 		vars: map[string]string{
-			"URL": proxy.url(), "HOST": hostIP, "FAKES": fakes, "QBITTORRENT_PORT": strconv.Itoa(qbit.port),
+			"URL": proxy.url(), "HOST": hostIP, "FAKES": fakes, "QBITTORRENT_HOST": qbit.ip(t),
 		},
 		secrets: map[string]string{
 			"api-key": key, "plex-token": "compat-plex-token",

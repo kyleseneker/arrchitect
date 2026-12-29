@@ -176,8 +176,8 @@ spec:
   name: qBittorrent
   protocol: torrent
   implementation: QBittorrent
-  host: ${HOST}
-  port: ${QBITTORRENT_PORT}
+  host: ${QBITTORRENT_HOST}
+  port: 8080
   category: books
   priority: 1
   removeCompletedDownloads: true
