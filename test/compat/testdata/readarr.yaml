@@ -169,6 +169,31 @@ spec:
         - abridged
 ---
 apiVersion: arrchitect.dev/v1alpha1
+kind: ReadarrDownloadClient
+metadata:
+  name: readarr-qbittorrent
+spec:
+  readarrRef:
+    name: readarr
+  name: qBittorrent
+  protocol: torrent
+  implementation: QBittorrent
+  host: ${HOST}
+  port: ${QBITTORRENT_PORT}
+  category: books
+  priority: 1
+  removeCompletedDownloads: true
+  removeFailedDownloads: true
+  tagLabels:
+    - favorites
+  usernameSecretRef:
+    name: compat-credentials
+    key: qbittorrent-username
+  passwordSecretRef:
+    name: compat-credentials
+    key: qbittorrent-password
+---
+apiVersion: arrchitect.dev/v1alpha1
 kind: ReadarrIndexer
 metadata:
   name: readarr-compat-torznab
@@ -177,6 +202,7 @@ spec:
     name: readarr
   name: Compat Torznab
   protocol: torrent
+  downloadClientName: qBittorrent
   implementation: Torznab
   enableRss: true
   enableAutomaticSearch: true

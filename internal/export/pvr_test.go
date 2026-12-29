@@ -444,18 +444,39 @@ func TestPVRQualityProfileExportsRadarrsLanguageByName(t *testing.T) {
 
 func exportReadarr(t *testing.T, development string) *pvrv1alpha1.Readarr {
 	t.Helper()
-	url := fakePVR(t, "/api/v1", map[string]string{
+	_, cfg := exportReadarrWith(t, map[string]string{"/config/development": development})
+	return cfg
+}
+
+// exportReadarrWith exports a Readarr that answers as answers says.
+func exportReadarrWith(t *testing.T, answers map[string]string) (Result, *pvrv1alpha1.Readarr) {
+	t.Helper()
+	all := map[string]string{
 		"/config/metadataprovider": `{"id":1,"writeAudioTags":"no","scrubAudioTags":false,"writeBookTags":"newFiles",` +
 			`"updateCovers":true,"embedMetadata":false}`,
-		"/config/development": development,
+		"/config/development": `{"id":1,"metadataSource":""}`,
 		"/metadataprofile":    `[]`, "/rootfolder": `[]`, "/downloadclient": `[]`, "/indexer": `[]`,
 		"/notification": `[]`, "/importlist": `[]`, "/releaseprofile": `[]`, "/qualityprofile": `[]`,
-	})
-	res, err := Run(context.Background(), Options{App: "readarr", URL: url, APIKey: fakeSonarrKey})
+	}
+	maps.Copy(all, answers)
+	res, err := Run(context.Background(), Options{App: "readarr", URL: fakePVR(t, "/api/v1", all), APIKey: fakeSonarrKey})
 	require.NoError(t, err)
 	cfg, ok := res.Config.(*pvrv1alpha1.Readarr)
 	require.True(t, ok)
-	return cfg
+	return res, cfg
+}
+
+func TestPVRReadarrExportsADownloadClientsCategory(t *testing.T) {
+	res, _ := exportReadarrWith(t, map[string]string{
+		"/downloadclient": `[{"id":1,"name":"qBit","enable":true,"protocol":"torrent","priority":1,"implementation":"QBittorrent",
+			"configContract":"QBittorrentSettings","tags":[],"fields":[{"name":"host","value":"qbit"},{"name":"port","value":8080},
+			{"name":"musicCategory","value":"books"}]}]`,
+		"/downloadclient/schema": `[{"implementation":"QBittorrent","fields":[{"name":"musicCategory","value":"readarr"}]}]`,
+	})
+	clients := objectsOf[*pvrv1alpha1.ReadarrDownloadClient](res)
+	require.Len(t, clients, 1)
+	assert.Equal(t, "books", clients[0].Spec.Category)
+	assert.Empty(t, clients[0].Spec.Fields, "the category is exported a second time")
 }
 
 func TestPVRReadarrExportsItsMetadataSettingsAndSource(t *testing.T) {
