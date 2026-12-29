@@ -57,10 +57,10 @@ apps:
 ## Install and Verify
 
 Choose a [release](https://github.com/kyleseneker/arrchitect/releases).
-Use the version without the leading `v`. This example pins 0.12.1.
+Use the version without the leading `v`. This example pins 0.13.0.
 
 ```bash
-VERSION=0.12.1
+VERSION=0.13.0
 helm install arrchitect oci://ghcr.io/kyleseneker/charts/arrchitect \
   --version "$VERSION" --namespace arrchitect --create-namespace \
   --values arrchitect-values.yaml --wait
