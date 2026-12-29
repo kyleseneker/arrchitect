@@ -278,38 +278,37 @@ spec:
                     minLength: 1
                     type: string
                   applicationUrl:
-                    description: applicationUrl is the external URL for the application.
-                    minLength: 1
-                    pattern: ^https?://
+                    description: |-
+                      applicationUrl is the external URL for the application. An empty string
+                      means none.
+                    pattern: ^$|^https?://
                     type: string
                   blocklistLanguages:
                     description: |-
                       blocklistLanguages limits the job to media originally in these ISO
-                      639-1 languages, apart from originalLanguages.
+                      639-1 languages, apart from originalLanguages. An empty list means every
+                      language.
                     items:
                       pattern: ^[a-z]{2}$
                       type: string
-                    minItems: 1
                     type: array
                     x-kubernetes-list-type: set
                   blocklistRegion:
                     description: |-
                       blocklistRegion is the ISO 3166-1 region the job searches, apart from
-                      discoverRegion.
+                      discoverRegion. An empty string means every region.
                     maxLength: 2
-                    minLength: 2
-                    pattern: ^[A-Z]{2}$
+                    pattern: ^([A-Z]{2})?$
                     type: string
                   blocklistedTags:
                     description: |-
                       blocklistedTags are TMDB keyword IDs whose media Seerr's Process
                       Blocklisted Tags job adds to the blocklist. The job drops an ID TMDB
-                      doesn't know, and the operator puts it back.
+                      doesn't know, and the operator puts it back. An empty list means none.
                     items:
                       format: int32
                       minimum: 1
                       type: integer
-                    minItems: 1
                     type: array
                     x-kubernetes-list-type: set
                   blocklistedTagsLimit:
@@ -375,10 +374,9 @@ spec:
                   discoverRegion:
                     description: |-
                       discoverRegion limits discovery to what's released in this ISO 3166-1
-                      region, such as US.
+                      region, such as US. An empty string means every region.
                     maxLength: 2
-                    minLength: 2
-                    pattern: ^[A-Z]{2}$
+                    pattern: ^([A-Z]{2})?$
                     type: string
                   enableSpecialEpisodes:
                     description: enableSpecialEpisodes lets users request a series'
@@ -417,11 +415,10 @@ spec:
                   originalLanguages:
                     description: |-
                       originalLanguages limits discovery to media originally in these ISO
-                      639-1 languages, such as en.
+                      639-1 languages, such as en. An empty list means every language.
                     items:
                       pattern: ^[a-z]{2}$
                       type: string
-                    minItems: 1
                     type: array
                     x-kubernetes-list-type: set
                   partialRequestsEnabled:
@@ -431,10 +428,9 @@ spec:
                   streamingRegion:
                     description: |-
                       streamingRegion is the ISO 3166-1 region whose streaming services Seerr
-                      shows.
+                      shows. An empty string means Seerr's default.
                     maxLength: 2
-                    minLength: 2
-                    pattern: ^[A-Z]{2}$
+                    pattern: ^([A-Z]{2})?$
                     type: string
                   versionCheck:
                     description: versionCheck checks GitHub for new Seerr releases.
@@ -442,9 +438,8 @@ spec:
                   youtubeUrl:
                     description: |-
                       youtubeUrl is the base URL trailers play from, for a self-hosted
-                      YouTube frontend.
-                    minLength: 1
-                    pattern: ^https?://
+                      YouTube frontend. An empty string means YouTube.
+                    pattern: ^$|^https?://
                     type: string
                 type: object
               metadataProviders:
@@ -658,15 +653,14 @@ spec:
                   properties:
                     activeAnimeDirectory:
                       description: |-
-                        activeAnimeDirectory is the root folder for anime. Only applicable when
-                        used with Sonarr.
-                      minLength: 1
+                        activeAnimeDirectory is the root folder for anime. An empty string means
+                        activeDirectory. Only applicable when used with Sonarr.
                       type: string
                     activeAnimeProfileName:
                       description: |-
                         activeAnimeProfileName is the quality profile for anime, resolved against
-                        the server on each reconciliation. Only applicable when used with Sonarr.
-                      minLength: 1
+                        the server on each reconciliation. An empty string means
+                        activeProfileName's. Only applicable when used with Sonarr.
                       type: string
                     activeDirectory:
                       description: activeDirectory is the root folder path for media.
@@ -740,9 +734,9 @@ spec:
                       - name
                       type: object
                     baseUrl:
-                      description: baseUrl is the URL base path for the service, such
-                        as /sonarr.
-                      minLength: 1
+                      description: |-
+                        baseUrl is the URL base path for the service, such as /sonarr. An empty
+                        string means none.
                       type: string
                     enableSeasonFolders:
                       description: |-
@@ -750,10 +744,10 @@ spec:
                         Only applicable when used with Sonarr.
                       type: boolean
                     externalUrl:
-                      description: externalUrl is the address users open the server
-                        at, for links in Seerr.
-                      minLength: 1
-                      pattern: ^https?://
+                      description: |-
+                        externalUrl is the address users open the server at, for links in Seerr. An
+                        empty string means the address Seerr uses.
+                      pattern: ^$|^https?://
                       type: string
                     host:
                       description: host is the hostname or IP of the server.
@@ -900,15 +894,14 @@ spec:
                   properties:
                     activeAnimeDirectory:
                       description: |-
-                        activeAnimeDirectory is the root folder for anime. Only applicable when
-                        used with Sonarr.
-                      minLength: 1
+                        activeAnimeDirectory is the root folder for anime. An empty string means
+                        activeDirectory. Only applicable when used with Sonarr.
                       type: string
                     activeAnimeProfileName:
                       description: |-
                         activeAnimeProfileName is the quality profile for anime, resolved against
-                        the server on each reconciliation. Only applicable when used with Sonarr.
-                      minLength: 1
+                        the server on each reconciliation. An empty string means
+                        activeProfileName's. Only applicable when used with Sonarr.
                       type: string
                     activeDirectory:
                       description: activeDirectory is the root folder path for media.
@@ -982,9 +975,9 @@ spec:
                       - name
                       type: object
                     baseUrl:
-                      description: baseUrl is the URL base path for the service, such
-                        as /sonarr.
-                      minLength: 1
+                      description: |-
+                        baseUrl is the URL base path for the service, such as /sonarr. An empty
+                        string means none.
                       type: string
                     enableSeasonFolders:
                       description: |-
@@ -992,10 +985,10 @@ spec:
                         Only applicable when used with Sonarr.
                       type: boolean
                     externalUrl:
-                      description: externalUrl is the address users open the server
-                        at, for links in Seerr.
-                      minLength: 1
-                      pattern: ^https?://
+                      description: |-
+                        externalUrl is the address users open the server at, for links in Seerr. An
+                        empty string means the address Seerr uses.
+                      pattern: ^$|^https?://
                       type: string
                     host:
                       description: host is the hostname or IP of the server.

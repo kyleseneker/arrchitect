@@ -5125,7 +5125,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `applicationTitle` _string_ | applicationTitle is the application display title. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `applicationUrl` _string_ | applicationUrl is the external URL for the application. |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
+| `applicationUrl` _string_ | applicationUrl is the external URL for the application. An empty string<br />means none. |  | Pattern: `^$\|^https?://` <br />Optional: \{\} <br /> |
 | `hideAvailable` _boolean_ | hideAvailable hides already-available media from discovery. |  | Optional: \{\} <br /> |
 | `localLogin` _boolean_ | localLogin enables local user login. |  | Optional: \{\} <br /> |
 | `mediaServerLogin` _boolean_ | mediaServerLogin enables login via the media server (Jellyfin or Plex).<br />The operator signs in the same way, so false needs<br />connection.apiKeySecretRef. |  | Optional: \{\} <br /> |
@@ -5139,14 +5139,14 @@ _Appears in:_
 | `enableSpecialEpisodes` _boolean_ | enableSpecialEpisodes lets users request a series' specials. |  | Optional: \{\} <br /> |
 | `cacheImages` _boolean_ | cacheImages caches images from TMDB and other sources, which takes a lot<br />of disk space. |  | Optional: \{\} <br /> |
 | `versionCheck` _boolean_ | versionCheck checks GitHub for new Seerr releases. |  | Optional: \{\} <br /> |
-| `youtubeUrl` _string_ | youtubeUrl is the base URL trailers play from, for a self-hosted<br />YouTube frontend. |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
-| `discoverRegion` _string_ | discoverRegion limits discovery to what's released in this ISO 3166-1<br />region, such as US. |  | MaxLength: 2 <br />MinLength: 2 <br />Pattern: `^[A-Z]\{2\}$` <br />Optional: \{\} <br /> |
-| `streamingRegion` _string_ | streamingRegion is the ISO 3166-1 region whose streaming services Seerr<br />shows. |  | MaxLength: 2 <br />MinLength: 2 <br />Pattern: `^[A-Z]\{2\}$` <br />Optional: \{\} <br /> |
-| `originalLanguages` _string array_ | originalLanguages limits discovery to media originally in these ISO<br />639-1 languages, such as en. |  | MinItems: 1 <br />items:Pattern: `^[a-z]\{2\}$` <br />Optional: \{\} <br /> |
-| `blocklistedTags` _integer array_ | blocklistedTags are TMDB keyword IDs whose media Seerr's Process<br />Blocklisted Tags job adds to the blocklist. The job drops an ID TMDB<br />doesn't know, and the operator puts it back. |  | MinItems: 1 <br />items:Minimum: 1 <br />Optional: \{\} <br /> |
+| `youtubeUrl` _string_ | youtubeUrl is the base URL trailers play from, for a self-hosted<br />YouTube frontend. An empty string means YouTube. |  | Pattern: `^$\|^https?://` <br />Optional: \{\} <br /> |
+| `discoverRegion` _string_ | discoverRegion limits discovery to what's released in this ISO 3166-1<br />region, such as US. An empty string means every region. |  | MaxLength: 2 <br />Pattern: `^([A-Z]\{2\})?$` <br />Optional: \{\} <br /> |
+| `streamingRegion` _string_ | streamingRegion is the ISO 3166-1 region whose streaming services Seerr<br />shows. An empty string means Seerr's default. |  | MaxLength: 2 <br />Pattern: `^([A-Z]\{2\})?$` <br />Optional: \{\} <br /> |
+| `originalLanguages` _string array_ | originalLanguages limits discovery to media originally in these ISO<br />639-1 languages, such as en. An empty list means every language. |  | items:Pattern: `^[a-z]\{2\}$` <br />Optional: \{\} <br /> |
+| `blocklistedTags` _integer array_ | blocklistedTags are TMDB keyword IDs whose media Seerr's Process<br />Blocklisted Tags job adds to the blocklist. The job drops an ID TMDB<br />doesn't know, and the operator puts it back. An empty list means none. |  | items:Minimum: 1 <br />Optional: \{\} <br /> |
 | `blocklistedTagsLimit` _integer_ | blocklistedTagsLimit is how many pages of results the job blocklists<br />per tag and sort order. A new Seerr takes 50. |  | Maximum: 250 <br />Minimum: 1 <br />Optional: \{\} <br /> |
-| `blocklistRegion` _string_ | blocklistRegion is the ISO 3166-1 region the job searches, apart from<br />discoverRegion. |  | MaxLength: 2 <br />MinLength: 2 <br />Pattern: `^[A-Z]\{2\}$` <br />Optional: \{\} <br /> |
-| `blocklistLanguages` _string array_ | blocklistLanguages limits the job to media originally in these ISO<br />639-1 languages, apart from originalLanguages. |  | MinItems: 1 <br />items:Pattern: `^[a-z]\{2\}$` <br />Optional: \{\} <br /> |
+| `blocklistRegion` _string_ | blocklistRegion is the ISO 3166-1 region the job searches, apart from<br />discoverRegion. An empty string means every region. |  | MaxLength: 2 <br />Pattern: `^([A-Z]\{2\})?$` <br />Optional: \{\} <br /> |
+| `blocklistLanguages` _string array_ | blocklistLanguages limits the job to media originally in these ISO<br />639-1 languages, apart from originalLanguages. An empty list means every<br />language. |  | items:Pattern: `^[a-z]\{2\}$` <br />Optional: \{\} <br /> |
 
 
 #### SeerrMetadataProviders
@@ -5267,7 +5267,7 @@ _Appears in:_
 | `port` _integer_ | port is the service port. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the service API key. |  | Optional: \{\} <br /> |
 | `useSsl` _boolean_ | useSsl enables SSL for the service connection. |  | Optional: \{\} <br /> |
-| `baseUrl` _string_ | baseUrl is the URL base path for the service, such as /sonarr. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `baseUrl` _string_ | baseUrl is the URL base path for the service, such as /sonarr. An empty<br />string means none. |  | Optional: \{\} <br /> |
 | `activeProfileName` _string_ | activeProfileName is the quality profile's name, resolved against the<br />server on each reconciliation. A missing or ambiguous name blocks writes. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `activeDirectory` _string_ | activeDirectory is the root folder path for media. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `is4k` _boolean_ | is4k indicates this is a 4K instance. |  | Optional: \{\} <br /> |
@@ -5275,12 +5275,12 @@ _Appears in:_
 | `seriesType` _string_ | seriesType is the series type for Sonarr (e.g., "standard", "anime").<br />Only applicable when used with Sonarr. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `minimumAvailability` _string_ | minimumAvailability is the minimum availability for Radarr.<br />Only applicable when used with Radarr. |  | Enum: [announced inCinemas released] <br />Optional: \{\} <br /> |
 | `enableSeasonFolders` _boolean_ | enableSeasonFolders enables season folder organization in Sonarr.<br />Only applicable when used with Sonarr. |  | Optional: \{\} <br /> |
-| `externalUrl` _string_ | externalUrl is the address users open the server at, for links in Seerr. |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
+| `externalUrl` _string_ | externalUrl is the address users open the server at, for links in Seerr. An<br />empty string means the address Seerr uses. |  | Pattern: `^$\|^https?://` <br />Optional: \{\} <br /> |
 | `syncEnabled` _boolean_ | syncEnabled scans the server for media and request status. |  | Optional: \{\} <br /> |
 | `preventSearch` _boolean_ | preventSearch stops the server from searching as soon as a request is approved. |  | Optional: \{\} <br /> |
 | `tagRequests` _boolean_ | tagRequests tags each request with the requesting user. |  | Optional: \{\} <br /> |
-| `activeAnimeProfileName` _string_ | activeAnimeProfileName is the quality profile for anime, resolved against<br />the server on each reconciliation. Only applicable when used with Sonarr. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `activeAnimeDirectory` _string_ | activeAnimeDirectory is the root folder for anime. Only applicable when<br />used with Sonarr. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `activeAnimeProfileName` _string_ | activeAnimeProfileName is the quality profile for anime, resolved against<br />the server on each reconciliation. An empty string means<br />activeProfileName's. Only applicable when used with Sonarr. |  | Optional: \{\} <br /> |
+| `activeAnimeDirectory` _string_ | activeAnimeDirectory is the root folder for anime. An empty string means<br />activeDirectory. Only applicable when used with Sonarr. |  | Optional: \{\} <br /> |
 | `animeSeriesType` _string_ | animeSeriesType is the series type for anime. Only applicable when used<br />with Sonarr. |  | Enum: [standard daily anime] <br />Optional: \{\} <br /> |
 | `monitorNewItems` _string_ | monitorNewItems decides whether seasons added to a series later are<br />monitored. Only applicable when used with Sonarr. |  | Enum: [all none] <br />Optional: \{\} <br /> |
 

@@ -343,9 +343,6 @@ func (r *SeerrReconciler) reconcileServiceConnection(
 	if err != nil {
 		return fmt.Errorf("resolving profile: %w", err)
 	}
-	if svc.AppRef != nil {
-		payload["baseUrl"] = svc.BaseURL
-	}
 
 	e, found, err := engine.One(existing, engine.Field("name"), svc.Name, "seerr", httpapi.AppName(kind)+" servers")
 	if err != nil {
@@ -478,7 +475,7 @@ func (r *SeerrReconciler) resolveService(
 		if err != nil {
 			return svc, nil, fmt.Errorf("appRef: %w", err)
 		}
-		svc.Host, svc.Port, svc.UseSSL, svc.BaseURL, svc.APIKeySecretRef = addr.Host, addr.Port, &addr.TLS, addr.Base, app.APIKeySecretRef
+		svc.Host, svc.Port, svc.UseSSL, svc.BaseURL, svc.APIKeySecretRef = addr.Host, addr.Port, &addr.TLS, &addr.Base, app.APIKeySecretRef
 		tlsSpec = app.TLS
 	}
 	if svc.Host == "" {
@@ -558,9 +555,6 @@ func buildServicePayload(svc *requestsv1alpha1.SeerrServiceConnection, apiKey st
 	if svc.UseSSL != nil {
 		payload["useSsl"] = *svc.UseSSL
 	}
-	if svc.BaseURL != "" {
-		payload["baseUrl"] = svc.BaseURL
-	}
 	if svc.ActiveProfileName != "" {
 		payload["activeProfileName"] = svc.ActiveProfileName
 	}
@@ -582,13 +576,17 @@ func buildServicePayload(svc *requestsv1alpha1.SeerrServiceConnection, apiKey st
 	if svc.EnableSeasonFolders != nil {
 		payload["enableSeasonFolders"] = *svc.EnableSeasonFolders
 	}
-	for key, value := range map[string]string{
-		"externalUrl": svc.ExternalURL, "activeAnimeProfileName": svc.ActiveAnimeProfileName,
-		"activeAnimeDirectory": svc.ActiveAnimeDirectory, "animeSeriesType": svc.AnimeSeriesType,
-		"monitorNewItems": svc.MonitorNewItems,
-	} {
+	for key, value := range map[string]string{"animeSeriesType": svc.AnimeSeriesType, "monitorNewItems": svc.MonitorNewItems} {
 		if value != "" {
 			payload[key] = value
+		}
+	}
+	for key, value := range map[string]*string{
+		"baseUrl": svc.BaseURL, "externalUrl": svc.ExternalURL, "activeAnimeProfileName": svc.ActiveAnimeProfileName,
+		"activeAnimeDirectory": svc.ActiveAnimeDirectory,
+	} {
+		if value != nil {
+			payload[key] = *value
 		}
 	}
 	for key, value := range map[string]*bool{"syncEnabled": svc.SyncEnabled, "preventSearch": svc.PreventSearch, "tagRequests": svc.TagRequests} {
@@ -619,14 +617,24 @@ func reconcileSeerrMainSettings(ctx context.Context, sc *seerrclient.Client, w *
 
 func seerrMainPayload(main *requestsv1alpha1.SeerrMain) map[string]any {
 	payload := map[string]any{}
-	for key, value := range map[string]string{
-		"applicationTitle": main.ApplicationTitle, "applicationUrl": main.ApplicationURL, "locale": main.Locale,
-		"youtubeUrl": main.YoutubeURL, "discoverRegion": main.DiscoverRegion, "streamingRegion": main.StreamingRegion,
-		"blocklistRegion":  main.BlocklistRegion,
-		"originalLanguage": strings.Join(main.OriginalLanguages, "|"), "blocklistLanguage": strings.Join(main.BlocklistLanguages, "|"),
-	} {
+	for key, value := range map[string]string{"applicationTitle": main.ApplicationTitle, "locale": main.Locale} {
 		if value != "" {
 			payload[key] = value
+		}
+	}
+	for key, value := range map[string]*string{
+		"applicationUrl": main.ApplicationURL, "youtubeUrl": main.YoutubeURL, "discoverRegion": main.DiscoverRegion,
+		"streamingRegion": main.StreamingRegion, "blocklistRegion": main.BlocklistRegion,
+	} {
+		if value != nil {
+			payload[key] = *value
+		}
+	}
+	for key, languages := range map[string][]string{
+		"originalLanguage": main.OriginalLanguages, "blocklistLanguage": main.BlocklistLanguages,
+	} {
+		if languages != nil {
+			payload[key] = strings.Join(languages, "|")
 		}
 	}
 	for key, value := range map[string]*bool{
@@ -642,7 +650,7 @@ func seerrMainPayload(main *requestsv1alpha1.SeerrMain) map[string]any {
 	if main.DefaultPermissions != nil {
 		payload["defaultPermissions"] = *main.DefaultPermissions
 	}
-	if len(main.BlocklistedTags) > 0 {
+	if main.BlocklistedTags != nil {
 		ids := make([]string, 0, len(main.BlocklistedTags))
 		for _, id := range main.BlocklistedTags {
 			ids = append(ids, strconv.Itoa(int(id)))
