@@ -93,8 +93,12 @@ func buildLanguageProfiles(profiles []subtitlesv1alpha1.BazarrLanguageProfile) (
 		if p.OriginalFormat != nil {
 			profile["originalFormat"] = *p.OriginalFormat
 		}
-		if p.Tag != "" {
-			profile["tag"] = strings.ToLower(p.Tag)
+		if p.Tag != nil {
+			// Bazarr keeps a profile without a tag as null.
+			profile["tag"] = nil
+			if *p.Tag != "" {
+				profile["tag"] = strings.ToLower(*p.Tag)
+			}
 		}
 		out = append(out, profile)
 	}

@@ -18,6 +18,7 @@ const fakeBazarrSettings = `{
 		"enabled_providers": ["opensubtitlescom", "podnapisi"], "enabled_languages": ["fr"],
 		"path_mappings": [["/tv", "/media/tv"]], "path_mappings_movie": [], "chmod": "0640",
 		"serie_default_enabled": true, "serie_default_profile": 2, "movie_default_enabled": false, "movie_default_profile": 1,
+		"subfolder_custom": "", "postprocessing_cmd": "",
 		"adaptive_searching_delay": "2w", "adaptive_searching_delta": "3d", "days_to_upgrade_subs": 14,
 		"serie_tag_enabled": true, "remove_profile_tags": ["no-subs"], "wanted_search_frequency_movie": 24,
 		"use_jellyfin": true},
@@ -87,8 +88,10 @@ func TestBazarrSettingsMapBackToSpecFields(t *testing.T) {
 	assert.Equal(t, []subtitlesv1alpha1.BazarrPathMapping{{RemotePath: "/tv", LocalPath: "/media/tv"}}, cfg.Spec.General.PathMappings)
 	assert.Empty(t, cfg.Spec.General.PathMappingsMovie)
 	assert.Equal(t, "0640", cfg.Spec.General.Chmod)
-	assert.Equal(t, "Picky", cfg.Spec.General.SeriesDefaultProfileName, "the profile id is exported by name")
-	assert.Empty(t, cfg.Spec.General.MovieDefaultProfileName, "a default that is off isn't exported")
+	assert.Equal(t, new("Picky"), cfg.Spec.General.SeriesDefaultProfileName, "the profile id is exported by name")
+	assert.Nil(t, cfg.Spec.General.MovieDefaultProfileName, "a default that is off isn't exported")
+	assert.Equal(t, new(""), cfg.Spec.General.SubfolderCustom, "a setting empty in Bazarr is exported as empty")
+	assert.Equal(t, new(""), cfg.Spec.General.PostprocessingCmd)
 	assert.Equal(t, []string{"no-subs"}, cfg.Spec.Sonarr.ExcludedTags)
 	general := cfg.Spec.General
 	assert.Equal(t, "2w", general.AdaptiveSearchingDelay)
@@ -136,6 +139,22 @@ func TestBazarrExportsJellyfinWithTheLibrariesItRefreshes(t *testing.T) {
 	assert.Equal(t, "jf-key", res.Secret.StringData["jellyfin-api-key"])
 }
 
+func TestBazarrExportsADefaultProfileOrLibraryWithNoneSetAsEmpty(t *testing.T) {
+	general := map[string]any{}
+	bazarrDefaultProfileNames(map[string]any{
+		"serie_default_enabled": false, "serie_default_profile": "", "movie_default_enabled": false, "movie_default_profile": float64(1),
+	}, nil, general)
+	assert.Equal(t, map[string]any{"seriesDefaultProfileName": ""}, general, "a default that is off keeps its profile in Bazarr")
+
+	r := &reader{creds: &credentials{secret: "bazarr-credentials", values: map[string]string{}}}
+	jellyfin := r.bazarrJellyfin(map[string]any{
+		"url": "http://jellyfin:8096", "apikey": "k",
+		"movie_library": []any{}, "update_movie_library": false, "series_library": []any{"Shows"}, "update_series_library": false,
+	})
+	assert.Equal(t, []string{}, jellyfin["movieLibraryNames"])
+	assert.NotContains(t, jellyfin, "seriesLibraryNames", "libraries that are named and off can't be expressed")
+}
+
 func TestBazarrExportsProfileCutoffFiltersAndTag(t *testing.T) {
 	cfg, res := exportBazarrFrom(t)
 	require.Len(t, cfg.Spec.Languages.Profiles, 2)
@@ -152,7 +171,7 @@ func TestBazarrExportsProfileCutoffFiltersAndTag(t *testing.T) {
 	assert.Equal(t, []string{"x"}, picky.MustContain)
 	assert.Equal(t, []string{"CAM"}, picky.MustNotContain)
 	assert.True(t, *picky.OriginalFormat)
-	assert.Equal(t, "spanish", picky.Tag)
+	assert.Equal(t, new("spanish"), picky.Tag)
 	assert.True(t, *picky.Items[0].AudioOnlyInclude)
 	assert.Contains(t, res.Warnings, `language profile "Picky": Bazarr numbers its items differently than the config, `+
 		`so applying the config would renumber them`)

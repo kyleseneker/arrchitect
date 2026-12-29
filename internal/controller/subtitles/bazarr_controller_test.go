@@ -320,7 +320,7 @@ func TestBazarrPathMappingsUseBazarrsFromToForm(t *testing.T) {
 
 func TestBazarrDefaultProfilesResolveByName(t *testing.T) {
 	spec := subtitlesv1alpha1.BazarrSpec{
-		General: &subtitlesv1alpha1.BazarrGeneral{SeriesDefaultProfileName: "English", MovieDefaultProfileName: "Spanish"},
+		General: &subtitlesv1alpha1.BazarrGeneral{SeriesDefaultProfileName: new("English"), MovieDefaultProfileName: new("Spanish")},
 		Languages: &subtitlesv1alpha1.BazarrLanguages{Profiles: []subtitlesv1alpha1.BazarrLanguageProfile{
 			{ProfileID: 3, Name: "English"},
 		}},
@@ -335,7 +335,7 @@ func TestBazarrDefaultProfilesResolveByName(t *testing.T) {
 	assert.Equal(t, "true", form.Get("settings-general-serie_default_enabled"))
 	assert.Equal(t, "true", form.Get("settings-general-movie_default_enabled"))
 
-	spec.General.MovieDefaultProfileName = "French"
+	spec.General.MovieDefaultProfileName = new("French")
 	form = bazarrclient.StructToFormData("general", spec.General)
 	err := resolveBazarrDefaultProfiles(context.Background(), bc, spec, form)
 	require.ErrorContains(t, err, `movieDefaultProfileName: Bazarr has no language profile named "French"`)
@@ -343,11 +343,83 @@ func TestBazarrDefaultProfilesResolveByName(t *testing.T) {
 	assert.Equal(t, "3", form.Get("settings-general-serie_default_profile"))
 
 	app.profiles = append(app.profiles, map[string]any{"profileId": float64(8), "name": "Spanish"})
-	spec.General.MovieDefaultProfileName = "Spanish"
+	spec.General.MovieDefaultProfileName = new("Spanish")
 	form = bazarrclient.StructToFormData("general", spec.General)
 	err = resolveBazarrDefaultProfiles(context.Background(), bc, spec, form)
 	require.ErrorContains(t, err, `movieDefaultProfileName: Bazarr has 2 languageProfiles named "Spanish"`)
 	assert.False(t, form.Has("settings-general-movie_default_profile"), "an ambiguous name never picks one of the profiles")
+}
+
+func TestBazarrClearsWhatIsSetEmpty(t *testing.T) {
+	stored := storedProfile(1, "English")
+	stored["tag"] = "english"
+	app := &fakeBazarr{profiles: []map[string]any{stored}, settings: map[string]any{
+		"general": map[string]any{
+			"serie_default_enabled": true, "serie_default_profile": float64(1),
+			"movie_default_enabled": true, "movie_default_profile": float64(1),
+			"subfolder_custom": "Subs", "postprocessing_cmd": "echo done",
+		},
+		"sonarr":   map[string]any{"base_url": "/sonarr"},
+		"jellyfin": map[string]any{"movie_library": []any{"Movies"}, "movie_library_ids": []any{"m1"}, "update_movie_library": true},
+	}}
+	cfg := bazarrConfig(app.serve(t))
+	key := &commonv1alpha1.SecretKeyRef{Name: "bazarr-secrets", Key: "sonarr-api-key"}
+	cfg.Spec.General = &subtitlesv1alpha1.BazarrGeneral{
+		SeriesDefaultProfileName: new(""), SubfolderCustom: new(""), PostprocessingCmd: new(""),
+	}
+	cfg.Spec.Sonarr = subtitlesv1alpha1.BazarrAppConnection{Host: "sonarr", Port: 8989, BaseURL: new(""), APIKeySecretRef: key}
+	cfg.Spec.Jellyfin = &subtitlesv1alpha1.BazarrJellyfin{
+		URL: "http://jellyfin:8096", APIKeySecretRef: key, MovieLibraryNames: []string{},
+	}
+	cfg.Spec.Languages = &subtitlesv1alpha1.BazarrLanguages{Profiles: []subtitlesv1alpha1.BazarrLanguageProfile{
+		{ProfileID: 1, Name: "English", Tag: new(""), Items: []subtitlesv1alpha1.BazarrLanguageItem{{Language: "en"}}},
+	}}
+
+	runBazarr(t, cfg, bazarrSecrets())
+
+	for key, want := range map[string]string{
+		"settings-general-serie_default_profile": "",
+		"settings-general-serie_default_enabled": "false",
+		"settings-general-subfolder_custom":      "",
+		"settings-general-postprocessing_cmd":    "",
+		"settings-sonarr-base_url":               "",
+		"settings-jellyfin-movie_library":        "",
+		"settings-jellyfin-movie_library_ids":    "",
+		"settings-jellyfin-update_movie_library": "false",
+	} {
+		got, ok := app.formValue(key)
+		assert.True(t, ok, "%s was never sent", key)
+		assert.Equal(t, want, got, key)
+	}
+	assert.False(t, app.anyKeyContains("movie_default"), "a setting that was left out was sent")
+	assert.False(t, app.anyKeyContains("series_library"), "libraries that were left out were sent")
+	assert.Empty(t, app.libraryQueries, "an empty list has no libraries to look up")
+
+	raw, ok := app.formValue(profilesField)
+	require.True(t, ok, "the profile was not saved")
+	var sent []map[string]any
+	require.NoError(t, json.Unmarshal([]byte(raw), &sent))
+	require.Len(t, sent, 1)
+	assert.Contains(t, sent[0], "tag")
+	assert.Nil(t, sent[0]["tag"])
+}
+
+func TestBazarrClearsAKindOfJellyfinLibraryWhenTheOtherCantBeListed(t *testing.T) {
+	app := &fakeBazarr{settings: map[string]any{
+		"jellyfin": map[string]any{"movie_library": []any{"Movies"}, "movie_library_ids": []any{"m1"}, "update_movie_library": true},
+	}}
+	bc := newTestBazarrClient(t, app.serve(t))
+	form := url.Values{
+		"settings-jellyfin-movie_library": {""}, "settings-jellyfin-movie_library_ids": {""},
+		"settings-jellyfin-update_movie_library": {"false"},
+		"settings-jellyfin-series_library":       {"Shows"}, "settings-jellyfin-update_series_library": {"true"},
+	}
+
+	require.Error(t, resolveBazarrJellyfinLibraries(context.Background(), bc, form))
+	assert.Equal(t, url.Values{
+		"settings-jellyfin-movie_library": {""}, "settings-jellyfin-movie_library_ids": {""},
+		"settings-jellyfin-update_movie_library": {"false"},
+	}, form)
 }
 
 func newTestBazarrClient(t *testing.T, addr string) *bazarrclient.Client {

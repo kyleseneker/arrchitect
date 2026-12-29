@@ -179,9 +179,6 @@ func (r *BazarrReconciler) bazarrDesired(ctx context.Context, config *subtitlesv
 		}
 		conn.ExcludedTags = engine.TagLabels(conn.ExcludedTags)
 		merge(bazarrclient.StructToFormData(c.section, conn))
-		if conn.AppRef != nil {
-			form.Set(fmt.Sprintf("settings-%s-%s", c.section, bazarrclient.SettingName(c.section, "baseUrl")), conn.BaseURL)
-		}
 		form.Set(fmt.Sprintf("settings-%s-apikey", c.section), key)
 	}
 	if spec.Jellyfin != nil {
@@ -213,8 +210,8 @@ func (r *BazarrReconciler) bazarrDesired(ctx context.Context, config *subtitlesv
 
 // resolveConnection returns conn with its appRef, if any, replaced by the
 // referenced resource's address and API key Secret. A reference sets the whole
-// address, so its caller sends the base path even when it is the root's "",
-// which is how Bazarr stores "/" once it has used it.
+// address, with the base path of an app at the root as "", which is how Bazarr
+// stores "/" once it has used it.
 func (r *BazarrReconciler) resolveConnection(
 	ctx context.Context, namespace string, conn subtitlesv1alpha1.BazarrAppConnection,
 ) (subtitlesv1alpha1.BazarrAppConnection, error) {
@@ -223,7 +220,7 @@ func (r *BazarrReconciler) resolveConnection(
 		if err != nil {
 			return conn, fmt.Errorf("appRef: %w", err)
 		}
-		conn.Host, conn.Port, conn.SSL, conn.BaseURL, conn.APIKeySecretRef = addr.Host, addr.Port, &addr.TLS, addr.Base, app.APIKeySecretRef
+		conn.Host, conn.Port, conn.SSL, conn.BaseURL, conn.APIKeySecretRef = addr.Host, addr.Port, &addr.TLS, &addr.Base, app.APIKeySecretRef
 	}
 	if conn.APIKeySecretRef == nil {
 		return conn, failure.InvalidConfig.Errorf("no API key Secret")
@@ -247,7 +244,8 @@ func bazarrAppRefs(o client.Object) []commonv1alpha1.AppRef {
 }
 
 // bazarrJellyfinForm renders Bazarr's Jellyfin integration, turned on, with
-// the declared library names; resolveBazarrJellyfinLibraries adds their ids.
+// the declared library names; resolveBazarrJellyfinLibraries adds their ids. An
+// empty list clears a kind's libraries and stops refreshing it.
 func (r *BazarrReconciler) bazarrJellyfinForm(
 	ctx context.Context, namespace string, jf *subtitlesv1alpha1.BazarrJellyfin,
 ) (url.Values, error) {
@@ -282,7 +280,13 @@ func (r *BazarrReconciler) bazarrJellyfinForm(
 		kind  string
 		names []string
 	}{{"movie", jf.MovieLibraryNames}, {"series", jf.SeriesLibraryNames}} {
-		if len(l.names) > 0 {
+		switch {
+		case l.names == nil:
+		case len(l.names) == 0:
+			form.Set("settings-jellyfin-"+l.kind+"_library", "")
+			form.Set("settings-jellyfin-"+l.kind+"_library_ids", "")
+			form.Set("settings-jellyfin-update_"+l.kind+"_library", "false")
+		default:
 			form["settings-jellyfin-"+l.kind+"_library"] = slices.Clone(l.names)
 			form.Set("settings-jellyfin-update_"+l.kind+"_library", "true")
 		}
@@ -299,15 +303,14 @@ var bazarrJellyfinLibraryKinds = []struct{ kind, collection, label string }{
 // resolveBazarrJellyfinLibraries adds the ids of the declared Jellyfin
 // libraries, which Bazarr finds items by. It asks Bazarr, so the lookup takes
 // the path Bazarr's own refreshes will. A kind whose libraries aren't all
-// found keeps its stored settings.
+// found keeps its stored settings, and one with none to find needs no lookup.
 func resolveBazarrJellyfinLibraries(ctx context.Context, bc *bazarrclient.Client, form url.Values) error {
 	var libraries []bazarrclient.JellyfinLibrary
 	listed := false
 	var errs []error
 	for _, k := range bazarrJellyfinLibraryKinds {
 		key := "settings-jellyfin-" + k.kind + "_library"
-		names := form[key]
-		if len(names) == 0 {
+		if !refreshesBazarrJellyfin(form, k.kind) {
 			continue
 		}
 		if !listed {
@@ -315,13 +318,15 @@ func resolveBazarrJellyfinLibraries(ctx context.Context, bc *bazarrclient.Client
 			libraries, err = bc.JellyfinLibraries(ctx, form.Get("settings-jellyfin-url"), form.Get("settings-jellyfin-apikey"))
 			if err != nil {
 				for _, other := range bazarrJellyfinLibraryKinds {
-					dropBazarrJellyfinLibraries(form, other.kind)
+					if refreshesBazarrJellyfin(form, other.kind) {
+						dropBazarrJellyfinLibraries(form, other.kind)
+					}
 				}
 				return fmt.Errorf("listing Jellyfin's libraries, which needs Bazarr 1.6.0 or later: %w", err)
 			}
 			listed = true
 		}
-		ids, err := jellyfinLibraryIDs(libraries, names, k.collection, k.label)
+		ids, err := jellyfinLibraryIDs(libraries, form[key], k.collection, k.label)
 		if err != nil {
 			dropBazarrJellyfinLibraries(form, k.kind)
 			errs = append(errs, fmt.Errorf("%sLibraryNames: %w", k.kind, err))
@@ -330,6 +335,11 @@ func resolveBazarrJellyfinLibraries(ctx context.Context, bc *bazarrclient.Client
 		form[key+"_ids"] = ids
 	}
 	return failure.Join(errs...)
+}
+
+// refreshesBazarrJellyfin reports whether form names libraries of a kind.
+func refreshesBazarrJellyfin(form url.Values, kind string) bool {
+	return form.Get("settings-jellyfin-update_"+kind+"_library") == "true"
 }
 
 func dropBazarrJellyfinLibraries(form url.Values, kind string) {
@@ -391,9 +401,10 @@ func bazarrPathMappings(g *subtitlesv1alpha1.BazarrGeneral) url.Values {
 
 // resolveBazarrDefaultProfiles turns the declared default profile names into
 // the ids Bazarr stores, looking in the declared profiles before Bazarr's, and
-// turns each default on. An unknown name drops the setting.
+// turns each default on. An empty name turns it off, and an unknown one drops
+// the setting.
 func resolveBazarrDefaultProfiles(ctx context.Context, bc *bazarrclient.Client, spec subtitlesv1alpha1.BazarrSpec, form url.Values) error {
-	if spec.General == nil || (spec.General.SeriesDefaultProfileName == "" && spec.General.MovieDefaultProfileName == "") {
+	if spec.General == nil {
 		return nil
 	}
 	declared := engine.NamedIDs{}
@@ -404,15 +415,24 @@ func resolveBazarrDefaultProfiles(ctx context.Context, bc *bazarrclient.Client, 
 	}
 	var stored engine.NamedIDs
 	var errs []error
-	for _, d := range []struct{ field, name, enabled string }{
-		{"seriesDefaultProfileName", spec.General.SeriesDefaultProfileName, "serie_default_enabled"},
-		{"movieDefaultProfileName", spec.General.MovieDefaultProfileName, "movie_default_enabled"},
+	for _, d := range []struct {
+		field   string
+		profile *string
+		enabled string
+	}{
+		{"seriesDefaultProfileName", spec.General.SeriesDefaultProfileName, "settings-general-serie_default_enabled"},
+		{"movieDefaultProfileName", spec.General.MovieDefaultProfileName, "settings-general-movie_default_enabled"},
 	} {
-		if d.name == "" {
+		if d.profile == nil {
+			continue
+		}
+		name := *d.profile
+		if name == "" {
+			form.Set(d.enabled, "false")
 			continue
 		}
 		key := "settings-general-" + bazarrclient.SettingName(bazarrGeneral, d.field)
-		id, found, err := declared.Find(d.name)
+		id, found, err := declared.Find(name)
 		if err == nil && !found {
 			if stored == nil {
 				existing, err := bc.GetLanguageProfiles(ctx)
@@ -424,26 +444,26 @@ func resolveBazarrDefaultProfiles(ctx context.Context, bc *bazarrclient.Client, 
 				stored = engine.NamedIDs{}
 				for _, p := range existing {
 					if profileID, ok := p["profileId"].(float64); ok {
-						name, _ := p["name"].(string)
-						stored[name] = append(stored[name], int(profileID))
+						storedName, _ := p["name"].(string)
+						stored[storedName] = append(stored[storedName], int(profileID))
 					}
 				}
 			}
-			id, found, err = stored.Find(d.name)
+			id, found, err = stored.Find(name)
 		}
 		switch {
 		case err != nil:
 			form.Del(key)
-			errs = append(errs, fmt.Errorf("%s: %w", d.field, engine.Duplicated("bazarr", "languageProfiles", d.name,
-				max(len(declared[d.name]), len(stored[d.name])))))
+			errs = append(errs, fmt.Errorf("%s: %w", d.field, engine.Duplicated("bazarr", "languageProfiles", name,
+				max(len(declared[name]), len(stored[name])))))
 			continue
 		case !found:
 			form.Del(key)
-			errs = append(errs, failure.ReferenceNotFound.Errorf("%s: Bazarr has no language profile named %q", d.field, d.name))
+			errs = append(errs, failure.ReferenceNotFound.Errorf("%s: Bazarr has no language profile named %q", d.field, name))
 			continue
 		}
 		form.Set(key, strconv.Itoa(id))
-		form.Set("settings-general-"+d.enabled, "true")
+		form.Set(d.enabled, "true")
 	}
 	return failure.Join(errs...)
 }

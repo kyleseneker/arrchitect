@@ -217,7 +217,7 @@ func TestStructToFormData(t *testing.T) {
 func TestStructToFormDataUsesBazarrSettingNames(t *testing.T) {
 	conn := &subtitlesv1alpha1.BazarrAppConnection{
 		Host:    "arr-sonarr.arr.svc.cluster.local",
-		BaseURL: "/sonarr",
+		BaseURL: new("/sonarr"),
 	}
 	form := StructToFormData("sonarr", conn)
 
@@ -272,7 +272,7 @@ func TestBuildLanguageProfilesMatchesBazarrSchema(t *testing.T) {
 
 func TestBuildLanguageProfilesSendsTheDeclaredFilters(t *testing.T) {
 	profile := subtitlesv1alpha1.BazarrLanguageProfile{
-		Name: "English", MustContain: []string{"WEB"}, MustNotContain: []string{}, OriginalFormat: new(true), Tag: "English",
+		Name: "English", MustContain: []string{"WEB"}, MustNotContain: []string{}, OriginalFormat: new(true), Tag: new("English"),
 		Items: []subtitlesv1alpha1.BazarrLanguageItem{
 			{Language: "en"}, {Language: "en", HI: new(true)}, {Language: "en", Forced: new(true), AudioOnlyInclude: new(true)},
 		},
@@ -292,6 +292,12 @@ func TestBuildLanguageProfilesSendsTheDeclaredFilters(t *testing.T) {
 	assert.Equal(t, "english", out[0]["tag"])
 	assert.Equal(t, "True", out[0]["items"].([]map[string]any)[2]["audio_only_include"])
 
+	profile.Tag = new("")
+	out, err = buildLanguageProfiles([]subtitlesv1alpha1.BazarrLanguageProfile{profile})
+	require.NoError(t, err)
+	assert.Contains(t, out[0], "tag", "an empty tag must clear Bazarr's")
+	assert.Nil(t, out[0]["tag"])
+
 	profile.Cutoff = "fr"
 	_, err = buildLanguageProfiles([]subtitlesv1alpha1.BazarrLanguageProfile{profile})
 	require.EqualError(t, err, `profile "English": cutoff "fr" names none of its items`)
@@ -304,6 +310,6 @@ func TestStructToFormDataSendsListsAsRepeatedValues(t *testing.T) {
 	assert.Equal(t, []string{"no-subs", "4k"}, form["settings-sonarr-excluded_tags"])
 	assert.Equal(t, []string{""}, form["settings-sonarr-excluded_series_types"], "an empty list clears the setting")
 
-	general := StructToFormData("general", &subtitlesv1alpha1.BazarrGeneral{SeriesDefaultProfileName: "English"})
+	general := StructToFormData("general", &subtitlesv1alpha1.BazarrGeneral{SeriesDefaultProfileName: new("English")})
 	assert.Equal(t, "English", general.Get("settings-general-serie_default_profile"), "the controller swaps the name for the id")
 }

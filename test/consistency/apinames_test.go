@@ -106,6 +106,11 @@ var portsWithNone = map[string]bool{
 	"autobrrs .spec.downloadClients[].port": true,
 }
 
+// tagsWithNone are tags the app takes empty, for none.
+var tagsWithNone = map[string]bool{
+	"bazarrs .spec.languages.profiles[].tag": true,
+}
+
 func TestAPIValuesOfOneKindShareTheirValidation(t *testing.T) {
 	for crd, schema := range crdSpecs(t) {
 		walkSchema(schema, ".spec", func(path, name string, prop map[string]any) {
@@ -129,7 +134,11 @@ func TestAPIValuesOfOneKindShareTheirValidation(t *testing.T) {
 				if items, ok := prop["items"].(map[string]any); ok {
 					prop = items
 				}
-				assert.Equal(t, tagLabelPattern, prop["pattern"], "%s: a tag label is letters, digits and hyphens", at)
+				pattern := tagLabelPattern
+				if tagsWithNone[at] {
+					pattern = `^[a-zA-Z0-9-]*$`
+				}
+				assert.Equal(t, pattern, prop["pattern"], "%s: a tag label is letters, digits and hyphens, or add it to tagsWithNone if it can be empty", at)
 			}
 		})
 	}
