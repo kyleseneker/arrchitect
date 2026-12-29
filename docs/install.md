@@ -76,6 +76,10 @@ normal until you
 [create your first resource](quickstart.md#2-give-arrchitect-the-api-key)
 or [export an app](export.md).
 
+Install the published chart, as above. The copy in the repository keeps a
+placeholder version, 0.1.0, which each release replaces. Installed from a
+checkout, it runs that old operator image unless you set `image.tag`.
+
 The chart manages its CRDs by default. To manage them separately, apply
 the CRD files from the matching release first and set `crds.enabled: false`.
 Save your values for [upgrades](lifecycle.md). See the
