@@ -906,7 +906,8 @@ spec:
                     indexerNames:
                       description: |-
                         indexerNames lists the indexers, by name, whose releases this filter
-                        checks. Autobrr checks a filter only against the indexers it lists.
+                        checks. Autobrr checks a filter only against the indexers it lists, so an
+                        empty list stops the filter.
                       items:
                         type: string
                       type: array

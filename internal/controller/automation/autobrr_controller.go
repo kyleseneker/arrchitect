@@ -904,13 +904,13 @@ func (s *autobrrSync) filter(ctx context.Context, filter automationv1alpha1.Auto
 	obj["name"] = filter.Name
 	setEnabled(obj, filter.Enabled)
 	// Autobrr keeps tags as one comma-separated string.
-	if len(filter.Tags) > 0 {
+	if filter.Tags != nil {
 		obj["tags"] = strings.Join(filter.Tags, ",")
 	}
-	if len(filter.ExceptTags) > 0 {
+	if filter.ExceptTags != nil {
 		obj["except_tags"] = strings.Join(filter.ExceptTags, ",")
 	}
-	if len(filter.IndexerNames) > 0 {
+	if filter.IndexerNames != nil {
 		indexers, missing, err := s.filterIndexers(ctx, filter.IndexerNames)
 		switch {
 		case err != nil:
@@ -939,8 +939,11 @@ func (s *autobrrSync) filter(ctx context.Context, filter automationv1alpha1.Auto
 
 // filterIndexers resolves indexer names to the objects Autobrr links a filter
 // to, ordered by id as Autobrr returns them. It returns the first name with no
-// indexer.
+// indexer. No names need no lookup, which a scoped API key may not be allowed.
 func (s *autobrrSync) filterIndexers(ctx context.Context, names []string) ([]any, string, error) {
+	if len(names) == 0 {
+		return []any{}, "", nil
+	}
 	ids, err := s.indexerIDs(ctx)
 	if err != nil {
 		return nil, "", err
@@ -1200,8 +1203,8 @@ func onlyNamed(list any, channels []automationv1alpha1.AutobrrIRCChannel) []any 
 }
 
 // autobrrCovers compares as jsondiff.Covers does, except that a declared
-// false, 0 or empty value, at any depth, matches a key Autobrr left out: it
-// omits zero values from what it returns.
+// false, 0 or empty value, at any depth, matches a key Autobrr left out or
+// returned as null: it omits most zero values from what it returns.
 func autobrrCovers(current map[string]any, desired any) bool {
 	return jsondiff.Covers(withZeros(current, desired), desired)
 }
@@ -1220,12 +1223,12 @@ func withZeros(current, desired any) any {
 		filled = map[string]any{}
 	}
 	for key, value := range fields {
-		existing, present := filled[key]
+		existing := filled[key]
 		if _, nested := value.(map[string]any); nested {
 			filled[key] = withZeros(existing, value)
 			continue
 		}
-		if !present && isZero(value) {
+		if existing == nil && isZero(value) {
 			filled[key] = value
 		}
 	}
