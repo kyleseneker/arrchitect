@@ -572,17 +572,17 @@ type AutobrrFilter struct {
 	// resolutions is a list of acceptable resolutions.
 	// +optional
 	// +listType=set
-	Resolutions []string `json:"resolutions,omitempty"`
+	Resolutions []string `json:"resolutions,omitzero"`
 
 	// sources is a list of acceptable sources (e.g., "BluRay", "WEB-DL").
 	// +optional
 	// +listType=set
-	Sources []string `json:"sources,omitempty"`
+	Sources []string `json:"sources,omitzero"`
 
 	// codecs is a list of acceptable codecs (e.g., "x264", "x265", "HEVC").
 	// +optional
 	// +listType=set
-	Codecs []string `json:"codecs,omitempty"`
+	Codecs []string `json:"codecs,omitzero"`
 
 	// minSize is the minimum release size (e.g., "100MB", "1GB").
 	// +optional
@@ -605,13 +605,14 @@ type AutobrrFilter struct {
 	// tags is a list of tags for organizational purposes.
 	// +optional
 	// +listType=set
-	Tags []string `json:"tags,omitempty"`
+	Tags []string `json:"tags,omitzero"`
 
 	// indexerNames lists the indexers, by name, whose releases this filter
-	// checks. Autobrr checks a filter only against the indexers it lists.
+	// checks. Autobrr checks a filter only against the indexers it lists, so an
+	// empty list stops the filter.
 	// +optional
 	// +listType=set
-	IndexerNames []string `json:"indexerNames,omitempty"`
+	IndexerNames []string `json:"indexerNames,omitzero"`
 
 	// matchReleaseGroups is a comma-separated list of release groups to match.
 	// +optional
@@ -669,52 +670,52 @@ type AutobrrFilter struct {
 	// containers is a list of acceptable containers, such as mkv.
 	// +optional
 	// +listType=set
-	Containers []string `json:"containers,omitempty"`
+	Containers []string `json:"containers,omitzero"`
 
 	// matchHdr is a list of HDR formats to match, such as DV or HDR10+.
 	// +optional
 	// +listType=set
-	MatchHdr []string `json:"matchHdr,omitempty"`
+	MatchHdr []string `json:"matchHdr,omitzero"`
 
 	// exceptHdr is a list of HDR formats to skip.
 	// +optional
 	// +listType=set
-	ExceptHdr []string `json:"exceptHdr,omitempty"`
+	ExceptHdr []string `json:"exceptHdr,omitzero"`
 
 	// matchOther is a list of other release attributes to match, such as REMUX.
 	// +optional
 	// +listType=set
-	MatchOther []string `json:"matchOther,omitempty"`
+	MatchOther []string `json:"matchOther,omitzero"`
 
 	// exceptOther is a list of other release attributes to skip.
 	// +optional
 	// +listType=set
-	ExceptOther []string `json:"exceptOther,omitempty"`
+	ExceptOther []string `json:"exceptOther,omitzero"`
 
 	// origins is a list of origins to match, such as P2P, INTERNAL or SCENE.
 	// +optional
 	// +listType=set
-	Origins []string `json:"origins,omitempty"`
+	Origins []string `json:"origins,omitzero"`
 
 	// exceptOrigins is a list of origins to skip.
 	// +optional
 	// +listType=set
-	ExceptOrigins []string `json:"exceptOrigins,omitempty"`
+	ExceptOrigins []string `json:"exceptOrigins,omitzero"`
 
 	// announceTypes is a list of announce types to match, such as NEW or PROMO.
 	// +optional
 	// +listType=set
-	AnnounceTypes []string `json:"announceTypes,omitempty"`
+	AnnounceTypes []string `json:"announceTypes,omitzero"`
 
 	// matchLanguage is a list of languages to match.
 	// +optional
 	// +listType=set
-	MatchLanguage []string `json:"matchLanguage,omitempty"`
+	MatchLanguage []string `json:"matchLanguage,omitzero"`
 
 	// exceptLanguage is a list of languages to skip.
 	// +optional
 	// +listType=set
-	ExceptLanguage []string `json:"exceptLanguage,omitempty"`
+	ExceptLanguage []string `json:"exceptLanguage,omitzero"`
 
 	// shows is a comma-separated list of shows to match.
 	// +optional
@@ -792,7 +793,7 @@ type AutobrrFilter struct {
 	// exceptTags is a list of tags to skip.
 	// +optional
 	// +listType=set
-	ExceptTags []string `json:"exceptTags,omitempty"`
+	ExceptTags []string `json:"exceptTags,omitzero"`
 
 	// tagsMatchLogic decides whether a release needs any or all of tags.
 	// +optional
@@ -817,7 +818,7 @@ type AutobrrFilter struct {
 	// matchReleaseTypes is a list of music release types to match, such as Album or EP.
 	// +optional
 	// +listType=set
-	MatchReleaseTypes []string `json:"matchReleaseTypes,omitempty"`
+	MatchReleaseTypes []string `json:"matchReleaseTypes,omitzero"`
 
 	// exceptReleaseTypes is a comma-separated list of music release types to skip.
 	// +optional
@@ -827,17 +828,17 @@ type AutobrrFilter struct {
 	// formats is a list of audio formats to match, such as FLAC or MP3.
 	// +optional
 	// +listType=set
-	Formats []string `json:"formats,omitempty"`
+	Formats []string `json:"formats,omitzero"`
 
 	// quality is a list of audio qualities to match, such as Lossless or 320.
 	// +optional
 	// +listType=set
-	Quality []string `json:"quality,omitempty"`
+	Quality []string `json:"quality,omitzero"`
 
 	// media is a list of music media to match, such as CD or WEB.
 	// +optional
 	// +listType=set
-	Media []string `json:"media,omitempty"`
+	Media []string `json:"media,omitzero"`
 
 	// perfectFlac matches only lossless rips with a log of 100 and a cue.
 	// +optional

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -595,6 +596,64 @@ func TestAutobrrFilterAndActionSendTheirCriteriaUnderAutobrrKeys(t *testing.T) {
 	} {
 		assert.Equal(t, want, action[key], key)
 	}
+}
+
+// emptyListsFilter declares every list a filter has as [], other than actions.
+func emptyListsFilter(name string) automationv1alpha1.AutobrrFilter {
+	filter := automationv1alpha1.AutobrrFilter{Name: name}
+	for field, value := range reflect.ValueOf(&filter).Elem().Fields() {
+		if value.Kind() == reflect.Slice && field.Name != "Actions" {
+			value.Set(reflect.MakeSlice(field.Type, 0, 0))
+		}
+	}
+	return filter
+}
+
+func TestAutobrrFilterClearsAnEmptyList(t *testing.T) {
+	stored := map[string]any{
+		"id": float64(4), "name": "TV", "enabled": true, "tags": "tv,hd", "except_tags": "cam",
+		"indexers": []any{map[string]any{"id": float64(3), "name": "A"}}, "shows": "Compat Show",
+	}
+	lists := []string{
+		"resolutions", "sources", "codecs", "containers", "match_hdr", "except_hdr", "match_other", "except_other", "origins",
+		"except_origins", "announce_types", "match_language", "except_language", "match_release_types", "formats", "quality", "media",
+	}
+	for _, key := range lists {
+		stored[key] = []any{"old"}
+	}
+	app := &fakeAutobrr{existing: map[string][]map[string]any{"filters": {stored}, "filters/4": {stored}}}
+	cfg := autobrrConfig(app.serve(t))
+	cfg.Spec.Filters = []automationv1alpha1.AutobrrFilter{emptyListsFilter("TV")}
+
+	runAutobrr(t, cfg, true)
+
+	app.mu.Lock()
+	defer app.mu.Unlock()
+	sent := app.bodies["PUT /api/filters/4"]
+	require.NotNil(t, sent, "the filter was not updated")
+	for _, key := range append(lists, "indexers") {
+		assert.Equal(t, []any{}, sent[key], key)
+	}
+	assert.Equal(t, "", sent["tags"])
+	assert.Equal(t, "", sent["except_tags"])
+	assert.Equal(t, "Compat Show", sent["shows"], "what the resource leaves out is kept")
+}
+
+// Autobrr leaves empty lists out of a filter and reads no indexers as null. A
+// scoped API key may not be allowed to list the indexers.
+func TestAutobrrFilterWithItsListsAlreadyEmptyIsLeftAlone(t *testing.T) {
+	stored := map[string]any{"id": float64(4), "name": "TV", "enabled": true, "indexers": nil}
+	app := &fakeAutobrr{
+		existing:  map[string][]map[string]any{"filters": {stored}, "filters/4": {stored}},
+		forbidden: []string{"indexer"},
+	}
+	cfg := autobrrConfig(app.serve(t))
+	cfg.Spec.Filters = []automationv1alpha1.AutobrrFilter{emptyListsFilter("TV")}
+
+	c := runAutobrr(t, cfg, true)
+
+	assert.False(t, app.saw(http.MethodPut, "/api/filters/4"), "rewrote a filter that already matches")
+	assert.Equal(t, conditionTrue, autobrrReady(t, c))
 }
 
 // A scoped API key may not be allowed to list the download clients.

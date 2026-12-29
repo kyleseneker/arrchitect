@@ -277,7 +277,7 @@ _Appears in:_
 | `delay` _integer_ | delay is the delay in seconds before grabbing a matched release. |  | Optional: \{\} <br /> |
 | `useRegex` _boolean_ | useRegex enables regex matching for release patterns. |  | Optional: \{\} <br /> |
 | `tags` _string array_ | tags is a list of tags for organizational purposes. |  | Optional: \{\} <br /> |
-| `indexerNames` _string array_ | indexerNames lists the indexers, by name, whose releases this filter<br />checks. Autobrr checks a filter only against the indexers it lists. |  | Optional: \{\} <br /> |
+| `indexerNames` _string array_ | indexerNames lists the indexers, by name, whose releases this filter<br />checks. Autobrr checks a filter only against the indexers it lists, so an<br />empty list stops the filter. |  | Optional: \{\} <br /> |
 | `matchReleaseGroups` _string_ | matchReleaseGroups is a comma-separated list of release groups to match. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `exceptReleaseGroups` _string_ | exceptReleaseGroups is a comma-separated list of release groups to skip. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `exceptCategories` _string_ | exceptCategories is a comma-separated list of categories to skip. |  | MinLength: 1 <br />Optional: \{\} <br /> |

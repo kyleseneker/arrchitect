@@ -39,6 +39,13 @@ func TestAutobrr(t *testing.T) {
 		`{"op": "replace", "path": "/spec/feeds/0/interval", "value": 45}`,
 		`{"op": "replace", "path": "/spec/ircNetworks/0/nick", "value": "compat-bot2"}`,
 		`{"op": "replace", "path": "/spec/filters/0/priority", "value": 2}`,
+		`{"op": "replace", "path": "/spec/filters/0/indexerNames", "value": []}`,
+		`{"op": "replace", "path": "/spec/filters/0/tags", "value": []}`,
+		`{"op": "replace", "path": "/spec/filters/0/exceptTags", "value": []}`,
+		`{"op": "replace", "path": "/spec/filters/0/resolutions", "value": []}`,
+		`{"op": "replace", "path": "/spec/filters/0/sources", "value": []}`,
+		`{"op": "replace", "path": "/spec/filters/0/matchHdr", "value": []}`,
+		`{"op": "replace", "path": "/spec/filters/0/origins", "value": []}`,
 		`{"op": "replace", "path": "/spec/notifications/0/events", "value": ["pushApproved"]}`,
 		`{"op": "replace", "path": "/spec/proxies/0/timeout", "value": 60}`,
 		`{"op": "replace", "path": "/spec/downloadClients/0/rules/maxActiveDownloads", "value": 5}`,
@@ -53,7 +60,19 @@ func TestAutobrr(t *testing.T) {
 	checkCompat(t, compatCase{
 		fixture: "autobrr.yaml",
 		update:  "[" + strings.Join(update, ",") + "]",
-		export:  "autobrr",
+		verifyUpdate: func(t *testing.T) {
+			hc := autobrrClient(t, ab.url(), key)
+			filters, err := hc.GetJSONList(context.Background(), "/api/filters")
+			require.NoError(t, err)
+			require.Len(t, filters, 1)
+			filter, err := hc.GetJSON(context.Background(), fmt.Sprintf("/api/filters/%.0f", filters[0]["id"]))
+			require.NoError(t, err)
+			for _, list := range []string{"indexers", "tags", "except_tags", "resolutions", "sources", "match_hdr", "origins"} {
+				assert.Empty(t, filter[list], "%s wasn't cleared", list)
+			}
+			assert.Equal(t, "BAD", filter["except_release_groups"], "the update kept the fields it didn't change")
+		},
+		export: "autobrr",
 		vars: map[string]string{
 			"URL": proxy.url(), "HOST": hostIP, "QBITTORRENT_PORT": strconv.Itoa(qbit.port),
 		},
