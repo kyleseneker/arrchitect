@@ -2499,7 +2499,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `name` _string_ | name identifies the rule group and names its collection. |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `description` _string_ | description is shown on the collection. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `description` _string_ | description is shown on the collection. An empty string means none. |  | Optional: \{\} <br /> |
 | `libraryName` _string_ | libraryName is the title of the media server library the rules run<br />against. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `dataType` _string_ | dataType is what a show library's rules match: whole shows, seasons or<br />episodes. Movie libraries always match movies. Changing it empties the<br />collection. |  | Enum: [movie show season episode] <br />Optional: \{\} <br /> |
 | `active` _boolean_ | active runs the rule group. Inactive groups keep their collection but are<br />not evaluated or acted on. A new group is active unless this is false. |  | Optional: \{\} <br /> |
@@ -2515,7 +2515,7 @@ _Appears in:_
 | `keepInMaintainerrOnly` _boolean_ | keepInMaintainerrOnly keeps the collection in Maintainerr without creating<br />it on the media server. |  | Optional: \{\} <br /> |
 | `visibleOnHome` _boolean_ | visibleOnHome shows the collection on the media server's home screen. |  | Optional: \{\} <br /> |
 | `visibleOnRecommended` _boolean_ | visibleOnRecommended shows the collection in the library's recommendations. |  | Optional: \{\} <br /> |
-| `schedule` _string_ | schedule is a cron expression for this group's rule runs. Unset, the group<br />runs on spec.jobs.rules. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `schedule` _string_ | schedule is a cron expression for this group's rule runs. An empty string<br />runs the group on spec.jobs.rules, as a new group does. |  | Optional: \{\} <br /> |
 | `notificationNames` _string array_ | notificationNames names the spec.notifications, or notifications made<br />in Maintainerr, that report on this group. Unset, the group keeps the<br />ones it has. |  | Optional: \{\} <br /> |
 | `sections` _[MaintainerrRuleSection](#maintainerrrulesection) array_ | sections are evaluated in order. Rules within a section combine with each<br />other first; each section then combines with the result of the ones before<br />it. |  | MinItems: 1 <br />Required: \{\} <br /> |
 

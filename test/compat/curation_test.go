@@ -54,6 +54,8 @@ func TestMaintainerr(t *testing.T) {
 		update: `[
 			{"op": "replace", "path": "/spec/notifications/0/aboutScale", "value": 7},
 			{"op": "replace", "path": "/spec/ruleGroups/0/actionAfterDays", "value": 45},
+			{"op": "replace", "path": "/spec/ruleGroups/0/description", "value": ""},
+			{"op": "replace", "path": "/spec/ruleGroups/0/schedule", "value": ""},
 			{"op": "replace", "path": "/spec/radarr/0/exclusionTag", "value": "retain"}
 		]`,
 		export: "maintainerr",
@@ -105,6 +107,13 @@ func TestMaintainerr(t *testing.T) {
 			linked, _ := group["notifications"].([]any)
 			require.Len(t, linked, 1, "the rule group is not linked to its notification")
 			assert.Equal(t, n["id"], linked[0].(map[string]any)["id"])
+		},
+		verifyUpdate: func(t *testing.T) {
+			groups, err := testnet.Client(t, maintainerr.url(), "").GetJSONList(ctx, "/api/rules")
+			require.NoError(t, err)
+			require.Len(t, groups, 1)
+			assert.Empty(t, groups[0]["description"])
+			assert.Empty(t, groups[0]["ruleHandlerCronSchedule"], "the group still has its own schedule")
 		},
 		prune: `[
 			{"op": "replace", "path": "/spec/notifications/0/name", "value": "Renamed webhook"},

@@ -981,6 +981,8 @@ func TestAdmissionRules(t *testing.T) {
               lastValue: Plex.lastViewedAt
               customValue: {type: custom_days, value: "30"}`,
 			rejected: "at most one of the fields in [lastValue customValue] may be set"},
+		{name: "a Maintainerr rule group cleared of its description and schedule", kind: "Maintainerr",
+			spec: ruleGroup(`arrAction: doNothing, description: "", schedule: ""`)},
 		{name: "Tdarr workers turned off", kind: "Tdarr", spec: conn + `
   workers: [{nodeName: InternalNode, transcodeCpu: 0, transcodeGpu: 0, healthcheckCpu: 0, healthcheckGpu: 0}]`},
 		{name: "Tdarr settings cleared", kind: "Tdarr", spec: conn + `

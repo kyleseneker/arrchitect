@@ -611,8 +611,8 @@ spec:
                       - episode
                       type: string
                     description:
-                      description: description is shown on the collection.
-                      minLength: 1
+                      description: description is shown on the collection. An empty
+                        string means none.
                       type: string
                     forceSeerr:
                       description: |-
@@ -663,9 +663,8 @@ spec:
                       type: string
                     schedule:
                       description: |-
-                        schedule is a cron expression for this group's rule runs. Unset, the group
-                        runs on spec.jobs.rules.
-                      minLength: 1
+                        schedule is a cron expression for this group's rule runs. An empty string
+                        runs the group on spec.jobs.rules, as a new group does.
                       type: string
                     sections:
                       description: |-
