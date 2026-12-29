@@ -126,7 +126,7 @@ func TestAutobrrExportsEachResourceWithSecretsInTheSecret(t *testing.T) {
 	require.Len(t, filter.Actions, 2)
 	assert.Equal(t, "qBit", filter.Actions[0].DownloadClientName, "an action names its download client")
 	assert.Equal(t, "qBittorrent", filter.Actions[0].Type)
-	assert.Equal(t, "tv", filter.Actions[0].Category)
+	assert.Equal(t, new("tv"), filter.Actions[0].Category)
 
 	assert.Equal(t, []string{"cam"}, filter.ExceptTags)
 	assert.Equal(t, []string{"DV"}, filter.MatchHdr)
@@ -188,7 +188,7 @@ func TestAutobrrExportsListsAndProxiesByName(t *testing.T) {
 	assert.Equal(t, int32(30), proxy.Timeout)
 	assert.Equal(t, "u", res.Secret.StringData[proxy.UsernameSecretRef.Key])
 	assert.Contains(t, res.Unfilled, proxy.PasswordSecretRef.Key)
-	assert.Equal(t, "VPN", cfg.Spec.IRCNetworks[0].ProxyName)
+	assert.Equal(t, new("VPN"), cfg.Spec.IRCNetworks[0].ProxyName)
 	assert.Empty(t, cfg.Spec.Indexers[1].ProxyName, "a proxy id Autobrr keeps but doesn't use isn't exported")
 
 	require.Len(t, cfg.Spec.Lists, 1)
@@ -219,10 +219,10 @@ func TestAutobrrExportsClientRulesAuthAndFeedOptions(t *testing.T) {
 	sonarr := cfg.Spec.DownloadClients[1]
 	assert.Nil(t, sonarr.Rules, "rules Autobrr keeps off and empty aren't exported")
 	assert.Zero(t, sonarr.HTTPAuth)
-	assert.Equal(t, "qBittorrent", sonarr.ExternalDownloadClient)
+	assert.Equal(t, new("qBittorrent"), sonarr.ExternalDownloadClient)
 
 	irc := cfg.Spec.IRCNetworks[0]
-	assert.Equal(t, "znc:6697", irc.BouncerAddress)
+	assert.Equal(t, new("znc:6697"), irc.BouncerAddress)
 	assert.True(t, *irc.BotMode)
 	require.NotNil(t, irc.ServerPasswordSecretRef)
 	assert.Contains(t, res.Unfilled, irc.ServerPasswordSecretRef.Key)

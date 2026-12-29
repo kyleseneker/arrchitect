@@ -308,8 +308,8 @@ func (s *autobrrSync) downloadClientSettings(
 		}
 		settings["rules"] = rules
 	}
-	if dc.ExternalDownloadClient != "" {
-		settings["external_download_client"] = dc.ExternalDownloadClient
+	if dc.ExternalDownloadClient != nil {
+		settings["external_download_client"] = *dc.ExternalDownloadClient
 	}
 	return settings, nil
 }
@@ -477,11 +477,11 @@ func (s *autobrrSync) ircNetwork(ctx context.Context, irc automationv1alpha1.Aut
 	if irc.AuthMechanism != "" {
 		auth["mechanism"] = autobrrIRCAuth(irc.AuthMechanism)
 	}
-	if irc.InviteCommand != "" {
-		obj["invite_command"] = irc.InviteCommand
+	if irc.InviteCommand != nil {
+		obj["invite_command"] = *irc.InviteCommand
 	}
-	if irc.BouncerAddress != "" {
-		obj["use_bouncer"], obj["bouncer_addr"] = true, irc.BouncerAddress
+	if irc.BouncerAddress != nil {
+		obj["use_bouncer"], obj["bouncer_addr"] = *irc.BouncerAddress != "", *irc.BouncerAddress
 	}
 	if irc.BotMode != nil {
 		obj["bot_mode"] = *irc.BotMode
@@ -561,7 +561,7 @@ func (s *autobrrSync) ircNetwork(ctx context.Context, irc automationv1alpha1.Aut
 			if _, ok := auth["mechanism"]; !ok {
 				body["auth"] = createBody(auth, map[string]any{"mechanism": autobrrIRCAuth("None")})
 			}
-			if _, proxied := obj["use_proxy"]; !proxied {
+			if proxied, _ := obj["use_proxy"].(bool); !proxied {
 				return s.ac.CreateIRCNetwork(ctx, body)
 			}
 			// Autobrr before 1.86.0 ignores a new network's proxy, so the network
@@ -691,10 +691,16 @@ func (s *autobrrSync) feed(ctx context.Context, feed automationv1alpha1.AutobrrF
 		update, s.ac.ListFeeds)
 }
 
-// useProxy points obj at the named proxy. It reports false for a proxy the
-// spec declares but observe mode hasn't created.
-func (s *autobrrSync) useProxy(ctx context.Context, obj map[string]any, name string) (bool, error) {
+// useProxy points obj at the named proxy, or turns its proxy off for an empty
+// name. It reports false for a proxy the spec declares but observe mode hasn't
+// created.
+func (s *autobrrSync) useProxy(ctx context.Context, obj map[string]any, declared *string) (bool, error) {
+	if declared == nil {
+		return true, nil
+	}
+	name := *declared
 	if name == "" {
+		obj["use_proxy"] = false
 		return true, nil
 	}
 	proxies, err := s.ac.ListProxies(ctx)

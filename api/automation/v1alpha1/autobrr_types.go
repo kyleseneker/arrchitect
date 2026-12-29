@@ -140,10 +140,9 @@ type AutobrrDownloadClient struct {
 
 	// externalDownloadClient is the name of the download client in Sonarr,
 	// Radarr, Lidarr, Readarr or Whisparr that releases sent through this client
-	// go to, unless a filter action names another.
+	// go to, unless a filter action names another. An empty string names none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ExternalDownloadClient string `json:"externalDownloadClient,omitempty"`
+	ExternalDownloadClient *string `json:"externalDownloadClient,omitempty"`
 }
 
 // AutobrrHTTPAuth is HTTP authentication in front of a download client.
@@ -225,10 +224,9 @@ type AutobrrIndexer struct {
 	BaseURL string `json:"baseUrl,omitempty"`
 
 	// proxyName names the proxy the indexer, and a feed on it, connects
-	// through.
+	// through. An empty string means no proxy.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ProxyName string `json:"proxyName,omitempty"`
+	ProxyName *string `json:"proxyName,omitempty"`
 
 	// settings are the definition's settings, such as passkey or rsskey.
 	// +optional
@@ -283,15 +281,15 @@ type AutobrrIRCNetwork struct {
 	// +optional
 	AuthPasswordSecretRef *commonv1alpha1.SecretKeyRef `json:"authPasswordSecretRef,omitempty"`
 
-	// inviteCommand is the IRC command to send to request channel invites.
+	// inviteCommand is the IRC command to send to request channel invites. An
+	// empty string sends none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	InviteCommand string `json:"inviteCommand,omitempty"`
+	InviteCommand *string `json:"inviteCommand,omitempty"`
 
-	// proxyName names the proxy the network connects through.
+	// proxyName names the proxy the network connects through. An empty string
+	// means no proxy.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ProxyName string `json:"proxyName,omitempty"`
+	ProxyName *string `json:"proxyName,omitempty"`
 
 	// serverPasswordSecretRef references a Secret containing the server
 	// password, which some networks and bouncers ask for when connecting.
@@ -299,10 +297,10 @@ type AutobrrIRCNetwork struct {
 	ServerPasswordSecretRef *commonv1alpha1.SecretKeyRef `json:"serverPasswordSecretRef,omitempty"`
 
 	// bouncerAddress is the host:port of a bouncer, such as ZNC, that the
-	// network connects through instead of server and port.
+	// network connects through instead of server and port. An empty string means
+	// no bouncer.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	BouncerAddress string `json:"bouncerAddress,omitempty"`
+	BouncerAddress *string `json:"bouncerAddress,omitempty"`
 
 	// botMode marks the connection as a bot, IRCv3 bot mode, on networks that
 	// support it.
@@ -554,20 +552,20 @@ type AutobrrFilter struct {
 	// +optional
 	Priority *int32 `json:"priority,omitempty"`
 
-	// matchReleases is a comma-separated list of release name patterns to match (supports wildcards).
+	// matchReleases is a comma-separated list of release name patterns to match
+	// (supports wildcards). An empty string matches any.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	MatchReleases string `json:"matchReleases,omitempty"`
+	MatchReleases *string `json:"matchReleases,omitempty"`
 
-	// exceptReleases is a comma-separated list of release name patterns to exclude.
+	// exceptReleases is a comma-separated list of release name patterns to
+	// exclude. An empty string excludes none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ExceptReleases string `json:"exceptReleases,omitempty"`
+	ExceptReleases *string `json:"exceptReleases,omitempty"`
 
-	// matchCategories is a comma-separated list of categories to match.
+	// matchCategories is a comma-separated list of categories to match. An empty
+	// string matches any.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	MatchCategories string `json:"matchCategories,omitempty"`
+	MatchCategories *string `json:"matchCategories,omitempty"`
 
 	// resolutions is a list of acceptable resolutions.
 	// +optional
@@ -584,15 +582,15 @@ type AutobrrFilter struct {
 	// +listType=set
 	Codecs []string `json:"codecs,omitzero"`
 
-	// minSize is the minimum release size (e.g., "100MB", "1GB").
+	// minSize is the minimum release size (e.g., "100MB", "1GB"). An empty string
+	// means no minimum.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	MinSize string `json:"minSize,omitempty"`
+	MinSize *string `json:"minSize,omitempty"`
 
-	// maxSize is the maximum release size (e.g., "50GB").
+	// maxSize is the maximum release size (e.g., "50GB"). An empty string means no
+	// maximum.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	MaxSize string `json:"maxSize,omitempty"`
+	MaxSize *string `json:"maxSize,omitempty"`
 
 	// delay is the delay in seconds before grabbing a matched release.
 	// +optional
@@ -614,54 +612,54 @@ type AutobrrFilter struct {
 	// +listType=set
 	IndexerNames []string `json:"indexerNames,omitzero"`
 
-	// matchReleaseGroups is a comma-separated list of release groups to match.
+	// matchReleaseGroups is a comma-separated list of release groups to match. An
+	// empty string matches any.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	MatchReleaseGroups string `json:"matchReleaseGroups,omitempty"`
+	MatchReleaseGroups *string `json:"matchReleaseGroups,omitempty"`
 
-	// exceptReleaseGroups is a comma-separated list of release groups to skip.
+	// exceptReleaseGroups is a comma-separated list of release groups to skip. An
+	// empty string skips none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ExceptReleaseGroups string `json:"exceptReleaseGroups,omitempty"`
+	ExceptReleaseGroups *string `json:"exceptReleaseGroups,omitempty"`
 
-	// exceptCategories is a comma-separated list of categories to skip.
+	// exceptCategories is a comma-separated list of categories to skip. An empty
+	// string skips none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ExceptCategories string `json:"exceptCategories,omitempty"`
+	ExceptCategories *string `json:"exceptCategories,omitempty"`
 
-	// matchUploaders is a comma-separated list of uploaders to match.
+	// matchUploaders is a comma-separated list of uploaders to match. An empty
+	// string matches any.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	MatchUploaders string `json:"matchUploaders,omitempty"`
+	MatchUploaders *string `json:"matchUploaders,omitempty"`
 
-	// exceptUploaders is a comma-separated list of uploaders to skip.
+	// exceptUploaders is a comma-separated list of uploaders to skip. An empty
+	// string skips none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ExceptUploaders string `json:"exceptUploaders,omitempty"`
+	ExceptUploaders *string `json:"exceptUploaders,omitempty"`
 
-	// matchReleaseTags is a comma-separated list of release tags to match.
+	// matchReleaseTags is a comma-separated list of release tags to match. An
+	// empty string matches any.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	MatchReleaseTags string `json:"matchReleaseTags,omitempty"`
+	MatchReleaseTags *string `json:"matchReleaseTags,omitempty"`
 
-	// exceptReleaseTags is a comma-separated list of release tags to skip.
+	// exceptReleaseTags is a comma-separated list of release tags to skip. An
+	// empty string skips none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ExceptReleaseTags string `json:"exceptReleaseTags,omitempty"`
+	ExceptReleaseTags *string `json:"exceptReleaseTags,omitempty"`
 
 	// useRegexReleaseTags reads the release tag patterns as regular expressions.
 	// +optional
 	UseRegexReleaseTags *bool `json:"useRegexReleaseTags,omitempty"`
 
 	// matchDescription is a comma-separated list of description patterns to match.
+	// An empty string matches any.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	MatchDescription string `json:"matchDescription,omitempty"`
+	MatchDescription *string `json:"matchDescription,omitempty"`
 
 	// exceptDescription is a comma-separated list of description patterns to skip.
+	// An empty string skips none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ExceptDescription string `json:"exceptDescription,omitempty"`
+	ExceptDescription *string `json:"exceptDescription,omitempty"`
 
 	// useRegexDescription reads the description patterns as regular expressions.
 	// +optional
@@ -717,48 +715,45 @@ type AutobrrFilter struct {
 	// +listType=set
 	ExceptLanguage []string `json:"exceptLanguage,omitzero"`
 
-	// shows is a comma-separated list of shows to match.
+	// shows is a comma-separated list of shows to match. An empty string matches any.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	Shows string `json:"shows,omitempty"`
+	Shows *string `json:"shows,omitempty"`
 
-	// seasons is a comma-separated list of seasons or ranges to match, such as 1,3-5.
+	// seasons is a comma-separated list of seasons or ranges to match, such as
+	// 1,3-5. An empty string matches any.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	Seasons string `json:"seasons,omitempty"`
+	Seasons *string `json:"seasons,omitempty"`
 
-	// episodes is a comma-separated list of episodes or ranges to match.
+	// episodes is a comma-separated list of episodes or ranges to match. An empty
+	// string matches any.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	Episodes string `json:"episodes,omitempty"`
+	Episodes *string `json:"episodes,omitempty"`
 
 	// smartEpisode skips episodes older than ones already grabbed.
 	// +optional
 	SmartEpisode *bool `json:"smartEpisode,omitempty"`
 
-	// years is a comma-separated list of years or ranges to match, such as 2018-2024.
+	// years is a comma-separated list of years or ranges to match, such as
+	// 2018-2024. An empty string matches any.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	Years string `json:"years,omitempty"`
+	Years *string `json:"years,omitempty"`
 
-	// months is a comma-separated list of months to match.
+	// months is a comma-separated list of months to match. An empty string matches any.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	Months string `json:"months,omitempty"`
+	Months *string `json:"months,omitempty"`
 
-	// days is a comma-separated list of days to match.
+	// days is a comma-separated list of days to match. An empty string matches any.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	Days string `json:"days,omitempty"`
+	Days *string `json:"days,omitempty"`
 
 	// freeleech matches only freeleech releases.
 	// +optional
 	Freeleech *bool `json:"freeleech,omitempty"`
 
-	// freeleechPercent is the freeleech percentages to match, such as 50%,75%-100%.
+	// freeleechPercent is the freeleech percentages to match, such as
+	// 50%,75%-100%. An empty string matches any.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	FreeleechPercent string `json:"freeleechPercent,omitempty"`
+	FreeleechPercent *string `json:"freeleechPercent,omitempty"`
 
 	// maxDownloads caps how many releases the filter grabs per maxDownloadsUnit.
 	// +optional
@@ -805,15 +800,13 @@ type AutobrrFilter struct {
 	// +kubebuilder:validation:Enum=ANY;ALL
 	ExceptTagsMatchLogic string `json:"exceptTagsMatchLogic,omitempty"`
 
-	// artists is a comma-separated list of artists to match.
+	// artists is a comma-separated list of artists to match. An empty string matches any.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	Artists string `json:"artists,omitempty"`
+	Artists *string `json:"artists,omitempty"`
 
-	// albums is a comma-separated list of albums to match.
+	// albums is a comma-separated list of albums to match. An empty string matches any.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	Albums string `json:"albums,omitempty"`
+	Albums *string `json:"albums,omitempty"`
 
 	// matchReleaseTypes is a list of music release types to match, such as Album or EP.
 	// +optional
@@ -821,9 +814,9 @@ type AutobrrFilter struct {
 	MatchReleaseTypes []string `json:"matchReleaseTypes,omitzero"`
 
 	// exceptReleaseTypes is a comma-separated list of music release types to skip.
+	// An empty string skips none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ExceptReleaseTypes string `json:"exceptReleaseTypes,omitempty"`
+	ExceptReleaseTypes *string `json:"exceptReleaseTypes,omitempty"`
 
 	// formats is a list of audio formats to match, such as FLAC or MP3.
 	// +optional
@@ -889,15 +882,15 @@ type AutobrrFilterAction struct {
 	// +kubebuilder:validation:MinLength=1
 	DownloadClientName string `json:"downloadClientName,omitempty"`
 
-	// category overrides the download client's default category.
+	// category overrides the download client's default category. An empty string
+	// means no override.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	Category string `json:"category,omitempty"`
+	Category *string `json:"category,omitempty"`
 
-	// savePath overrides the download client's default save path.
+	// savePath overrides the download client's default save path. An empty string
+	// means no override.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	SavePath string `json:"savePath,omitempty"`
+	SavePath *string `json:"savePath,omitempty"`
 
 	// webhookUrl is the URL a Webhook action calls. Use webhookUrlSecretRef
 	// instead when the URL holds a credential.
@@ -916,30 +909,29 @@ type AutobrrFilterAction struct {
 	// +kubebuilder:validation:MinLength=1
 	ExecCommand string `json:"execCommand,omitempty"`
 
-	// execArgs is the arguments for the exec command.
+	// execArgs is the arguments for the exec command. An empty string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ExecArgs string `json:"execArgs,omitempty"`
+	ExecArgs *string `json:"execArgs,omitempty"`
 
 	// watchFolder is the folder path (for WatchFolder action type).
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	WatchFolder string `json:"watchFolder,omitempty"`
 
-	// tags is a comma-separated list of tags the download client gives the torrent.
+	// tags is a comma-separated list of tags the download client gives the
+	// torrent. An empty string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	Tags string `json:"tags,omitempty"`
+	Tags *string `json:"tags,omitempty"`
 
-	// label is the label the download client gives the torrent.
+	// label is the label the download client gives the torrent. An empty string
+	// means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	Label string `json:"label,omitempty"`
+	Label *string `json:"label,omitempty"`
 
-	// downloadPath is where the download client keeps the torrent while it downloads.
+	// downloadPath is where the download client keeps the torrent while it
+	// downloads. An empty string leaves that to the client.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	DownloadPath string `json:"downloadPath,omitempty"`
+	DownloadPath *string `json:"downloadPath,omitempty"`
 
 	// paused adds the torrent paused.
 	// +optional
@@ -1014,10 +1006,10 @@ type AutobrrFilterAction struct {
 	// +kubebuilder:validation:Enum=GET;POST;PUT;PATCH;DELETE
 	WebhookMethod string `json:"webhookMethod,omitempty"`
 
-	// webhookData is the body the webhook sends; Autobrr fills in its macros.
+	// webhookData is the body the webhook sends; Autobrr fills in its macros. An
+	// empty string sends none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	WebhookData string `json:"webhookData,omitempty"`
+	WebhookData *string `json:"webhookData,omitempty"`
 
 	// webhookHeaders are the headers a Webhook action sends. Take secrets,
 	// such as an Authorization header, from a Secret with valueFrom.
@@ -1027,10 +1019,9 @@ type AutobrrFilterAction struct {
 	WebhookHeaders AutobrrWebhookHeaders `json:"webhookHeaders,omitempty"`
 
 	// externalDownloadClient is the download client, by name in Sonarr, Radarr, Lidarr or Readarr,
-	// that the app sends the release to.
+	// that the app sends the release to. An empty string names none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ExternalDownloadClient string `json:"externalDownloadClient,omitempty"`
+	ExternalDownloadClient *string `json:"externalDownloadClient,omitempty"`
 }
 
 // AutobrrStatus defines the observed state of Autobrr.
