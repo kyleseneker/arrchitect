@@ -4754,7 +4754,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `name` _string_ | name is the category name. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `name` _string_ | name is the category name. SABnzbd keeps it in lowercase. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `dir` _string_ | dir is the subdirectory for this category (relative to complete dir). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `script` _string_ | script is the post-processing script for this category. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `priority` _string_ | priority is the download priority. default uses SABnzbd's default<br />category's priority. |  | Enum: [default paused low normal high force] <br />Optional: \{\} <br /> |

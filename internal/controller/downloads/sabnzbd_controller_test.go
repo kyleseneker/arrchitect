@@ -136,6 +136,18 @@ func sabnzbdSpec() downloadsv1alpha1.SabnzbdSpec {
 	}
 }
 
+// SABnzbd lowercases a category's name when it saves it.
+func TestSabnzbdFindsACategoryDeclaredWithCapitals(t *testing.T) {
+	spec := downloadsv1alpha1.SabnzbdSpec{Categories: []downloadsv1alpha1.SabnzbdCategory{{Name: "Movies", Dir: "movies"}}}
+
+	writes := planSabnzbd(map[string]any{}, spec, nil, "")
+	require.Len(t, writes, 1)
+	assert.Equal(t, "movies", writes[0].name, "ownership is recorded under the name SABnzbd lists")
+
+	stored := map[string]any{"categories": []any{map[string]any{"name": "movies", "dir": "movies"}}}
+	assert.Empty(t, planSabnzbd(stored, spec, nil, ""))
+}
+
 // SABnzbd only accepts servers and categories addressed by name; the operator
 // used to write "servers,0" and "categories,0", which SABnzbd rejected.
 func TestSabnzbdPlanWritesServersAndCategoriesByName(t *testing.T) {
@@ -393,6 +405,30 @@ func TestSabnzbdAServerWithoutItsSecretHoldsBackOnlyServerPrune(t *testing.T) {
 	assert.False(t, app.deleted("old"), "pruned servers while a declared one couldn't be written")
 	assert.True(t, app.deleted("stale"), "a server's missing Secret held back category prune")
 	assert.Equal(t, []string{"old"}, managed["servers"])
+}
+
+func TestSabnzbdCategoryNameIsLowercasedAsPythonDoes(t *testing.T) {
+	for name, want := range map[string]string{
+		"Movies":  "movies",
+		"İndir":   "i\u0307ndir",
+		"ΤΑΙΝΙΕΣ": "ταινιες",
+	} {
+		assert.Equal(t, want, sabnzbdCategoryName(downloadsv1alpha1.SabnzbdCategory{Name: name}))
+	}
+}
+
+func TestSabnzbdPruneKeepsACategoryDeclaredWithCapitals(t *testing.T) {
+	app := &fakeSabnzbd{config: map[string]any{"categories": sabnzbdEntries("*", "movies", "stale")}}
+	cfg := sabnzbdConfig(app.serve(t))
+	cfg.Spec.Categories = []downloadsv1alpha1.SabnzbdCategory{{Name: "Movies"}}
+	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true)}
+	cfg.Status.SetManagedResources(map[string][]string{"categories": {"movies", "stale"}})
+
+	managed := runSabnzbdConfig(t, cfg)
+
+	assert.False(t, app.deleted("movies"), "deleted a declared category")
+	assert.True(t, app.deleted("stale"))
+	assert.Equal(t, []string{"movies"}, managed["categories"])
 }
 
 func TestSabnzbdRecordsTheServersItCreates(t *testing.T) {

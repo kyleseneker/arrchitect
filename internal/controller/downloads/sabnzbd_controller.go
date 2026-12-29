@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 
+	"golang.org/x/text/cases"
+	"golang.org/x/text/language"
 	"k8s.io/client-go/tools/events"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -316,7 +318,7 @@ func pruneSabnzbd(
 		declared["servers"] = append(declared["servers"], s.Name)
 	}
 	for _, c := range spec.Categories {
-		declared["categories"] = append(declared["categories"], c.Name)
+		declared["categories"] = append(declared["categories"], sabnzbdCategoryName(c))
 	}
 	var problems []error
 	for _, section := range []string{"servers", "categories"} {
@@ -542,7 +544,7 @@ func planSabnzbd(
 	}
 
 	for _, cat := range spec.Categories {
-		if w, needed := planNamed(current, "categories", cat.Name, sabnzbdCategoryValues(cat), owner, "", observe); needed {
+		if w, needed := planNamed(current, "categories", sabnzbdCategoryName(cat), sabnzbdCategoryValues(cat), owner, "", observe); needed {
 			w.resourceType = "categories"
 			writes = append(writes, w)
 		}
@@ -593,6 +595,12 @@ func withServerQuota(current map[string]any, name string, vals map[string]string
 		}
 	}
 	return vals
+}
+
+// sabnzbdCategoryName is the category's name as SABnzbd saves it. Unlike
+// strings.ToLower, cases.Lower matches the Python str.lower SABnzbd uses.
+func sabnzbdCategoryName(cat downloadsv1alpha1.SabnzbdCategory) string {
+	return cases.Lower(language.Und).String(cat.Name)
 }
 
 func sabnzbdCategoryValues(cat downloadsv1alpha1.SabnzbdCategory) map[string]string {

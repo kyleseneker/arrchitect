@@ -122,7 +122,8 @@ spec:
                       minLength: 1
                       type: string
                     name:
-                      description: name is the category name.
+                      description: name is the category name. SABnzbd keeps it in
+                        lowercase.
                       minLength: 1
                       type: string
                     postProcessing:
