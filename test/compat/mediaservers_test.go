@@ -226,8 +226,9 @@ func TestPlex(t *testing.T) {
 	// starting up"), so creating one shows when it is ready. It is the declared
 	// Movies library with a folder the fixture leaves out, for the operator to
 	// edit.
+	hc := &http.Client{Timeout: time.Minute}
 	waitFor(t, "plex", 3*time.Minute, func() error {
-		resp, err := http.Post(plex.url()+"/library/sections?name=Movies&type=movie&agent=tv.plex.agents.movie"+
+		resp, err := hc.Post(plex.url()+"/library/sections?name=Movies&type=movie&agent=tv.plex.agents.movie"+
 			"&scanner=Plex%20Movie&language=en-US&location=%2Fmedia%2Fmovies&location=%2Fmedia%2Fextra", "", nil)
 		if err != nil {
 			return err
