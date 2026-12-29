@@ -566,11 +566,11 @@ func TestRemotePathMappingLifecycle(t *testing.T) {
 func TestReferencesAndConnectionsSetEmptyAreCleared(t *testing.T) {
 	app := &rebuildAPI{items: map[string][]map[string]any{
 		"downloadclient": {{
-			"id": float64(1), "name": "qBit", "protocol": "torrent", "implementation": "QBittorrent", "configContract": "QBittorrentSettings",
+			"id": float64(1), "name": "Deluge", "protocol": "torrent", "implementation": "Deluge", "configContract": "DelugeSettings",
 			"fields": []any{
-				map[string]any{"name": "host", "value": "qbit"},
-				map[string]any{"name": "port", "value": float64(8080)},
-				map[string]any{"name": "urlBase", "value": "/qbt"},
+				map[string]any{"name": "host", "value": "deluge"},
+				map[string]any{"name": "port", "value": float64(8112)},
+				map[string]any{"name": "urlBase", "value": "/deluge"},
 				map[string]any{"name": "tvCategory", "value": "tv"},
 			},
 		}},
@@ -586,7 +586,7 @@ func TestReferencesAndConnectionsSetEmptyAreCleared(t *testing.T) {
 	opts := Options{
 		App: Sonarr,
 		DownloadClients: []commonv1alpha1.DownloadClient{{
-			Name: "qBit", Protocol: "torrent", Implementation: "QBittorrent", Host: "qbit", Port: 8080, URLBase: new(""), Category: new(""),
+			Name: "Deluge", Protocol: "torrent", Implementation: "Deluge", Host: "deluge", Port: 8112, URLBase: new(""), Category: new(""),
 		}},
 		Indexers:        []commonv1alpha1.Indexer{{Name: "Geek", Protocol: "usenet", Implementation: "Newznab", DownloadClientName: new("")}},
 		ReleaseProfiles: []commonv1alpha1.ReleaseProfile{{Name: "No x265", Ignored: []string{"x265"}, IndexerName: new("")}},
@@ -595,8 +595,8 @@ func TestReferencesAndConnectionsSetEmptyAreCleared(t *testing.T) {
 	require.Empty(t, reconcileOnce(context.Background(), hc, opts, engine.SyncPolicy{}, nil).Errors)
 
 	assert.Equal(t, []any{
-		map[string]any{"name": "host", "value": "qbit"},
-		map[string]any{"name": "port", "value": float64(8080)},
+		map[string]any{"name": "host", "value": "deluge"},
+		map[string]any{"name": "port", "value": float64(8112)},
 		map[string]any{"name": "urlBase", "value": ""},
 		map[string]any{"name": "tvCategory", "value": ""},
 	}, app.items["downloadclient"][0]["fields"])

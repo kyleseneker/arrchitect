@@ -68,12 +68,11 @@ func TestSonarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/naming/customColonReplacementFormat", "value": ""}
 		]`,
 		updateObjects: map[string]string{
-			"SonarrDownloadClient": `[{"op": "replace", "path": "/spec/category", "value": ""}]`,
-			"SonarrIndexer":        `[{"op": "replace", "path": "/spec/downloadClientName", "value": ""}]`,
+			"SonarrIndexer": `[{"op": "replace", "path": "/spec/downloadClientName", "value": ""}]`,
 		},
 		verifyUpdate: func(t *testing.T) {
 			hc := testnet.Client(t, sonarr.url(), key)
-			requireNoClientOrCategory(t, hc, "/api/v3", "tvCategory")
+			requireNoDownloadClient(t, hc, "/api/v3")
 			assertCleared(t, hc, "/api/v3/config/mediamanagement", "scriptImportPath")
 			assertCleared(t, hc, "/api/v3/config/naming", "customColonReplacementFormat")
 		},
@@ -195,12 +194,11 @@ func TestRadarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/indexerConfig/whitelistedHardcodedSubs", "value": ""}
 		]`,
 		updateObjects: map[string]string{
-			"RadarrDownloadClient": `[{"op": "replace", "path": "/spec/category", "value": ""}]`,
-			"RadarrIndexer":        `[{"op": "replace", "path": "/spec/downloadClientName", "value": ""}]`,
+			"RadarrIndexer": `[{"op": "replace", "path": "/spec/downloadClientName", "value": ""}]`,
 		},
 		verifyUpdate: func(t *testing.T) {
 			hc := testnet.Client(t, radarr.url(), key)
-			requireNoClientOrCategory(t, hc, "/api/v3", "movieCategory")
+			requireNoDownloadClient(t, hc, "/api/v3")
 			assertCleared(t, hc, "/api/v3/config/mediamanagement", "scriptImportPath")
 			assertCleared(t, hc, "/api/v3/config/indexer", "whitelistedHardcodedSubs")
 		},
@@ -306,12 +304,11 @@ func TestLidarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/metadataProvider/metadataSource", "value": ""}
 		]`,
 		updateObjects: map[string]string{
-			"LidarrDownloadClient": `[{"op": "replace", "path": "/spec/category", "value": ""}]`,
-			"LidarrIndexer":        `[{"op": "replace", "path": "/spec/downloadClientName", "value": ""}]`,
+			"LidarrIndexer": `[{"op": "replace", "path": "/spec/downloadClientName", "value": ""}]`,
 		},
 		verifyUpdate: func(t *testing.T) {
 			hc := testnet.Client(t, lidarr.url(), key)
-			requireNoClientOrCategory(t, hc, "/api/v1", "musicCategory")
+			requireNoDownloadClient(t, hc, "/api/v1")
 			assertCleared(t, hc, "/api/v1/config/mediamanagement", "scriptImportPath")
 			assertCleared(t, hc, "/api/v1/config/metadataprovider", "metadataSource")
 		},
@@ -429,12 +426,11 @@ func TestReadarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/development/metadataSource", "value": ""}
 		]`,
 		updateObjects: map[string]string{
-			"ReadarrDownloadClient": `[{"op": "replace", "path": "/spec/category", "value": ""}]`,
-			"ReadarrIndexer":        `[{"op": "replace", "path": "/spec/downloadClientName", "value": ""}]`,
+			"ReadarrIndexer": `[{"op": "replace", "path": "/spec/downloadClientName", "value": ""}]`,
 		},
 		verifyUpdate: func(t *testing.T) {
 			hc := testnet.Client(t, readarr.url(), key)
-			requireNoClientOrCategory(t, hc, "/api/v1", "musicCategory")
+			requireNoDownloadClient(t, hc, "/api/v1")
 			assertCleared(t, hc, "/api/v1/config/development", "metadataSource")
 		},
 		export: "readarr",
@@ -582,14 +578,12 @@ func assertCleared(t *testing.T, hc interface {
 	assert.Empty(t, section[setting], "%s wasn't cleared", setting)
 }
 
-// requireNoClientOrCategory checks that the fixture's download client has no
-// category and its indexer no download client.
-func requireNoClientOrCategory(t *testing.T, hc interface {
+// requireNoDownloadClient checks that the fixture's indexer names no download
+// client.
+func requireNoDownloadClient(t *testing.T, hc interface {
 	GetJSONList(context.Context, string) ([]map[string]any, error)
-}, prefix, categoryField string) {
+}, prefix string) {
 	t.Helper()
-	assert.Contains(t, namedFields(requireNamed(t, hc, prefix+"/downloadclient", "qBittorrent")), categoryField+"=",
-		"the category wasn't cleared")
 	assert.InDelta(t, 0, requireNamed(t, hc, prefix+"/indexer", "Compat Torznab")["downloadClientId"], 0,
 		"the indexer's download client wasn't cleared")
 }

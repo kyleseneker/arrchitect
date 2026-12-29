@@ -265,15 +265,30 @@ func TestAdmissionRules(t *testing.T) {
   protocol: torrent
   implementation: Torznab
   downloadClientName: ""`},
-		{name: "a qBittorrent without a category or URL base", kind: "SonarrDownloadClient", spec: `
+		{name: "a Deluge without a category or URL base", kind: "SonarrDownloadClient", spec: `
+  sonarrRef: {name: tv}
+  name: x
+  protocol: torrent
+  implementation: Deluge
+  host: deluge
+  port: 8112
+  urlBase: ""
+  category: ""`},
+		{name: "a qBittorrent with an empty category", kind: "SonarrDownloadClient", spec: `
   sonarrRef: {name: tv}
   name: x
   protocol: torrent
   implementation: QBittorrent
   host: qbittorrent
   port: 8080
-  urlBase: ""
-  category: ""`},
+  category: ""`,
+			rejected: "qBittorrent, SABnzbd, NZBGet, NZBVortex, rTorrent and uTorrent need a category"},
+		{name: "a qBittorrent reference with an empty category", kind: "LidarrDownloadClient", spec: `
+  lidarrRef: {name: music}
+  name: x
+  appRef: {kind: QBittorrent, name: qbittorrent}
+  category: ""`,
+			rejected: "rTorrent and uTorrent need a category"},
 		{name: "an NZBGet with an empty category", kind: "RadarrDownloadClient", spec: `
   radarrRef: {name: movies}
   name: x

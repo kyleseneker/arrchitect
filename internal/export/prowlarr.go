@@ -4,6 +4,7 @@ import (
 	"reflect"
 
 	indexersv1alpha1 "github.com/kyleseneker/arrchitect/api/indexers/v1alpha1"
+	"github.com/kyleseneker/arrchitect/internal/provider"
 	"github.com/kyleseneker/arrchitect/internal/secrets"
 )
 
@@ -122,7 +123,7 @@ func (e *prowlarrExport) downloadClient(item map[string]any, defaults map[string
 	dc := pick(item, "name", "enable", "protocol", "implementation", "priority", "categories")
 	contract(dc, item)
 	protocol(dc)
-	skip := e.downloadClientConnection(dc, item, defaults, "category")
+	skip := e.downloadClientConnection(dc, item, defaults, "category", provider.ProwlarrNeedsCategory)
 	dc["fields"] = e.providerFields(item, defaults, skip, "download-client")
 	dc["tagLabels"] = e.tagLabels(item)
 	return dc

@@ -110,11 +110,17 @@ func FieldsPayload(dcFields []commonv1alpha1.ConfigField) []map[string]any {
 	return fields
 }
 
-// NeedsCategory lists the download client implementations the PVR apps and
-// Prowlarr refuse without a category. Admission refuses them too.
-var NeedsCategory = map[string]bool{
-	"Sabnzbd": true, "Nzbget": true, "NzbVortex": true, "RTorrent": true, "UTorrent": true,
-}
+// PVRNeedsCategory and ProwlarrNeedsCategory list the download client
+// implementations the PVR apps and Prowlarr refuse without a category.
+// Admission refuses them too.
+var (
+	PVRNeedsCategory = map[string]bool{
+		"QBittorrent": true, "Sabnzbd": true, "Nzbget": true, "NzbVortex": true, "RTorrent": true, "UTorrent": true,
+	}
+	ProwlarrNeedsCategory = map[string]bool{
+		"Sabnzbd": true, "Nzbget": true, "NzbVortex": true, "RTorrent": true, "UTorrent": true,
+	}
+)
 
 // DownloadClientConnection is how a download client reaches its app.
 type DownloadClientConnection struct {

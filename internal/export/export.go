@@ -714,7 +714,7 @@ func (r *reader) resources(spec map[string]any, resources []resource) error {
 // it. An empty urlBase or category is kept only where a new download client
 // would get another. It returns the fields it moved.
 func (r *reader) downloadClientConnection(
-	dc, item map[string]any, defaults map[string]map[string]any, categoryField string,
+	dc, item map[string]any, defaults map[string]map[string]any, categoryField string, needsCategory map[string]bool,
 ) map[string]bool {
 	name, _ := item["name"].(string)
 	values := fieldValues(item)
@@ -742,7 +742,7 @@ func (r *reader) downloadClientConnection(
 		}
 	}
 	text("urlBase", "urlBase", true)
-	text("category", categoryField, !provider.NeedsCategory[impl])
+	text("category", categoryField, !needsCategory[impl])
 	credential("username", "usernameSecretRef", "username")
 	credential("password", "passwordSecretRef", "password")
 	credential("apiKey", "apiKeySecretRef", "api-key")

@@ -303,11 +303,11 @@ spec:
                 && !has(self.usernameSecretRef) && !has(self.passwordSecretRef) &&
                 !has(self.apiKeySecretRef) : has(self.implementation) && has(self.protocol)
                 && has(self.host) && has(self.port)'
-            - message: SABnzbd, NZBGet, NZBVortex, rTorrent and uTorrent need a category
-              rule: '!has(self.category) || size(self.category) > 0 || !((has(self.appRef)
-                && self.appRef.kind == ''Sabnzbd'') || (has(self.implementation) &&
-                self.implementation in [''Sabnzbd'', ''Nzbget'', ''NzbVortex'', ''RTorrent'',
-                ''UTorrent'']))'
+            - message: qBittorrent, SABnzbd, NZBGet, NZBVortex, rTorrent and uTorrent
+                need a category
+              rule: '!has(self.category) || size(self.category) > 0 || !(has(self.appRef)
+                || (has(self.implementation) && self.implementation in [''QBittorrent'',
+                ''Sabnzbd'', ''Nzbget'', ''NzbVortex'', ''RTorrent'', ''UTorrent'']))'
           status:
             description: status is the observed state of the LidarrDownloadClient.
             minProperties: 1

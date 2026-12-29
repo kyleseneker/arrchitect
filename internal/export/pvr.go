@@ -11,6 +11,7 @@ import (
 
 	"github.com/kyleseneker/arrchitect/internal/controller/pvr"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
+	"github.com/kyleseneker/arrchitect/internal/provider"
 )
 
 func pvrApp(a pvr.App, newObj func() client.Object) app {
@@ -234,7 +235,7 @@ func (e *pvrExport) downloadClient(item map[string]any, defaults map[string]map[
 	dc := pick(item, "name", "enable", "protocol", "priority", "removeCompletedDownloads", "removeFailedDownloads", "implementation")
 	contract(dc, item)
 	protocol(dc)
-	skip := e.downloadClientConnection(dc, item, defaults, e.app.CategoryField)
+	skip := e.downloadClientConnection(dc, item, defaults, e.app.CategoryField, provider.PVRNeedsCategory)
 	dc["fields"] = e.fields(item, defaults, skip, "download-client", true)
 	dc["tagLabels"] = e.tagLabels(item)
 	return dc

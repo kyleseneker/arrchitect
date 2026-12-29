@@ -15,6 +15,7 @@ import (
 
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 	pvrv1alpha1 "github.com/kyleseneker/arrchitect/api/pvr/v1alpha1"
+	"github.com/kyleseneker/arrchitect/internal/provider"
 )
 
 func TestRunRejectsAnUnsupportedApp(t *testing.T) {
@@ -311,7 +312,7 @@ func TestDownloadClientConnectionKeepsReadableCredentialsInTheSecret(t *testing.
 	r.downloadClientConnection(dc, map[string]any{"name": "SAB", "fields": []any{
 		map[string]any{"name": "apiKey", "value": "abc123"},
 		map[string]any{"name": "password", "value": "********"},
-	}}, nil, "category")
+	}}, nil, "category", provider.ProwlarrNeedsCategory)
 
 	assert.Equal(t, map[string]any{"name": "prowlarr-credentials", "key": "download-client-sab-api-key"}, dc["apiKeySecretRef"])
 	assert.Equal(t, map[string]any{"name": "prowlarr-credentials", "key": "download-client-sab-password"}, dc["passwordSecretRef"])
@@ -323,11 +324,13 @@ func TestDownloadClientConnectionKeepsAnEmptyValueANewClientWouldNotGet(t *testi
 	r := &reader{creds: &credentials{secret: "sonarr-credentials", values: map[string]string{}}}
 	defaults := map[string]map[string]any{
 		"QBittorrent":  {"urlBase": nil, "tvCategory": "tv-sonarr"},
+		"Deluge":       {"urlBase": nil, "tvCategory": "tv-sonarr"},
 		"Transmission": {"urlBase": "/transmission/", "tvCategory": nil},
 		"Sabnzbd":      {"tvCategory": "tv"},
 	}
 	for impl, want := range map[string]map[string]any{
-		"QBittorrent":  {"category": ""},
+		"QBittorrent":  {},
+		"Deluge":       {"category": ""},
 		"Transmission": {"urlBase": ""},
 		"Sabnzbd":      {},
 	} {
@@ -335,7 +338,13 @@ func TestDownloadClientConnectionKeepsAnEmptyValueANewClientWouldNotGet(t *testi
 		r.downloadClientConnection(dc, map[string]any{"name": "Client", "implementation": impl, "fields": []any{
 			map[string]any{"name": "urlBase", "value": ""},
 			map[string]any{"name": "tvCategory", "value": ""},
-		}}, defaults, "tvCategory")
+		}}, defaults, "tvCategory", provider.PVRNeedsCategory)
 		assert.Equal(t, want, dc, impl)
 	}
+
+	dc := map[string]any{}
+	r.downloadClientConnection(dc, map[string]any{"name": "Client", "implementation": "QBittorrent", "fields": []any{
+		map[string]any{"name": "category", "value": ""},
+	}}, map[string]map[string]any{"QBittorrent": {"category": "prowlarr"}}, "category", provider.ProwlarrNeedsCategory)
+	assert.Equal(t, map[string]any{"category": ""}, dc, "Prowlarr takes a qBittorrent without a category")
 }

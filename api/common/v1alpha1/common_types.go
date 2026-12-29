@@ -170,7 +170,7 @@ type RootFolder struct {
 
 // DownloadClient defines a download client connection.
 // +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.implementation) && !has(self.protocol) && !has(self.host) && !has(self.port) && !has(self.useSsl) && !has(self.urlBase) && !has(self.usernameSecretRef) && !has(self.passwordSecretRef) && !has(self.apiKeySecretRef) : has(self.implementation) && has(self.protocol) && has(self.host) && has(self.port)",message="set appRef, or implementation, protocol, host and port, not both"
-// +kubebuilder:validation:XValidation:rule="!has(self.category) || size(self.category) > 0 || !((has(self.appRef) && self.appRef.kind == 'Sabnzbd') || (has(self.implementation) && self.implementation in ['Sabnzbd', 'Nzbget', 'NzbVortex', 'RTorrent', 'UTorrent']))",message="SABnzbd, NZBGet, NZBVortex, rTorrent and uTorrent need a category"
+// +kubebuilder:validation:XValidation:rule="!has(self.category) || size(self.category) > 0 || !(has(self.appRef) || (has(self.implementation) && self.implementation in ['QBittorrent', 'Sabnzbd', 'Nzbget', 'NzbVortex', 'RTorrent', 'UTorrent']))",message="qBittorrent, SABnzbd, NZBGet, NZBVortex, rTorrent and uTorrent need a category"
 type DownloadClient struct {
 	// name is the display name of the download client.
 	// +required
