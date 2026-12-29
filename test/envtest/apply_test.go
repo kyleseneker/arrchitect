@@ -406,6 +406,32 @@ func TestAdmissionRules(t *testing.T) {
       collectionType: mixed
       paths: [/other]
       typeOptions: [{type: Movie, imageFetchers: [TheMovieDb]}]`},
+		{name: "Jellyfin settings and fetchers set empty", kind: "Jellyfin", spec: `
+  connection: {url: http://jellyfin:8096}
+  adminUser:
+    usernameSecretRef: {name: app, key: username}
+    passwordSecretRef: {name: app, key: password}
+  server: {serverName: ""}
+  encoding: {qsvDevice: ""}
+  libraries:
+    - name: Music
+      collectionType: music
+      paths: [/music]
+      preferredMetadataLanguage: ""
+      metadataCountryCode: ""
+      delimiterWhitelist: []
+      subtitleFetchers: []
+      lyricFetchers: []
+      mediaSegmentProviders: []
+      localMetadataReaders: []
+      typeOptions: [{type: Audio, metadataFetchers: []}, {type: MusicAlbum, imageFetchers: []}]`},
+		{name: "a Jellyfin library without tag delimiters", kind: "Jellyfin", spec: `
+  connection: {url: http://jellyfin:8096}
+  adminUser:
+    usernameSecretRef: {name: app, key: username}
+    passwordSecretRef: {name: app, key: password}
+  libraries: [{name: Music, collectionType: music, paths: [/music], customTagDelimiters: []}]`,
+			rejected: "should have at least 1 items"},
 		{name: "Jellyfin movie fetchers in a TV library", kind: "Jellyfin", spec: `
   connection: {url: http://jellyfin:8096}
   adminUser:

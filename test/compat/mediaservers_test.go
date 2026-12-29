@@ -58,6 +58,12 @@ func TestJellyfin(t *testing.T) {
 		// Added in Jellyfin 12.0.
 		newerFields: []string{"/spec/encoding/subtitleExtractionTimeoutMinutes"},
 		update: `[
+			{"op": "replace", "path": "/spec/server/serverName", "value": ""},
+			{"op": "replace", "path": "/spec/encoding/qsvDevice", "value": ""},
+			{"op": "replace", "path": "/spec/libraries/0/preferredMetadataLanguage", "value": ""},
+			{"op": "replace", "path": "/spec/libraries/0/metadataCountryCode", "value": ""},
+			{"op": "replace", "path": "/spec/libraries/1/localMetadataReaders", "value": []},
+			{"op": "replace", "path": "/spec/libraries/1/typeOptions/0/imageFetchers", "value": []},
 			{"op": "replace", "path": "/spec/libraries/0/automaticRefreshIntervalDays", "value": 60},
 			{"op": "replace", "path": "/spec/libraries/0/seasonZeroDisplayName", "value": "Extras"},
 			{"op": "replace", "path": "/spec/libraries/0/metadataSavers", "value": []},
@@ -80,30 +86,38 @@ func TestJellyfin(t *testing.T) {
 			assert.Equal(t, []any{"TheMovieDb", "The Open Movie Database"}, movie["MetadataFetcherOrder"])
 			assert.Equal(t, []any{map[string]any{"Type": "IntervalTrigger", "IntervalTicks": float64(480 * 600_000_000)}},
 				jellyfinTaskTriggers(t, jc, "RefreshLibrary"))
-			for path, lists := range map[string][]string{
+			assert.Empty(t, jellyfinTypeOption(t, jc, "TV Shows", "Series")["ImageFetchers"])
+			for path, cleared := range map[string][]string{
 				"/System/Configuration/network": {
 					"LocalNetworkSubnets", "KnownProxies", "VirtualInterfaceNames", "PublishedServerUriBySubnet", "RemoteIPFilter",
 				},
 				"/System/Configuration/encoding": {
-					"HardwareDecodingCodecs", "AllowOnDemandMetadataBasedKeyframeExtractionForExtensions",
+					"HardwareDecodingCodecs", "AllowOnDemandMetadataBasedKeyframeExtractionForExtensions", "QsvDevice",
 				},
 			} {
 				cfg, err := jc.GetConfig(context.Background(), path)
 				require.NoError(t, err)
-				for _, list := range lists {
-					assert.Empty(t, cfg[list], "%s wasn't cleared", list)
+				for _, name := range cleared {
+					assert.Empty(t, cfg[name], "%s wasn't cleared", name)
 				}
 			}
 			cfg, err := jc.GetConfig(context.Background(), "/System/Configuration")
 			require.NoError(t, err)
 			trickplay, _ := cfg["TrickplayOptions"].(map[string]any)
 			assert.Empty(t, trickplay["WidthResolutions"], "WidthResolutions wasn't cleared")
+			assert.Empty(t, cfg["ServerName"], "ServerName wasn't cleared")
 			libraries, err := jc.ListLibraries(context.Background())
 			require.NoError(t, err)
 			for _, l := range libraries {
-				if options, _ := l["LibraryOptions"].(map[string]any); l["Name"] == "Movies" {
-					assert.Empty(t, options["MetadataSavers"], "MetadataSavers wasn't cleared")
-					assert.Empty(t, options["SubtitleDownloadLanguages"], "SubtitleDownloadLanguages wasn't cleared")
+				options, _ := l["LibraryOptions"].(map[string]any)
+				if l["Name"] == "TV Shows" {
+					assert.Contains(t, options["DisabledLocalMetadataReaders"], "Nfo")
+					continue
+				}
+				for _, name := range []string{
+					"MetadataSavers", "SubtitleDownloadLanguages", "PreferredMetadataLanguage", "MetadataCountryCode",
+				} {
+					assert.Empty(t, options[name], "%s wasn't cleared", name)
 				}
 			}
 		},

@@ -22,7 +22,7 @@ func exportFakeJellyfin(t *testing.T, libraries string) (Result, *mediaserversv1
 			_, _ = w.Write([]byte(`{"ServerName":"home","LogFileRetentionDays":3,"NotInTheCRD":true,"EnableMetrics":true,
 				"TrickplayOptions":{"EnableHwAcceleration":true,"Interval":10000,"WidthResolutions":[320],"NotInTheCRD":1}}`))
 		case "/System/Configuration/encoding":
-			_, _ = w.Write([]byte(`{"HardwareAccelerationType":"vaapi","H264Crf":23,"HardwareDecodingCodecs":["h264","hevc"],
+			_, _ = w.Write([]byte(`{"HardwareAccelerationType":"vaapi","QsvDevice":"","H264Crf":23,"HardwareDecodingCodecs":["h264","hevc"],
 				"TonemappingPeak":100,"DownMixAudioBoost":2.5}`))
 		case "/System/Configuration/network":
 			_, _ = w.Write([]byte(`{"BaseUrl":"/jf","InternalHttpPort":8096,"KnownProxies":["10.0.0.1"],"EnableRemoteAccess":true}`))
@@ -31,6 +31,10 @@ func exportFakeJellyfin(t *testing.T, libraries string) (Result, *mediaserversv1
 				`"SplashscreenLocation":"/config/splashscreen.png"}`))
 		case "/Library/VirtualFolders":
 			_, _ = w.Write([]byte(libraries))
+		case "/Libraries/AvailableOptions":
+			_, _ = w.Write([]byte(`{"SubtitleFetchers":[{"Name":"Open Subtitles"},{"Name":"Podnapisi"}],
+				"LyricFetchers":[{"Name":"LrcLib"}],"MediaSegmentProviders":[{"Name":"Chapters"},{"Name":"Intro Skipper"}],
+				"MetadataReaders":[{"Name":"Nfo"}]}`))
 		case "/ScheduledTasks":
 			_, _ = w.Write([]byte(`[
 				{"Id":"a1","Key":"RefreshLibrary","IsHidden":false,"Triggers":[{"Type":"IntervalTrigger","IntervalTicks":432000000000}]},
@@ -57,9 +61,10 @@ func TestJellyfinExportsSettingsLibrariesAndTheAdminUser(t *testing.T) {
 		{"Name":"Movies","CollectionType":"movies","Locations":["/media/movies"],
 			"LibraryOptions":{"EnableRealtimeMonitor":true,"AutomaticRefreshIntervalDays":30}},
 		{"Name":"Everything","Locations":["/media/other"],"LibraryOptions":{}}]`)
-	assert.Equal(t, "home", cfg.Spec.Server.ServerName)
+	assert.Equal(t, new("home"), cfg.Spec.Server.ServerName)
 	assert.Equal(t, int32(3), *cfg.Spec.Server.LogFileRetentionDays)
 	assert.Equal(t, "vaapi", cfg.Spec.Encoding.HardwareAccelerationType)
+	assert.Equal(t, new(""), cfg.Spec.Encoding.QsvDevice)
 	assert.Equal(t, []string{"h264", "hevc"}, cfg.Spec.Encoding.HardwareDecodingCodecs)
 	assert.Equal(t, "100", string(*cfg.Spec.Encoding.TonemappingPeak))
 	assert.Equal(t, "2.5", string(*cfg.Spec.Encoding.DownMixAudioBoost))
@@ -123,6 +128,7 @@ func TestJellyfinExportsFetchersAsTheOnesUsedInOrder(t *testing.T) {
 	res, cfg := exportFakeJellyfin(t, `[{"Name":"Shows","CollectionType":"tvshows","Locations":["/media/tv"],"LibraryOptions":{
 		"SubtitleFetcherOrder":["Podnapisi","Open Subtitles"],"DisabledSubtitleFetchers":["Podnapisi"],
 		"DisabledLyricFetchers":["LrcLib"],"LocalMetadataReaderOrder":null,"DisabledLocalMetadataReaders":[],
+		"DisabledMediaSegmentProviders":["Chapters"],"MediaSegmentProviderOrder":[],"PreferredMetadataLanguage":"",
 		"CustomTagDelimiters":["/","|"],"DelimiterWhitelist":[],
 		"TypeOptions":[
 			{"Type":"Series","MetadataFetchers":["TheMovieDb","TheTVDB"],"MetadataFetcherOrder":["TheTVDB","Other","TheMovieDb"],
@@ -132,16 +138,18 @@ func TestJellyfinExportsFetchersAsTheOnesUsedInOrder(t *testing.T) {
 	require.Len(t, cfg.Spec.Libraries, 1)
 	lib := cfg.Spec.Libraries[0]
 	assert.Equal(t, []string{"Open Subtitles"}, lib.SubtitleFetchers)
-	assert.Empty(t, lib.LyricFetchers)
-	assert.Empty(t, lib.LocalMetadataReaders, "Jellyfin uses its own order when the library has none")
+	assert.Equal(t, []string{}, lib.LyricFetchers, "every one Jellyfin offers is disabled")
+	assert.Nil(t, lib.LocalMetadataReaders, "Jellyfin uses its own order when the library has none")
+	assert.Nil(t, lib.MediaSegmentProviders, "Intro Skipper is still used")
 	assert.Equal(t, []string{"/", "|"}, lib.CustomTagDelimiters)
+	assert.Nil(t, lib.DelimiterWhitelist, "a new library has none")
+	assert.Nil(t, lib.PreferredMetadataLanguage, "a new library uses the server's")
 	assert.Equal(t, []mediaserversv1alpha1.JellyfinTypeOptions{
 		{Type: "Series", MetadataFetchers: []string{"TheTVDB", "TheMovieDb"}, ImageFetchers: []string{"TheMovieDb"}},
+		{Type: "Season", MetadataFetchers: []string{}, ImageFetchers: []string{}},
 	}, lib.TypeOptions)
 	assert.Contains(t, res.Warnings,
-		`library "Shows": the config can't express its lyricFetchers without an order that enables one, so they aren't exported`)
-	assert.Contains(t, res.Warnings,
-		`library "Shows": the config can't express Season with every metadata fetcher disabled, so they aren't exported`)
+		`library "Shows": the config can't express its mediaSegmentProviders without an order that enables one, so they aren't exported`)
 	assert.Contains(t, res.Warnings,
 		`library "Shows": the config can't express options for Movie, which its collection type doesn't hold, so they aren't exported`)
 }

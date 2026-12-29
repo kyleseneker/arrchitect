@@ -1468,7 +1468,7 @@ _Appears in:_
 | `enableSubtitleExtraction` _boolean_ | enableSubtitleExtraction enables extracting subtitles from media files. |  | Optional: \{\} <br /> |
 | `enableThrottling` _boolean_ | enableThrottling enables transcoding throttling. |  | Optional: \{\} <br /> |
 | `throttleDelaySeconds` _integer_ | throttleDelaySeconds is the delay in seconds before throttling begins. |  | Optional: \{\} <br /> |
-| `qsvDevice` _string_ | qsvDevice is the Intel Quick Sync device, when there's more than one. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `qsvDevice` _string_ | qsvDevice is the Intel Quick Sync device, when there's more than one. An<br />empty string leaves the choice to Jellyfin. |  | Optional: \{\} <br /> |
 | `encodingThreadCount` _integer_ | encodingThreadCount is how many threads ffmpeg uses. -1 picks one from the CPU count. |  | Minimum: -1 <br />Optional: \{\} <br /> |
 | `enableDecodingColorDepth10Hevc` _boolean_ | enableDecodingColorDepth10Hevc decodes 10-bit HEVC in hardware. |  | Optional: \{\} <br /> |
 | `enableDecodingColorDepth10Vp9` _boolean_ | enableDecodingColorDepth10Vp9 decodes 10-bit VP9 in hardware. |  | Optional: \{\} <br /> |
@@ -1517,8 +1517,8 @@ _Appears in:_
 | `enableRealtimeMonitor` _boolean_ | enableRealtimeMonitor enables real-time monitoring of library paths for changes. |  | Optional: \{\} <br /> |
 | `enableTrickplayImageExtraction` _boolean_ | enableTrickplayImageExtraction enables generation of trickplay (scrubbing preview) images. |  | Optional: \{\} <br /> |
 | `automaticRefreshIntervalDays` _integer_ | automaticRefreshIntervalDays is the number of days between automatic library scans. |  | Optional: \{\} <br /> |
-| `preferredMetadataLanguage` _string_ | preferredMetadataLanguage overrides the server-level preferred metadata language for this library. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `metadataCountryCode` _string_ | metadataCountryCode overrides the server-level metadata country code for this library. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `preferredMetadataLanguage` _string_ | preferredMetadataLanguage overrides the server-level preferred metadata language for this library.<br />An empty string uses the server's. |  | Optional: \{\} <br /> |
+| `metadataCountryCode` _string_ | metadataCountryCode overrides the server-level metadata country code for this library.<br />An empty string uses the server's. |  | Optional: \{\} <br /> |
 | `saveLocalMetadata` _boolean_ | saveLocalMetadata saves artwork into the media folders. |  | Optional: \{\} <br /> |
 | `metadataSavers` _string array_ | metadataSavers are the formats metadata is saved in next to the media,<br />such as Nfo for Kodi and other players. An empty list saves none. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
 | `enableEmbeddedTitles` _boolean_ | enableEmbeddedTitles uses the titles embedded in files when there is no<br />other metadata. |  | Optional: \{\} <br /> |
@@ -1543,12 +1543,12 @@ _Appears in:_
 | `preferNonstandardArtistsTag` _boolean_ | preferNonstandardArtistsTag reads artists from the ARTISTS tag, when a<br />file has one, instead of ARTIST. |  | Optional: \{\} <br /> |
 | `useCustomTagDelimiters` _boolean_ | useCustomTagDelimiters splits artist and genre tags on<br />customTagDelimiters. |  | Optional: \{\} <br /> |
 | `customTagDelimiters` _string array_ | customTagDelimiters are the characters artist and genre tags are split<br />on. A new library takes /, \|, ; and \. |  | MinItems: 1 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
-| `delimiterWhitelist` _string array_ | delimiterWhitelist are artist and genre names never split, such as AC/DC. |  | MinItems: 1 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
+| `delimiterWhitelist` _string array_ | delimiterWhitelist are artist and genre names never split, such as AC/DC.<br />An empty list means none. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
 | `typeOptions` _[JellyfinTypeOptions](#jellyfintypeoptions) array_ | typeOptions picks, for each kind of item in the library, the metadata and<br />image fetchers it uses, matched by type. |  | MaxItems: 4 <br />Optional: \{\} <br /> |
-| `subtitleFetchers` _string array_ | subtitleFetchers are the subtitle downloaders used, in priority order,<br />such as Open Subtitles. The rest are disabled. |  | MinItems: 1 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
-| `lyricFetchers` _string array_ | lyricFetchers are the lyric downloaders used, in priority order. The<br />rest are disabled. |  | MinItems: 1 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
-| `mediaSegmentProviders` _string array_ | mediaSegmentProviders are the providers of intro, credits and other<br />segments used, in priority order. The rest are disabled. |  | MinItems: 1 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
-| `localMetadataReaders` _string array_ | localMetadataReaders are the readers of metadata files next to the<br />media used, in priority order, such as Nfo. The rest are disabled. |  | MinItems: 1 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
+| `subtitleFetchers` _string array_ | subtitleFetchers are the subtitle downloaders used, in priority order,<br />such as Open Subtitles. The rest are disabled, and an empty list disables<br />them all. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
+| `lyricFetchers` _string array_ | lyricFetchers are the lyric downloaders used, in priority order. The<br />rest are disabled, and an empty list disables them all. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
+| `mediaSegmentProviders` _string array_ | mediaSegmentProviders are the providers of intro, credits and other<br />segments used, in priority order. The rest are disabled, and an empty list<br />disables them all. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
+| `localMetadataReaders` _string array_ | localMetadataReaders are the readers of metadata files next to the<br />media used, in priority order, such as Nfo. The rest are disabled, and an<br />empty list disables them all. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
 
 
 #### JellyfinNetwork
@@ -1612,7 +1612,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `serverName` _string_ | serverName is the friendly name of the server. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `serverName` _string_ | serverName is the friendly name of the server. An empty string uses the<br />name of the machine Jellyfin runs on. |  | Optional: \{\} <br /> |
 | `preferredMetadataLanguage` _string_ | preferredMetadataLanguage is the preferred language for metadata (e.g., "en"). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `metadataCountryCode` _string_ | metadataCountryCode is the country code for metadata lookups (e.g., "US"). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `logFileRetentionDays` _integer_ | logFileRetentionDays is the number of days to retain log files. |  | Optional: \{\} <br /> |
@@ -1755,8 +1755,8 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `type` _string_ | type is the kind of item, which the library's collectionType must hold. |  | Enum: [Movie Series Season Episode MusicArtist MusicAlbum Audio MusicVideo Video Photo Book] <br />MaxLength: 11 <br />Required: \{\} <br /> |
-| `metadataFetchers` _string array_ | metadataFetchers are the metadata fetchers used, in priority order, such<br />as TheMovieDb. |  | MinItems: 1 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
-| `imageFetchers` _string array_ | imageFetchers are the image fetchers used, in priority order. |  | MinItems: 1 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
+| `metadataFetchers` _string array_ | metadataFetchers are the metadata fetchers used, in priority order, such<br />as TheMovieDb. An empty list uses none. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
+| `imageFetchers` _string array_ | imageFetchers are the image fetchers used, in priority order. An empty<br />list uses none. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
 
 
 #### Lidarr

@@ -322,9 +322,9 @@ spec:
                       where there is one.
                     type: boolean
                   qsvDevice:
-                    description: qsvDevice is the Intel Quick Sync device, when there's
-                      more than one.
-                    minLength: 1
+                    description: |-
+                      qsvDevice is the Intel Quick Sync device, when there's more than one. An
+                      empty string leaves the choice to Jellyfin.
                     type: string
                   segmentKeepSeconds:
                     description: segmentKeepSeconds is how many seconds of segments
@@ -453,12 +453,12 @@ spec:
                       type: array
                       x-kubernetes-list-type: set
                     delimiterWhitelist:
-                      description: delimiterWhitelist are artist and genre names never
-                        split, such as AC/DC.
+                      description: |-
+                        delimiterWhitelist are artist and genre names never split, such as AC/DC.
+                        An empty list means none.
                       items:
                         minLength: 1
                         type: string
-                      minItems: 1
                       type: array
                       x-kubernetes-list-type: set
                     enableAutomaticSeriesGrouping:
@@ -513,37 +513,36 @@ spec:
                     localMetadataReaders:
                       description: |-
                         localMetadataReaders are the readers of metadata files next to the
-                        media used, in priority order, such as Nfo. The rest are disabled.
+                        media used, in priority order, such as Nfo. The rest are disabled, and an
+                        empty list disables them all.
                       items:
                         minLength: 1
                         type: string
-                      minItems: 1
                       type: array
                       x-kubernetes-list-type: set
                     lyricFetchers:
                       description: |-
                         lyricFetchers are the lyric downloaders used, in priority order. The
-                        rest are disabled.
+                        rest are disabled, and an empty list disables them all.
                       items:
                         minLength: 1
                         type: string
-                      minItems: 1
                       type: array
                       x-kubernetes-list-type: set
                     mediaSegmentProviders:
                       description: |-
                         mediaSegmentProviders are the providers of intro, credits and other
-                        segments used, in priority order. The rest are disabled.
+                        segments used, in priority order. The rest are disabled, and an empty list
+                        disables them all.
                       items:
                         minLength: 1
                         type: string
-                      minItems: 1
                       type: array
                       x-kubernetes-list-type: set
                     metadataCountryCode:
-                      description: metadataCountryCode overrides the server-level
-                        metadata country code for this library.
-                      minLength: 1
+                      description: |-
+                        metadataCountryCode overrides the server-level metadata country code for this library.
+                        An empty string uses the server's.
                       type: string
                     metadataSavers:
                       description: |-
@@ -571,9 +570,9 @@ spec:
                         file has one, instead of ARTIST.
                       type: boolean
                     preferredMetadataLanguage:
-                      description: preferredMetadataLanguage overrides the server-level
-                        preferred metadata language for this library.
-                      minLength: 1
+                      description: |-
+                        preferredMetadataLanguage overrides the server-level preferred metadata language for this library.
+                        An empty string uses the server's.
                       type: string
                     requirePerfectSubtitleMatch:
                       description: |-
@@ -623,11 +622,11 @@ spec:
                     subtitleFetchers:
                       description: |-
                         subtitleFetchers are the subtitle downloaders used, in priority order,
-                        such as Open Subtitles. The rest are disabled.
+                        such as Open Subtitles. The rest are disabled, and an empty list disables
+                        them all.
                       items:
                         minLength: 1
                         type: string
-                      minItems: 1
                       type: array
                       x-kubernetes-list-type: set
                     typeOptions:
@@ -641,22 +640,21 @@ spec:
                           has no options for yet, takes the fetchers Jellyfin enables by default.
                         properties:
                           imageFetchers:
-                            description: imageFetchers are the image fetchers used,
-                              in priority order.
+                            description: |-
+                              imageFetchers are the image fetchers used, in priority order. An empty
+                              list uses none.
                             items:
                               minLength: 1
                               type: string
-                            minItems: 1
                             type: array
                             x-kubernetes-list-type: set
                           metadataFetchers:
                             description: |-
                               metadataFetchers are the metadata fetchers used, in priority order, such
-                              as TheMovieDb.
+                              as TheMovieDb. An empty list uses none.
                             items:
                               minLength: 1
                               type: string
-                            minItems: 1
                             type: array
                             x-kubernetes-list-type: set
                           type:
@@ -1058,8 +1056,9 @@ spec:
                     minimum: 0
                     type: integer
                   serverName:
-                    description: serverName is the friendly name of the server.
-                    minLength: 1
+                    description: |-
+                      serverName is the friendly name of the server. An empty string uses the
+                      name of the machine Jellyfin runs on.
                     type: string
                   slowResponseThresholdMs:
                     description: |-

@@ -89,10 +89,10 @@ type JellyfinAdminUser struct {
 
 // JellyfinServer configures Jellyfin server settings.
 type JellyfinServer struct {
-	// serverName is the friendly name of the server.
+	// serverName is the friendly name of the server. An empty string uses the
+	// name of the machine Jellyfin runs on.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ServerName string `json:"serverName,omitempty"`
+	ServerName *string `json:"serverName,omitempty"`
 
 	// preferredMetadataLanguage is the preferred language for metadata (e.g., "en").
 	// +optional
@@ -478,10 +478,10 @@ type JellyfinEncoding struct {
 	// +optional
 	ThrottleDelaySeconds *int32 `json:"throttleDelaySeconds,omitempty"`
 
-	// qsvDevice is the Intel Quick Sync device, when there's more than one.
+	// qsvDevice is the Intel Quick Sync device, when there's more than one. An
+	// empty string leaves the choice to Jellyfin.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	QsvDevice string `json:"qsvDevice,omitempty"`
+	QsvDevice *string `json:"qsvDevice,omitempty"`
 
 	// encodingThreadCount is how many threads ffmpeg uses. -1 picks one from the CPU count.
 	// +optional
@@ -632,14 +632,14 @@ type JellyfinLibrary struct {
 	AutomaticRefreshIntervalDays *int32 `json:"automaticRefreshIntervalDays,omitempty"`
 
 	// preferredMetadataLanguage overrides the server-level preferred metadata language for this library.
+	// An empty string uses the server's.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	PreferredMetadataLanguage string `json:"preferredMetadataLanguage,omitempty"`
+	PreferredMetadataLanguage *string `json:"preferredMetadataLanguage,omitempty"`
 
 	// metadataCountryCode overrides the server-level metadata country code for this library.
+	// An empty string uses the server's.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	MetadataCountryCode string `json:"metadataCountryCode,omitempty"`
+	MetadataCountryCode *string `json:"metadataCountryCode,omitempty"`
 
 	// saveLocalMetadata saves artwork into the media folders.
 	// +optional
@@ -760,11 +760,11 @@ type JellyfinLibrary struct {
 	CustomTagDelimiters []string `json:"customTagDelimiters,omitempty"`
 
 	// delimiterWhitelist are artist and genre names never split, such as AC/DC.
+	// An empty list means none.
 	// +optional
 	// +listType=set
-	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:items:MinLength=1
-	DelimiterWhitelist []string `json:"delimiterWhitelist,omitempty"`
+	DelimiterWhitelist []string `json:"delimiterWhitelist,omitzero"`
 
 	// typeOptions picks, for each kind of item in the library, the metadata and
 	// image fetchers it uses, matched by type.
@@ -775,36 +775,35 @@ type JellyfinLibrary struct {
 	TypeOptions []JellyfinTypeOptions `json:"typeOptions,omitempty"`
 
 	// subtitleFetchers are the subtitle downloaders used, in priority order,
-	// such as Open Subtitles. The rest are disabled.
+	// such as Open Subtitles. The rest are disabled, and an empty list disables
+	// them all.
 	// +optional
 	// +listType=set
-	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:items:MinLength=1
-	SubtitleFetchers []string `json:"subtitleFetchers,omitempty"`
+	SubtitleFetchers []string `json:"subtitleFetchers,omitzero"`
 
 	// lyricFetchers are the lyric downloaders used, in priority order. The
-	// rest are disabled.
+	// rest are disabled, and an empty list disables them all.
 	// +optional
 	// +listType=set
-	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:items:MinLength=1
-	LyricFetchers []string `json:"lyricFetchers,omitempty"`
+	LyricFetchers []string `json:"lyricFetchers,omitzero"`
 
 	// mediaSegmentProviders are the providers of intro, credits and other
-	// segments used, in priority order. The rest are disabled.
+	// segments used, in priority order. The rest are disabled, and an empty list
+	// disables them all.
 	// +optional
 	// +listType=set
-	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:items:MinLength=1
-	MediaSegmentProviders []string `json:"mediaSegmentProviders,omitempty"`
+	MediaSegmentProviders []string `json:"mediaSegmentProviders,omitzero"`
 
 	// localMetadataReaders are the readers of metadata files next to the
-	// media used, in priority order, such as Nfo. The rest are disabled.
+	// media used, in priority order, such as Nfo. The rest are disabled, and an
+	// empty list disables them all.
 	// +optional
 	// +listType=set
-	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:items:MinLength=1
-	LocalMetadataReaders []string `json:"localMetadataReaders,omitempty"`
+	LocalMetadataReaders []string `json:"localMetadataReaders,omitzero"`
 }
 
 // JellyfinTypeOptions picks the fetchers one kind of item uses. Fetchers left
@@ -819,19 +818,18 @@ type JellyfinTypeOptions struct {
 	Type string `json:"type,omitempty"`
 
 	// metadataFetchers are the metadata fetchers used, in priority order, such
-	// as TheMovieDb.
+	// as TheMovieDb. An empty list uses none.
 	// +optional
 	// +listType=set
-	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:items:MinLength=1
-	MetadataFetchers []string `json:"metadataFetchers,omitempty"`
+	MetadataFetchers []string `json:"metadataFetchers,omitzero"`
 
-	// imageFetchers are the image fetchers used, in priority order.
+	// imageFetchers are the image fetchers used, in priority order. An empty
+	// list uses none.
 	// +optional
 	// +listType=set
-	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:items:MinLength=1
-	ImageFetchers []string `json:"imageFetchers,omitempty"`
+	ImageFetchers []string `json:"imageFetchers,omitzero"`
 }
 
 // JellyfinStatus defines the observed state of Jellyfin.

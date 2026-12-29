@@ -69,13 +69,17 @@ func exportJellyfin(r *reader) (map[string]any, error) {
 		library := map[string]any{"name": f["Name"], "collectionType": collection, "paths": f["Locations"]}
 		options, _ := f["LibraryOptions"].(map[string]any)
 		for field, v := range jellyfinSettings(options, reflect.TypeFor[mediaserversv1alpha1.JellyfinLibrary]()) {
+			// A new library has no language or country of its own and an empty
+			// delimiterWhitelist.
 			if s, isString := v.(string); field == "name" || field == "collectionType" || field == "paths" || field == "typeOptions" ||
-				isString && s == "" {
+				isString && s == "" || field == "delimiterWhitelist" && len(stringValues(v)) == 0 {
 				continue
 			}
 			library[field] = v
 		}
-		r.jellyfinFetchers(library, options)
+		if err := r.jellyfinFetchers(jf, library, options); err != nil {
+			return nil, err
+		}
 		libraries = append(libraries, library)
 	}
 	if len(libraries) > 0 {
@@ -112,37 +116,48 @@ var jellyfinItemTypes = map[string][]string{
 // jellyfinFetchers exports a library's fetchers as the ones used, in priority
 // order. Jellyfin keeps the ones a library disables and those a type option
 // enables, each beside an order.
-func (r *reader) jellyfinFetchers(library, options map[string]any) {
-	name := library["name"]
-	for field, keys := range map[string][2]string{
-		"subtitleFetchers":      {"DisabledSubtitleFetchers", "SubtitleFetcherOrder"},
-		"lyricFetchers":         {"DisabledLyricFetchers", "LyricFetcherOrder"},
-		"mediaSegmentProviders": {"DisabledMediaSegmentProviders", "MediaSegmentProviderOrder"},
-		"localMetadataReaders":  {"DisabledLocalMetadataReaders", "LocalMetadataReaderOrder"},
+func (r *reader) jellyfinFetchers(jf *jellyfinclient.Client, library, options map[string]any) error {
+	name, collection := library["name"], fmt.Sprint(library["collectionType"])
+	var available map[string]any
+	for field, keys := range map[string][3]string{
+		"subtitleFetchers":      {"DisabledSubtitleFetchers", "SubtitleFetcherOrder", "SubtitleFetchers"},
+		"lyricFetchers":         {"DisabledLyricFetchers", "LyricFetcherOrder", "LyricFetchers"},
+		"mediaSegmentProviders": {"DisabledMediaSegmentProviders", "MediaSegmentProviderOrder", "MediaSegmentProviders"},
+		"localMetadataReaders":  {"DisabledLocalMetadataReaders", "LocalMetadataReaderOrder", "MetadataReaders"},
 	} {
 		disabled, order := stringValues(options[keys[0]]), stringValues(options[keys[1]])
 		enabled := slices.DeleteFunc(order, func(n string) bool { return slices.Contains(disabled, n) })
-		switch {
-		case len(enabled) > 0:
+		if len(enabled) > 0 {
 			library[field] = enabled
-		case len(disabled) > 0:
-			r.warn("library %q: the config can't express its %s without an order that enables one, so they aren't exported", name, field)
+			continue
 		}
+		if len(disabled) == 0 {
+			continue
+		}
+		if available == nil {
+			var err error
+			if available, err = jf.AvailableLibraryOptions(r.ctx, collection); err != nil {
+				return fmt.Errorf("listing library %q's fetchers: %w", name, err)
+			}
+		}
+		if slices.ContainsFunc(list(available[keys[2]]), func(o map[string]any) bool {
+			return !slices.Contains(disabled, fmt.Sprint(o["Name"]))
+		}) {
+			r.warn("library %q: the config can't express its %s without an order that enables one, so they aren't exported", name, field)
+			continue
+		}
+		library[field] = []string{}
 	}
 	var typeOptions []any
 	for _, t := range list(options["TypeOptions"]) {
 		itemType, _ := t["Type"].(string)
-		if !slices.Contains(jellyfinItemTypes[fmt.Sprint(library["collectionType"])], itemType) {
+		if !slices.Contains(jellyfinItemTypes[collection], itemType) {
 			r.warn("library %q: the config can't express options for %s, which its collection type doesn't hold, so they aren't exported", name, itemType)
 			continue
 		}
 		entry := map[string]any{"type": itemType}
 		for kind, field := range map[string]string{"Metadata": "metadataFetchers", "Image": "imageFetchers"} {
 			enabled := stringValues(t[kind+"Fetchers"])
-			if len(enabled) == 0 {
-				r.warn("library %q: the config can't express %s with every %s fetcher disabled, so they aren't exported", name, itemType, strings.ToLower(kind))
-				continue
-			}
 			order := stringValues(t[kind+"FetcherOrder"])
 			ordered := slices.DeleteFunc(order, func(n string) bool { return !slices.Contains(enabled, n) })
 			for _, n := range enabled {
@@ -152,13 +167,12 @@ func (r *reader) jellyfinFetchers(library, options map[string]any) {
 			}
 			entry[field] = ordered
 		}
-		if len(entry) > 1 {
-			typeOptions = append(typeOptions, entry)
-		}
+		typeOptions = append(typeOptions, entry)
 	}
 	if len(typeOptions) > 0 {
 		library["typeOptions"] = typeOptions
 	}
+	return nil
 }
 
 func stringValues(v any) []string {
