@@ -149,7 +149,7 @@ _Appears in:_
 | `qualityProfileName` _string_ | qualityProfileName names the quality profile a<br />QualityProfileSpecification matches, in place of its value field. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `metadataProfileName` _string_ | metadataProfileName names the metadata profile a Lidarr<br />MetadataProfileSpecification matches, in place of its value field. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `tagLabel` _string_ | tagLabel names the tag a TagSpecification matches, in place of its value<br />field. |  | MinLength: 1 <br />Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields sets the condition's other values, such as a genre list in value,<br />a root folder path in value, or min and max for a year. |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[SpecificationField](#specificationfield) array_ | fields sets the condition's other values, such as a genre list in value,<br />a root folder path in value, or min and max for a year. |  | Optional: \{\} <br /> |
 
 
 #### Autobrr
@@ -926,11 +926,9 @@ _Validation:_
 
 _Appears in:_
 
-- [AutoTagSpecification](#autotagspecification)
 - [AutobrrIndexer](#autobrrindexer)
 - [AutobrrNotification](#autobrrnotification)
 - [BazarrProvider](#bazarrprovider)
-- [CustomFormatSpecification](#customformatspecification)
 - [DownloadClient](#downloadclient)
 - [ImportList](#importlist)
 - [Indexer](#indexer)
@@ -1050,7 +1048,7 @@ _Appears in:_
 | `implementation` _string_ | implementation is the specification type.<br />Common values: ReleaseTitleSpecification, SourceSpecification, ResolutionSpecification,<br />QualityModifierSpecification, LanguageSpecification, ReleaseGroupSpecification,<br />EditionSpecification (Radarr), ReleaseTypeSpecification (Sonarr), SizeSpecification,<br />IndexerFlagSpecification. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `negate` _boolean_ | negate inverts the match logic. If true, the spec matches when the condition is NOT met. |  | Optional: \{\} <br /> |
 | `required` _boolean_ | required makes this spec mandatory. If true, the custom format only matches when<br />this spec matches. If false, this spec participates in OR logic with other non-required specs. |  | Optional: \{\} <br /> |
-| `fields` _[ConfigField](#configfield) array_ | fields defines the specification's configuration values.<br />Most specs have a single field named "value" (e.g., a regex pattern or enum int).<br />SizeSpecification has "min" and "max" fields (floats in GB). |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
+| `fields` _[SpecificationField](#specificationfield) array_ | fields defines the specification's configuration values.<br />Most specs have a single field named "value" (e.g., a regex pattern or enum int).<br />SizeSpecification has "min" and "max" fields (floats in GB). |  | Optional: \{\} <br /> |
 
 
 #### Decimal
@@ -1155,6 +1153,7 @@ _Appears in:_
 
 - [ConfigField](#configfield)
 - [MetadataConsumerField](#metadataconsumerfield)
+- [SpecificationField](#specificationfield)
 
 
 
@@ -5755,6 +5754,26 @@ _Appears in:_
 | `theme` _string_ | theme is the UI theme. |  | Enum: [auto dark light] <br />Optional: \{\} <br /> |
 | `enableColorImpairedMode` _boolean_ | enableColorImpairedMode enables color-impaired accessibility mode. |  | Optional: \{\} <br /> |
 | `uiLanguage` _integer_ | uiLanguage is the UI language ID. 1=English. |  | Optional: \{\} <br /> |
+
+
+#### SpecificationField
+
+
+
+SpecificationField is one value of a custom format's or auto tag's
+condition. It can't come from a Secret, because the app shows it as text.
+
+
+
+_Appears in:_
+
+- [AutoTagSpecification](#autotagspecification)
+- [CustomFormatSpecification](#customformatspecification)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `name` _string_ | name is the field name. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `value` _[FieldValue](#fieldvalue)_ | value is the field value: a string, number, boolean or list. |  | Type:  <br />Required: \{\} <br /> |
 
 
 #### TLSConfig

@@ -780,7 +780,7 @@ func TestAutoTagsResolveTheProfilesAndTagsTheyNameAndConverge(t *testing.T) {
 		Specifications: []commonv1alpha1.AutoTagSpecification{
 			{Name: "Profile", Implementation: "QualityProfileSpecification", Required: new(true), QualityProfileName: "HD-1080p"},
 			{Name: "Anime", Implementation: "TagSpecification", TagLabel: "Anime"},
-			{Name: "Years", Implementation: "YearSpecification", Fields: []commonv1alpha1.ConfigField{
+			{Name: "Years", Implementation: "YearSpecification", Fields: []commonv1alpha1.SpecificationField{
 				{Name: "min", Value: rawValue("2000")}, {Name: "max", Value: rawValue("2030")},
 			}},
 		},
@@ -808,7 +808,7 @@ func TestAutoTagsResolveTheProfilesAndTagsTheyNameAndConverge(t *testing.T) {
 
 	opts.AutoTags[0].Specifications[0] = commonv1alpha1.AutoTagSpecification{
 		Name: "Profile", Implementation: "QualityProfileSpecification", QualityProfileName: "HD-1080p",
-		Fields: []commonv1alpha1.ConfigField{{Name: "value", Value: rawValue("7")}},
+		Fields: []commonv1alpha1.SpecificationField{{Name: "value", Value: rawValue("7")}},
 	}
 	both := reconcileOnce(context.Background(), hc, opts, engine.SyncPolicy{}, result.Managed)
 	require.Len(t, both.Errors, 1)

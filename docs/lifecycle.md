@@ -79,6 +79,8 @@ your manifests before upgrading, and apply them right after the new CRDs.
 - Give every entry in `fields`, `settings`, `options` and Tdarr `variables` a
   `value` or a `valueFrom`. One with only a `name` is now refused. To clear a
   setting in Sonarr, Radarr, Lidarr, Readarr or Prowlarr, use `value: ""`.
+- Replace `valueFrom` with `value` in the conditions of custom formats and auto
+  tags. The operator never read the Secret, so the app got no value.
 - Remove `webhookHeaders` from Autobrr filter actions. Autobrr never saved or
   sent them.
 - Use a value from the app's own list for `monitor` or `shouldMonitor`,
