@@ -151,13 +151,13 @@ func sabnzbdSpec() downloadsv1alpha1.SabnzbdSpec {
 	return downloadsv1alpha1.SabnzbdSpec{
 		Folders:    &downloadsv1alpha1.SabnzbdFolders{CompleteDir: "/done"},
 		Servers:    []downloadsv1alpha1.SabnzbdServer{{Name: "Primary", Host: "news.example.com", Port: 563, SSL: new(true)}},
-		Categories: []downloadsv1alpha1.SabnzbdCategory{{Name: "tv", Dir: "tv", Priority: "normal"}},
+		Categories: []downloadsv1alpha1.SabnzbdCategory{{Name: "tv", Dir: new("tv"), Priority: "normal"}},
 	}
 }
 
 // SABnzbd lowercases a category's name when it saves it.
 func TestSabnzbdFindsACategoryDeclaredWithCapitals(t *testing.T) {
-	spec := downloadsv1alpha1.SabnzbdSpec{Categories: []downloadsv1alpha1.SabnzbdCategory{{Name: "Movies", Dir: "movies"}}}
+	spec := downloadsv1alpha1.SabnzbdSpec{Categories: []downloadsv1alpha1.SabnzbdCategory{{Name: "Movies", Dir: new("movies")}}}
 
 	writes := planSabnzbd(map[string]any{}, spec, nil, "")
 	require.Len(t, writes, 1)
@@ -232,7 +232,7 @@ func TestSabnzbdObservePlanDoesNotCountAnUnseenPassword(t *testing.T) {
 func TestSabnzbdObserveReportsDriftWithoutWriting(t *testing.T) {
 	app := &fakeSabnzbd{}
 	cfg := sabnzbdConfig(app.serve(t))
-	cfg.Spec.Categories = []downloadsv1alpha1.SabnzbdCategory{{Name: "tv", Dir: "tv"}}
+	cfg.Spec.Categories = []downloadsv1alpha1.SabnzbdCategory{{Name: "tv", Dir: new("tv")}}
 	policy := "Observe"
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: policy}
 
@@ -311,7 +311,7 @@ func TestSabnzbdValuesUseSABnzbdsForms(t *testing.T) {
 		UnwantedExtensionsAction: "pause",
 		HistoryRetention:         "days-delete",
 		HistoryRetentionNumber:   30,
-		Permissions:              "775",
+		Permissions:              new("775"),
 	})
 	assert.Equal(t, map[string]string{
 		"fail_hopeless_jobs":            "1",
@@ -365,6 +365,45 @@ func TestSabnzbdHostWhitelistMustKeepTheOperatorsHost(t *testing.T) {
 
 func TestSabnzbdFolderValuesCoversEveryField(t *testing.T) {
 	contract.AssertEveryFieldEmitted(t, &downloadsv1alpha1.SabnzbdFolders{}, buildSabnzbdFolderValues)
+}
+
+func TestSabnzbdClearsSettingsDeclaredEmpty(t *testing.T) {
+	spec := downloadsv1alpha1.SabnzbdSpec{
+		Folders: &downloadsv1alpha1.SabnzbdFolders{NzbBackupDir: new(""), ScriptDir: new("")},
+		General: &downloadsv1alpha1.SabnzbdGeneral{
+			BandwidthMax: new(""), Permissions: new(""), DownloadFree: new(""), CompleteFree: new(""),
+		},
+		Servers:    []downloadsv1alpha1.SabnzbdServer{{Name: "Primary", Host: "news", Port: 563, SSLCiphers: new("")}},
+		Categories: []downloadsv1alpha1.SabnzbdCategory{{Name: "tv", Dir: new("")}},
+	}
+	servers := map[string]map[string]string{"Primary": sabnzbdServerValues(spec.Servers[0])}
+	stored := func(value string) map[string]any {
+		return map[string]any{
+			"misc": map[string]any{
+				"nzb_backup_dir": value, "script_dir": value, "bandwidth_max": value,
+				"permissions": value, "download_free": value, "complete_free": value,
+			},
+			"servers": []any{map[string]any{
+				"name": "Primary", "host": "news", "port": float64(563), "ssl_ciphers": value,
+			}},
+			"categories": []any{map[string]any{"name": "tv", "dir": value}},
+		}
+	}
+
+	cleared := map[string]string{}
+	for _, w := range planSabnzbd(stored("old"), spec, servers, "clear") {
+		for key, value := range w.values {
+			if value == "" {
+				cleared[w.section+"/"+w.name+"/"+key] = value
+			}
+		}
+	}
+	assert.Equal(t, map[string]string{
+		"misc/nzb_backup_dir/value": "", "misc/script_dir/value": "", "misc/bandwidth_max/value": "",
+		"misc/permissions/value": "", "misc/download_free/value": "", "misc/complete_free/value": "",
+		"servers/Primary/ssl_ciphers": "", "categories/tv/dir": "",
+	}, cleared)
+	assert.Empty(t, planSabnzbd(stored(""), spec, servers, "clear"), "a cleared setting is written again")
 }
 
 func runSabnzbdConfig(t *testing.T, cfg *downloadsv1alpha1.Sabnzbd) map[string][]string {
@@ -441,7 +480,7 @@ func TestSabnzbdRefusesCategoriesItWouldSaveUnderOneName(t *testing.T) {
 	app := &fakeSabnzbd{config: map[string]any{"categories": sabnzbdEntries("*", "stale")}}
 	cfg := sabnzbdConfig(app.serve(t))
 	cfg.Spec.Servers = []downloadsv1alpha1.SabnzbdServer{{Name: "Primary", Host: "news", Port: 563}}
-	cfg.Spec.Categories = []downloadsv1alpha1.SabnzbdCategory{{Name: "Émissions", Dir: "a"}, {Name: "émissions", Dir: "b"}}
+	cfg.Spec.Categories = []downloadsv1alpha1.SabnzbdCategory{{Name: "Émissions", Dir: new("a")}, {Name: "émissions", Dir: new("b")}}
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true)}
 	cfg.Status.SetManagedResources(map[string][]string{"categories": {"stale"}})
 
@@ -484,7 +523,7 @@ func TestSabnzbdDoesNotOwnWhatSomeoneAddsDuringThePass(t *testing.T) {
 	}
 	cfg := sabnzbdConfig(app.serve(t))
 	cfg.Spec.Servers = []downloadsv1alpha1.SabnzbdServer{{Name: "Primary", Host: "news", Port: 563}}
-	cfg.Spec.Categories = []downloadsv1alpha1.SabnzbdCategory{{Name: "tv", Dir: "tv"}, {Name: "movies", Dir: "movies"}}
+	cfg.Spec.Categories = []downloadsv1alpha1.SabnzbdCategory{{Name: "tv", Dir: new("tv")}, {Name: "movies", Dir: new("movies")}}
 
 	managed := runSabnzbdConfig(t, cfg)
 
@@ -586,7 +625,7 @@ func TestSabnzbdQuotaValuesUseSABnzbdsForms(t *testing.T) {
 
 func TestSabnzbdPlanWritesFoldersBeforeScripts(t *testing.T) {
 	spec := downloadsv1alpha1.SabnzbdSpec{
-		Folders: &downloadsv1alpha1.SabnzbdFolders{ScriptDir: "/scripts"},
+		Folders: &downloadsv1alpha1.SabnzbdFolders{ScriptDir: new("/scripts")},
 		General: &downloadsv1alpha1.SabnzbdGeneral{PreQueueScript: "check.sh", EndQueueScript: "done.sh"},
 	}
 	writes := planSabnzbd(map[string]any{}, spec, nil, "scripts")
@@ -618,7 +657,7 @@ func TestSabnzbdPlanKeepsTheServersQuota(t *testing.T) {
 }
 
 func TestSabnzbdServerValuesSendTheCiphers(t *testing.T) {
-	vals := sabnzbdServerValues(downloadsv1alpha1.SabnzbdServer{Host: "news", Port: 563, SSLCiphers: "AES128"})
+	vals := sabnzbdServerValues(downloadsv1alpha1.SabnzbdServer{Host: "news", Port: 563, SSLCiphers: new("AES128")})
 	assert.Equal(t, "AES128", vals["ssl_ciphers"])
 }
 
@@ -658,7 +697,7 @@ func TestSabnzbdReportsSettingsSABnzbdDidNotKeep(t *testing.T) {
 	}}
 	cfg := sabnzbdConfig(app.serve(t))
 	cfg.Spec.General = &downloadsv1alpha1.SabnzbdGeneral{PreQueueScript: "missing.sh"}
-	cfg.Spec.Categories = []downloadsv1alpha1.SabnzbdCategory{{Name: "tv", Dir: "tv"}}
+	cfg.Spec.Categories = []downloadsv1alpha1.SabnzbdCategory{{Name: "tv", Dir: new("tv")}}
 
 	scheme := runtime.NewScheme()
 	require.NoError(t, clientgoscheme.AddToScheme(scheme))

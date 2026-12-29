@@ -118,9 +118,9 @@ spec:
                   description: SabnzbdCategory defines a download category.
                   properties:
                     dir:
-                      description: dir is the subdirectory for this category (relative
-                        to complete dir).
-                      minLength: 1
+                      description: |-
+                        dir is the subdirectory for this category (relative to complete dir). An
+                        empty string means the Default category's.
                       type: string
                     name:
                       description: name is the category name. SABnzbd keeps it in
@@ -238,12 +238,12 @@ spec:
                     minLength: 1
                     type: string
                   nzbBackupDir:
-                    description: nzbBackupDir is the path for NZB backups.
-                    minLength: 1
+                    description: nzbBackupDir is the path for NZB backups. An empty
+                      string keeps none.
                     type: string
                   scriptDir:
-                    description: scriptDir is the path for scripts.
-                    minLength: 1
+                    description: scriptDir is the path for scripts. An empty string
+                      means none.
                     type: string
                 type: object
               general:
@@ -259,9 +259,9 @@ spec:
                       added.
                     type: boolean
                   bandwidthMax:
-                    description: bandwidthMax is the maximum line speed (e.g., "100M",
-                      "0" for unlimited).
-                    minLength: 1
+                    description: |-
+                      bandwidthMax is the maximum line speed, such as 100M. An empty string or 0
+                      means unlimited.
                     type: string
                   cacheLimit:
                     description: cacheLimit is the memory used to cache articles,
@@ -278,8 +278,7 @@ spec:
                   completeFree:
                     description: |-
                       completeFree is the free space the complete folder needs to keep
-                      downloading, such as 10G.
-                    minLength: 1
+                      downloading, such as 10G. An empty string or 0 sets no minimum.
                     type: string
                   deobfuscateFinalFilenames:
                     description: deobfuscateFinalFilenames renames obfuscated files
@@ -291,8 +290,7 @@ spec:
                   downloadFree:
                     description: |-
                       downloadFree is the free space the incomplete folder needs to keep
-                      downloading, such as 500M.
-                    minLength: 1
+                      downloading, such as 500M. An empty string or 0 sets no minimum.
                     type: string
                   duplicateDetection:
                     description: |-
@@ -369,10 +367,10 @@ spec:
                     description: pauseOnPostProcessing pauses downloading during post-processing.
                     type: boolean
                   permissions:
-                    description: permissions are the octal permissions set on completed
-                      downloads, such as 775.
-                    minLength: 1
-                    pattern: ^[0-7]{3,4}$
+                    description: |-
+                      permissions are the octal permissions set on completed downloads, such as
+                      775. An empty string leaves them as the system sets them.
+                    pattern: ^([0-7]{3,4})?$
                     type: string
                   preCheck:
                     description: preCheck enables NZB pre-check for completion.
@@ -663,8 +661,8 @@ spec:
                     sslCiphers:
                       description: |-
                         sslCiphers is the OpenSSL cipher list for the server's TLS connection,
-                        such as AES128; a weaker cipher can be faster on a slow CPU.
-                      minLength: 1
+                        such as AES128; a weaker cipher can be faster on a slow CPU. An empty
+                        string means the default list.
                       type: string
                     sslVerify:
                       description: sslVerify is how strictly the server's certificate

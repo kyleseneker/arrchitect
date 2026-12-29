@@ -4757,7 +4757,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `name` _string_ | name is the category name. SABnzbd keeps it in lowercase. |  | MaxLength: 255 <br />MinLength: 1 <br />Required: \{\} <br /> |
-| `dir` _string_ | dir is the subdirectory for this category (relative to complete dir). |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `dir` _string_ | dir is the subdirectory for this category (relative to complete dir). An<br />empty string means the Default category's. |  | Optional: \{\} <br /> |
 | `script` _string_ | script is the post-processing script for this category. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `priority` _string_ | priority is the download priority. default uses SABnzbd's default<br />category's priority. |  | Enum: [default paused low normal high force] <br />Optional: \{\} <br /> |
 | `postProcessing` _string_ | postProcessing is how far SABnzbd processes the category's jobs: download<br />only, repair, unpack, or unpack and delete the archives. |  | Enum: [download repair unpack delete] <br />Optional: \{\} <br /> |
@@ -4779,8 +4779,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `completeDir` _string_ | completeDir is the path for completed downloads. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `downloadDir` _string_ | downloadDir is the temporary download folder, for incomplete downloads. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `nzbBackupDir` _string_ | nzbBackupDir is the path for NZB backups. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `scriptDir` _string_ | scriptDir is the path for scripts. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `nzbBackupDir` _string_ | nzbBackupDir is the path for NZB backups. An empty string keeps none. |  | Optional: \{\} <br /> |
+| `scriptDir` _string_ | scriptDir is the path for scripts. An empty string means none. |  | Optional: \{\} <br /> |
 
 
 #### SabnzbdGeneral
@@ -4797,7 +4797,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `bandwidthMax` _string_ | bandwidthMax is the maximum line speed (e.g., "100M", "0" for unlimited). |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `bandwidthMax` _string_ | bandwidthMax is the maximum line speed, such as 100M. An empty string or 0<br />means unlimited. |  | Optional: \{\} <br /> |
 | `pauseOnPostProcessing` _boolean_ | pauseOnPostProcessing pauses downloading during post-processing. |  | Optional: \{\} <br /> |
 | `autoSort` _boolean_ | autoSort sorts the queue by age whenever an NZB is added. |  | Optional: \{\} <br /> |
 | `preCheck` _boolean_ | preCheck enables NZB pre-check for completion. |  | Optional: \{\} <br /> |
@@ -4819,9 +4819,9 @@ _Appears in:_
 | `cleanupList` _string array_ | cleanupList lists file extensions, without the dot, to delete after a job. |  | Optional: \{\} <br /> |
 | `historyRetention` _string_ | historyRetention decides how long jobs stay in the history. |  | Enum: [all number-archive number-delete days-archive days-delete all-archive all-delete] <br />Optional: \{\} <br /> |
 | `historyRetentionNumber` _integer_ | historyRetentionNumber is the number of jobs or days historyRetention keeps. |  | Minimum: 1 <br />Optional: \{\} <br /> |
-| `permissions` _string_ | permissions are the octal permissions set on completed downloads, such as 775. |  | MinLength: 1 <br />Pattern: `^[0-7]\{3,4\}$` <br />Optional: \{\} <br /> |
-| `downloadFree` _string_ | downloadFree is the free space the incomplete folder needs to keep<br />downloading, such as 500M. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `completeFree` _string_ | completeFree is the free space the complete folder needs to keep<br />downloading, such as 10G. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `permissions` _string_ | permissions are the octal permissions set on completed downloads, such as<br />775. An empty string leaves them as the system sets them. |  | Pattern: `^([0-7]\{3,4\})?$` <br />Optional: \{\} <br /> |
+| `downloadFree` _string_ | downloadFree is the free space the incomplete folder needs to keep<br />downloading, such as 500M. An empty string or 0 sets no minimum. |  | Optional: \{\} <br /> |
+| `completeFree` _string_ | completeFree is the free space the complete folder needs to keep<br />downloading, such as 10G. An empty string or 0 sets no minimum. |  | Optional: \{\} <br /> |
 | `cacheLimit` _string_ | cacheLimit is the memory used to cache articles, such as 1G. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `propagationDelay` _integer_ | propagationDelay holds back jobs posted less than this many minutes ago. |  | Minimum: 0 <br />Optional: \{\} <br /> |
 | `hostWhitelist` _string array_ | hostWhitelist lists the host names SABnzbd answers on besides IP<br />addresses, localhost and names ending in .local, which cover<br />*.svc.cluster.local. It replaces SABnzbd's list, so it must include the<br />host in connection.url unless that is one of those. |  | Optional: \{\} <br /> |
@@ -4903,7 +4903,7 @@ _Appears in:_
 | `optional` _boolean_ | optional lets SABnzbd stop using the server for a while when it fails. |  | Optional: \{\} <br /> |
 | `required` _boolean_ | required makes SABnzbd wait for the server when it fails instead of<br />skipping it. |  | Optional: \{\} <br /> |
 | `timeout` _integer_ | timeout is how many seconds SABnzbd waits for the server to answer. |  | Maximum: 240 <br />Minimum: 20 <br />Optional: \{\} <br /> |
-| `sslCiphers` _string_ | sslCiphers is the OpenSSL cipher list for the server's TLS connection,<br />such as AES128; a weaker cipher can be faster on a slow CPU. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `sslCiphers` _string_ | sslCiphers is the OpenSSL cipher list for the server's TLS connection,<br />such as AES128; a weaker cipher can be faster on a slow CPU. An empty<br />string means the default list. |  | Optional: \{\} <br /> |
 
 
 #### SabnzbdSpec

@@ -109,10 +109,10 @@ type SabnzbdQuota struct {
 
 // SabnzbdGeneral configures general SABnzbd settings.
 type SabnzbdGeneral struct {
-	// bandwidthMax is the maximum line speed (e.g., "100M", "0" for unlimited).
+	// bandwidthMax is the maximum line speed, such as 100M. An empty string or 0
+	// means unlimited.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	BandwidthMax string `json:"bandwidthMax,omitempty"`
+	BandwidthMax *string `json:"bandwidthMax,omitempty"`
 
 	// pauseOnPostProcessing pauses downloading during post-processing.
 	// +optional
@@ -208,23 +208,21 @@ type SabnzbdGeneral struct {
 	// +kubebuilder:validation:Minimum=1
 	HistoryRetentionNumber int32 `json:"historyRetentionNumber,omitempty"`
 
-	// permissions are the octal permissions set on completed downloads, such as 775.
+	// permissions are the octal permissions set on completed downloads, such as
+	// 775. An empty string leaves them as the system sets them.
 	// +optional
-	// +kubebuilder:validation:Pattern=`^[0-7]{3,4}$`
-	// +kubebuilder:validation:MinLength=1
-	Permissions string `json:"permissions,omitempty"`
+	// +kubebuilder:validation:Pattern=`^([0-7]{3,4})?$`
+	Permissions *string `json:"permissions,omitempty"`
 
 	// downloadFree is the free space the incomplete folder needs to keep
-	// downloading, such as 500M.
+	// downloading, such as 500M. An empty string or 0 sets no minimum.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	DownloadFree string `json:"downloadFree,omitempty"`
+	DownloadFree *string `json:"downloadFree,omitempty"`
 
 	// completeFree is the free space the complete folder needs to keep
-	// downloading, such as 10G.
+	// downloading, such as 10G. An empty string or 0 sets no minimum.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	CompleteFree string `json:"completeFree,omitempty"`
+	CompleteFree *string `json:"completeFree,omitempty"`
 
 	// cacheLimit is the memory used to cache articles, such as 1G.
 	// +optional
@@ -347,10 +345,10 @@ type SabnzbdServer struct {
 	Timeout int32 `json:"timeout,omitempty"`
 
 	// sslCiphers is the OpenSSL cipher list for the server's TLS connection,
-	// such as AES128; a weaker cipher can be faster on a slow CPU.
+	// such as AES128; a weaker cipher can be faster on a slow CPU. An empty
+	// string means the default list.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	SSLCiphers string `json:"sslCiphers,omitempty"`
+	SSLCiphers *string `json:"sslCiphers,omitempty"`
 }
 
 // SabnzbdCategory defines a download category.
@@ -361,10 +359,10 @@ type SabnzbdCategory struct {
 	// +kubebuilder:validation:MaxLength=255
 	Name string `json:"name,omitempty"`
 
-	// dir is the subdirectory for this category (relative to complete dir).
+	// dir is the subdirectory for this category (relative to complete dir). An
+	// empty string means the Default category's.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	Dir string `json:"dir,omitempty"`
+	Dir *string `json:"dir,omitempty"`
 
 	// script is the post-processing script for this category.
 	// +optional
@@ -422,15 +420,13 @@ type SabnzbdFolders struct {
 	// +kubebuilder:validation:MinLength=1
 	DownloadDir string `json:"downloadDir,omitempty"`
 
-	// nzbBackupDir is the path for NZB backups.
+	// nzbBackupDir is the path for NZB backups. An empty string keeps none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	NzbBackupDir string `json:"nzbBackupDir,omitempty"`
+	NzbBackupDir *string `json:"nzbBackupDir,omitempty"`
 
-	// scriptDir is the path for scripts.
+	// scriptDir is the path for scripts. An empty string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ScriptDir string `json:"scriptDir,omitempty"`
+	ScriptDir *string `json:"scriptDir,omitempty"`
 }
 
 // SabnzbdStatus defines the observed state of Sabnzbd.

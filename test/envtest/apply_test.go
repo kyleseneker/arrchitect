@@ -550,6 +550,14 @@ func TestAdmissionRules(t *testing.T) {
   servers: [{name: Primary, host: news.example.com, port: 563, timeout: 20, sslCiphers: AES128}]
   login: {usernameSecretRef: {name: app, key: username}, passwordSecretRef: {name: app, key: password}}
   quota: {size: 1.5T, period: week, resetDay: 7, resetTime: "3:00", resume: true}`},
+		{name: "SABnzbd settings cleared", kind: "Sabnzbd", spec: conn + `
+  general: {bandwidthMax: "", permissions: "", downloadFree: "", completeFree: ""}
+  folders: {nzbBackupDir: "", scriptDir: ""}
+  servers: [{name: Primary, host: news.example.com, port: 563, sslCiphers: ""}]
+  categories: [{name: tv, dir: ""}]`},
+		{name: "an empty SABnzbd complete folder", kind: "Sabnzbd", spec: conn + `
+  folders: {completeDir: ""}`,
+			rejected: "should be at least 1 chars long"},
 		{name: "SABnzbd categories with different names", kind: "Sabnzbd", spec: conn + `
   categories: [{name: tv}, {name: TV-4K}, {name: movies}]`},
 		{name: "SABnzbd categories that differ only in capitals", kind: "Sabnzbd", spec: conn + `

@@ -44,8 +44,8 @@ func TestSabnzbdExportsMiscServersAndCategories(t *testing.T) {
 				"ssl_ciphers":"AES128"}],
 			"categories":[{"name":"*","dir":"","script":"None","priority":0,"pp":"3"},
 				{"name":"tv","dir":"tv","script":"","priority":-100,"pp":""}]}`)
-	assert.Equal(t, &downloadsv1alpha1.SabnzbdFolders{CompleteDir: "/done", DownloadDir: "/incomplete", ScriptDir: "/scripts"}, cfg.Spec.Folders)
-	assert.Equal(t, "50M", cfg.Spec.General.BandwidthMax)
+	assert.Equal(t, &downloadsv1alpha1.SabnzbdFolders{CompleteDir: "/done", DownloadDir: "/incomplete", ScriptDir: new("/scripts")}, cfg.Spec.Folders)
+	assert.Equal(t, "50M", *cfg.Spec.General.BandwidthMax)
 	assert.True(t, *cfg.Spec.General.PreCheck)
 	assert.False(t, *cfg.Spec.General.PauseOnPostProcessing)
 	assert.True(t, *cfg.Spec.General.AutoSort)
@@ -60,7 +60,7 @@ func TestSabnzbdExportsMiscServersAndCategories(t *testing.T) {
 	assert.Equal(t, []string{"sabnzbd.media"}, general.HostWhitelist)
 	assert.Equal(t, "days-delete", general.HistoryRetention)
 	assert.Equal(t, int32(30), general.HistoryRetentionNumber)
-	assert.Equal(t, "775", general.Permissions)
+	assert.Equal(t, "775", *general.Permissions)
 	assert.Equal(t, int32(0), *general.PropagationDelay)
 
 	require.Len(t, cfg.Spec.Servers, 1)
@@ -72,14 +72,28 @@ func TestSabnzbdExportsMiscServersAndCategories(t *testing.T) {
 	assert.False(t, *server.Optional)
 	assert.True(t, *server.Required)
 	assert.Equal(t, int32(60), server.Timeout)
-	assert.Equal(t, "AES128", server.SSLCiphers)
+	assert.Equal(t, "AES128", *server.SSLCiphers)
 	assert.Equal(t, "me", res.Secret.StringData[server.UsernameSecretRef.Key])
 	assert.Equal(t, []string{"server-primary-password"}, res.Unfilled)
 
 	assert.Equal(t, []downloadsv1alpha1.SabnzbdCategory{
-		{Name: "*", Script: "None", Priority: "normal", PostProcessing: "delete"},
-		{Name: "tv", Dir: "tv", Priority: "default"},
+		{Name: "*", Dir: new(""), Script: "None", Priority: "normal", PostProcessing: "delete"},
+		{Name: "tv", Dir: new("tv"), Priority: "default"},
 	}, cfg.Spec.Categories)
+}
+
+func TestSabnzbdExportsEmptySettingsItCanClear(t *testing.T) {
+	_, cfg := exportFakeSabnzbd(t, `{
+		"misc":{"complete_dir":"","download_dir":"","nzb_backup_dir":"","script_dir":"","bandwidth_max":"",
+			"cache_limit":"","permissions":"","download_free":"","complete_free":"","pre_script":""},
+		"servers":[{"name":"Primary","host":"news","port":563,"ssl_ciphers":""}]}`)
+
+	assert.Equal(t, &downloadsv1alpha1.SabnzbdFolders{NzbBackupDir: new(""), ScriptDir: new("")}, cfg.Spec.Folders)
+	assert.Equal(t, &downloadsv1alpha1.SabnzbdGeneral{
+		BandwidthMax: new(""), Permissions: new(""), DownloadFree: new(""), CompleteFree: new(""), AutoSort: new(false),
+	}, cfg.Spec.General)
+	require.Len(t, cfg.Spec.Servers, 1)
+	assert.Equal(t, new(""), cfg.Spec.Servers[0].SSLCiphers)
 }
 
 func TestSabnzbdExportsLoginQuotaAndDuplicates(t *testing.T) {
