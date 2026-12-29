@@ -94,10 +94,11 @@ var urlPaths = map[string]bool{
 
 // urlsWithNone are URLs the app takes empty, for none.
 var urlsWithNone = map[string]bool{
-	"seerrs .spec.main.applicationUrl":  true,
-	"seerrs .spec.main.youtubeUrl":      true,
-	"seerrs .spec.sonarr[].externalUrl": true,
-	"seerrs .spec.radarr[].externalUrl": true,
+	"seerrs .spec.main.applicationUrl":              true,
+	"seerrs .spec.main.youtubeUrl":                  true,
+	"seerrs .spec.sonarr[].externalUrl":             true,
+	"seerrs .spec.radarr[].externalUrl":             true,
+	"qbittorrents .spec.preferences.addTrackersUrl": true,
 }
 
 // portsWithNone are ports where the app reads 0 as no port.

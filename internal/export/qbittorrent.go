@@ -167,11 +167,11 @@ func (r *reader) qbExtraPreferences(preferences, prefs map[string]any) {
 	if ratio, ok := prefs["max_ratio"].(float64); ok && ratio >= 0 {
 		preferences["maxRatio"] = ratio
 	}
-	if ips, _ := prefs["banned_IPs"].(string); ips != "" {
+	if ips, ok := prefs["banned_IPs"].(string); ok {
 		preferences["bannedIps"] = strings.Fields(ips)
 	}
-	if trackers, _ := prefs["add_trackers"].(string); strings.TrimSpace(trackers) != "" {
-		var urls []string
+	if trackers, ok := prefs["add_trackers"].(string); ok {
+		urls := []string{}
 		for line := range strings.SplitSeq(trackers, "\n") {
 			if line = strings.TrimSpace(line); line != "" && !slices.Contains(urls, line) {
 				urls = append(urls, line)

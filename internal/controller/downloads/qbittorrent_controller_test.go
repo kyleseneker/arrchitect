@@ -95,7 +95,7 @@ func TestQBPreferencePayloadCoversEverySpecField(t *testing.T) {
 			p.ExcludedFileNames = []string{"*.lnk"}
 			p.WebUIDomainList = []string{"qbittorrent.example.com"}
 			p.WebUIReverseProxiesList = []string{"10.0.0.0/8"}
-			p.BypassAuthSubnetWhitelist = "10.0.0.0/8"
+			p.BypassAuthSubnetWhitelist = new("10.0.0.0/8")
 			p.BannedIPs = []string{"10.0.0.1"}
 			p.AddTrackers = []string{"udp://tracker.example.com:1337/announce"}
 			p.RSSSmartEpisodeFilters = []string{`s(\d+)e(\d+)`}
@@ -130,14 +130,14 @@ func TestQBPreferencePayloadSendsSubnetsAsQBittorrentStoresThem(t *testing.T) {
 		{"IPv6 zone", "fe80::1%eth0,fe80::1%eth0/64", "fe80::1%eth0/128\nfe80::%eth0/64"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{BypassAuthSubnetWhitelist: tt.declared}, nil)
+			got, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{BypassAuthSubnetWhitelist: new(tt.declared)}, nil)
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got["bypass_auth_subnet_whitelist"])
 		})
 	}
 	for _, entry := range []string{"10.0.0.0/33", "10.0.0.256", "10.0.0.0.0", "10..0.1", "10.0.0.0/255.0.255.0", "10.0.0.0/255.255", "2001:db8::/129", "2001:db8::/255.0.0.0", "10.0.0.0/-1", "10.0.0.0/", "example.com"} {
 		t.Run(entry, func(t *testing.T) {
-			_, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{BypassAuthSubnetWhitelist: "10.0.0.0/8," + entry}, nil)
+			_, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{BypassAuthSubnetWhitelist: new("10.0.0.0/8," + entry)}, nil)
 			assert.ErrorContains(t, err, fmt.Sprintf("bypassAuthSubnetWhitelist: %q isn't a subnet", entry))
 		})
 	}
@@ -153,7 +153,7 @@ func TestKeepSameSubnetsComparesWhatTheyMean(t *testing.T) {
 		{"none", "", "::c000:201/128\n10.0.0.0/8"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			payload, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{BypassAuthSubnetWhitelist: "::192.0.2.1,10.0.0.0/8"}, nil)
+			payload, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{BypassAuthSubnetWhitelist: new("::192.0.2.1,10.0.0.0/8")}, nil)
 			require.NoError(t, err)
 			keepSameSubnets(payload, map[string]any{key: tt.stored})
 			assert.Equal(t, tt.want, payload[key])
@@ -228,13 +228,17 @@ func TestQBPreferencePayloadConvertsWhatQBittorrentStoresDifferently(t *testing.
 	}, got)
 }
 
-func TestQBPreferencePayloadClearsAnEmptyList(t *testing.T) {
-	got, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{
-		WebUIReverseProxiesList: []string{}, ExcludedFileNames: []string{}, RSSSmartEpisodeFilters: []string{},
-	}, nil)
+func TestQBPreferencePayloadClearsWhatIsSetEmpty(t *testing.T) {
+	var prefs downloadsv1alpha1.QBittorrentPreferences
+	require.NoError(t, json.Unmarshal([]byte(`{"webUiReverseProxiesList": [], "excludedFileNames": [], "rssSmartEpisodeFilters": [],
+		"bannedIps": [], "addTrackers": [], "addTrackersUrl": "", "bypassAuthSubnetWhitelist": "", "proxyIp": "", "ipFilterPath": "",
+		"autorunProgram": "", "autorunOnTorrentAddedProgram": ""}`), &prefs))
+	got, err := qbPreferencePayload(&prefs, nil)
 	require.NoError(t, err)
 	assert.Equal(t, map[string]any{
 		"web_ui_reverse_proxies_list": "", "excluded_file_names": "", "rss_smart_episode_filters": "",
+		"banned_IPs": "", "add_trackers": "", "add_trackers_url": "", "bypass_auth_subnet_whitelist": "", "proxy_ip": "", "ip_filter_path": "",
+		"autorun_program": "", "autorun_on_torrent_added_program": "",
 	}, got)
 }
 
@@ -299,7 +303,7 @@ func TestQBObserveReadsWithoutChangingPreferencesOrCategories(t *testing.T) {
 				UsernameSecretRef: commonv1alpha1.SecretKeyRef{Name: "creds", Key: "user"}, PasswordSecretRef: commonv1alpha1.SecretKeyRef{Name: "creds", Key: "password"}}
 			cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: policy}
 			cfg.Spec.Preferences = &downloadsv1alpha1.QBittorrentPreferences{SavePath: tt.path}
-			cfg.Spec.Categories = []downloadsv1alpha1.QBittorrentCategory{{Name: "tv", SavePath: tt.path}}
+			cfg.Spec.Categories = []downloadsv1alpha1.QBittorrentCategory{{Name: "tv", SavePath: new(tt.path)}}
 			switch tt.name {
 			case "empty spec":
 				cfg.Spec.Preferences = nil
@@ -369,7 +373,7 @@ func TestQBEnforceWritesOnlyWhatDiffers(t *testing.T) {
 				UsernameSecretRef: commonv1alpha1.SecretKeyRef{Name: "creds", Key: "user"},
 				PasswordSecretRef: commonv1alpha1.SecretKeyRef{Name: "creds", Key: "password"}}
 			cfg.Spec.Preferences = &downloadsv1alpha1.QBittorrentPreferences{SavePath: tt.path}
-			cfg.Spec.Categories = []downloadsv1alpha1.QBittorrentCategory{{Name: "tv", SavePath: tt.path}}
+			cfg.Spec.Categories = []downloadsv1alpha1.QBittorrentCategory{{Name: "tv", SavePath: new(tt.path)}}
 			secret := &corev1.Secret{Name: "creds", Namespace: "media",
 				Data: map[string][]byte{"user": []byte("admin"), "password": []byte("pw")}}
 			c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(cfg, secret).
@@ -420,7 +424,7 @@ func qbConfig(url string, categories ...string) *downloadsv1alpha1.QBittorrent {
 		UsernameSecretRef: commonv1alpha1.SecretKeyRef{Name: "creds", Key: "user"},
 		PasswordSecretRef: commonv1alpha1.SecretKeyRef{Name: "creds", Key: "password"}}
 	for _, name := range categories {
-		cfg.Spec.Categories = append(cfg.Spec.Categories, downloadsv1alpha1.QBittorrentCategory{Name: name, SavePath: "/downloads/" + name})
+		cfg.Spec.Categories = append(cfg.Spec.Categories, downloadsv1alpha1.QBittorrentCategory{Name: name, SavePath: new("/downloads/" + name)})
 	}
 	return cfg
 }
@@ -485,6 +489,15 @@ func TestQBLeavesAnUndeclaredCategorySavePathAlone(t *testing.T) {
 	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "Observe"}
 	got := runQB(t, cfg)
 	assertObserved(t, got.Status.Conditions, "Observed", metav1.ConditionFalse)
+}
+
+func TestQBClearsACategorySavePathSetEmpty(t *testing.T) {
+	app := &fakeQB{categories: qbCategories("tv")}
+	cfg := qbConfig(app.serve(t))
+	require.NoError(t, json.Unmarshal([]byte(`[{"name": "tv", "savePath": ""}]`), &cfg.Spec.Categories))
+
+	runQB(t, cfg)
+	assert.Equal(t, []string{"POST /api/v2/torrents/editCategory"}, app.writes)
 }
 
 // assertObserved checks Ready's reason and, unless drifted is empty, the

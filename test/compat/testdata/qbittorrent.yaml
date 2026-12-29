@@ -137,4 +137,5 @@ spec:
       torrentParams:
         category: tv
         tags: [rss]
+        savePath: /downloads/rss
         contentLayout: Subfolder

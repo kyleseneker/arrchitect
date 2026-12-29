@@ -152,10 +152,9 @@ type QBittorrentPreferences struct {
 	BypassAuthSubnetWhitelistEnabled *bool `json:"bypassAuthSubnetWhitelistEnabled,omitempty"`
 
 	// bypassAuthSubnetWhitelist is the list of subnets allowed to skip the WebUI
-	// login, separated by commas or newlines.
+	// login, separated by commas or newlines. An empty string allows none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	BypassAuthSubnetWhitelist string `json:"bypassAuthSubnetWhitelist,omitempty"`
+	BypassAuthSubnetWhitelist *string `json:"bypassAuthSubnetWhitelist,omitempty"`
 
 	// bypassLocalAuth lets clients on localhost skip the WebUI login, such as a
 	// VPN sidecar that sets listenPort to the port the VPN forwards.
@@ -409,10 +408,9 @@ type QBittorrentPreferences struct {
 	// +kubebuilder:validation:Enum=None;HTTP;SOCKS5;SOCKS4
 	ProxyType string `json:"proxyType,omitempty"`
 
-	// proxyIp is the proxy's host name or address.
+	// proxyIp is the proxy's host name or address. An empty string clears it.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ProxyIP string `json:"proxyIp,omitempty"`
+	ProxyIP *string `json:"proxyIp,omitempty"`
 
 	// proxyPort is the proxy's port.
 	// +optional
@@ -503,23 +501,22 @@ type QBittorrentPreferences struct {
 	IPFilterEnabled *bool `json:"ipFilterEnabled,omitempty"`
 
 	// ipFilterPath is the blocklist file, in .dat, .p2p or .p2b format, as
-	// qBittorrent sees it.
+	// qBittorrent sees it. An empty string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	IPFilterPath string `json:"ipFilterPath,omitempty"`
+	IPFilterPath *string `json:"ipFilterPath,omitempty"`
 
 	// ipFilterTrackers applies the IP filter to trackers as well as peers.
 	// +optional
 	IPFilterTrackers *bool `json:"ipFilterTrackers,omitempty"`
 
-	// bannedIps are peer addresses qBittorrent refuses, IPv4 or IPv6.
+	// bannedIps are peer addresses qBittorrent refuses, IPv4 or IPv6. An empty
+	// list unbans them all.
 	// +optional
 	// +listType=set
-	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:MaxItems=1000
 	// +kubebuilder:validation:items:MaxLength=45
 	// +kubebuilder:validation:XValidation:rule="self.all(a, isIP(a))",message="bannedIps holds IP addresses"
-	BannedIPs []string `json:"bannedIps,omitempty"`
+	BannedIPs []string `json:"bannedIps,omitzero"`
 
 	// autorunOnTorrentAddedEnabled runs autorunOnTorrentAddedProgram when a
 	// torrent is added.
@@ -528,31 +525,30 @@ type QBittorrentPreferences struct {
 
 	// autorunOnTorrentAddedProgram is the command run when a torrent is added,
 	// with qBittorrent's parameters such as %N for its name and %I for its hash.
+	// An empty string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	AutorunOnTorrentAddedProgram string `json:"autorunOnTorrentAddedProgram,omitempty"`
+	AutorunOnTorrentAddedProgram *string `json:"autorunOnTorrentAddedProgram,omitempty"`
 
 	// autorunEnabled runs autorunProgram when a torrent finishes.
 	// +optional
 	AutorunEnabled *bool `json:"autorunEnabled,omitempty"`
 
 	// autorunProgram is the command run when a torrent finishes, with the same
-	// parameters as autorunOnTorrentAddedProgram.
+	// parameters as autorunOnTorrentAddedProgram. An empty string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	AutorunProgram string `json:"autorunProgram,omitempty"`
+	AutorunProgram *string `json:"autorunProgram,omitempty"`
 
 	// addTrackersEnabled adds addTrackers to every new torrent.
 	// +optional
 	AddTrackersEnabled *bool `json:"addTrackersEnabled,omitempty"`
 
 	// addTrackers are tracker URLs added to new torrents, each in its own tier.
+	// An empty list means none.
 	// +optional
 	// +listType=set
-	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:items:MinLength=1
 	// +kubebuilder:validation:items:Pattern=`^\S+$`
-	AddTrackers []string `json:"addTrackers,omitempty"`
+	AddTrackers []string `json:"addTrackers,omitzero"`
 
 	// addTrackersFromUrlEnabled adds the trackers listed at addTrackersUrl to
 	// every new torrent.
@@ -560,11 +556,10 @@ type QBittorrentPreferences struct {
 	AddTrackersFromURLEnabled *bool `json:"addTrackersFromUrlEnabled,omitempty"`
 
 	// addTrackersUrl is a tracker list qBittorrent downloads, one tracker a
-	// line.
+	// line. An empty string means none.
 	// +optional
-	// +kubebuilder:validation:Pattern=`^https?://`
-	// +kubebuilder:validation:MinLength=1
-	AddTrackersURL string `json:"addTrackersUrl,omitempty"`
+	// +kubebuilder:validation:Pattern=`^$|^https?://`
+	AddTrackersURL *string `json:"addTrackersUrl,omitempty"`
 }
 
 // QBittorrentCategory defines a download category with its save path.
@@ -574,10 +569,10 @@ type QBittorrentCategory struct {
 	// +kubebuilder:validation:MinLength=1
 	Name string `json:"name,omitempty"`
 
-	// savePath is the save path for this category.
+	// savePath is the save path for this category. An empty string means a folder
+	// named after the category in the default save path.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	SavePath string `json:"savePath,omitempty"`
+	SavePath *string `json:"savePath,omitempty"`
 }
 
 // QBittorrentRSSFeed is an RSS feed qBittorrent reads.
@@ -665,10 +660,9 @@ type QBittorrentRSSTorrentParams struct {
 	Tags []string `json:"tags,omitempty"`
 
 	// savePath is where the torrents are saved, in place of the category's or
-	// the default path.
+	// the default path. An empty string means one of those.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	SavePath string `json:"savePath,omitempty"`
+	SavePath *string `json:"savePath,omitempty"`
 
 	// useAutoTmm has automatic torrent management choose the torrents' paths
 	// from their category.

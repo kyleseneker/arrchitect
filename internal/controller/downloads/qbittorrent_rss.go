@@ -197,8 +197,8 @@ func qbRSSTorrentParams(p downloadsv1alpha1.QBittorrentRSSTorrentParams) map[str
 		slices.Sort(tags)
 		params["tags"] = tags
 	}
-	if p.SavePath != "" {
-		params["save_path"] = qbPath(p.SavePath)
+	if p.SavePath != nil {
+		params["save_path"] = qbPath(*p.SavePath)
 	}
 	for key, value := range map[string]*bool{
 		"use_auto_tmm": p.UseAutoTMM, "stopped": p.Stopped, "add_to_top_of_queue": p.AddToTopOfQueue,
