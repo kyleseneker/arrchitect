@@ -61,7 +61,12 @@ func TestTdarr(t *testing.T) {
 		fixture: "tdarr.yaml",
 		update: `[
 			{"op": "replace", "path": "/spec/workers/0/transcodeCpu", "value": 2},
-			{"op": "replace", "path": "/spec/flows/0/description", "value": "Checks the container"},
+			{"op": "replace", "path": "/spec/settings/notificationsCustomText", "value": ""},
+			{"op": "replace", "path": "/spec/flows/0/description", "value": ""},
+			{"op": "replace", "path": "/spec/libraries/0/foldersToIgnore", "value": ""},
+			{"op": "replace", "path": "/spec/libraries/0/filterResolutionsSkip", "value": ""},
+			{"op": "replace", "path": "/spec/libraries/0/filterCodecsSkip", "value": ""},
+			{"op": "replace", "path": "/spec/libraries/0/filterContainersSkip", "value": ""},
 			{"op": "replace", "path": "/spec/libraries/0/folderWatchScanInterval", "value": 90},
 			{"op": "replace", "path": "/spec/libraries/0/pluginStack", "value": []},
 			{"op": "replace", "path": "/spec/libraries/0/variables/1/valueFrom/secretKeyRef/key", "value": "new-variable"}
@@ -71,7 +76,17 @@ func TestTdarr(t *testing.T) {
 				compatMoviesVariables(t, tc))
 			lib, err := tc.GetByID(context.Background(), "LibrarySettingsJSONDB", "compatMovies")
 			require.NoError(t, err)
-			assert.Empty(t, lib["pluginIDs"], "the plugin stack wasn't cleared")
+			for _, key := range []string{
+				"pluginIDs", "foldersToIgnore", "filterResolutionsSkip", "filterCodecsSkip", "filterContainersSkip",
+			} {
+				assert.Empty(t, lib[key], "%s wasn't cleared", key)
+			}
+			flow, err := tc.GetByID(context.Background(), "FlowsJSONDB", "compatFlow1")
+			require.NoError(t, err)
+			assert.Empty(t, flow["description"], "the flow's description wasn't cleared")
+			globals, err := tc.GetByID(context.Background(), "SettingsGlobalJSONDB", "globalsettings")
+			require.NoError(t, err)
+			assert.Empty(t, globals["notificationsCustomText"], "the notification text wasn't cleared")
 		},
 		export: "tdarr",
 		vars:   map[string]string{"URL": proxy.url()},

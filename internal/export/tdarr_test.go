@@ -15,7 +15,7 @@ import (
 
 var fakeTdarrCollections = map[string]string{
 	"LibrarySettingsJSONDB": `[{"_id":"movies","name":"Movies","folder":"/media/movies","handbrakescan":false,"ffmpegscan":true,
-		"filterCodecsSkip":"hevc","filterHardlinked":true,"folderWatchScanInterval":30,"foldersToIgnoreCaseInsensitive":true,
+		"filterCodecsSkip":"hevc","filterContainersSkip":"","foldersToIgnore":"","cache":"","filterHardlinked":true,"folderWatchScanInterval":30,"foldersToIgnoreCaseInsensitive":true,
 		"decisionMaker":{"settingsFlows":true,"settingsPlugin":false},"priority":1,"flowId":"flow1",
 		"schedule":[{"checked":true},{"checked":false}],
 		"pluginIDs":[{"_id":"plugin2","id":"Second","checked":true,"source":"Community","priority":1,"InputsDB":{}},
@@ -71,7 +71,10 @@ func TestTdarrExportsLibrariesFlowsAndWorkers(t *testing.T) {
 	token := movies.Variables[1]
 	assert.Equal(t, "notify_token", token.Name)
 	assert.Equal(t, "t0ken", res.Secret.StringData[token.ValueFrom.SecretKeyRef.Key], "a variable named like a credential goes to the Secret")
-	assert.Equal(t, "hevc", movies.FilterCodecsSkip)
+	assert.Equal(t, new("hevc"), movies.FilterCodecsSkip)
+	assert.Equal(t, new(""), movies.FilterContainersSkip, "a setting empty in Tdarr is exported as empty")
+	assert.Equal(t, new(""), movies.FoldersToIgnore)
+	assert.Nil(t, movies.FilterResolutionsSkip, "a setting Tdarr doesn't have is left out")
 	assert.True(t, *movies.FilterHardlinked)
 	assert.Equal(t, int32(30), movies.FolderWatchScanInterval)
 	assert.True(t, *movies.FoldersToIgnoreCaseInsensitive)
@@ -88,7 +91,7 @@ func TestTdarrExportsLibrariesFlowsAndWorkers(t *testing.T) {
 	require.NotNil(t, settings)
 	assert.True(t, *settings.AutoAcceptTranscodes)
 	assert.Equal(t, int32(50), *settings.StagedFileLimit)
-	assert.Empty(t, settings.NotificationsCustomText)
+	assert.Equal(t, new(""), settings.NotificationsCustomText)
 	require.NotNil(t, settings.NotificationsDiscordWebhookSecretRef)
 	assert.Equal(t, "https://discord.example/hook", res.Secret.StringData[settings.NotificationsDiscordWebhookSecretRef.Key])
 	assert.Contains(t, res.Warnings,
@@ -99,6 +102,7 @@ func TestTdarrExportsLibrariesFlowsAndWorkers(t *testing.T) {
 
 	require.Len(t, cfg.Spec.Flows, 1)
 	assert.Equal(t, "flow1", cfg.Spec.Flows[0].ID)
+	assert.Equal(t, new(""), cfg.Spec.Flows[0].Description)
 	assert.JSONEq(t, `{"id":"n1"}`, string(cfg.Spec.Flows[0].FlowPlugins[0].Raw))
 
 	require.Len(t, cfg.Spec.Workers, 2, "every node's workers are exported")

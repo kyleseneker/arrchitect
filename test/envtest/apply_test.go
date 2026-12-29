@@ -969,6 +969,17 @@ func TestAdmissionRules(t *testing.T) {
 			rejected: "at most one of the fields in [lastValue customValue] may be set"},
 		{name: "Tdarr workers turned off", kind: "Tdarr", spec: conn + `
   workers: [{nodeName: InternalNode, transcodeCpu: 0, transcodeGpu: 0, healthcheckCpu: 0, healthcheckGpu: 0}]`},
+		{name: "Tdarr settings cleared", kind: "Tdarr", spec: conn + `
+  settings: {notificationsCustomText: ""}
+  flows: [{id: flow1, name: Remux, description: "", flowPlugins: [], flowEdges: []}]
+  libraries:
+    - id: tv
+      name: TV
+      folder: /media/tv
+      foldersToIgnore: ""
+      filterResolutionsSkip: ""
+      filterCodecsSkip: ""
+      filterContainersSkip: ""`},
 		{name: "a negative Tdarr worker count", kind: "Tdarr", spec: conn + `
   workers: [{nodeName: InternalNode, transcodeCpu: -1}]`,
 			rejected: "should be greater than or equal to 0"},

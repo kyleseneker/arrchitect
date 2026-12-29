@@ -176,7 +176,7 @@ func (s *tdarrSync) library(ctx context.Context, lib transcodev1alpha1.TdarrLibr
 	// A new library processes every hour; a schedule set in Tdarr afterwards is kept.
 	onCreate := map[string]any{"schedule": alwaysOnSchedule()}
 	// Tdarr's scanner splits foldersToIgnore, so a new library can't go without it.
-	if lib.FoldersToIgnore == "" {
+	if lib.FoldersToIgnore == nil {
 		onCreate["foldersToIgnore"] = ""
 	}
 	if err := s.upsertDoc(ctx, "libraries", "LibrarySettingsJSONDB", lib.ID, buildTdarrLibraryDoc(lib), onCreate); err != nil {
@@ -358,9 +358,6 @@ func buildTdarrLibraryDoc(lib transcodev1alpha1.TdarrLibrary) map[string]any {
 		"_id":  lib.ID,
 		"name": lib.Name,
 	}
-	if lib.FoldersToIgnore != "" {
-		obj["foldersToIgnore"] = lib.FoldersToIgnore
-	}
 	if lib.Folder != "" {
 		obj["folder"] = lib.Folder
 	}
@@ -376,12 +373,12 @@ func buildTdarrLibraryDoc(lib transcodev1alpha1.TdarrLibrary) map[string]any {
 	if lib.FolderWatching != nil {
 		obj["folderWatching"] = *lib.FolderWatching
 	}
-	for key, value := range map[string]string{
-		"filterResolutionsSkip": lib.FilterResolutionsSkip, "filterCodecsSkip": lib.FilterCodecsSkip,
-		"filterContainersSkip": lib.FilterContainersSkip,
+	for key, value := range map[string]*string{
+		"foldersToIgnore": lib.FoldersToIgnore, "filterResolutionsSkip": lib.FilterResolutionsSkip,
+		"filterCodecsSkip": lib.FilterCodecsSkip, "filterContainersSkip": lib.FilterContainersSkip,
 	} {
-		if value != "" {
-			obj[key] = value
+		if value != nil {
+			obj[key] = *value
 		}
 	}
 	for key, value := range map[string]*bool{
@@ -455,8 +452,8 @@ func (s *tdarrSync) flow(ctx context.Context, flow transcodev1alpha1.TdarrFlow) 
 		"_id":  flow.ID,
 		"name": flow.Name,
 	}
-	if flow.Description != "" {
-		obj["description"] = flow.Description
+	if flow.Description != nil {
+		obj["description"] = *flow.Description
 	}
 
 	plugins, err := decodeRawList(flow.FlowPlugins)

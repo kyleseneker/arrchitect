@@ -370,9 +370,55 @@ func TestPluginStackIsWrittenAsPluginIDs(t *testing.T) {
 
 func TestLibraryDocCarriesFoldersToIgnore(t *testing.T) {
 	got := buildTdarrLibraryDoc(transcodev1alpha1.TdarrLibrary{
-		ID: "movies", Name: "Movies", FoldersToIgnore: "extras,featurettes",
+		ID: "movies", Name: "Movies", FoldersToIgnore: new("extras,featurettes"),
 	})
 	assert.Equal(t, "extras,featurettes", got["foldersToIgnore"], "foldersToIgnore not carried through")
+}
+
+func TestTdarrClearsWhatIsSetEmpty(t *testing.T) {
+	app := &fakeTdarr{docFound: true, stored: map[string]any{
+		"_id": "movies", "name": "Movies", "folder": "/media/movies", "foldersToIgnore": "extras", "filterResolutionsSkip": "480p",
+		"filterCodecsSkip": "hevc", "filterContainersSkip": "iso", "notificationsCustomText": "home",
+	}}
+	cfg := tdarrConfig(app.serve(t))
+	cfg.Spec.Libraries = []transcodev1alpha1.TdarrLibrary{{
+		ID: "movies", Name: "Movies", Folder: "/media/movies", FoldersToIgnore: new(""), FilterResolutionsSkip: new(""),
+		FilterCodecsSkip: new(""),
+	}}
+	cfg.Spec.Settings = &transcodev1alpha1.TdarrSettings{NotificationsCustomText: new("")}
+
+	c := runTdarr(t, cfg, true)
+
+	require.Equal(t, conditionTrue, tdarrReadyStatus(t, c))
+	app.mu.Lock()
+	defer app.mu.Unlock()
+	require.Len(t, app.libWrites, 1)
+	sent := app.libWrites[0].obj
+	for _, key := range []string{"foldersToIgnore", "filterResolutionsSkip", "filterCodecsSkip"} {
+		assert.Equal(t, "", sent[key], key)
+	}
+	assert.NotContains(t, sent, "filterContainersSkip", "a filter that was left out was sent")
+	require.Len(t, app.settingsWrites, 1)
+	assert.Equal(t, map[string]any{"notificationsCustomText": ""}, app.settingsWrites[0].obj)
+}
+
+func TestTdarrClearsAFlowDescriptionSetEmpty(t *testing.T) {
+	app := &fakeTdarr{docFound: true, stored: map[string]any{
+		"_id": "flow1", "name": "Prep", "description": "old", "flowPlugins": []any{}, "flowEdges": []any{},
+	}}
+	cfg := tdarrConfig(app.serve(t))
+	cfg.Spec.Flows = []transcodev1alpha1.TdarrFlow{{
+		ID: "flow1", Name: "Prep", FlowPlugins: []runtime.RawExtension{}, FlowEdges: []runtime.RawExtension{},
+	}}
+	runTdarr(t, cfg, true)
+	assert.False(t, app.ranOp("update"), "a description that was left out was changed")
+
+	cfg = tdarrConfig(cfg.Spec.Connection.URL)
+	cfg.Spec.Flows = []transcodev1alpha1.TdarrFlow{{
+		ID: "flow1", Name: "Prep", Description: new(""), FlowPlugins: []runtime.RawExtension{}, FlowEdges: []runtime.RawExtension{},
+	}}
+	runTdarr(t, cfg, true)
+	assert.True(t, app.ranOp("update"), "the description wasn't cleared")
 }
 
 // Flows read library variables as args.userVariables.library.<key>, which Tdarr
@@ -694,7 +740,7 @@ func fullyPopulatedLibrary() transcodev1alpha1.TdarrLibrary {
 	return transcodev1alpha1.TdarrLibrary{
 		ID: "movies", Name: "Movies", Folder: "/data/media/movies",
 		Cache: "/temp", Container: "mkv", ContainerFilter: "mkv,mp4",
-		FoldersToIgnore: "extras", FolderWatching: new(false),
+		FoldersToIgnore: new("extras"), FolderWatching: new(false),
 		ProcessLibrary: new(true), ProcessTranscodes: new(true), ProcessHealthChecks: new(true),
 		HealthCheckMode: "thorough", DecisionMode: "flows",
 		ScanOnStart: new(true), ScheduledScanFindNew: new(true), ScannerThreadCount: new(int32(1)),
@@ -702,8 +748,8 @@ func fullyPopulatedLibrary() transcodev1alpha1.TdarrLibrary {
 		PluginStack: []string{"Tdarr_Plugin_x"},
 		Variables:   variables("k", "v"),
 
-		FoldersToIgnoreCaseInsensitive: new(true), FilterResolutionsSkip: "480p", FilterCodecsSkip: "hevc",
-		FilterContainersSkip: "mkv", FilterHardlinked: new(true), UseFsEvents: new(false), FolderWatchScanInterval: int32(30),
+		FoldersToIgnoreCaseInsensitive: new(true), FilterResolutionsSkip: new("480p"), FilterCodecsSkip: new("hevc"),
+		FilterContainersSkip: new("mkv"), FilterHardlinked: new(true), UseFsEvents: new(false), FolderWatchScanInterval: int32(30),
 	}
 }
 
