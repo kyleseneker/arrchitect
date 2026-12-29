@@ -174,6 +174,7 @@ type QBittorrentPreferences struct {
 	// validation is on; * accepts any.
 	// +optional
 	// +listType=set
+	// +kubebuilder:validation:XValidation:rule="size(self) > 0",message="qBittorrent refuses every host name when webUiDomainList is empty; use * to accept any"
 	// +kubebuilder:validation:items:MinLength=1
 	WebUIDomainList []string `json:"webUiDomainList,omitempty"`
 
@@ -202,7 +203,7 @@ type QBittorrentPreferences struct {
 	// +optional
 	// +listType=set
 	// +kubebuilder:validation:items:MinLength=1
-	WebUIReverseProxiesList []string `json:"webUiReverseProxiesList,omitempty"`
+	WebUIReverseProxiesList []string `json:"webUiReverseProxiesList,omitzero"`
 
 	// tempPath is where incomplete downloads go while tempPathEnabled is on.
 	// +optional
@@ -256,7 +257,7 @@ type QBittorrentPreferences struct {
 	// excludedFileNames are file name patterns to skip, such as *.lnk.
 	// +optional
 	// +listType=set
-	ExcludedFileNames []string `json:"excludedFileNames,omitempty"`
+	ExcludedFileNames []string `json:"excludedFileNames,omitzero"`
 
 	// dlLimit is the global download speed limit in KiB/s. 0 means unlimited.
 	// +optional
@@ -490,11 +491,12 @@ type QBittorrentPreferences struct {
 	RSSDownloadRepackProperEpisodes *bool `json:"rssDownloadRepackProperEpisodes,omitempty"`
 
 	// rssSmartEpisodeFilters are the regular expressions the smart filter finds
-	// season and episode numbers with.
+	// season and episode numbers with. An empty list finds none, so the smart
+	// filter lets every episode through.
 	// +optional
 	// +listType=atomic
 	// +kubebuilder:validation:items:MinLength=1
-	RSSSmartEpisodeFilters []string `json:"rssSmartEpisodeFilters,omitempty"`
+	RSSSmartEpisodeFilters []string `json:"rssSmartEpisodeFilters,omitzero"`
 
 	// ipFilterEnabled blocks the peers ipFilterPath lists.
 	// +optional

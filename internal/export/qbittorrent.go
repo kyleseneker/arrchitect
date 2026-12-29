@@ -44,21 +44,7 @@ func exportQBittorrent(r *reader) (map[string]any, error) {
 			}
 		}
 	}
-	if names, _ := prefs["excluded_file_names"].(string); names != "" {
-		preferences["excludedFileNames"] = strings.Split(names, "\n")
-	}
-	for field, key := range map[string]string{"webUiDomainList": "web_ui_domain_list", "webUiReverseProxiesList": "web_ui_reverse_proxies_list"} {
-		var entries []any
-		list, _ := prefs[key].(string)
-		for entry := range strings.SplitSeq(list, ";") {
-			if entry = strings.TrimSpace(entry); entry != "" {
-				entries = append(entries, entry)
-			}
-		}
-		if len(entries) > 0 {
-			preferences[field] = entries
-		}
-	}
+	qbLists(prefs, preferences)
 	if mode, ok := prefs["encryption"].(float64); ok {
 		for name, value := range qbclient.Encryptions {
 			if float64(value) == mode {
@@ -99,6 +85,28 @@ func exportQBittorrent(r *reader) (map[string]any, error) {
 		return nil, err
 	}
 	return spec, nil
+}
+
+// qbLists adds the lists qBittorrent reports as one text. An empty one is
+// written as [], except webUiDomainList, which admission refuses empty.
+func qbLists(prefs, preferences map[string]any) {
+	for field, key := range map[string]string{"excludedFileNames": "excluded_file_names", "rssSmartEpisodeFilters": "rss_smart_episode_filters"} {
+		if lines, ok := prefs[key].(string); ok {
+			preferences[field] = slices.DeleteFunc(strings.Split(lines, "\n"), func(line string) bool { return line == "" })
+		}
+	}
+	for field, key := range map[string]string{"webUiDomainList": "web_ui_domain_list", "webUiReverseProxiesList": "web_ui_reverse_proxies_list"} {
+		list, reported := prefs[key].(string)
+		entries := []any{}
+		for entry := range strings.SplitSeq(list, ";") {
+			if entry = strings.TrimSpace(entry); entry != "" {
+				entries = append(entries, entry)
+			}
+		}
+		if reported && (len(entries) > 0 || field != "webUiDomainList") {
+			preferences[field] = entries
+		}
+	}
 }
 
 // exportQBRSS exports the RSS feeds, by path, and the download rules.
@@ -158,9 +166,6 @@ func (r *reader) qbExtraPreferences(preferences, prefs map[string]any) {
 	// qBittorrent reports -1 for no limit, which maxRatioEnabled covers.
 	if ratio, ok := prefs["max_ratio"].(float64); ok && ratio >= 0 {
 		preferences["maxRatio"] = ratio
-	}
-	if filters, _ := prefs["rss_smart_episode_filters"].(string); filters != "" {
-		preferences["rssSmartEpisodeFilters"] = strings.Split(filters, "\n")
 	}
 	if ips, _ := prefs["banned_IPs"].(string); ips != "" {
 		preferences["bannedIps"] = strings.Fields(ips)

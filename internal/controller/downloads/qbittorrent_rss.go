@@ -193,7 +193,9 @@ func qbRSSTorrentParams(p downloadsv1alpha1.QBittorrentRSSTorrentParams) map[str
 		params["category"] = *p.Category
 	}
 	if p.Tags != nil {
-		params["tags"] = slices.Sorted(slices.Values(p.Tags))
+		tags := slices.Clone(p.Tags)
+		slices.Sort(tags)
+		params["tags"] = tags
 	}
 	if p.SavePath != "" {
 		params["save_path"] = qbPath(p.SavePath)

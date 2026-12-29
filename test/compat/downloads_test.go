@@ -180,18 +180,29 @@ func TestQBittorrent(t *testing.T) {
 		update: `[
 			{"op": "replace", "path": "/spec/categories/0/savePath", "value": "/downloads/complete/series"},
 			{"op": "replace", "path": "/spec/preferences/bannedIps", "value": ["10.0.0.3"]},
-			{"op": "replace", "path": "/spec/rssRules/0/mustContain", "value": "Compat Show 2160p"}
+			{"op": "replace", "path": "/spec/preferences/webUiReverseProxiesList", "value": []},
+			{"op": "replace", "path": "/spec/preferences/excludedFileNames", "value": []},
+			{"op": "replace", "path": "/spec/preferences/rssSmartEpisodeFilters", "value": []},
+			{"op": "replace", "path": "/spec/rssRules/0/mustContain", "value": "Compat Show 2160p"},
+			{"op": "replace", "path": "/spec/rssRules/0/torrentParams/tags", "value": []}
 		]`,
 		verifyUpdate: func(t *testing.T) {
 			hc := qbittorrentClient(t, qbit.url(), password)
 			prefs, err := hc.GetJSON(context.Background(), "/api/v2/app/preferences")
 			require.NoError(t, err)
 			assert.Equal(t, "10.0.0.3", prefs["banned_IPs"])
+			for _, list := range []string{"web_ui_reverse_proxies_list", "excluded_file_names", "rss_smart_episode_filters"} {
+				assert.Empty(t, prefs[list], "%s wasn't cleared", list)
+			}
 			rules, err := hc.GetJSON(context.Background(), "/api/v2/rss/rules")
 			require.NoError(t, err)
 			rule, _ := rules["Compat Show"].(map[string]any)
 			assert.Equal(t, "Compat Show 2160p", rule["mustContain"])
 			assert.Equal(t, "x265", rule["mustNotContain"], "the update kept the fields it didn't change")
+			params, ok := rule["torrentParams"].(map[string]any)
+			require.True(t, ok, "the update lost the rule's torrentParams: %v", rule)
+			assert.Equal(t, "tv", params["category"], "clearing the tags kept the category")
+			assert.Empty(t, params["tags"], "the rule's tags weren't cleared")
 			categories, err := hc.GetJSON(context.Background(), "/api/v2/torrents/categories")
 			require.NoError(t, err)
 			tv, _ := categories["tv"].(map[string]any)

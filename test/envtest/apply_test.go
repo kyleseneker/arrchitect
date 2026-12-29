@@ -401,6 +401,19 @@ func TestAdmissionRules(t *testing.T) {
     usernameSecretRef: {name: app, key: username}
     passwordSecretRef: {name: app, key: password}
   rssRules: [{name: Show, torrentParams: {}}]`},
+		{name: "qBittorrent lists cleared", kind: "QBittorrent", spec: `
+  connection:
+    url: http://qbittorrent:8080
+    usernameSecretRef: {name: app, key: username}
+    passwordSecretRef: {name: app, key: password}
+  preferences: {webUiReverseProxiesList: [], excludedFileNames: [], rssSmartEpisodeFilters: []}`},
+		{name: "an empty qBittorrent domain list", kind: "QBittorrent", spec: `
+  connection:
+    url: http://qbittorrent:8080
+    usernameSecretRef: {name: app, key: username}
+    passwordSecretRef: {name: app, key: password}
+  preferences: {webUiDomainList: []}`,
+			rejected: "use * to accept any"},
 		{name: "a qBittorrent web UI port out of range", kind: "QBittorrent", spec: `
   connection:
     url: http://qbittorrent:8080

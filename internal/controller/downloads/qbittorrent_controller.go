@@ -120,13 +120,13 @@ func qbPreferencePayload(prefs *downloadsv1alpha1.QBittorrentPreferences, secret
 		}
 		out["bypass_auth_subnet_whitelist"] = subnets
 	}
-	if len(prefs.ExcludedFileNames) > 0 {
+	if prefs.ExcludedFileNames != nil {
 		out["excluded_file_names"] = strings.Join(prefs.ExcludedFileNames, "\n")
 	}
 	if len(prefs.WebUIDomainList) > 0 {
 		out["web_ui_domain_list"] = strings.Join(prefs.WebUIDomainList, ";")
 	}
-	if len(prefs.WebUIReverseProxiesList) > 0 {
+	if prefs.WebUIReverseProxiesList != nil {
 		out["web_ui_reverse_proxies_list"] = strings.Join(prefs.WebUIReverseProxiesList, ";")
 	}
 	if len(prefs.BannedIPs) > 0 {
@@ -139,7 +139,7 @@ func qbPreferencePayload(prefs *downloadsv1alpha1.QBittorrentPreferences, secret
 	if len(prefs.AddTrackers) > 0 {
 		out["add_trackers"] = strings.Join(prefs.AddTrackers, "\n\n")
 	}
-	if len(prefs.RSSSmartEpisodeFilters) > 0 {
+	if prefs.RSSSmartEpisodeFilters != nil {
 		out["rss_smart_episode_filters"] = strings.Join(prefs.RSSSmartEpisodeFilters, "\n")
 	}
 	for key, ref := range map[string]*commonv1alpha1.SecretKeyRef{

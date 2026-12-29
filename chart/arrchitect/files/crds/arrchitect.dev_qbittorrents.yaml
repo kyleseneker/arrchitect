@@ -559,7 +559,8 @@ spec:
                   rssSmartEpisodeFilters:
                     description: |-
                       rssSmartEpisodeFilters are the regular expressions the smart filter finds
-                      season and episode numbers with.
+                      season and episode numbers with. An empty list finds none, so the smart
+                      filter lets every episode through.
                     items:
                       minLength: 1
                       type: string
@@ -701,6 +702,10 @@ spec:
                       type: string
                     type: array
                     x-kubernetes-list-type: set
+                    x-kubernetes-validations:
+                    - message: qBittorrent refuses every host name when webUiDomainList
+                        is empty; use * to accept any
+                      rule: size(self) > 0
                   webUiHostHeaderValidationEnabled:
                     description: |-
                       webUiHostHeaderValidationEnabled has the Web UI refuse requests whose

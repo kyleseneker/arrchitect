@@ -16,6 +16,7 @@ import (
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 	downloadsv1alpha1 "github.com/kyleseneker/arrchitect/api/downloads/v1alpha1"
 	"github.com/kyleseneker/arrchitect/internal/controller/reconciler"
+	"github.com/kyleseneker/arrchitect/internal/jsondiff"
 	"github.com/kyleseneker/arrchitect/internal/testnet"
 )
 
@@ -280,6 +281,18 @@ func TestQBRSSRuleUpdatesKeepItsMatchHistory(t *testing.T) {
 
 	runQB(t, got)
 	assert.Len(t, app.writes, 2, "second pass must not write")
+}
+
+func TestQBRSSRuleSendsEmptyListsNotNull(t *testing.T) {
+	def := qbRSSRuleDef(downloadsv1alpha1.QBittorrentRSSRule{
+		Name: "Show", AffectedFeeds: []string{}, TorrentParams: &downloadsv1alpha1.QBittorrentRSSTorrentParams{Tags: []string{}},
+	})
+	stored := map[string]any{"affectedFeeds": []any{}, "torrentParams": map[string]any{"tags": []any{}}}
+
+	merged, changed, err := jsondiff.MergeDesiredOverCurrent(stored, def)
+
+	require.NoError(t, err)
+	assert.False(t, changed, "a rule whose lists are already empty was written again: %v", merged)
 }
 
 func TestQBObserveReportsRSSDifferences(t *testing.T) {
