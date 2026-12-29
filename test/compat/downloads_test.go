@@ -118,6 +118,7 @@ func TestSabnzbd(t *testing.T) {
 			{"op": "replace", "path": "/spec/servers/0/name", "value": "Renamed"},
 			{"op": "remove", "path": "/spec/categories/1"}
 		]`,
+		pruneKinds: []string{"servers", "categories"},
 		pruned: func(t *testing.T, _ map[string][]string) {
 			cfg := sabnzbdConfigOf(t, sab.url(), key)
 			require.Len(t, cfg.Servers, 1, "the old server is still there")
@@ -266,6 +267,7 @@ func TestQBittorrent(t *testing.T) {
 			{"op": "remove", "path": "/spec/rssFeeds/1"},
 			{"op": "replace", "path": "/spec/rssRules/0/name", "value": "Renamed Rule"}
 		]`,
+		pruneKinds: []string{"categories", "rssFeeds", "rssRules"},
 		pruned: func(t *testing.T, _ map[string][]string) {
 			hc := qbittorrentClient(t, qbit.url(), password)
 			categories, err := hc.GetJSON(context.Background(), "/api/v2/torrents/categories")

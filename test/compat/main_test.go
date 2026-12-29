@@ -166,11 +166,12 @@ type compatCase struct {
 	// signs in another way.
 	exportAPIKey func(t *testing.T) string
 	// prune is a JSON patch to the case's own resource that removes or renames
-	// items the operator created. With spec.reconcile.prune on, the operator
-	// then deletes the old ones. pruned checks the application for them; gone
-	// is what the resource no longer owns.
-	prune  string
-	pruned func(t *testing.T, gone map[string][]string)
+	// one item the operator created of each kind in pruneKinds. With
+	// spec.reconcile.prune on, the operator then deletes the old ones. pruned
+	// checks the application for them; gone is what the resource no longer owns.
+	prune      string
+	pruneKinds []string
+	pruned     func(t *testing.T, gone map[string][]string)
 	// cleanup, for an integration that supports deletionPolicy: Delete, checks
 	// the application after the resources are deleted with that policy. owned
 	// is what they recorded creating, read just before the delete.
@@ -358,14 +359,16 @@ func checkPrune(t *testing.T, tc compatCase, resources []resource, read isRead) 
 	}
 	after := instance.newObjAt(t).GetConfigStatus().GetManagedResources()
 	gone := map[string][]string{}
+	var kinds []string
 	for kind, names := range before {
 		for _, name := range names {
 			if !slices.Contains(after[kind], name) {
 				gone[kind] = append(gone[kind], name)
+				kinds = append(kinds, kind)
 			}
 		}
 	}
-	require.NotEmpty(t, gone, "the prune reconcile pruned nothing")
+	require.ElementsMatch(t, tc.pruneKinds, kinds, "the resource gave up %v", gone)
 	tc.pruned(t, gone)
 	tc.proxy.reset()
 	require.True(t, reconcileAll(t, resources, "reconcile after prune", false))
@@ -653,6 +656,16 @@ func observedDrift(t *testing.T, app string) []string {
 		}
 	}
 	return drift
+}
+
+// named finds an item by name, or returns nil.
+func named(items []map[string]any, name string) map[string]any {
+	for _, item := range items {
+		if item["name"] == name {
+			return item
+		}
+	}
+	return nil
 }
 
 func specOf(t *testing.T, obj client.Object) map[string]any {

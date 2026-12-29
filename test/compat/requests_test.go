@@ -83,6 +83,7 @@ func TestSeerr(t *testing.T) {
 		export:       "seerr",
 		exportAPIKey: seerrAPIKey,
 		prune:        `[{"op": "remove", "path": "/spec/sonarr/1"}]`,
+		pruneKinds:   []string{"sonarr"},
 		pruned: func(t *testing.T, _ map[string][]string) {
 			servers, err := testnet.Client(t, seerr.url(), seerrAPIKey(t)).GetJSONList(ctx, "/api/v1/settings/sonarr")
 			require.NoError(t, err)

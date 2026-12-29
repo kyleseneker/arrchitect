@@ -152,21 +152,22 @@ func TestAutobrr(t *testing.T) {
 			{"op": "replace", "path": "/spec/lists/0/name", "value": "Renamed List"},
 			{"op": "replace", "path": "/spec/filters/0/actions/0/name", "value": "Renamed Action"}
 		]`,
+		pruneKinds: []string{"notifications", "lists", "actions"},
 		pruned: func(t *testing.T, _ map[string][]string) {
 			ctx := context.Background()
 			hc := autobrrClient(t, ab.url(), key)
 			filters, err := hc.GetJSONList(ctx, "/api/filters")
 			require.NoError(t, err)
 			require.Len(t, filters, 1)
-			for path, want := range map[string]string{
-				"/api/notification": "Renamed Gotify",
-				"/api/lists":        "Renamed List",
-				fmt.Sprintf("/api/actions?filter_id=%.0f", filters[0]["id"]): "Renamed Action",
+			for path, names := range map[string][2]string{
+				"/api/notification": {"Compat Gotify", "Renamed Gotify"},
+				"/api/lists":        {"Compat Sonarr", "Renamed List"},
+				fmt.Sprintf("/api/actions?filter_id=%.0f", filters[0]["id"]): {"Send to qBittorrent", "Renamed Action"},
 			} {
 				items, err := hc.GetJSONList(ctx, path)
 				require.NoError(t, err)
-				require.Len(t, items, 1, "%s still has the old item", path)
-				assert.Equal(t, want, items[0]["name"])
+				assert.Nil(t, named(items, names[0]), "%s still has the old item", path)
+				assert.NotNil(t, named(items, names[1]), "%s doesn't have the new item", path)
 			}
 		},
 		cleanup: func(t *testing.T, _ map[string][]string) {
@@ -228,13 +229,4 @@ func autobrrAPIKey(t *testing.T, base string) string {
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&created))
 	require.NotEmpty(t, created.Key)
 	return created.Key
-}
-
-func named(items []map[string]any, name string) map[string]any {
-	for _, item := range items {
-		if item["name"] == name {
-			return item
-		}
-	}
-	return nil
 }

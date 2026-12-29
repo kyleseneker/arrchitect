@@ -148,7 +148,8 @@ func TestBazarr(t *testing.T) {
 				assert.Equal(t, "async", jellyfin["refresh_method"])
 			}
 		},
-		prune: `[{"op": "remove", "path": "/spec/languages/profiles/1"}]`,
+		prune:      `[{"op": "remove", "path": "/spec/languages/profiles/1"}]`,
+		pruneKinds: []string{"languageProfiles"},
 		pruned: func(t *testing.T, _ map[string][]string) {
 			assert.Equal(t, []string{"English", "Hand-made"}, bazarrProfileNames(t, hc))
 		},

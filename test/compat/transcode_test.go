@@ -114,7 +114,8 @@ func TestTdarr(t *testing.T) {
 			assert.Equal(t, "http://discord.invalid/hook", globals["notificationsDiscordWebhook"])
 			assert.Equal(t, "compat", globals["notificationsCustomText"])
 		},
-		prune: `[{"op": "remove", "path": "/spec/libraries/0/variables/0"}]`,
+		prune:      `[{"op": "remove", "path": "/spec/libraries/0/variables/0"}]`,
+		pruneKinds: []string{"libraryVariables"},
 		pruned: func(t *testing.T, _ map[string][]string) {
 			assert.Equal(t, map[string]any{"api_key": "compat-new-variable"}, compatMoviesVariables(t, tc))
 		},

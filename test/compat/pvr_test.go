@@ -151,6 +151,7 @@ func TestSonarr(t *testing.T) {
 			{"op": "remove", "path": "/spec/qualityProfiles/0/formatItems/1"},
 			{"op": "remove", "path": "/spec/customFormats/1"}
 		]`,
+		pruneKinds: []string{"notifications", "remotePathMappings", "delayProfiles"},
 		pruned: func(t *testing.T, pruned map[string][]string) {
 			gone(t, pruned)
 			// Sonarr had this one before the operator did, so it was never owned.
@@ -250,8 +251,9 @@ func TestRadarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/remotePathMappings/0/remotePath", "value": "/downloads/films"},
 			{"op": "remove", "path": "/spec/delayProfiles/0"}
 		]`,
-		pruned:  gone,
-		cleanup: gone,
+		pruneKinds: []string{"notifications", "remotePathMappings", "delayProfiles"},
+		pruned:     gone,
+		cleanup:    gone,
 	})
 }
 
@@ -356,7 +358,8 @@ func TestLidarr(t *testing.T) {
 			{"op": "remove", "path": "/spec/delayProfiles/0"},
 			{"op": "remove", "path": "/spec/releaseProfiles/1"}
 		]`,
-		pruned: ownedGone(testnet.Client(t, lidarr.url(), key), pvr.Definition(pvr.Lidarr)),
+		pruneKinds: []string{"notifications", "remotePathMappings", "delayProfiles", "releaseProfiles"},
+		pruned:     ownedGone(testnet.Client(t, lidarr.url(), key), pvr.Definition(pvr.Lidarr)),
 		// The root folder defaults to this profile and is never deleted.
 		// The root folder defaults to these, so the app keeps them.
 		cleanup: ownedGone(testnet.Client(t, lidarr.url(), key), pvr.Definition(pvr.Lidarr),
@@ -441,7 +444,8 @@ func TestReadarr(t *testing.T) {
 			{"op": "remove", "path": "/spec/delayProfiles/0"},
 			{"op": "remove", "path": "/spec/releaseProfiles/1"}
 		]`,
-		pruned: ownedGone(testnet.Client(t, readarr.url(), key), pvr.Definition(pvr.Readarr)),
+		pruneKinds: []string{"notifications", "remotePathMappings", "delayProfiles", "releaseProfiles"},
+		pruned:     ownedGone(testnet.Client(t, readarr.url(), key), pvr.Definition(pvr.Readarr)),
 		// The root folder defaults to this profile and is never deleted.
 		// The root folder defaults to these, so the app keeps them.
 		cleanup: ownedGone(testnet.Client(t, readarr.url(), key), pvr.Definition(pvr.Readarr),

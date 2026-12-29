@@ -94,8 +94,9 @@ func TestProwlarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/notifications/0/name", "value": "Renamed Webhook"},
 			{"op": "replace", "path": "/spec/proxies/0/name", "value": "Renamed Proxy"}
 		]`,
-		pruned:  gone,
-		cleanup: gone,
+		pruneKinds: []string{"notifications", "proxies"},
+		pruned:     gone,
+		cleanup:    gone,
 	})
 }
 
@@ -136,9 +137,10 @@ func TestFlareSolverr(t *testing.T) {
 			require.NoError(t, err)
 			assert.Subset(t, sessions, []string{"prowlarr", "compat"})
 		},
-		prune:   `[{"op": "remove", "path": "/spec/sessions/1"}]`,
-		pruned:  gone,
-		cleanup: gone,
+		prune:      `[{"op": "remove", "path": "/spec/sessions/1"}]`,
+		pruneKinds: []string{"sessions"},
+		pruned:     gone,
+		cleanup:    gone,
 	})
 }
 

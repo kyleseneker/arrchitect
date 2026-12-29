@@ -111,6 +111,7 @@ func TestMaintainerr(t *testing.T) {
 			{"op": "replace", "path": "/spec/ruleGroups/0/notificationNames/0", "value": "Renamed webhook"},
 			{"op": "replace", "path": "/spec/ruleGroups/0/name", "value": "Renamed group"}
 		]`,
+		pruneKinds: []string{"notifications", "ruleGroups"},
 		pruned: func(t *testing.T, _ map[string][]string) {
 			hc := testnet.Client(t, maintainerr.url(), "")
 			for path, want := range map[string]string{
