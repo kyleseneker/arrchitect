@@ -1320,7 +1320,7 @@ func (s *autobrrSync) upsertFilter(
 // addRequiredFilterLists sets the lists Autobrr's filter columns reject as null
 // and its reads omit when empty.
 func addRequiredFilterLists(filter map[string]any) {
-	for _, list := range []string{"codecs", "containers"} {
+	for _, list := range []string{"resolutions", "codecs", "sources", "containers"} {
 		if filter[list] == nil {
 			filter[list] = []string{}
 		}

@@ -80,6 +80,11 @@ func (f *fakeAutobrr) serve(t *testing.T) string {
 			f.bodies[r.Method+" "+r.URL.Path] = body
 		}
 		path := strings.TrimPrefix(r.URL.Path, "/api/")
+		if missing := missingFilterList(r.Method, path, body); missing != "" {
+			f.mu.Unlock()
+			http.Error(w, "NOT NULL constraint failed: filter."+missing, http.StatusInternalServerError)
+			return
+		}
 		if f.stores && r.Method == http.MethodPost && body != nil {
 			body["id"] = float64(len(f.existing[path]) + 1)
 			f.existing[path] = append(f.existing[path], body)
@@ -118,6 +123,21 @@ func (f *fakeAutobrr) serve(t *testing.T) string {
 		}
 	}))
 	return srv.URL
+}
+
+// missingFilterList names a list Autobrr needs in a whole filter and body lacks.
+func missingFilterList(method, path string, body map[string]any) string {
+	created := method == http.MethodPost && path == "filters"
+	replaced := method == http.MethodPut && strings.HasPrefix(path, "filters/")
+	if !created && !replaced {
+		return ""
+	}
+	for _, list := range []string{"resolutions", "codecs", "sources", "containers"} {
+		if body[list] == nil {
+			return list
+		}
+	}
+	return ""
 }
 
 // filter is what Autobrr returns for one filter's path: the filter with its own
@@ -426,7 +446,9 @@ func TestAddRequiredFilterListsKeepsDeclaredValues(t *testing.T) {
 	filter := map[string]any{"codecs": []string{"x265"}}
 	addRequiredFilterLists(filter)
 	assert.Equal(t, []string{"x265"}, filter["codecs"])
-	assert.Equal(t, []string{}, filter["containers"], "Autobrr rejects a null containers column")
+	for _, list := range []string{"resolutions", "sources", "containers"} {
+		assert.Equal(t, []string{}, filter[list], "Autobrr rejects a null %s column", list)
+	}
 }
 
 var autobrrDefinitions = []map[string]any{
