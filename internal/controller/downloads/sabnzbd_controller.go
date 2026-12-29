@@ -279,11 +279,23 @@ func sabnzbdRefused(first, again []sabWrite) ([]sabWrite, []error) {
 
 // applySabnzbd performs the planned writes and returns the failures, marking
 // the section of each in failed.
+//
+// SABnzbd creates and updates an item with the same call and doesn't say which
+// it did. The config is read again right before the first create, so an item
+// someone added since the plan isn't recorded as the operator's. One read
+// serves every create, because a fresh SABnzbd adds its default categories when
+// it's read after the first category write.
 func applySabnzbd(ctx context.Context, sc *sabnzbdclient.Client, pass *engine.Pass, writes []sabWrite, failed map[string]bool) []error {
 	var problems []error
+	var latest map[string]any
 	for _, w := range writes {
 		err := pass.Apply(w.resourceType, w.name, func() error {
 			var err error
+			if w.create && latest == nil {
+				if latest, err = sc.GetConfig(ctx); err != nil {
+					return fmt.Errorf("reading config: %w", err)
+				}
+			}
 			if w.section == "misc" || w.section == "apprise" {
 				err = sc.SetConfig(ctx, w.section, w.name, w.values["value"])
 			} else {
@@ -293,7 +305,7 @@ func applySabnzbd(ctx context.Context, sc *sabnzbdclient.Client, pass *engine.Pa
 				return err
 			}
 			pass.RecordSecrets(w.secretKey, w.secretDigest)
-			if w.create {
+			if w.create && !slices.Contains(sabnzbdNames(latest, w.section), w.name) {
 				pass.Owned.Created(w.section, w.name)
 			}
 			return nil

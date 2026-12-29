@@ -38,6 +38,9 @@ type fakeSabnzbd struct {
 	mu     sync.Mutex
 	calls  []url.Values
 	config map[string]any
+	// later, when set, replaces config once the whole config has been read, as
+	// if someone changed SABnzbd in the middle of a pass.
+	later map[string]any
 }
 
 func (f *fakeSabnzbd) deleted(keyword string) bool {
@@ -49,6 +52,19 @@ func (f *fakeSabnzbd) deleted(keyword string) bool {
 		}
 	}
 	return false
+}
+
+// wrote returns the value of param in the first write to a server or category,
+// or "" if there was none.
+func (f *fakeSabnzbd) wrote(section, keyword, param string) string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, c := range f.calls {
+		if c.Get("mode") == "set_config" && c.Get("section") == section && c.Get("keyword") == keyword {
+			return c.Get(param)
+		}
+	}
+	return ""
 }
 
 func (f *fakeSabnzbd) sawMode(mode string) bool {
@@ -70,10 +86,13 @@ func (f *fakeSabnzbd) serve(t *testing.T) string {
 		maps.Copy(params, r.Form)
 		f.mu.Lock()
 		f.calls = append(f.calls, params)
+		config := f.config
+		if f.later != nil && params.Get("mode") == "get_config" && params.Get("section") == "" {
+			f.config = f.later
+		}
 		f.mu.Unlock()
 
 		w.Header().Set("Content-Type", "application/json")
-		config := f.config
 		if config == nil {
 			config = map[string]any{}
 		}
@@ -439,6 +458,22 @@ func TestSabnzbdRecordsTheServersItCreates(t *testing.T) {
 	managed := runSabnzbdConfig(t, cfg)
 
 	assert.Equal(t, []string{"Primary"}, managed["servers"])
+}
+
+func TestSabnzbdDoesNotOwnWhatSomeoneAddsDuringThePass(t *testing.T) {
+	app := &fakeSabnzbd{
+		config: map[string]any{"servers": []any{}, "categories": sabnzbdEntries("*")},
+		later:  map[string]any{"servers": sabnzbdEntries("Primary"), "categories": sabnzbdEntries("*", "tv")},
+	}
+	cfg := sabnzbdConfig(app.serve(t))
+	cfg.Spec.Servers = []downloadsv1alpha1.SabnzbdServer{{Name: "Primary", Host: "news", Port: 563}}
+	cfg.Spec.Categories = []downloadsv1alpha1.SabnzbdCategory{{Name: "tv", Dir: "tv"}, {Name: "movies", Dir: "movies"}}
+
+	managed := runSabnzbdConfig(t, cfg)
+
+	assert.Equal(t, "news", app.wrote("servers", "Primary", "host"), "the added server didn't get its declared settings")
+	assert.Equal(t, "tv", app.wrote("categories", "tv", "dir"), "the added category didn't get its declared settings")
+	assert.Equal(t, map[string][]string{"categories": {"movies"}}, managed)
 }
 
 func TestSabnzbdDeletionPolicyRemovesWhatItCreated(t *testing.T) {
