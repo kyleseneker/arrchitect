@@ -440,6 +440,7 @@ type MaintainerrRuleSection struct {
 
 // MaintainerrRule compares a property of the media with a value or with another
 // property. It uses the names Maintainerr's rule YAML export uses.
+// +kubebuilder:validation:AtMostOneOf=lastValue;customValue
 type MaintainerrRule struct {
 	// operator combines this rule with the rules before it in the section.
 	// Required on every rule but a section's first, and not allowed on the first.

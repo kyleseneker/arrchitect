@@ -992,6 +992,56 @@ func TestSeerrLeavesAMatchingPlexServerAlone(t *testing.T) {
 	assert.False(t, app.saw("POST", "/api/v1/settings/plex"), "rewrote a Plex server that already matched")
 }
 
+// A server that leaves out is4k keeps what Seerr has, which admission can't see.
+func TestSeerrRefusesTwoDefaultServersOfTheSameKind(t *testing.T) {
+	key := &commonv1alpha1.SecretKeyRef{Name: "seerr-secrets", Key: "api-key"}
+	for _, tc := range []struct {
+		name       string
+		stored4k   bool
+		firstIs4k  *bool
+		secondIs4k *bool
+		refused    string
+	}{
+		{
+			name: "one is 4K only in Seerr", stored4k: true, secondIs4k: new(true),
+			refused: `radarr: "First" and "Second" can't both be the default 4K server; set is4k on each, or isDefault on only one`,
+		},
+		{
+			name:    "neither is 4K",
+			refused: `radarr: "First" and "Second" can't both be the default server; set is4k on each, or isDefault on only one`,
+		},
+		{name: "the resource changes the one that's 4K in Seerr", stored4k: true, firstIs4k: new(false), secondIs4k: new(true)},
+		{name: "only the new one is 4K", secondIs4k: new(true)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app := &fakeSeerr{initialized: true, services: map[string][]map[string]any{
+				"radarr": {{"id": float64(0), "name": "First", "hostname": "old", "is4k": tc.stored4k, "isDefault": true}},
+			}}
+			cfg := seerrWithAPIKey(app.serve(t))
+			cfg.Spec.Sonarr = []requestsv1alpha1.SeerrServiceConnection{{Name: "Sonarr", Host: "sonarr", Port: 8989, APIKeySecretRef: key}}
+			cfg.Spec.Radarr = []requestsv1alpha1.SeerrServiceConnection{
+				{Name: "First", Host: "radarr", Port: 7878, APIKeySecretRef: key, IsDefault: new(true), Is4k: tc.firstIs4k},
+				{Name: "Second", Host: "radarr-2", Port: 7878, APIKeySecretRef: key, IsDefault: new(true), Is4k: tc.secondIs4k},
+			}
+
+			got := runSeerr(t, cfg)
+
+			ready := meta.FindStatusCondition(got.Status.Conditions, "Ready")
+			require.NotNil(t, ready)
+			assert.Equal(t, []string{"Sonarr"}, seerrServiceNames(app, "sonarr"), "the conflict held back more than Radarr")
+			if tc.refused == "" {
+				assert.Equal(t, metav1.ConditionTrue, ready.Status, ready.Message)
+				assert.Equal(t, []string{"First", "Second"}, seerrServiceNames(app, "radarr"))
+				return
+			}
+			assert.Equal(t, "InvalidConfig", ready.Reason)
+			assert.Contains(t, ready.Message, tc.refused)
+			assert.Equal(t, []string{"First"}, seerrServiceNames(app, "radarr"))
+			assert.False(t, app.saw("PUT", "/api/v1/settings/radarr/0"), "wrote one of the two servers")
+		})
+	}
+}
+
 func TestSeerrManagesEveryDeclaredServer(t *testing.T) {
 	app := &fakeSeerr{initialized: true, services: map[string][]map[string]any{
 		"sonarr": {{"id": float64(0), "name": "Sonarr", "hostname": "old-sonarr"}},

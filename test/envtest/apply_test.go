@@ -419,6 +419,12 @@ func TestAdmissionRules(t *testing.T) {
         cutoff: "en:hi"
         mustContain: [WEB]
         tag: english`},
+		{name: "a Bazarr provider named general", kind: "Bazarr", spec: conn + `
+  providers: [{name: podnapisi}, {name: general}]`,
+			rejected: "auth and general are Bazarr's own settings"},
+		{name: "a Bazarr provider named auth", kind: "Bazarr", spec: conn + `
+  providers: [{name: auth, settings: [{name: type, value: basic}]}]`,
+			rejected: "auth and general are Bazarr's own settings"},
 		{name: "a Bazarr upgrade frequency Bazarr refuses", kind: "Bazarr", spec: conn + `
   general: {upgradeFrequency: 8}`,
 			rejected: "Unsupported value"},
@@ -453,6 +459,11 @@ func TestAdmissionRules(t *testing.T) {
   servers: [{name: Primary, host: news.example.com, port: 563, timeout: 20, sslCiphers: AES128}]
   login: {usernameSecretRef: {name: app, key: username}, passwordSecretRef: {name: app, key: password}}
   quota: {size: 1.5T, period: week, resetDay: 7, resetTime: "3:00", resume: true}`},
+		{name: "SABnzbd categories with different names", kind: "Sabnzbd", spec: conn + `
+  categories: [{name: tv}, {name: TV-4K}, {name: movies}]`},
+		{name: "SABnzbd categories that differ only in capitals", kind: "Sabnzbd", spec: conn + `
+  categories: [{name: tv}, {name: movies}, {name: TV}]`,
+			rejected: "SABnzbd keeps category names in lowercase"},
 		{name: "a SABnzbd quota without a size", kind: "Sabnzbd", spec: conn + `
   quota: {period: month}`,
 			rejected: "size is required unless enable is false"},
@@ -709,7 +720,7 @@ func TestAdmissionRules(t *testing.T) {
   applications: [{name: Sonarr, appRef: {kind: Sonarr, name: Not_A_Name}}]`,
 			rejected: "should match"},
 		{name: "Seerr metadata providers and job schedules", kind: "Seerr", spec: `
-  connection: {url: http://seerr:5055}
+  connection: {url: http://seerr:5055, apiKeySecretRef: {name: seerr, key: api-key}}
   metadataProviders: {tv: tmdb, anime: tvdb}
   jobSchedules: [{id: sonarr-scan, schedule: "0 0 */6 * * *"}, {id: jellyfin-full-scan, schedule: "0 0 2 * * *"}]`},
 		{name: "a Seerr metadata provider Seerr doesn't have", kind: "Seerr", spec: `
@@ -717,7 +728,7 @@ func TestAdmissionRules(t *testing.T) {
   metadataProviders: {anime: anidb}`,
 			rejected: "Unsupported value"},
 		{name: "empty Seerr metadata providers", kind: "Seerr", spec: `
-  connection: {url: http://seerr:5055}
+  connection: {url: http://seerr:5055, apiKeySecretRef: {name: seerr, key: api-key}}
   metadataProviders: {}`},
 		{name: "a Seerr job that doesn't exist", kind: "Seerr", spec: `
   connection: {url: http://seerr:5055}
@@ -765,7 +776,7 @@ func TestAdmissionRules(t *testing.T) {
   libraryNames: [Movies]`,
 			rejected: "libraryNames needs jellyfinAuth or plexAuth"},
 		{name: "Seerr discovery, blocklist and quota settings", kind: "Seerr", spec: `
-  connection: {url: http://seerr:5055}
+  connection: {url: http://seerr:5055, apiKeySecretRef: {name: seerr, key: api-key}}
   main:
     discoverRegion: US
     originalLanguages: [en, ja]
@@ -777,12 +788,34 @@ func TestAdmissionRules(t *testing.T) {
   main: {discoverRegion: us}`,
 			rejected: "should match"},
 		{name: "an empty Seerr movie quota", kind: "Seerr", spec: `
-  connection: {url: http://seerr:5055}
+  connection: {url: http://seerr:5055, apiKeySecretRef: {name: seerr, key: api-key}}
   main: {defaultQuotas: {movie: {}}}`},
 		{name: "a Seerr Sonarr server on port 0", kind: "Seerr", spec: `
   connection: {url: http://seerr:5055}
   sonarr: [{name: Sonarr, host: sonarr, port: 0, apiKeySecretRef: {name: app, key: k}}]`,
 			rejected: "should be greater than or equal to 1"},
+		{name: "Seerr with no way to sign in", kind: "Seerr", spec: `
+  connection: {url: http://seerr:5055}
+  main: {applicationTitle: Requests}`,
+			rejected: "set jellyfinAuth or plexAuth, or connection.apiKeySecretRef"},
+		{name: "a default Seerr server and a default 4K one", kind: "Seerr", spec: `
+  connection: {url: http://seerr:5055, apiKeySecretRef: {name: seerr, key: api-key}}
+  sonarr:
+    - {name: TV, appRef: {kind: Sonarr, name: tv}, isDefault: true}
+    - {name: TV 4K, appRef: {kind: Sonarr, name: tv-4k}, isDefault: true, is4k: true}
+    - {name: Anime, appRef: {kind: Sonarr, name: anime}, isDefault: false}`},
+		{name: "two default Seerr sonarr servers", kind: "Seerr", spec: `
+  connection: {url: http://seerr:5055, apiKeySecretRef: {name: seerr, key: api-key}}
+  sonarr:
+    - {name: TV, appRef: {kind: Sonarr, name: tv}, isDefault: true}
+    - {name: Anime, appRef: {kind: Sonarr, name: anime}, isDefault: true, is4k: false}`,
+			rejected: "only one server can be the default"},
+		{name: "two default 4K Seerr radarr servers", kind: "Seerr", spec: `
+  connection: {url: http://seerr:5055, apiKeySecretRef: {name: seerr, key: api-key}}
+  radarr:
+    - {name: Films, appRef: {kind: Radarr, name: films}, isDefault: true, is4k: true}
+    - {name: Kids, appRef: {kind: Radarr, name: kids}, isDefault: true, is4k: true}`,
+			rejected: "only one server can be the default"},
 		{name: "a Seerr plexAuth referring to Jellyfin", kind: "Seerr", spec: `
   connection: {url: http://seerr:5055}
   plexAuth: {appRef: {kind: Jellyfin, name: jellyfin}}`,
@@ -820,6 +853,24 @@ func TestAdmissionRules(t *testing.T) {
 		{name: "a Bazarr jellyfin referring to Plex", kind: "Bazarr", spec: conn + `
   jellyfin: {appRef: {kind: Plex, name: plex}}`,
 			rejected: "jellyfin refers to a Jellyfin"},
+		{name: "a Maintainerr rule with both lastValue and customValue", kind: "Maintainerr", spec: `
+  connection: {url: http://maintainerr:6246}
+  ruleGroups:
+    - name: g
+      libraryName: L
+      arrAction: doNothing
+      sections:
+        - rules:
+            - firstValue: Plex.addDate
+              action: BEFORE
+              lastValue: Plex.lastViewedAt
+              customValue: {type: custom_days, value: "30"}`,
+			rejected: "at most one of the fields in [lastValue customValue] may be set"},
+		{name: "Tdarr workers turned off", kind: "Tdarr", spec: conn + `
+  workers: [{nodeName: InternalNode, transcodeCpu: 0, transcodeGpu: 0, healthcheckCpu: 0, healthcheckGpu: 0}]`},
+		{name: "a negative Tdarr worker count", kind: "Tdarr", spec: conn + `
+  workers: [{nodeName: InternalNode, transcodeCpu: -1}]`,
+			rejected: "should be greater than or equal to 0"},
 		{name: "Maintainerr connections by reference", kind: "Maintainerr", spec: `
   connection: {url: http://maintainerr:6246}
   mediaServer: {plex: {appRef: {kind: Plex, name: plex}}}

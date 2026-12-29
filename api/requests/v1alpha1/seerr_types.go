@@ -7,6 +7,7 @@ import (
 
 // SeerrSpec defines the desired state of Seerr.
 // +kubebuilder:validation:XValidation:rule="!(has(self.jellyfinAuth) && has(self.plexAuth))",message="jellyfinAuth and plexAuth are mutually exclusive"
+// +kubebuilder:validation:XValidation:rule="has(self.connection.apiKeySecretRef) || has(self.jellyfinAuth) || has(self.plexAuth)",message="set jellyfinAuth or plexAuth, or connection.apiKeySecretRef for a Seerr that is already set up"
 // +kubebuilder:validation:XValidation:rule="!has(self.libraryNames) || has(self.jellyfinAuth) || has(self.plexAuth)",message="libraryNames needs jellyfinAuth or plexAuth"
 // +kubebuilder:validation:XValidation:rule="!has(self.main) || !has(self.main.mediaServerLogin) || self.main.mediaServerLogin || has(self.connection.apiKeySecretRef)",message="main.mediaServerLogin: false needs connection.apiKeySecretRef, because Seerr then refuses the operator's sign-in too"
 type SeerrSpec struct {
@@ -65,6 +66,7 @@ type SeerrSpec struct {
 	// +listType=map
 	// +listMapKey=name
 	// +kubebuilder:validation:XValidation:rule="self.all(s, !has(s.appRef) || s.appRef.kind == 'Sonarr')",message="a sonarr server refers to a Sonarr"
+	// +kubebuilder:validation:XValidation:rule="self.filter(s, has(s.isDefault) && s.isDefault && has(s.is4k) && s.is4k).size() <= 1 && self.filter(s, has(s.isDefault) && s.isDefault && !(has(s.is4k) && s.is4k)).size() <= 1",message="only one server can be the default, plus one more with is4k: true"
 	Sonarr []SeerrServiceConnection `json:"sonarr,omitempty"`
 
 	// radarr lists the Radarr servers Seerr sends movie requests to, matched by
@@ -74,6 +76,7 @@ type SeerrSpec struct {
 	// +listType=map
 	// +listMapKey=name
 	// +kubebuilder:validation:XValidation:rule="self.all(s, !has(s.appRef) || s.appRef.kind == 'Radarr')",message="a radarr server refers to a Radarr"
+	// +kubebuilder:validation:XValidation:rule="self.filter(s, has(s.isDefault) && s.isDefault && has(s.is4k) && s.is4k).size() <= 1 && self.filter(s, has(s.isDefault) && s.isDefault && !(has(s.is4k) && s.is4k)).size() <= 1",message="only one server can be the default, plus one more with is4k: true"
 	Radarr []SeerrServiceConnection `json:"radarr,omitempty"`
 
 	// notifications configures notification agents (Discord, Slack, Telegram, etc.).
@@ -454,7 +457,8 @@ type SeerrServiceConnection struct {
 	// +optional
 	Is4k *bool `json:"is4k,omitempty"`
 
-	// isDefault indicates this is the default service for its type.
+	// isDefault indicates this is the default service for its type. Seerr keeps
+	// one default server, and one default 4K server.
 	// +optional
 	IsDefault *bool `json:"isDefault,omitempty"`
 

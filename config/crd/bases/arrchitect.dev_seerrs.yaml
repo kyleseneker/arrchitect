@@ -762,8 +762,9 @@ spec:
                       description: is4k indicates this is a 4K instance.
                       type: boolean
                     isDefault:
-                      description: isDefault indicates this is the default service
-                        for its type.
+                      description: |-
+                        isDefault indicates this is the default service for its type. Seerr keeps
+                        one default server, and one default 4K server.
                       type: boolean
                     minimumAvailability:
                       description: |-
@@ -828,6 +829,11 @@ spec:
                 x-kubernetes-validations:
                 - message: a radarr server refers to a Radarr
                   rule: self.all(s, !has(s.appRef) || s.appRef.kind == 'Radarr')
+                - message: 'only one server can be the default, plus one more with
+                    is4k: true'
+                  rule: self.filter(s, has(s.isDefault) && s.isDefault && has(s.is4k)
+                    && s.is4k).size() <= 1 && self.filter(s, has(s.isDefault) && s.isDefault
+                    && !(has(s.is4k) && s.is4k)).size() <= 1
               reconcile:
                 description: reconcile configures reconciliation behavior (e.g., sync
                   interval).
@@ -998,8 +1004,9 @@ spec:
                       description: is4k indicates this is a 4K instance.
                       type: boolean
                     isDefault:
-                      description: isDefault indicates this is the default service
-                        for its type.
+                      description: |-
+                        isDefault indicates this is the default service for its type. Seerr keeps
+                        one default server, and one default 4K server.
                       type: boolean
                     minimumAvailability:
                       description: |-
@@ -1064,12 +1071,21 @@ spec:
                 x-kubernetes-validations:
                 - message: a sonarr server refers to a Sonarr
                   rule: self.all(s, !has(s.appRef) || s.appRef.kind == 'Sonarr')
+                - message: 'only one server can be the default, plus one more with
+                    is4k: true'
+                  rule: self.filter(s, has(s.isDefault) && s.isDefault && has(s.is4k)
+                    && s.is4k).size() <= 1 && self.filter(s, has(s.isDefault) && s.isDefault
+                    && !(has(s.is4k) && s.is4k)).size() <= 1
             required:
             - connection
             type: object
             x-kubernetes-validations:
             - message: jellyfinAuth and plexAuth are mutually exclusive
               rule: '!(has(self.jellyfinAuth) && has(self.plexAuth))'
+            - message: set jellyfinAuth or plexAuth, or connection.apiKeySecretRef
+                for a Seerr that is already set up
+              rule: has(self.connection.apiKeySecretRef) || has(self.jellyfinAuth)
+                || has(self.plexAuth)
             - message: libraryNames needs jellyfinAuth or plexAuth
               rule: '!has(self.libraryNames) || has(self.jellyfinAuth) || has(self.plexAuth)'
             - message: 'main.mediaServerLogin: false needs connection.apiKeySecretRef,

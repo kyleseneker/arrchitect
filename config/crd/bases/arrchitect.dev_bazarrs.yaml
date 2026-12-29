@@ -671,6 +671,9 @@ spec:
                         addic7ed).
                       minLength: 1
                       type: string
+                      x-kubernetes-validations:
+                      - message: auth and general are Bazarr's own settings, not providers
+                        rule: self != 'auth' && self != 'general'
                     settings:
                       description: |-
                         settings are the provider's settings, each a text value or read from a
