@@ -79,6 +79,10 @@ your manifests before upgrading, and apply them right after the new CRDs.
 - Give every entry in `fields`, `settings`, `options` and Tdarr `variables` a
   `value` or a `valueFrom`. One with only a `name` is now refused. To clear a
   setting in Sonarr, Radarr, Lidarr, Readarr or Prowlarr, use `value: ""`.
+- Replace `valueFrom` with `value` in the conditions of custom formats and auto
+  tags. The operator never read the Secret, so the app got no value. The API
+  server now refuses `valueFrom` there. A resource that's already stored with one
+  reports `InvalidConfig` until you fix it.
 - Remove `webhookHeaders` from Autobrr filter actions. Autobrr never saved or
   sent them.
 - Use a value from the app's own list for `monitor` or `shouldMonitor`,
@@ -106,10 +110,10 @@ your manifests before upgrading, and apply them right after the new CRDs.
 | Sabnzbd `general` | `allowProperDuplicates` | `allowProperReleases` |
 | Bazarr `sonarr` and `radarr` | `basePath` | `baseUrl` |
 
-With server-side apply or `--validate=strict`, a manifest that still has an
-old field is refused. Otherwise the API server drops the field, and Arrchitect
-leaves that setting as it is in the app. `Ready` stays `True`, so search your
-manifests for each name.
+With server-side apply or `--validate=strict`, a manifest that still has any
+other old field is refused too. Otherwise the API server drops the field, and
+Arrchitect leaves that setting as it is in the app. `Ready` stays `True`, so
+search your manifests for each name.
 
 ### Moving from 0.11 to 0.12
 

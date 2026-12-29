@@ -311,7 +311,7 @@ func (o Options) builders(ctx context.Context, client *httpapi.HTTPClient) map[s
 			},
 		},
 		"customFormats": {Count: len(o.CustomFormats), Build: func(engine.NamedIDs) ([]map[string]any, error) {
-			return customFormatResources(o.CustomFormats), nil
+			return customFormatResources(o.CustomFormats)
 		}},
 		"qualityDefinitions": {Count: len(o.QualityDefinitions), Build: func(engine.NamedIDs) ([]map[string]any, error) {
 			return qualityDefinitionResources(ctx, client, v, o.QualityDefinitions)
@@ -357,12 +357,16 @@ func tagResources(declared []commonv1alpha1.Tag) []map[string]any {
 	return tags
 }
 
-func customFormatResources(declared []commonv1alpha1.CustomFormat) []map[string]any {
+func customFormatResources(declared []commonv1alpha1.CustomFormat) ([]map[string]any, error) {
 	cfs := make([]map[string]any, 0, len(declared))
 	for _, cf := range declared {
-		cfs = append(cfs, buildCustomFormatPayload(cf))
+		payload, err := buildCustomFormatPayload(cf)
+		if err != nil {
+			return nil, err
+		}
+		cfs = append(cfs, payload)
 	}
-	return cfs
+	return cfs, nil
 }
 
 func downloadClientResources(
@@ -773,7 +777,10 @@ func autoTagResources(
 func autoTagSpecificationPayload(
 	spec commonv1alpha1.AutoTagSpecification, profiles, metadataProfiles, tagIDs engine.NamedIDs,
 ) (map[string]any, error) {
-	fields := provider.FieldsPayload(spec.Fields)
+	fields, err := specificationFields(spec.Fields)
+	if err != nil {
+		return nil, err
+	}
 	for _, ref := range []struct {
 		field, name string
 		ids         engine.NamedIDs

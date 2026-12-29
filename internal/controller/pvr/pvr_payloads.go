@@ -1,9 +1,11 @@
 package pvr
 
 import (
+	"fmt"
 	"maps"
 
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/provider"
 )
 
@@ -135,27 +137,19 @@ func buildImportListPayload(il ImportList, tags []int) map[string]any {
 }
 
 // buildCustomFormatPayload builds the API payload for a custom format.
-func buildCustomFormatPayload(cf commonv1alpha1.CustomFormat) map[string]any {
+func buildCustomFormatPayload(cf commonv1alpha1.CustomFormat) (map[string]any, error) {
 	payload := map[string]any{"name": cf.Name}
 	provider.SetOptionalBool(payload, "includeCustomFormatWhenRenaming", cf.IncludeCustomFormatWhenRenaming)
 	if cf.Specifications == nil {
-		return payload
+		return payload, nil
 	}
 
 	specs := make([]map[string]any, len(cf.Specifications))
 	for i, s := range cf.Specifications {
-		fields := make([]map[string]any, len(s.Fields))
-		for j, f := range s.Fields {
-			var val any
-			if f.Value != nil {
-				val = f.Value.ToInterface()
-			}
-			fields[j] = map[string]any{
-				"name":  f.Name,
-				"value": val,
-			}
+		fields, err := specificationFields(s.Fields)
+		if err != nil {
+			return nil, fmt.Errorf("customFormats(%s): %s: %w", cf.Name, s.Name, err)
 		}
-
 		specs[i] = map[string]any{
 			"name":           s.Name,
 			"implementation": s.Implementation,
@@ -165,5 +159,19 @@ func buildCustomFormatPayload(cf commonv1alpha1.CustomFormat) map[string]any {
 		provider.SetOptionalBool(specs[i], "required", s.Required)
 	}
 	payload["specifications"] = specs
-	return payload
+	return payload, nil
+}
+
+// specificationFields builds the fields of a custom format's or auto tag's
+// condition. Admission requires each value, but a resource stored before that
+// rule can lack one.
+func specificationFields(declared []commonv1alpha1.SpecificationField) ([]map[string]any, error) {
+	fields := make([]map[string]any, 0, len(declared))
+	for _, f := range declared {
+		if f.Value == nil {
+			return nil, failure.InvalidConfig.Errorf("field %q: set value", f.Name)
+		}
+		fields = append(fields, map[string]any{"name": f.Name, "value": f.Value.ToInterface()})
+	}
+	return fields, nil
 }

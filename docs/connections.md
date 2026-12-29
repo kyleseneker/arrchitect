@@ -169,7 +169,7 @@ fields:
 
 This pattern also works in Autobrr indexer and Bazarr provider `settings`,
 Seerr, Maintainerr and Autobrr notification `options`, and Tdarr library
-`variables`.
+`variables`. Conditions in custom formats and auto tags only take a `value`.
 
 After Jellyfin setup, set `connection.apiKeySecretRef` to avoid creating a new
 admin session on every reconcile. It also supplies the key for connections

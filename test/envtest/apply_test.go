@@ -784,6 +784,28 @@ func TestAdmissionRules(t *testing.T) {
         - {name: Profile, implementation: QualityProfileSpecification, required: true, qualityProfileName: HD-1080p}
         - {name: Tagged, implementation: TagSpecification, tagLabel: anime}
         - {name: Genre, implementation: GenreSpecification, fields: [{name: value, value: [Anime]}]}`},
+		{name: "an auto tag condition with a value from a Secret", kind: "Lidarr", spec: conn + `
+  autoTags:
+    - name: x
+      tagLabels: [a]
+      specifications:
+        - name: Genre
+          implementation: GenreSpecification
+          fields: [{name: value, valueFrom: {secretKeyRef: {name: s, key: k}}}]`,
+			rejected: `unknown field "spec.autoTags[0].specifications[0].fields[0].valueFrom"`},
+		{name: "a custom format condition with a value from a Secret", kind: "Radarr", spec: conn + `
+  customFormats:
+    - name: x265
+      specifications:
+        - name: Title
+          implementation: ReleaseTitleSpecification
+          fields: [{name: value, valueFrom: {secretKeyRef: {name: s, key: k}}}]`,
+			rejected: `unknown field "spec.customFormats[0].specifications[0].fields[0].valueFrom"`},
+		{name: "a custom format condition with a null value", kind: "Sonarr", spec: conn + `
+  customFormats:
+    - name: x265
+      specifications: [{name: Title, implementation: ReleaseTitleSpecification, fields: [{name: value, value: null}]}]`,
+			rejected: "fields[0].value: Required value"},
 		{name: "an auto tag naming a profile on a tag condition", kind: "Radarr", spec: conn + `
   autoTags:
     - name: x

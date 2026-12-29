@@ -152,7 +152,7 @@ func TestPVRAutoTagsNameTheProfilesAndTagsTheirConditionsMatch(t *testing.T) {
 	assert.Empty(t, at.Specifications[0].Fields)
 	assert.Equal(t, "anime", at.Specifications[1].TagLabel)
 	assert.Equal(t, new(true), at.Specifications[1].Negate)
-	assert.Equal(t, []commonv1alpha1.ConfigField{{Name: "value", Value: &commonv1alpha1.FieldValue{Raw: []byte(`["Anime"]`)}}},
+	assert.Equal(t, []commonv1alpha1.SpecificationField{{Name: "value", Value: &commonv1alpha1.FieldValue{Raw: []byte(`["Anime"]`)}}},
 		at.Specifications[2].Fields)
 }
 

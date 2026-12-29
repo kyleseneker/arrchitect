@@ -780,7 +780,7 @@ func TestAutoTagsResolveTheProfilesAndTagsTheyNameAndConverge(t *testing.T) {
 		Specifications: []commonv1alpha1.AutoTagSpecification{
 			{Name: "Profile", Implementation: "QualityProfileSpecification", Required: new(true), QualityProfileName: "HD-1080p"},
 			{Name: "Anime", Implementation: "TagSpecification", TagLabel: "Anime"},
-			{Name: "Years", Implementation: "YearSpecification", Fields: []commonv1alpha1.ConfigField{
+			{Name: "Years", Implementation: "YearSpecification", Fields: []commonv1alpha1.SpecificationField{
 				{Name: "min", Value: rawValue("2000")}, {Name: "max", Value: rawValue("2030")},
 			}},
 		},
@@ -808,12 +808,20 @@ func TestAutoTagsResolveTheProfilesAndTagsTheyNameAndConverge(t *testing.T) {
 
 	opts.AutoTags[0].Specifications[0] = commonv1alpha1.AutoTagSpecification{
 		Name: "Profile", Implementation: "QualityProfileSpecification", QualityProfileName: "HD-1080p",
-		Fields: []commonv1alpha1.ConfigField{{Name: "value", Value: rawValue("7")}},
+		Fields: []commonv1alpha1.SpecificationField{{Name: "value", Value: rawValue("7")}},
 	}
 	both := reconcileOnce(context.Background(), hc, opts, engine.SyncPolicy{}, result.Managed)
 	require.Len(t, both.Errors, 1)
 	assert.Contains(t, both.Errors[0], "autoTags(Anime HD): Profile: qualityProfileName fills in value, so leave that field out")
 	assert.Len(t, app.writes, 1)
+}
+
+func TestAutoTagConditionFieldsNeedAValue(t *testing.T) {
+	_, err := autoTagSpecificationPayload(commonv1alpha1.AutoTagSpecification{
+		Name: "Genre", Implementation: "GenreSpecification", Fields: []commonv1alpha1.SpecificationField{{Name: "value"}},
+	}, nil, nil, nil)
+	require.EqualError(t, err, `field "value": set value`)
+	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
 }
 
 func TestResolveListSyncTagNamesTheTagByLabel(t *testing.T) {

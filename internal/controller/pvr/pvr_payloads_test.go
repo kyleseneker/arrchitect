@@ -13,6 +13,7 @@ import (
 
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 	pvrv1alpha1 "github.com/kyleseneker/arrchitect/api/pvr/v1alpha1"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 	"github.com/kyleseneker/arrchitect/internal/provider"
 )
 
@@ -340,7 +341,7 @@ func TestBuildCustomFormatPayload(t *testing.T) {
 					{
 						Name: "x265", Implementation: "ReleaseTitleSpecification",
 						Negate: new(false), Required: new(true),
-						Fields: []commonv1alpha1.ConfigField{
+						Fields: []commonv1alpha1.SpecificationField{
 							{Name: "value", Value: rawValue(`"x265"`)},
 						},
 					},
@@ -353,15 +354,28 @@ func TestBuildCustomFormatPayload(t *testing.T) {
 				assert.Equal(t, "x265", specs[0]["name"])
 				assert.Equal(t, false, specs[0]["negate"])
 				assert.Equal(t, true, specs[0]["required"])
+				assert.Equal(t, []map[string]any{{"name": "value", "value": "x265"}}, specs[0]["fields"])
 			},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			p := buildCustomFormatPayload(tt.cf)
+			p, err := buildCustomFormatPayload(tt.cf)
+			require.NoError(t, err)
 			tt.check(t, p)
 		})
 	}
+}
+
+func TestCustomFormatConditionFieldsNeedAValue(t *testing.T) {
+	_, err := buildCustomFormatPayload(commonv1alpha1.CustomFormat{
+		Name: "x265",
+		Specifications: []commonv1alpha1.CustomFormatSpecification{{
+			Name: "Title", Implementation: "ReleaseTitleSpecification", Fields: []commonv1alpha1.SpecificationField{{Name: "value"}},
+		}},
+	})
+	require.EqualError(t, err, `customFormats(x265): Title: field "value": set value`)
+	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
 }
 
 // TestPayloadsAreJSONSerializable verifies all payload builders produce JSON-safe maps.
@@ -372,7 +386,8 @@ func TestPayloadsAreJSONSerializable(t *testing.T) {
 	)
 	idx := BuildIndexerPayload(commonv1alpha1.Indexer{Name: "test", Protocol: "usenet", Implementation: "Newznab"}, nil)
 	notif := provider.NotificationPayload(provider.Notification{Name: "test", Implementation: "Discord"}, nil)
-	cf := buildCustomFormatPayload(commonv1alpha1.CustomFormat{Name: "test"})
+	cf, err := buildCustomFormatPayload(commonv1alpha1.CustomFormat{Name: "test"})
+	require.NoError(t, err)
 
 	for name, payload := range map[string]any{
 		"downloadClient": dc, "indexer": idx, "notification": notif, "customFormat": cf,

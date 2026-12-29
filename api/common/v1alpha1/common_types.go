@@ -608,7 +608,20 @@ type CustomFormatSpecification struct {
 	// +optional
 	// +listType=map
 	// +listMapKey=name
-	Fields []ConfigField `json:"fields,omitempty"`
+	Fields []SpecificationField `json:"fields,omitempty"`
+}
+
+// SpecificationField is one value of a custom format's or auto tag's
+// condition. It can't come from a Secret, because the app shows it as text.
+type SpecificationField struct {
+	// name is the field name.
+	// +required
+	// +kubebuilder:validation:MinLength=1
+	Name string `json:"name,omitempty"`
+
+	// value is the field value: a string, number, boolean or list.
+	// +required
+	Value *FieldValue `json:"value,omitempty"`
 }
 
 // AutoTag tags the series, movies or artists that match its conditions.
@@ -695,7 +708,7 @@ type AutoTagSpecification struct {
 	// +optional
 	// +listType=map
 	// +listMapKey=name
-	Fields []ConfigField `json:"fields,omitempty"`
+	Fields []SpecificationField `json:"fields,omitempty"`
 }
 
 // Tag defines a tag that can be used to link resources together
