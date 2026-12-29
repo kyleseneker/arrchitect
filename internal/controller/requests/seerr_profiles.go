@@ -24,7 +24,16 @@ func (r *SeerrReconciler) resolvedServicePayload(
 	tlsSpec *commonv1alpha1.TLSConfig, apiKey string,
 ) (map[string]any, error) {
 	payload := buildServicePayload(svc, apiKey)
-	if svc.ActiveProfileName == "" && svc.ActiveAnimeProfileName == "" {
+	var anime, base string
+	if svc.ActiveAnimeProfileName != nil {
+		if anime = *svc.ActiveAnimeProfileName; anime == "" {
+			payload["activeAnimeProfileId"] = nil
+		}
+	}
+	if svc.BaseURL != nil {
+		base = strings.Trim(*svc.BaseURL, "/")
+	}
+	if svc.ActiveProfileName == "" && anime == "" {
 		return payload, nil
 	}
 	if svc.Port < 1 || svc.Port > 65535 {
@@ -34,7 +43,7 @@ func (r *SeerrReconciler) resolvedServicePayload(
 	if svc.UseSSL != nil && *svc.UseSSL {
 		scheme = "https"
 	}
-	endpoint := url.URL{Scheme: scheme, Host: net.JoinHostPort(svc.Host, strconv.Itoa(int(svc.Port))), Path: "/" + strings.Trim(svc.BaseURL, "/")}
+	endpoint := url.URL{Scheme: scheme, Host: net.JoinHostPort(svc.Host, strconv.Itoa(int(svc.Port))), Path: "/" + base}
 	hc, err := reconciler.Dial(ctx, r.Client, namespace, reconciler.Endpoint{
 		App: kind, URL: endpoint.String(), TLS: tlsSpec, Auth: httpapi.AuthAPIKey, Options: []httpapi.HTTPClientOption{httpapi.WithAPIKey(apiKey)},
 	})
@@ -45,7 +54,7 @@ func (r *SeerrReconciler) resolvedServicePayload(
 	if err != nil {
 		return nil, err
 	}
-	for field, name := range map[string]string{"activeProfile": svc.ActiveProfileName, "activeAnimeProfile": svc.ActiveAnimeProfileName} {
+	for field, name := range map[string]string{"activeProfile": svc.ActiveProfileName, "activeAnimeProfile": anime} {
 		if name == "" {
 			continue
 		}

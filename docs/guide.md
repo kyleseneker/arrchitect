@@ -35,7 +35,7 @@ pass before the next interval. The minimum interval is 30 seconds. See
 | Omit a setting | The app keeps its value. New items use the app's defaults for omitted fields. |
 | Declare an existing item by name | Arrchitect adopts it and updates the fields you specify. Adoption doesn't add it to the list of items Arrchitect created. |
 | Set `tagLabels: []` on an item | Clears that item's tags. Omitting the field leaves them alone. |
-| Set a settings list to `[]`, such as Jellyfin's `knownProxies` | Clears the list. Omitting the field leaves it alone. Some lists, such as Seerr's `originalLanguages`, refuse `[]`. |
+| Set a settings list to `[]`, such as Jellyfin's `knownProxies` | Clears the list. Omitting the field leaves it alone. Some lists, such as qBittorrent's `webUiDomainList`, refuse `[]`. |
 | Set a text setting to `""`, such as Plex's `allowedNetworks` | Clears the setting. Omitting the field leaves it alone. A field that needs a value refuses `""`. |
 | Remove an item from a managed list | Stops managing it. [Prune](#prune) can also remove it from the app. |
 | Delete a Kubernetes resource | Its [deletion policy](#deletion) determines what stays in the app. |

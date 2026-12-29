@@ -92,6 +92,14 @@ var urlPaths = map[string]bool{
 	"seerrs .spec.radarr[].baseUrl": true,
 }
 
+// urlsWithNone are URLs the app takes empty, for none.
+var urlsWithNone = map[string]bool{
+	"seerrs .spec.main.applicationUrl":  true,
+	"seerrs .spec.main.youtubeUrl":      true,
+	"seerrs .spec.sonarr[].externalUrl": true,
+	"seerrs .spec.radarr[].externalUrl": true,
+}
+
 // portsWithNone are ports where the app reads 0 as no port.
 var portsWithNone = map[string]bool{
 	"autobrrs .spec.downloadClients[].port": true,
@@ -110,7 +118,12 @@ func TestAPIValuesOfOneKindShareTheirValidation(t *testing.T) {
 				assert.EqualValues(t, low, prop["minimum"], "%s: a port is 1 to 65535, or add it to portsWithNone if the app reads 0 as no port", at)
 				assert.EqualValues(t, 65535, prop["maximum"], "%s: a port is 1 to 65535", at)
 			case typ == "string" && (name == "url" || strings.HasSuffix(name, "Url")) && !urlPaths[at]:
-				assert.Equal(t, "^https?://", prop["pattern"], "%s: a URL starts with http:// or https://, or add it to urlPaths if it holds a path", at)
+				pattern := "^https?://"
+				if urlsWithNone[at] {
+					pattern = "^$|^https?://"
+				}
+				assert.Equal(t, pattern, prop["pattern"],
+					"%s: a URL starts with http:// or https://. Add it to urlPaths if it holds a path, or to urlsWithNone if it can be empty", at)
 			case tagLabelFields[name] || strings.HasSuffix(path, ".tags[].label") || strings.HasSuffix(path, ".profiles[].tag"):
 				if items, ok := prop["items"].(map[string]any); ok {
 					prop = items

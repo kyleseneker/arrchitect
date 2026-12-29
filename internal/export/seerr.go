@@ -182,11 +182,14 @@ func (r *reader) seerrMain(main map[string]any) map[string]any {
 		out["blocklistedTagsLimit"] = limit
 	}
 	for key, field := range map[string]string{"originalLanguage": "originalLanguages", "blocklistLanguage": "blocklistLanguages"} {
-		if languages, _ := main[key].(string); languages != "" {
-			out[field] = strings.Split(languages, "|")
+		if languages, ok := main[key].(string); ok {
+			out[field] = strings.FieldsFunc(languages, func(c rune) bool { return c == '|' })
 		}
 	}
-	if tags, _ := main["blocklistedTags"].(string); tags != "" {
+	switch tags, ok := main["blocklistedTags"].(string); {
+	case ok && tags == "":
+		out["blocklistedTags"] = []any{}
+	case ok:
 		ids := []any{}
 		for tag := range strings.SplitSeq(tags, ",") {
 			id, err := strconv.Atoi(tag)

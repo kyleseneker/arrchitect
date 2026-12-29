@@ -801,6 +801,11 @@ func TestAdmissionRules(t *testing.T) {
     blocklistedTags: [210024]
     blocklistedTagsLimit: 250
     defaultQuotas: {movie: {limit: 0, days: 7}, tv: {limit: 10}}`},
+		{name: "Seerr settings cleared", kind: "Seerr", spec: `
+  connection: {url: http://seerr:5055, apiKeySecretRef: {name: seerr, key: api-key}}
+  main: {applicationUrl: "", discoverRegion: "", originalLanguages: [], blocklistedTags: []}
+  sonarr:
+    - {name: Sonarr, host: sonarr, port: 8989, apiKeySecretRef: {name: app, key: k}, baseUrl: "", externalUrl: ""}`},
 		{name: "a lowercase Seerr discover region", kind: "Seerr", spec: `
   connection: {url: http://seerr:5055}
   main: {discoverRegion: us}`,

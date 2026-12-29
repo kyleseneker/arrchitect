@@ -249,11 +249,11 @@ type SeerrMain struct {
 	// +kubebuilder:validation:MinLength=1
 	ApplicationTitle string `json:"applicationTitle,omitempty"`
 
-	// applicationUrl is the external URL for the application.
+	// applicationUrl is the external URL for the application. An empty string
+	// means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	// +kubebuilder:validation:Pattern=`^https?://`
-	ApplicationURL string `json:"applicationUrl,omitempty"`
+	// +kubebuilder:validation:Pattern=`^$|^https?://`
+	ApplicationURL *string `json:"applicationUrl,omitempty"`
 
 	// hideAvailable hides already-available media from discovery.
 	// +optional
@@ -315,44 +315,39 @@ type SeerrMain struct {
 	VersionCheck *bool `json:"versionCheck,omitempty"`
 
 	// youtubeUrl is the base URL trailers play from, for a self-hosted
-	// YouTube frontend.
+	// YouTube frontend. An empty string means YouTube.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	// +kubebuilder:validation:Pattern=`^https?://`
-	YoutubeURL string `json:"youtubeUrl,omitempty"`
+	// +kubebuilder:validation:Pattern=`^$|^https?://`
+	YoutubeURL *string `json:"youtubeUrl,omitempty"`
 
 	// discoverRegion limits discovery to what's released in this ISO 3166-1
-	// region, such as US.
+	// region, such as US. An empty string means every region.
 	// +optional
-	// +kubebuilder:validation:MinLength=2
 	// +kubebuilder:validation:MaxLength=2
-	// +kubebuilder:validation:Pattern=`^[A-Z]{2}$`
-	DiscoverRegion string `json:"discoverRegion,omitempty"`
+	// +kubebuilder:validation:Pattern=`^([A-Z]{2})?$`
+	DiscoverRegion *string `json:"discoverRegion,omitempty"`
 
 	// streamingRegion is the ISO 3166-1 region whose streaming services Seerr
-	// shows.
+	// shows. An empty string means Seerr's default.
 	// +optional
-	// +kubebuilder:validation:MinLength=2
 	// +kubebuilder:validation:MaxLength=2
-	// +kubebuilder:validation:Pattern=`^[A-Z]{2}$`
-	StreamingRegion string `json:"streamingRegion,omitempty"`
+	// +kubebuilder:validation:Pattern=`^([A-Z]{2})?$`
+	StreamingRegion *string `json:"streamingRegion,omitempty"`
 
 	// originalLanguages limits discovery to media originally in these ISO
-	// 639-1 languages, such as en.
+	// 639-1 languages, such as en. An empty list means every language.
 	// +optional
 	// +listType=set
-	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:items:Pattern=`^[a-z]{2}$`
-	OriginalLanguages []string `json:"originalLanguages,omitempty"`
+	OriginalLanguages []string `json:"originalLanguages,omitzero"`
 
 	// blocklistedTags are TMDB keyword IDs whose media Seerr's Process
 	// Blocklisted Tags job adds to the blocklist. The job drops an ID TMDB
-	// doesn't know, and the operator puts it back.
+	// doesn't know, and the operator puts it back. An empty list means none.
 	// +optional
 	// +listType=set
-	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:items:Minimum=1
-	BlocklistedTags []int32 `json:"blocklistedTags,omitempty"`
+	BlocklistedTags []int32 `json:"blocklistedTags,omitzero"`
 
 	// blocklistedTagsLimit is how many pages of results the job blocklists
 	// per tag and sort order. A new Seerr takes 50.
@@ -362,20 +357,19 @@ type SeerrMain struct {
 	BlocklistedTagsLimit int32 `json:"blocklistedTagsLimit,omitempty"`
 
 	// blocklistRegion is the ISO 3166-1 region the job searches, apart from
-	// discoverRegion.
+	// discoverRegion. An empty string means every region.
 	// +optional
-	// +kubebuilder:validation:MinLength=2
 	// +kubebuilder:validation:MaxLength=2
-	// +kubebuilder:validation:Pattern=`^[A-Z]{2}$`
-	BlocklistRegion string `json:"blocklistRegion,omitempty"`
+	// +kubebuilder:validation:Pattern=`^([A-Z]{2})?$`
+	BlocklistRegion *string `json:"blocklistRegion,omitempty"`
 
 	// blocklistLanguages limits the job to media originally in these ISO
-	// 639-1 languages, apart from originalLanguages.
+	// 639-1 languages, apart from originalLanguages. An empty list means every
+	// language.
 	// +optional
 	// +listType=set
-	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:items:Pattern=`^[a-z]{2}$`
-	BlocklistLanguages []string `json:"blocklistLanguages,omitempty"`
+	BlocklistLanguages []string `json:"blocklistLanguages,omitzero"`
 }
 
 // SeerrDefaultQuotas sets the request quotas users get unless they have their own.
@@ -437,10 +431,10 @@ type SeerrServiceConnection struct {
 	// +optional
 	UseSSL *bool `json:"useSsl,omitempty"`
 
-	// baseUrl is the URL base path for the service, such as /sonarr.
+	// baseUrl is the URL base path for the service, such as /sonarr. An empty
+	// string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	BaseURL string `json:"baseUrl,omitempty"`
+	BaseURL *string `json:"baseUrl,omitempty"`
 
 	// activeProfileName is the quality profile's name, resolved against the
 	// server on each reconciliation. A missing or ambiguous name blocks writes.
@@ -479,11 +473,11 @@ type SeerrServiceConnection struct {
 	// +optional
 	EnableSeasonFolders *bool `json:"enableSeasonFolders,omitempty"`
 
-	// externalUrl is the address users open the server at, for links in Seerr.
+	// externalUrl is the address users open the server at, for links in Seerr. An
+	// empty string means the address Seerr uses.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	// +kubebuilder:validation:Pattern=`^https?://`
-	ExternalURL string `json:"externalUrl,omitempty"`
+	// +kubebuilder:validation:Pattern=`^$|^https?://`
+	ExternalURL *string `json:"externalUrl,omitempty"`
 
 	// syncEnabled scans the server for media and request status.
 	// +optional
@@ -498,16 +492,15 @@ type SeerrServiceConnection struct {
 	TagRequests *bool `json:"tagRequests,omitempty"`
 
 	// activeAnimeProfileName is the quality profile for anime, resolved against
-	// the server on each reconciliation. Only applicable when used with Sonarr.
+	// the server on each reconciliation. An empty string means
+	// activeProfileName's. Only applicable when used with Sonarr.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ActiveAnimeProfileName string `json:"activeAnimeProfileName,omitempty"`
+	ActiveAnimeProfileName *string `json:"activeAnimeProfileName,omitempty"`
 
-	// activeAnimeDirectory is the root folder for anime. Only applicable when
-	// used with Sonarr.
+	// activeAnimeDirectory is the root folder for anime. An empty string means
+	// activeDirectory. Only applicable when used with Sonarr.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ActiveAnimeDirectory string `json:"activeAnimeDirectory,omitempty"`
+	ActiveAnimeDirectory *string `json:"activeAnimeDirectory,omitempty"`
 
 	// animeSeriesType is the series type for anime. Only applicable when used
 	// with Sonarr.

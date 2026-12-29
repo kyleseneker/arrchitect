@@ -777,6 +777,40 @@ func TestSeerrMainPayloadUsesSeerrsShapes(t *testing.T) {
 	}, payload), "what Seerr stores back matches")
 }
 
+func TestSeerrMainClearsWhatIsSetEmpty(t *testing.T) {
+	var main requestsv1alpha1.SeerrMain
+	require.NoError(t, json.Unmarshal([]byte(`{"applicationUrl": "", "youtubeUrl": "", "discoverRegion": "", "streamingRegion": "",
+		"blocklistRegion": "", "originalLanguages": [], "blocklistLanguages": [], "blocklistedTags": []}`), &main))
+	assert.Equal(t, map[string]any{
+		"applicationUrl": "", "youtubeUrl": "", "discoverRegion": "", "streamingRegion": "",
+		"blocklistRegion": "", "originalLanguage": "", "blocklistLanguage": "", "blocklistedTags": "",
+	}, seerrMainPayload(&main))
+}
+
+func TestSeerrServerClearsWhatIsSetEmpty(t *testing.T) {
+	app := &fakeSeerr{initialized: true, services: map[string][]map[string]any{"sonarr": {{
+		"id": float64(1), "name": "Sonarr", "hostname": "sonarr", "port": float64(8989), "apiKey": "supplied-key", "baseUrl": "/sonarr",
+		"externalUrl": "https://sonarr.example.com", "activeProfileId": float64(4), "activeAnimeProfileId": float64(7),
+		"activeAnimeProfileName": "Anime", "activeAnimeDirectory": "/anime",
+	}}}}
+	cfg := seerrWithAPIKey(app.serve(t))
+	require.NoError(t, json.Unmarshal([]byte(`{"sonarr": [{"name": "Sonarr", "host": "sonarr", "port": 8989,
+		"apiKeySecretRef": {"name": "seerr-secrets", "key": "api-key"},
+		"baseUrl": "", "externalUrl": "", "activeAnimeProfileName": "", "activeAnimeDirectory": ""}]}`), &cfg.Spec))
+
+	runSeerr(t, cfg)
+
+	app.mu.Lock()
+	defer app.mu.Unlock()
+	require.Len(t, app.services["sonarr"], 1)
+	server := app.services["sonarr"][0]
+	for _, key := range []string{"baseUrl", "externalUrl", "activeAnimeProfileName", "activeAnimeDirectory"} {
+		assert.Equal(t, "", server[key], key)
+	}
+	assert.Nil(t, server["activeAnimeProfileId"], "Seerr picks the profile by its ID")
+	assert.Equal(t, float64(4), server["activeProfileId"], "what the resource leaves out is kept")
+}
+
 // Seerr rejects a new server that omits these, so they are sent even when the
 // resource leaves them out.
 func TestSeerrSendsWhatANewServerRequires(t *testing.T) {

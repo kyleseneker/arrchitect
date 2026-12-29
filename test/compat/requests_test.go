@@ -117,19 +117,38 @@ func TestSeerr(t *testing.T) {
 			return getOnly(r) || (r.Method == http.MethodPost && r.Path == "/api/v1/auth/jellyfin")
 		},
 		update: `[{"op": "replace", "path": "/spec/sonarr/0/externalUrl", "value": "https://tv.example.com"},
+			{"op": "replace", "path": "/spec/sonarr/0/activeAnimeProfileName", "value": ""},
+			{"op": "replace", "path": "/spec/sonarr/0/activeAnimeDirectory", "value": ""},
+			{"op": "replace", "path": "/spec/main/applicationUrl", "value": ""},
+			{"op": "replace", "path": "/spec/main/youtubeUrl", "value": ""},
+			{"op": "replace", "path": "/spec/main/discoverRegion", "value": ""},
+			{"op": "replace", "path": "/spec/main/streamingRegion", "value": ""},
+			{"op": "replace", "path": "/spec/main/originalLanguages", "value": []},
+			{"op": "replace", "path": "/spec/main/blocklistedTags", "value": []},
+			{"op": "replace", "path": "/spec/main/blocklistRegion", "value": ""},
+			{"op": "replace", "path": "/spec/main/blocklistLanguages", "value": []},
 			{"op": "replace", "path": "/spec/main/defaultQuotas/movie/limit", "value": 3},
 			{"op": "replace", "path": "/spec/jobSchedules/0/schedule", "value": "0 15 */6 * * *"}]`,
 		verifyUpdate: func(t *testing.T) {
 			direct := testnet.Client(t, seerr.url(), seerrAPIKey(t))
 			sonarrs, err := direct.GetJSONList(ctx, "/api/v1/settings/sonarr")
 			require.NoError(t, err)
-			urls := map[any]any{}
+			byName := map[any]map[string]any{}
 			for _, s := range sonarrs {
-				urls[s["name"]] = s["externalUrl"]
+				byName[s["name"]] = s
 			}
-			assert.Equal(t, "https://tv.example.com", urls["Sonarr"], "Seerr didn't take the update to an existing server")
+			sonarr := byName["Sonarr"]
+			assert.Equal(t, "https://tv.example.com", sonarr["externalUrl"], "Seerr didn't take the update")
+			assert.Empty(t, sonarr["activeAnimeProfileId"], "the anime profile wasn't cleared")
+			assert.Empty(t, sonarr["activeAnimeDirectory"], "the anime folder wasn't cleared")
 			main, err := direct.GetJSON(ctx, "/api/v1/settings/main")
 			require.NoError(t, err)
+			for _, key := range []string{
+				"applicationUrl", "youtubeUrl", "discoverRegion", "streamingRegion",
+				"originalLanguage", "blocklistedTags", "blocklistRegion", "blocklistLanguage",
+			} {
+				assert.Equal(t, "", main[key], "%s wasn't cleared", key)
+			}
 			quotas, _ := main["defaultQuotas"].(map[string]any)
 			assert.Equal(t, map[string]any{"quotaLimit": float64(3), "quotaDays": float64(7)}, quotas["movie"],
 				"Seerr didn't keep the quota days the update left alone")
