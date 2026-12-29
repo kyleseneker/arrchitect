@@ -29,6 +29,8 @@ type SabnzbdSpec struct {
 	// +optional
 	// +listType=map
 	// +listMapKey=name
+	// +kubebuilder:validation:MaxItems=100
+	// +kubebuilder:validation:XValidation:rule="self.all(c, self.exists_one(d, d.name.lowerAscii() == c.name.lowerAscii()))",message="SABnzbd keeps category names in lowercase, so two can't differ only in capitals"
 	Categories []SabnzbdCategory `json:"categories,omitempty"`
 
 	// folders configures folder paths.
@@ -356,6 +358,7 @@ type SabnzbdCategory struct {
 	// name is the category name. SABnzbd keeps it in lowercase.
 	// +required
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=255
 	Name string `json:"name,omitempty"`
 
 	// dir is the subdirectory for this category (relative to complete dir).

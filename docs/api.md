@@ -2464,7 +2464,9 @@ _Appears in:_
 MaintainerrRule compares a property of the media with a value or with another
 property. It uses the names Maintainerr's rule YAML export uses.
 
+_Validation:_
 
+- AtMostOneOf: [lastValue customValue]
 
 _Appears in:_
 
@@ -2533,7 +2535,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `operator` _string_ | operator combines this section with the sections before it. Required on<br />every section but the first, and not allowed on the first. |  | Enum: [AND OR] <br />Optional: \{\} <br /> |
-| `rules` _[MaintainerrRule](#maintainerrrule) array_ | rules are combined in order, each with the result of the ones before it. |  | MinItems: 1 <br />Required: \{\} <br /> |
+| `rules` _[MaintainerrRule](#maintainerrrule) array_ | rules are combined in order, each with the result of the ones before it. |  | AtMostOneOf: [lastValue customValue] <br />MinItems: 1 <br />Required: \{\} <br /> |
 
 
 #### MaintainerrSeerrConnection
@@ -4754,7 +4756,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `name` _string_ | name is the category name. SABnzbd keeps it in lowercase. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `name` _string_ | name is the category name. SABnzbd keeps it in lowercase. |  | MaxLength: 255 <br />MinLength: 1 <br />Required: \{\} <br /> |
 | `dir` _string_ | dir is the subdirectory for this category (relative to complete dir). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `script` _string_ | script is the post-processing script for this category. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `priority` _string_ | priority is the download priority. default uses SABnzbd's default<br />category's priority. |  | Enum: [default paused low normal high force] <br />Optional: \{\} <br /> |
@@ -4922,7 +4924,7 @@ _Appears in:_
 | `reconcile` _[ReconcileConfig](#reconcileconfig)_ | reconcile configures reconciliation behavior (e.g., sync interval). |  | Optional: \{\} <br /> |
 | `general` _[SabnzbdGeneral](#sabnzbdgeneral)_ | general configures general SABnzbd settings. |  | Optional: \{\} <br /> |
 | `servers` _[SabnzbdServer](#sabnzbdserver) array_ | servers defines Usenet server connections. |  | Optional: \{\} <br /> |
-| `categories` _[SabnzbdCategory](#sabnzbdcategory) array_ | categories defines download categories. |  | Optional: \{\} <br /> |
+| `categories` _[SabnzbdCategory](#sabnzbdcategory) array_ | categories defines download categories. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
 | `folders` _[SabnzbdFolders](#sabnzbdfolders)_ | folders configures folder paths. |  | Optional: \{\} <br /> |
 | `apprise` _[SabnzbdApprise](#sabnzbdapprise)_ | apprise sends SABnzbd's notifications through Apprise, to services such<br />as Discord or Telegram. |  | Optional: \{\} <br /> |
 | `login` _[SabnzbdLogin](#sabnzbdlogin)_ | login is the username and password SABnzbd's web interface asks for.<br />The operator connects with the API key, so the login doesn't affect it. |  | Optional: \{\} <br /> |
@@ -5269,7 +5271,7 @@ _Appears in:_
 | `activeProfileName` _string_ | activeProfileName is the quality profile's name, resolved against the<br />server on each reconciliation. A missing or ambiguous name blocks writes. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `activeDirectory` _string_ | activeDirectory is the root folder path for media. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `is4k` _boolean_ | is4k indicates this is a 4K instance. |  | Optional: \{\} <br /> |
-| `isDefault` _boolean_ | isDefault indicates this is the default service for its type. |  | Optional: \{\} <br /> |
+| `isDefault` _boolean_ | isDefault indicates this is the default service for its type. Seerr keeps<br />one default server, and one default 4K server. |  | Optional: \{\} <br /> |
 | `seriesType` _string_ | seriesType is the series type for Sonarr (e.g., "standard", "anime").<br />Only applicable when used with Sonarr. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `minimumAvailability` _string_ | minimumAvailability is the minimum availability for Radarr.<br />Only applicable when used with Radarr. |  | Enum: [announced inCinemas released] <br />Optional: \{\} <br /> |
 | `enableSeasonFolders` _boolean_ | enableSeasonFolders enables season folder organization in Sonarr.<br />Only applicable when used with Sonarr. |  | Optional: \{\} <br /> |
@@ -6036,10 +6038,10 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `nodeName` _string_ | nodeName is the name of the Tdarr node these limits are for. |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `transcodeGpu` _integer_ | transcodeGpu is the number of GPU transcode workers. |  | Optional: \{\} <br /> |
-| `transcodeCpu` _integer_ | transcodeCpu is the number of CPU transcode workers. |  | Optional: \{\} <br /> |
-| `healthcheckGpu` _integer_ | healthcheckGpu is the number of GPU health check workers. |  | Optional: \{\} <br /> |
-| `healthcheckCpu` _integer_ | healthcheckCpu is the number of CPU health check workers. |  | Optional: \{\} <br /> |
+| `transcodeGpu` _integer_ | transcodeGpu is the number of GPU transcode workers. |  | Minimum: 0 <br />Optional: \{\} <br /> |
+| `transcodeCpu` _integer_ | transcodeCpu is the number of CPU transcode workers. |  | Minimum: 0 <br />Optional: \{\} <br /> |
+| `healthcheckGpu` _integer_ | healthcheckGpu is the number of GPU health check workers. |  | Minimum: 0 <br />Optional: \{\} <br /> |
+| `healthcheckCpu` _integer_ | healthcheckCpu is the number of CPU health check workers. |  | Minimum: 0 <br />Optional: \{\} <br /> |
 
 
 #### UnnamedReleaseProfile

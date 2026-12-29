@@ -784,6 +784,11 @@ spec:
                               - action
                               - firstValue
                               type: object
+                              x-kubernetes-validations:
+                              - message: at most one of the fields in [lastValue customValue]
+                                  may be set
+                                rule: (has(self.lastValue)?1:0)+(has(self.customValue)?1:0)
+                                  <= 1
                             minItems: 1
                             type: array
                             x-kubernetes-list-type: atomic

@@ -380,18 +380,22 @@ type TdarrWorkers struct {
 
 	// transcodeGpu is the number of GPU transcode workers.
 	// +optional
+	// +kubebuilder:validation:Minimum=0
 	TranscodeGPU *int32 `json:"transcodeGpu,omitempty"`
 
 	// transcodeCpu is the number of CPU transcode workers.
 	// +optional
+	// +kubebuilder:validation:Minimum=0
 	TranscodeCPU *int32 `json:"transcodeCpu,omitempty"`
 
 	// healthcheckGpu is the number of GPU health check workers.
 	// +optional
+	// +kubebuilder:validation:Minimum=0
 	HealthcheckGPU *int32 `json:"healthcheckGpu,omitempty"`
 
 	// healthcheckCpu is the number of CPU health check workers.
 	// +optional
+	// +kubebuilder:validation:Minimum=0
 	HealthcheckCPU *int32 `json:"healthcheckCpu,omitempty"`
 }
 

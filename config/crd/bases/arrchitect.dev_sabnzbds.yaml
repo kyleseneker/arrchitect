@@ -124,6 +124,7 @@ spec:
                     name:
                       description: name is the category name. SABnzbd keeps it in
                         lowercase.
+                      maxLength: 255
                       minLength: 1
                       type: string
                     postProcessing:
@@ -155,10 +156,15 @@ spec:
                   required:
                   - name
                   type: object
+                maxItems: 100
                 type: array
                 x-kubernetes-list-map-keys:
                 - name
                 x-kubernetes-list-type: map
+                x-kubernetes-validations:
+                - message: SABnzbd keeps category names in lowercase, so two can't
+                    differ only in capitals
+                  rule: self.all(c, self.exists_one(d, d.name.lowerAscii() == c.name.lowerAscii()))
               connection:
                 description: connection defines how to connect to the SABnzbd instance.
                 properties:

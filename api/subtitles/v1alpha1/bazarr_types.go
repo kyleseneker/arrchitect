@@ -449,6 +449,7 @@ type BazarrProvider struct {
 	// name is the provider key (e.g., opensubtitlescom, addic7ed).
 	// +required
 	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:XValidation:rule="self != 'auth' && self != 'general'",message="auth and general are Bazarr's own settings, not providers"
 	Name string `json:"name,omitempty"`
 
 	// enabled controls whether this provider is active.

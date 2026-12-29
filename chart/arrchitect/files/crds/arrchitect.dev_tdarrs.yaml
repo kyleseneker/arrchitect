@@ -569,11 +569,13 @@ spec:
                       description: healthcheckCpu is the number of CPU health check
                         workers.
                       format: int32
+                      minimum: 0
                       type: integer
                     healthcheckGpu:
                       description: healthcheckGpu is the number of GPU health check
                         workers.
                       format: int32
+                      minimum: 0
                       type: integer
                     nodeName:
                       description: nodeName is the name of the Tdarr node these limits
@@ -583,10 +585,12 @@ spec:
                     transcodeCpu:
                       description: transcodeCpu is the number of CPU transcode workers.
                       format: int32
+                      minimum: 0
                       type: integer
                     transcodeGpu:
                       description: transcodeGpu is the number of GPU transcode workers.
                       format: int32
+                      minimum: 0
                       type: integer
                   required:
                   - nodeName
