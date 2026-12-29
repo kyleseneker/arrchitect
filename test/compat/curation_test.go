@@ -106,6 +106,23 @@ func TestMaintainerr(t *testing.T) {
 			require.Len(t, linked, 1, "the rule group is not linked to its notification")
 			assert.Equal(t, n["id"], linked[0].(map[string]any)["id"])
 		},
+		prune: `[
+			{"op": "replace", "path": "/spec/notifications/0/name", "value": "Renamed webhook"},
+			{"op": "replace", "path": "/spec/ruleGroups/0/notificationNames/0", "value": "Renamed webhook"},
+			{"op": "replace", "path": "/spec/ruleGroups/0/name", "value": "Renamed group"}
+		]`,
+		pruneKinds: []string{"notifications", "ruleGroups"},
+		pruned: func(t *testing.T, _ map[string][]string) {
+			hc := testnet.Client(t, maintainerr.url(), "")
+			for path, want := range map[string]string{
+				"/api/rules": "Renamed group", "/api/notifications/configurations": "Renamed webhook",
+			} {
+				items, err := hc.GetJSONList(ctx, path)
+				require.NoError(t, err)
+				require.Len(t, items, 1, "%s still has the old item", path)
+				assert.Equal(t, want, items[0]["name"])
+			}
+		},
 		cleanup: func(t *testing.T, _ map[string][]string) {
 			hc := testnet.Client(t, maintainerr.url(), "")
 			for _, path := range []string{"/api/rules", "/api/notifications/configurations", "/api/settings/radarr"} {

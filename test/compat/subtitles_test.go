@@ -67,7 +67,9 @@ func TestBazarr(t *testing.T) {
 		update: `[
 			{"op": "replace", "path": "/spec/general/minimumScore", "value": 85},
 			{"op": "replace", "path": "/spec/notifications/0/enabled", "value": false},
-			{"op": "replace", "path": "/spec/languages/profiles/0/cutoff", "value": "es"}
+			{"op": "replace", "path": "/spec/languages/profiles/0/cutoff", "value": "es"},
+			{"op": "add", "path": "/spec/languages/profiles/-",
+				"value": {"profileId": 2, "name": "Spanish", "items": [{"language": "es"}]}}
 		]`,
 		verifyUpdate: func(t *testing.T) {
 			assert.Equal(t, float64(2), bazarrProfile(t, hc, "English")["cutoff"])
@@ -145,6 +147,11 @@ func TestBazarr(t *testing.T) {
 				assert.Equal(t, true, jellyfin["update_series_library"])
 				assert.Equal(t, "async", jellyfin["refresh_method"])
 			}
+		},
+		prune:      `[{"op": "remove", "path": "/spec/languages/profiles/1"}]`,
+		pruneKinds: []string{"languageProfiles"},
+		pruned: func(t *testing.T, _ map[string][]string) {
+			assert.Equal(t, []string{"English", "Hand-made"}, bazarrProfileNames(t, hc))
 		},
 		cleanup: func(t *testing.T, _ map[string][]string) {
 			assert.Equal(t, []string{"Hand-made"}, bazarrProfileNames(t, hc))
