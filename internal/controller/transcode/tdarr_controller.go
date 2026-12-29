@@ -436,7 +436,7 @@ func buildTdarrLibraryDoc(lib transcodev1alpha1.TdarrLibrary) map[string]any {
 	if lib.FlowID != "" {
 		obj["flowId"] = lib.FlowID
 	}
-	if len(lib.PluginStack) > 0 {
+	if lib.PluginStack != nil {
 		obj["pluginIDs"] = tdarrPluginIDs(lib.PluginStack)
 	}
 	if vars := tdarrVariables(lib); len(vars) > 0 {

@@ -5908,7 +5908,7 @@ _Appears in:_
 | `ffmpeg` _boolean_ | ffmpeg enables using FFmpeg (true) vs HandBrake (false) for transcoding. |  | Optional: \{\} <br /> |
 | `priority` _integer_ | priority is the processing priority for this library. Lower values are higher priority. |  | Optional: \{\} <br /> |
 | `flowId` _string_ | flowId is the Tdarr flow this library processes files with. Flows are the<br />current mechanism; classic plugin stacks are the older alternative. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `pluginStack` _string array_ | pluginStack lists the community plugin IDs to run, in order, for libraries<br />not using a flow. |  | Optional: \{\} <br /> |
+| `pluginStack` _string array_ | pluginStack lists the community plugin IDs to run, in order, for libraries<br />not using a flow. An empty list removes them all. |  | Optional: \{\} <br /> |
 | `variables` _[TdarrVariables](#tdarrvariables)_ | variables are user-defined library variables. Flows read them as<br />\{\{\{args.variables.user.&lt;name&gt;\}\}\}, which is how community flows are<br />configured without editing the flow itself. Take secrets from a Secret<br />with valueFrom. A variable removed from this list is deleted from Tdarr<br />only with spec.reconcile.prune, and only if the operator created it. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 

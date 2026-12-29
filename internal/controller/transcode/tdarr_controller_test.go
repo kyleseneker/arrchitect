@@ -361,6 +361,11 @@ func TestPluginStackIsWrittenAsPluginIDs(t *testing.T) {
 		map[string]any{"_id": "plugin2", "id": "Tdarr_Plugin_lmg1_Reorder_Streams", "checked": true, "source": "Community",
 			"priority": 1, "InputsDB": map[string]any{}},
 	}, got["pluginIDs"])
+
+	got = buildTdarrLibraryDoc(transcodev1alpha1.TdarrLibrary{ID: "movies", Name: "Movies", PluginStack: []string{}})
+	assert.Equal(t, []any{}, got["pluginIDs"], "an empty list removes the plugins")
+	got = buildTdarrLibraryDoc(transcodev1alpha1.TdarrLibrary{ID: "movies", Name: "Movies"})
+	assert.NotContains(t, got, "pluginIDs", "a stack left out keeps what Tdarr has")
 }
 
 func TestLibraryDocCarriesFoldersToIgnore(t *testing.T) {

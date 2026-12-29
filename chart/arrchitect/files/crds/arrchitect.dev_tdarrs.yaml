@@ -265,7 +265,7 @@ spec:
                     pluginStack:
                       description: |-
                         pluginStack lists the community plugin IDs to run, in order, for libraries
-                        not using a flow.
+                        not using a flow. An empty list removes them all.
                       items:
                         type: string
                       type: array

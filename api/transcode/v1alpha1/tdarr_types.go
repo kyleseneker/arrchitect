@@ -297,10 +297,10 @@ type TdarrLibrary struct {
 	FlowID string `json:"flowId,omitempty"`
 
 	// pluginStack lists the community plugin IDs to run, in order, for libraries
-	// not using a flow.
+	// not using a flow. An empty list removes them all.
 	// +optional
 	// +listType=atomic
-	PluginStack []string `json:"pluginStack,omitempty"`
+	PluginStack []string `json:"pluginStack,omitzero"`
 
 	// variables are user-defined library variables. Flows read them as
 	// {{{args.variables.user.<name>}}}, which is how community flows are
