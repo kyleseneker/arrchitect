@@ -103,14 +103,15 @@ func TestQBittorrentExportsPreferencesCategoriesAndLogin(t *testing.T) {
 	assert.False(t, NeedsAPIKey("qbittorrent"))
 }
 
-func TestQBittorrentExportLeavesOutNoRatioLimit(t *testing.T) {
+func TestQBittorrentExportOfUnsetLimitsAndLists(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/api/v2/auth/login":
 			http.SetCookie(w, &http.Cookie{Name: "SID", Value: "session", Path: "/"})
 			_, _ = w.Write([]byte("Ok."))
 		case "/api/v2/app/preferences":
-			_, _ = w.Write([]byte(`{"max_ratio":-1,"max_ratio_enabled":false}`))
+			_, _ = w.Write([]byte(`{"max_ratio":-1,"max_ratio_enabled":false,"excluded_file_names":"","web_ui_domain_list":"",` +
+				`"web_ui_reverse_proxies_list":""}`))
 		case "/api/v2/torrents/categories", "/api/v2/rss/items", "/api/v2/rss/rules":
 			_, _ = w.Write([]byte(`{}`))
 		default:
@@ -123,6 +124,11 @@ func TestQBittorrentExportLeavesOutNoRatioLimit(t *testing.T) {
 	require.NoError(t, err)
 	cfg, ok := res.Config.(*downloadsv1alpha1.QBittorrent)
 	require.True(t, ok)
+	prefs := cfg.Spec.Preferences
+	assert.Equal(t, []string{}, prefs.ExcludedFileNames, "an empty list is exported, so applying it changes nothing")
+	assert.Equal(t, []string{}, prefs.WebUIReverseProxiesList)
+	assert.Nil(t, prefs.WebUIDomainList, "admission refuses an empty domain list")
+	assert.Nil(t, prefs.RSSSmartEpisodeFilters, "this qBittorrent doesn't report any")
 	assert.Nil(t, cfg.Spec.Preferences.MaxRatio)
 	assert.False(t, *cfg.Spec.Preferences.MaxRatioEnabled)
 }

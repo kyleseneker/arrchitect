@@ -228,6 +228,23 @@ func TestQBPreferencePayloadConvertsWhatQBittorrentStoresDifferently(t *testing.
 	}, got)
 }
 
+func TestQBPreferencePayloadClearsAnEmptyList(t *testing.T) {
+	got, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{
+		WebUIReverseProxiesList: []string{}, ExcludedFileNames: []string{}, RSSSmartEpisodeFilters: []string{},
+	}, nil)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]any{
+		"web_ui_reverse_proxies_list": "", "excluded_file_names": "", "rss_smart_episode_filters": "",
+	}, got)
+}
+
+// Admission refuses it, because qBittorrent would then refuse every host name.
+func TestQBPreferencePayloadLeavesAnEmptyDomainListOut(t *testing.T) {
+	got, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{WebUIDomainList: []string{}}, nil)
+	require.NoError(t, err)
+	assert.Empty(t, got)
+}
+
 func TestQBPreferencePayloadOmitsUnsetFields(t *testing.T) {
 	got, err := qbPreferencePayload(&downloadsv1alpha1.QBittorrentPreferences{MaxRatioAction: "removeWithContent"}, nil)
 	require.NoError(t, err, "qbPreferencePayload")

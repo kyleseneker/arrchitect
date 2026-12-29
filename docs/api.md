@@ -3370,7 +3370,7 @@ _Appears in:_
 | `rssMaxArticlesPerFeed` _integer_ | rssMaxArticlesPerFeed is how many articles qBittorrent keeps per feed. |  | Maximum: 2.147483646e+09 <br />Minimum: 0 <br />Optional: \{\} <br /> |
 | `rssAutoDownloadingEnabled` _boolean_ | rssAutoDownloadingEnabled has qBittorrent download what its RSS rules<br />match. |  | Optional: \{\} <br /> |
 | `rssDownloadRepackProperEpisodes` _boolean_ | rssDownloadRepackProperEpisodes downloads REPACK and PROPER releases of<br />episodes a rule with the smart filter already matched. |  | Optional: \{\} <br /> |
-| `rssSmartEpisodeFilters` _string array_ | rssSmartEpisodeFilters are the regular expressions the smart filter finds<br />season and episode numbers with. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
+| `rssSmartEpisodeFilters` _string array_ | rssSmartEpisodeFilters are the regular expressions the smart filter finds<br />season and episode numbers with. An empty list finds none, so the smart<br />filter lets every episode through. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
 | `ipFilterEnabled` _boolean_ | ipFilterEnabled blocks the peers ipFilterPath lists. |  | Optional: \{\} <br /> |
 | `ipFilterPath` _string_ | ipFilterPath is the blocklist file, in .dat, .p2p or .p2b format, as<br />qBittorrent sees it. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `ipFilterTrackers` _boolean_ | ipFilterTrackers applies the IP filter to trackers as well as peers. |  | Optional: \{\} <br /> |

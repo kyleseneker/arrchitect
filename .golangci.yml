@@ -78,6 +78,12 @@ linters:
       - linters:
           - kubeapilinter
         text: 'optionalfields: field \w+\.Status (has a valid zero value \(\{"": \{\}(, "": \{\})*\}\)|should have the omitempty tag)'
+      # It knows omitzero only on structs. On a list, omitzero keeps a declared
+      # [], which clears the list in the app, and omitempty would drop it.
+      - linters:
+          - kubeapilinter
+        text: 'optionalfields: field \S+ should have the omitempty tag'
+        source: '\[\]\S+ `json:"\w+,omitzero"`'
 
       - linters:
           - dupl
