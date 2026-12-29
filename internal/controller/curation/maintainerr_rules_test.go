@@ -338,6 +338,30 @@ func TestRuleGroupUpdateKeepsWhatTheResourceLeavesOut(t *testing.T) {
 	assert.Equal(t, false, created["listExclusions"])
 }
 
+func TestRuleGroupClearsTheDescriptionAndScheduleSetEmpty(t *testing.T) {
+	g := &curationv1alpha1.MaintainerrRuleGroup{
+		Name: "g", LibraryName: "Movies", ArrAction: "delete", RadarrServerName: "Radarr",
+		Description: new(""), Schedule: new(""),
+		Sections: []curationv1alpha1.MaintainerrRuleSection{{Rules: []curationv1alpha1.MaintainerrRule{
+			rule("", "Plex.addDate", "BEFORE"),
+		}}},
+	}
+	send, compare, err := buildRuleGroup(g, testRuleEnv("plex"), nil)
+	require.NoError(t, err)
+	saved := mustJSON(newRuleGroupBody(send)).(map[string]any)
+	saved["id"], saved["description"], saved["ruleHandlerCronSchedule"] = 4.0, "made in the UI", "0 3 * * *"
+	current := storedRuleGroup(mustJSON(storeRuleGroup(saved, nil)).(map[string]any))
+	require.False(t, jsondiff.Covers(current, mustJSON(compare)))
+
+	body := mustJSON(overlayRuleGroup(current, send)).(map[string]any)
+
+	assert.Empty(t, body["description"])
+	assert.Contains(t, body, "ruleHandlerCronSchedule")
+	assert.Nil(t, body["ruleHandlerCronSchedule"])
+	stored := storedRuleGroup(mustJSON(storeRuleGroup(body, nil)).(map[string]any))
+	assert.True(t, jsondiff.Covers(stored, mustJSON(compare)), "the next pass must not write the group again")
+}
+
 // Maintainerr 3.34 reads a save without additionalArrSettingsIds as none, so an
 // update carries over the servers chosen in its UI. Older releases list no
 // such setting, and the update leaves it out.

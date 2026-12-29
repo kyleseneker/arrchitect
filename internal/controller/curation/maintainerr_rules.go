@@ -275,11 +275,14 @@ func buildRuleGroup(
 		"radarrQualityProfileId": radarrProfile, "sonarrQualityProfileId": sonarrProfile,
 		"collection": collection, "rules": sendRules,
 	}
-	if g.Description != "" {
-		send["description"] = g.Description
+	if g.Description != nil {
+		send["description"] = *g.Description
 	}
-	if g.Schedule != "" {
-		send["ruleHandlerCronSchedule"] = g.Schedule
+	if g.Schedule != nil {
+		send["ruleHandlerCronSchedule"] = nil
+		if *g.Schedule != "" {
+			send["ruleHandlerCronSchedule"] = *g.Schedule
+		}
 	}
 	setDeclared(send, "isActive", g.Active)
 	setDeclared(send, "listExclusions", g.ListExclusions)

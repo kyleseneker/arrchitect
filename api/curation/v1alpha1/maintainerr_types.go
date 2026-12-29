@@ -304,10 +304,9 @@ type MaintainerrRuleGroup struct {
 	// +kubebuilder:validation:MinLength=1
 	Name string `json:"name,omitempty"`
 
-	// description is shown on the collection.
+	// description is shown on the collection. An empty string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	Description string `json:"description,omitempty"`
+	Description *string `json:"description,omitempty"`
 
 	// libraryName is the title of the media server library the rules run
 	// against.
@@ -401,11 +400,10 @@ type MaintainerrRuleGroup struct {
 	// +optional
 	VisibleOnRecommended *bool `json:"visibleOnRecommended,omitempty"`
 
-	// schedule is a cron expression for this group's rule runs. Unset, the group
-	// runs on spec.jobs.rules.
+	// schedule is a cron expression for this group's rule runs. An empty string
+	// runs the group on spec.jobs.rules, as a new group does.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	Schedule string `json:"schedule,omitempty"`
+	Schedule *string `json:"schedule,omitempty"`
 
 	// notificationNames names the spec.notifications, or notifications made
 	// in Maintainerr, that report on this group. Unset, the group keeps the
