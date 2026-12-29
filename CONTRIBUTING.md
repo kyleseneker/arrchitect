@@ -138,7 +138,9 @@ git tag v0.2.0
 git push origin v0.2.0
 ```
 
-The release workflow publishes the image, CLI and chart, and a GitHub release
+The release workflow waits up to 30 minutes for CI to pass on the tagged commit,
+and publishes nothing if it doesn't. Get CI green on that commit, then rerun the
+release workflow. It then publishes the image, CLI and chart, and a GitHub release
 with notes generated from the commits. The notes are then edited by hand. They
 list `kubectl apply` commands for any CRD that changed since the previous tag,
 for installs that set `crds.enabled: false`.
