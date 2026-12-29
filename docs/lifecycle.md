@@ -59,10 +59,24 @@ removal. Deleting a CRD deletes **all** resources of that kind cluster-wide.
 
 ### Moving from 0.12 to 0.13
 
+This release has three kinds of breaking change. Check your manifests for all
+three before upgrading.
+
+1. [Renamed and removed settings](#renamed-and-removed-settings). Change these
+   right after the new CRDs are installed, apart from the first item, which has
+   to come before the upgrade.
+2. [Settings that are now refused](#settings-that-are-now-refused). You can fix
+   these before you upgrade.
+3. [Settings that now work differently](#settings-that-now-work-differently).
+   Change these before you upgrade, because some of them change your apps on the
+   first sync.
+
+#### Renamed and Removed Settings
+
 Import lists, notifications and root folders in Sonarr, Radarr, Lidarr, Readarr
 and Prowlarr now accept only what their own app has. Import list settings, and
-some settings in Plex, SABnzbd and Bazarr, now use the app's own names. Check
-your manifests before upgrading, and apply them right after the new CRDs.
+some settings in Plex, SABnzbd and Bazarr, now use the app's own names. Apply
+the updated manifests right after the new CRDs.
 
 - **Set `enableAutomaticAdd: false` on any Sonarr, Lidarr or Readarr import
   list with `enabled: false`, before you upgrade.** Only Radarr can turn a list
@@ -74,23 +88,15 @@ your manifests before upgrading, and apply them right after the new CRDs.
 - Remove import list settings and notification events that belong to another
   app, such as `minimumAvailability` in Sonarr or `onDownload` in Lidarr. They
   never had an effect.
+- In import lists, use a value from the app's own list for `monitor` or
+  `shouldMonitor`, `monitorNewItems`, `seriesType` and `minimumAvailability`. The
+  [API Reference](api.md) has them.
+- Remove notifications with an `appRef` from Prowlarr, and any that refer to a
+  Jellyfin from Readarr. Those apps don't have that kind of notification.
 - Remove everything except `path` from root folders in Sonarr and Radarr. The
   other settings are only for Lidarr and Readarr.
-- Give every entry in `fields`, `settings`, `options` and Tdarr `variables` a
-  `value` or a `valueFrom`. One with only a `name` is now refused. To clear a
-  setting in Sonarr, Radarr, Lidarr, Readarr or Prowlarr, use `value: ""`.
-- Replace `valueFrom` with `value` in the conditions of custom formats and auto
-  tags. The operator never read the Secret, so the app got no value. The API
-  server now refuses `valueFrom` there. A resource that's already stored with one
-  reports `InvalidConfig` until you fix it.
 - Remove `webhookHeaders` from Autobrr filter actions. Autobrr never saved or
   sent them.
-- Use a value from the app's own list for `monitor` or `shouldMonitor`,
-  `monitorNewItems`, `seriesType` and `minimumAvailability`. The
-  [API Reference](api.md) has them.
-- Fix any entry in qBittorrent's `bypassAuthSubnetWhitelist` that isn't a subnet
-  or an address. qBittorrent ignored it. Now the resource reports
-  `InvalidConfig` and applies none of its preferences until you fix it.
 
 | 0.12 | Sonarr | Radarr | Lidarr and Readarr |
 |------|--------|--------|--------------------|
@@ -110,10 +116,86 @@ your manifests before upgrading, and apply them right after the new CRDs.
 | Sabnzbd `general` | `allowProperDuplicates` | `allowProperReleases` |
 | Bazarr `sonarr` and `radarr` | `basePath` | `baseUrl` |
 
-With server-side apply or `--validate=strict`, a manifest that still has any
-other old field is refused too. Otherwise the API server drops the field, and
-Arrchitect leaves that setting as it is in the app. `Ready` stays `True`, so
-search your manifests for each name.
+With server-side apply or `--validate=strict`, a manifest that still has an
+old field is refused. Otherwise the API server drops the field, and Arrchitect
+leaves that setting as it is in the app. `Ready` stays `True`, so search your
+manifests for each name.
+
+#### Settings That Are Now Refused
+
+The API server refuses a manifest with any of these. 0.12 accepts the corrected
+manifests too, so you can fix them before you upgrade. Most resources that are
+already stored with one report `InvalidConfig` until you fix it.
+
+- **Any app with `fields`, `settings`, `options` or Tdarr `variables`:** an entry
+  with only a `name`. Give it a `value` or a `valueFrom`. To clear a setting in
+  Sonarr, Radarr, Lidarr, Readarr or Prowlarr, use `value: ""`.
+- **Sonarr, Radarr, Lidarr and Readarr:**
+    - `valueFrom` in the conditions of custom formats and auto tags. Use `value`.
+      The operator never read the Secret, so the app got no value.
+    - A quality profile `cutoff` that isn't a quality or group at the top level
+      of the profile's `items`. The operator used to leave it out and report the
+      sync as successful.
+    - More than 50 quality profiles, or more than 100 `items` in one.
+    - A root folder in Lidarr or Readarr without `defaultQualityProfileName` and
+      `defaultMetadataProfileName`.
+- **Seerr:**
+    - No `jellyfinAuth`, `plexAuth` or `connection.apiKeySecretRef`.
+    - `main.mediaServerLogin: false` without `connection.apiKeySecretRef`. The
+      operator can't sign in through the media server once that's off. The key is
+      under Settings > General in Seerr.
+    - Two default servers of the same kind in `sonarr` or in `radarr`. Each list
+      can have one default 4K server and one default that isn't 4K. A server
+      without `is4k` counts as not 4K.
+- **Bazarr:** a provider named `auth` or `general`. Move `general` settings to
+  `spec.general`. The operator doesn't manage Bazarr's `auth` settings, so set
+  those in Bazarr.
+- **SABnzbd:** two categories that differ only in capitals. SABnzbd saves both
+  under one name, so keep one. A resource also takes at most 100 categories.
+- **qBittorrent:** `webUiDomainList: []`. Remove it, since it never had an effect.
+- **Maintainerr:** a rule with both `lastValue` and `customValue`. Keep one.
+- **Tdarr:** a negative worker count.
+
+#### Settings That Now Work Differently
+
+**Apply any changes for this section before you upgrade.** The operator syncs the
+stored resources as soon as the new version starts, so a later edit can be too
+late. 0.12 accepts all of these changes.
+
+- **Lists set to `[]` are now cleared in the app.** 0.12 ignored `[]` in the lists
+  below. To keep what the app has, remove the field from the resource before you
+  upgrade.
+
+    | Resource | Lists |
+    |----------|-------|
+    | Jellyfin `network` | `localNetworkSubnets`, `knownProxies`, `virtualInterfaceNames`, `publishedServerUriBySubnet`, `remoteIPFilter` |
+    | Jellyfin `encoding` | `hardwareDecodingCodecs`, `allowOnDemandMetadataBasedKeyframeExtractionForExtensions` |
+    | Jellyfin `server.trickplayOptions` | `widthResolutions` |
+    | Jellyfin `libraries` | `metadataSavers`, `subtitleDownloadLanguages` |
+    | QBittorrent `preferences` | `webUiReverseProxiesList`, `excludedFileNames`, `rssSmartEpisodeFilters` |
+    | Autobrr `filters` | Every list except `actions` |
+    | Tdarr `libraries` | `pluginStack` |
+
+    Check `remoteIPFilter` first. An empty one lets every address into Jellyfin,
+    unless `enableRemoteAccess` is off. An Autobrr filter with fewer conditions can
+    match more releases, and one with no indexers matches nothing.
+
+- **A Readarr download client's `category` now takes effect.** Readarr only
+  follows its own category, so let downloads in the old one finish before you
+  upgrade, or move them to the new one in the download client. If a
+  `ReadarrDownloadClient` sets `musicCategory` under `fields`, move its value to
+  `category`. The entry under `fields` is now ignored.
+- **Removing a provider from a Bazarr resource no longer turns it off.** To turn
+  one off, keep it in `providers` with `enabled: false`. A provider that 0.12
+  turned off stays off until someone turns it on.
+- **Autobrr filters with an action of the same name each get their own.** In 0.12
+  such a filter could go without its action, and it gets one on the first sync.
+  Before Autobrr 1.84, changing an action could also add a copy of it. Delete
+  the extra copies in Autobrr by hand.
+- **An entry in qBittorrent's `bypassAuthSubnetWhitelist` that isn't a subnet or
+  an address now holds back the preferences.** qBittorrent ignored it. Now the
+  resource reports `InvalidConfig` and applies none of its preferences until you
+  fix it.
 
 ### Moving from 0.11 to 0.12
 
