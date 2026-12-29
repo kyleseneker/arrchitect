@@ -48,6 +48,27 @@ func TestAutobrrPrunesOnlyFeedsItCreated(t *testing.T) {
 	assert.Equal(t, []string{"kept"}, managed["feeds"])
 }
 
+func TestAutobrrPruneLeavesAnotherFiltersActionAlone(t *testing.T) {
+	app := &fakeAutobrr{existing: map[string][]map[string]any{
+		"filters": {{"id": float64(3), "name": "TV", "enabled": true}, {"id": float64(4), "name": "Movies", "enabled": true}},
+		"actions": {
+			{"id": float64(7), "name": "notify", "type": "EXEC", "enabled": true, "filter_id": float64(3)},
+			{"id": float64(8), "name": "send", "type": "EXEC", "enabled": true, "filter_id": float64(4)},
+		},
+	}}
+	cfg := autobrrConfig(app.serve(t))
+	cfg.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{Prune: new(true)}
+	cfg.Spec.Filters = []automationv1alpha1.AutobrrFilter{{
+		Name: "TV", Actions: []automationv1alpha1.AutobrrFilterAction{{Name: "notify", Type: "Exec"}},
+	}}
+	cfg.Status.SetManagedResources(map[string][]string{"filters": {"TV"}, "actions": {"TV/send"}})
+
+	c := runAutobrr(t, cfg, true)
+
+	assert.Equal(t, conditionTrue, autobrrReady(t, c))
+	assert.Empty(t, autobrrWrites(app), "deleted an action of a filter made in Autobrr")
+}
+
 func TestAutobrrRecordsWhatItCreates(t *testing.T) {
 	app := &fakeAutobrr{existing: map[string][]map[string]any{"indexer": genericIndexer}}
 	cfg := autobrrConfig(app.serve(t))
@@ -67,7 +88,7 @@ func TestAutobrrRecordsWhatItCreates(t *testing.T) {
 func TestAutobrrDeletionPolicyRemovesWhatItCreated(t *testing.T) {
 	app := &fakeAutobrr{existing: map[string][]map[string]any{
 		"filters":     {{"id": float64(3), "name": "TV"}},
-		"actions":     {{"id": float64(8), "name": "send"}},
+		"actions":     {{"id": float64(8), "name": "send", "filter_id": float64(3)}},
 		"downloaders": {{"id": float64(4), "name": "qBit"}, {"id": float64(9), "name": "hand-made"}},
 	}}
 	cfg := autobrrConfig(app.serve(t))
@@ -179,8 +200,8 @@ func TestAutobrrCleanupStopsWhenAnActionDeleteFails(t *testing.T) {
 			deleted = append(deleted, r.URL.Path)
 		case r.URL.Path == "/api/filters":
 			_, _ = w.Write([]byte(`[{"id":3,"name":"TV"}]`))
-		case r.URL.Path == "/api/actions":
-			_, _ = w.Write([]byte(`[{"id":8,"name":"send"}]`))
+		case r.URL.Path == "/api/filters/3":
+			_, _ = w.Write([]byte(`{"id":3,"name":"TV","actions":[{"id":8,"name":"send"}]}`))
 		default:
 			_, _ = w.Write([]byte(`[{"id":4,"name":"qBit"}]`))
 		}

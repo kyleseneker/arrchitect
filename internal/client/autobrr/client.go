@@ -285,20 +285,37 @@ func (c *Client) GetFilter(ctx context.Context, id int) (map[string]any, error) 
 }
 
 // --- Actions ---
-// Autobrr stores a filter's actions separately and ignores actions sent with
-// the filter itself.
+// Autobrr ignores actions sent with a new filter, so each is created on its own.
 
-// ListActions returns a filter's actions; the filter itself does not carry them.
+// ListActions returns a filter's actions. They come with the filter, because
+// /api/actions lists every filter's and doesn't say whose each one is.
 func (c *Client) ListActions(ctx context.Context, filterID int) ([]map[string]any, error) {
-	return c.hc.GetJSONList(ctx, fmt.Sprintf("/api/actions?filter_id=%d", filterID))
+	filter, err := c.GetFilter(ctx, filterID)
+	if err != nil {
+		return nil, err
+	}
+	items, _ := filter["actions"].([]any)
+	actions := make([]map[string]any, 0, len(items))
+	for _, item := range items {
+		if action, ok := item.(map[string]any); ok {
+			actions = append(actions, action)
+		}
+	}
+	return actions, nil
 }
 
 func (c *Client) CreateAction(ctx context.Context, action map[string]any) error {
 	return c.hc.PostJSON(ctx, "/api/actions", action)
 }
 
-func (c *Client) UpdateAction(ctx context.Context, id int, action map[string]any) error {
-	return c.hc.PutJSON(ctx, fmt.Sprintf("/api/actions/%d", id), action)
+// UpdateAction changes the filter's action that has the ID in action. It goes
+// through the filter, because Autobrr before 1.84 takes an update to the action
+// itself as a new action. A partial update has to change the filter too, so the
+// filter's name is sent with it.
+func (c *Client) UpdateAction(ctx context.Context, filterID int, filterName string, action map[string]any) error {
+	_, err := c.hc.Do(ctx, http.MethodPatch, fmt.Sprintf("/api/filters/%d", filterID),
+		map[string]any{"name": filterName, "actions": []any{action}})
+	return err
 }
 
 // DeleteDownloadClient removes a download client.

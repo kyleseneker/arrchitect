@@ -49,11 +49,11 @@ var fakeAutobrrAPI = map[string]string{
 	"/api/filters/7": `{"id":7,"name":"TV","enabled":true,"priority":1,"use_regex":false,"match_releases":"",
 		"resolutions":["1080p"],"sources":["WEB-DL"],"codecs":[],"tags":"tv,hd","except_tags":"cam",
 		"match_hdr":["DV"],"max_downloads":5,"max_downloads_unit":"DAY","freeleech":false,"min_seeders":0,
-		"indexers":[{"id":1,"name":"Tracker","identifier":"ipt"}]}`,
-	"/api/actions": `[{"id":2,"name":"Send","type":"QBITTORRENT","enabled":true,"client_id":3,"category":"tv","save_path":"",
+		"indexers":[{"id":1,"name":"Tracker","identifier":"ipt"}],
+		"actions":[{"id":2,"name":"Send","type":"QBITTORRENT","enabled":true,"client_id":3,"category":"tv","save_path":"",
 		"limit_ratio":1.5,"content_layout":"SUBFOLDER_CREATE","paused":false,"webhook_headers":[]},
 		{"id":4,"name":"Push","type":"WEBHOOK","enabled":true,"webhook_host":"http://sonarr:8989/api/v3/release/push",
-			"webhook_headers":["X-Api-Key=abc123","X-Source=autobrr","X-Auth-Token=s3cret","X-Auth-Token="]}]`,
+			"webhook_headers":["X-Api-Key=abc123","X-Source=autobrr","X-Auth-Token=s3cret","X-Auth-Token="]}]}`,
 }
 
 // exportAutobrrForTest exports the fake Autobrr, refusing the forbidden paths
