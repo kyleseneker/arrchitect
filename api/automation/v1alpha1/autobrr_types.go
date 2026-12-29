@@ -996,12 +996,14 @@ type AutobrrFilterAction struct {
 	// +kubebuilder:validation:Minimum=1
 	ReannounceMaxAttempts int32 `json:"reannounceMaxAttempts,omitempty"`
 
-	// webhookType is the content type the webhook sends, such as JSON.
+	// webhookType is the webhook's content type, such as JSON. Autobrr saves it,
+	// but always sends application/json.
 	// +optional
 	// +kubebuilder:validation:MinLength=1
 	WebhookType string `json:"webhookType,omitempty"`
 
-	// webhookMethod is the HTTP method the webhook uses.
+	// webhookMethod is the webhook's HTTP method. Autobrr saves it, but always
+	// sends a POST.
 	// +optional
 	// +kubebuilder:validation:Enum=GET;POST;PUT;PATCH;DELETE
 	WebhookMethod string `json:"webhookMethod,omitempty"`

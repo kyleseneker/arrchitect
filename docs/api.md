@@ -373,8 +373,8 @@ _Appears in:_
 | `reannounceDelete` _boolean_ | reannounceDelete removes the torrent if it never announces. |  | Optional: \{\} <br /> |
 | `reannounceInterval` _integer_ | reannounceInterval is how many seconds to wait between reannounce attempts. |  | Minimum: 1 <br />Optional: \{\} <br /> |
 | `reannounceMaxAttempts` _integer_ | reannounceMaxAttempts is how many times to reannounce. |  | Minimum: 1 <br />Optional: \{\} <br /> |
-| `webhookType` _string_ | webhookType is the content type the webhook sends, such as JSON. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `webhookMethod` _string_ | webhookMethod is the HTTP method the webhook uses. |  | Enum: [GET POST PUT PATCH DELETE] <br />Optional: \{\} <br /> |
+| `webhookType` _string_ | webhookType is the webhook's content type, such as JSON. Autobrr saves it,<br />but always sends application/json. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `webhookMethod` _string_ | webhookMethod is the webhook's HTTP method. Autobrr saves it, but always<br />sends a POST. |  | Enum: [GET POST PUT PATCH DELETE] <br />Optional: \{\} <br /> |
 | `webhookData` _string_ | webhookData is the body the webhook sends; Autobrr fills in its macros. An<br />empty string sends none. |  | Optional: \{\} <br /> |
 | `webhookHeaders` _[AutobrrWebhookHeaders](#autobrrwebhookheaders)_ | webhookHeaders are the headers a Webhook action sends. Take secrets,<br />such as an Authorization header, from a Secret with valueFrom. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 | `externalDownloadClient` _string_ | externalDownloadClient is the download client, by name in Sonarr, Radarr, Lidarr or Readarr,<br />that the app sends the release to. An empty string names none. |  | Optional: \{\} <br /> |

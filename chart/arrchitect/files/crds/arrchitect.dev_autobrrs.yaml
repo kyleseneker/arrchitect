@@ -713,8 +713,9 @@ spec:
                             - name
                             x-kubernetes-list-type: map
                           webhookMethod:
-                            description: webhookMethod is the HTTP method the webhook
-                              uses.
+                            description: |-
+                              webhookMethod is the webhook's HTTP method. Autobrr saves it, but always
+                              sends a POST.
                             enum:
                             - GET
                             - POST
@@ -723,8 +724,9 @@ spec:
                             - DELETE
                             type: string
                           webhookType:
-                            description: webhookType is the content type the webhook
-                              sends, such as JSON.
+                            description: |-
+                              webhookType is the webhook's content type, such as JSON. Autobrr saves it,
+                              but always sends application/json.
                             minLength: 1
                             type: string
                           webhookUrl:
