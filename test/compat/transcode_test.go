@@ -63,11 +63,15 @@ func TestTdarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/workers/0/transcodeCpu", "value": 2},
 			{"op": "replace", "path": "/spec/flows/0/description", "value": "Checks the container"},
 			{"op": "replace", "path": "/spec/libraries/0/folderWatchScanInterval", "value": 90},
+			{"op": "replace", "path": "/spec/libraries/0/pluginStack", "value": []},
 			{"op": "replace", "path": "/spec/libraries/0/variables/1/valueFrom/secretKeyRef/key", "value": "new-variable"}
 		]`,
 		verifyUpdate: func(t *testing.T) {
 			assert.Equal(t, map[string]any{"targetCodec": "hevc", "api_key": "compat-new-variable"},
 				compatMoviesVariables(t, tc))
+			lib, err := tc.GetByID(context.Background(), "LibrarySettingsJSONDB", "compatMovies")
+			require.NoError(t, err)
+			assert.Empty(t, lib["pluginIDs"], "the plugin stack wasn't cleared")
 		},
 		export: "tdarr",
 		vars:   map[string]string{"URL": proxy.url()},
