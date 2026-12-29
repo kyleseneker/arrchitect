@@ -40,6 +40,10 @@ can disable an import list. On Sonarr, Lidarr and Readarr, use
 `enableAutomaticAdd: false` to keep a list from adding items. Readarr lacks
 `enableMediaInfo`, `useScriptImport` and `scriptImportPath` under media
 management. Readarr is archived upstream and supported at its final releases.
+It can't sign in to qBittorrent 5.2 or later. Turn on qBittorrent's
+`bypassAuthSubnetWhitelistEnabled` with Readarr's address in
+`bypassAuthSubnetWhitelist`, and leave the credentials out of Readarr's
+download client.
 
 ## Indexers and Downloads
 

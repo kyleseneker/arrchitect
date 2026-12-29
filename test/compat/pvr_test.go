@@ -371,7 +371,9 @@ func TestReadarr(t *testing.T) {
 	t.Parallel()
 	readarr, key := startPVR(t, "readarr", readarrImage, 8787, "v1")
 	readarr.exec(t, "mkdir -p /data/media/books && chown -R abc:abc /data")
-	qbit, qbitPassword := startQBittorrent(t)
+	// Readarr waits for a login answer qBittorrent 5.2 and later don't send, so
+	// it connects without credentials.
+	qbit, _ := startQBittorrent(t, `WebUI\AuthSubnetWhitelistEnabled=true`, `WebUI\AuthSubnetWhitelist=0.0.0.0/0`)
 	fakes := startFakes(t)
 	proxy := newRecordingProxy(t, readarr.url())
 
@@ -392,8 +394,7 @@ func TestReadarr(t *testing.T) {
 			"URL": proxy.url(), "HOST": hostIP, "FAKES": fakes, "QBITTORRENT_PORT": strconv.Itoa(qbit.port),
 		},
 		secrets: map[string]string{
-			"api-key": key, "qbittorrent-username": qbittorrentUser, "qbittorrent-password": qbitPassword,
-			"plex-token": "compat-plex-token",
+			"api-key": key, "plex-token": "compat-plex-token",
 		},
 		newObj: func() reconciler.ConfigResource { return &pvrv1alpha1.Readarr{} },
 		reconciler: func(c client.Client) reconcile.Reconciler {

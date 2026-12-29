@@ -81,8 +81,6 @@ spec:
       localPath: /data/media/books
   tags:
     - label: favorites
-  # No download client: Readarr is retired upstream and its qBittorrent client
-  # cannot log in to qBittorrent 5, which answers a login with an empty 204.
   qualityProfiles:
     - name: Books
       upgradeAllowed: true
@@ -186,12 +184,6 @@ spec:
   removeFailedDownloads: true
   tagLabels:
     - favorites
-  usernameSecretRef:
-    name: compat-credentials
-    key: qbittorrent-username
-  passwordSecretRef:
-    name: compat-credentials
-    key: qbittorrent-password
 ---
 apiVersion: arrchitect.dev/v1alpha1
 kind: ReadarrIndexer
