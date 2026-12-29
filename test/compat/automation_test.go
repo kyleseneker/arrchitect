@@ -38,6 +38,10 @@ func TestAutobrr(t *testing.T) {
 		`{"op": "replace", "path": "/spec/downloadClients/1/enabled", "value": false}`,
 		`{"op": "replace", "path": "/spec/feeds/0/interval", "value": 45}`,
 		`{"op": "replace", "path": "/spec/ircNetworks/0/nick", "value": "compat-bot2"}`,
+		`{"op": "replace", "path": "/spec/ircNetworks/0/proxyName", "value": ""}`,
+		`{"op": "replace", "path": "/spec/ircNetworks/0/bouncerAddress", "value": ""}`,
+		`{"op": "replace", "path": "/spec/indexers/0/proxyName", "value": ""}`,
+		`{"op": "replace", "path": "/spec/downloadClients/1/externalDownloadClient", "value": ""}`,
 		`{"op": "replace", "path": "/spec/filters/0/priority", "value": 2}`,
 		`{"op": "replace", "path": "/spec/filters/0/indexerNames", "value": []}`,
 		`{"op": "replace", "path": "/spec/filters/0/tags", "value": []}`,
@@ -46,7 +50,10 @@ func TestAutobrr(t *testing.T) {
 		`{"op": "replace", "path": "/spec/filters/0/sources", "value": []}`,
 		`{"op": "replace", "path": "/spec/filters/0/matchHdr", "value": []}`,
 		`{"op": "replace", "path": "/spec/filters/0/origins", "value": []}`,
-		`{"op": "replace", "path": "/spec/filters/0/actions/0/category", "value": "tv-hd"}`,
+		`{"op": "replace", "path": "/spec/filters/0/freeleechPercent", "value": ""}`,
+		`{"op": "replace", "path": "/spec/filters/0/seasons", "value": ""}`,
+		`{"op": "replace", "path": "/spec/filters/0/actions/0/category", "value": ""}`,
+		`{"op": "replace", "path": "/spec/filters/0/actions/0/tags", "value": ""}`,
 		`{"op": "replace", "path": "/spec/notifications/0/events", "value": ["pushApproved"]}`,
 		`{"op": "replace", "path": "/spec/proxies/0/timeout", "value": 60}`,
 		`{"op": "replace", "path": "/spec/downloadClients/0/rules/maxActiveDownloads", "value": 5}`,
@@ -64,14 +71,23 @@ func TestAutobrr(t *testing.T) {
 		verifyUpdate: func(t *testing.T) {
 			hc := autobrrClient(t, ab.url(), key)
 			filter := autobrrFilter(t, hc, "TV - 1080p")
-			for _, list := range []string{"indexers", "tags", "except_tags", "resolutions", "sources", "match_hdr", "origins"} {
-				assert.Empty(t, filter[list], "%s wasn't cleared", list)
+			for _, key := range []string{
+				"indexers", "tags", "except_tags", "resolutions", "sources", "match_hdr", "origins", "freeleech_percent", "seasons",
+			} {
+				assert.Empty(t, filter[key], "%s wasn't cleared", key)
 			}
 			assert.Equal(t, "BAD", filter["except_release_groups"], "the update kept the fields it didn't change")
-			assert.Equal(t, "tv-hd", autobrrAction(t, filter, "Send to qBittorrent")["category"])
+			action := autobrrAction(t, filter, "Send to qBittorrent")
+			assert.Empty(t, action["category"], "the action's category wasn't cleared")
+			assert.Empty(t, action["tags"], "the action's tags weren't cleared")
 			movies := autobrrFilter(t, hc, "Movies - 1080p")
 			assert.Equal(t, "movies", autobrrAction(t, movies, "Send to qBittorrent")["category"],
 				"the update changed another filter's action")
+			networks, err := hc.GetJSONList(context.Background(), "/api/irc")
+			require.NoError(t, err)
+			require.Len(t, networks, 1)
+			assert.Equal(t, false, networks[0]["use_proxy"], "the network still uses its proxy")
+			assert.Equal(t, false, networks[0]["use_bouncer"], "the network still uses its bouncer")
 		},
 		export: "autobrr",
 		vars: map[string]string{

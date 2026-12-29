@@ -197,7 +197,7 @@ _Appears in:_
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the API key, for Sonarr, Radarr, Lidarr,<br />Readarr and SABnzbd clients. |  | Optional: \{\} <br /> |
 | `httpAuth` _[AutobrrHTTPAuth](#autobrrhttpauth)_ | httpAuth is the HTTP authentication in front of the client, such as a<br />reverse proxy's. Deluge and Transmission clients don't use it. |  | Optional: \{\} <br /> |
 | `rules` _[AutobrrDownloadClientRules](#autobrrdownloadclientrules)_ | rules make Autobrr skip a release while the client is busy. |  | Optional: \{\} <br /> |
-| `externalDownloadClient` _string_ | externalDownloadClient is the name of the download client in Sonarr,<br />Radarr, Lidarr, Readarr or Whisparr that releases sent through this client<br />go to, unless a filter action names another. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `externalDownloadClient` _string_ | externalDownloadClient is the name of the download client in Sonarr,<br />Radarr, Lidarr, Readarr or Whisparr that releases sent through this client<br />go to, unless a filter action names another. An empty string names none. |  | Optional: \{\} <br /> |
 
 
 #### AutobrrDownloadClientRules
@@ -266,28 +266,28 @@ _Appears in:_
 | `name` _string_ | name is the display name of the filter. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `enabled` _boolean_ | enabled controls whether this filter is active. A new filter is enabled<br />unless this is false. |  | Optional: \{\} <br /> |
 | `priority` _integer_ | priority controls filter evaluation order. Lower values are evaluated first. |  | Optional: \{\} <br /> |
-| `matchReleases` _string_ | matchReleases is a comma-separated list of release name patterns to match (supports wildcards). |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `exceptReleases` _string_ | exceptReleases is a comma-separated list of release name patterns to exclude. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `matchCategories` _string_ | matchCategories is a comma-separated list of categories to match. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `matchReleases` _string_ | matchReleases is a comma-separated list of release name patterns to match<br />(supports wildcards). An empty string matches any. |  | Optional: \{\} <br /> |
+| `exceptReleases` _string_ | exceptReleases is a comma-separated list of release name patterns to<br />exclude. An empty string excludes none. |  | Optional: \{\} <br /> |
+| `matchCategories` _string_ | matchCategories is a comma-separated list of categories to match. An empty<br />string matches any. |  | Optional: \{\} <br /> |
 | `resolutions` _string array_ | resolutions is a list of acceptable resolutions. |  | Optional: \{\} <br /> |
 | `sources` _string array_ | sources is a list of acceptable sources (e.g., "BluRay", "WEB-DL"). |  | Optional: \{\} <br /> |
 | `codecs` _string array_ | codecs is a list of acceptable codecs (e.g., "x264", "x265", "HEVC"). |  | Optional: \{\} <br /> |
-| `minSize` _string_ | minSize is the minimum release size (e.g., "100MB", "1GB"). |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `maxSize` _string_ | maxSize is the maximum release size (e.g., "50GB"). |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `minSize` _string_ | minSize is the minimum release size (e.g., "100MB", "1GB"). An empty string<br />means no minimum. |  | Optional: \{\} <br /> |
+| `maxSize` _string_ | maxSize is the maximum release size (e.g., "50GB"). An empty string means no<br />maximum. |  | Optional: \{\} <br /> |
 | `delay` _integer_ | delay is the delay in seconds before grabbing a matched release. |  | Optional: \{\} <br /> |
 | `useRegex` _boolean_ | useRegex enables regex matching for release patterns. |  | Optional: \{\} <br /> |
 | `tags` _string array_ | tags is a list of tags for organizational purposes. |  | Optional: \{\} <br /> |
 | `indexerNames` _string array_ | indexerNames lists the indexers, by name, whose releases this filter<br />checks. Autobrr checks a filter only against the indexers it lists, so an<br />empty list stops the filter. |  | Optional: \{\} <br /> |
-| `matchReleaseGroups` _string_ | matchReleaseGroups is a comma-separated list of release groups to match. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `exceptReleaseGroups` _string_ | exceptReleaseGroups is a comma-separated list of release groups to skip. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `exceptCategories` _string_ | exceptCategories is a comma-separated list of categories to skip. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `matchUploaders` _string_ | matchUploaders is a comma-separated list of uploaders to match. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `exceptUploaders` _string_ | exceptUploaders is a comma-separated list of uploaders to skip. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `matchReleaseTags` _string_ | matchReleaseTags is a comma-separated list of release tags to match. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `exceptReleaseTags` _string_ | exceptReleaseTags is a comma-separated list of release tags to skip. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `matchReleaseGroups` _string_ | matchReleaseGroups is a comma-separated list of release groups to match. An<br />empty string matches any. |  | Optional: \{\} <br /> |
+| `exceptReleaseGroups` _string_ | exceptReleaseGroups is a comma-separated list of release groups to skip. An<br />empty string skips none. |  | Optional: \{\} <br /> |
+| `exceptCategories` _string_ | exceptCategories is a comma-separated list of categories to skip. An empty<br />string skips none. |  | Optional: \{\} <br /> |
+| `matchUploaders` _string_ | matchUploaders is a comma-separated list of uploaders to match. An empty<br />string matches any. |  | Optional: \{\} <br /> |
+| `exceptUploaders` _string_ | exceptUploaders is a comma-separated list of uploaders to skip. An empty<br />string skips none. |  | Optional: \{\} <br /> |
+| `matchReleaseTags` _string_ | matchReleaseTags is a comma-separated list of release tags to match. An<br />empty string matches any. |  | Optional: \{\} <br /> |
+| `exceptReleaseTags` _string_ | exceptReleaseTags is a comma-separated list of release tags to skip. An<br />empty string skips none. |  | Optional: \{\} <br /> |
 | `useRegexReleaseTags` _boolean_ | useRegexReleaseTags reads the release tag patterns as regular expressions. |  | Optional: \{\} <br /> |
-| `matchDescription` _string_ | matchDescription is a comma-separated list of description patterns to match. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `exceptDescription` _string_ | exceptDescription is a comma-separated list of description patterns to skip. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `matchDescription` _string_ | matchDescription is a comma-separated list of description patterns to match.<br />An empty string matches any. |  | Optional: \{\} <br /> |
+| `exceptDescription` _string_ | exceptDescription is a comma-separated list of description patterns to skip.<br />An empty string skips none. |  | Optional: \{\} <br /> |
 | `useRegexDescription` _boolean_ | useRegexDescription reads the description patterns as regular expressions. |  | Optional: \{\} <br /> |
 | `containers` _string array_ | containers is a list of acceptable containers, such as mkv. |  | Optional: \{\} <br /> |
 | `matchHdr` _string array_ | matchHdr is a list of HDR formats to match, such as DV or HDR10+. |  | Optional: \{\} <br /> |
@@ -299,15 +299,15 @@ _Appears in:_
 | `announceTypes` _string array_ | announceTypes is a list of announce types to match, such as NEW or PROMO. |  | Optional: \{\} <br /> |
 | `matchLanguage` _string array_ | matchLanguage is a list of languages to match. |  | Optional: \{\} <br /> |
 | `exceptLanguage` _string array_ | exceptLanguage is a list of languages to skip. |  | Optional: \{\} <br /> |
-| `shows` _string_ | shows is a comma-separated list of shows to match. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `seasons` _string_ | seasons is a comma-separated list of seasons or ranges to match, such as 1,3-5. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `episodes` _string_ | episodes is a comma-separated list of episodes or ranges to match. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `shows` _string_ | shows is a comma-separated list of shows to match. An empty string matches any. |  | Optional: \{\} <br /> |
+| `seasons` _string_ | seasons is a comma-separated list of seasons or ranges to match, such as<br />1,3-5. An empty string matches any. |  | Optional: \{\} <br /> |
+| `episodes` _string_ | episodes is a comma-separated list of episodes or ranges to match. An empty<br />string matches any. |  | Optional: \{\} <br /> |
 | `smartEpisode` _boolean_ | smartEpisode skips episodes older than ones already grabbed. |  | Optional: \{\} <br /> |
-| `years` _string_ | years is a comma-separated list of years or ranges to match, such as 2018-2024. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `months` _string_ | months is a comma-separated list of months to match. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `days` _string_ | days is a comma-separated list of days to match. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `years` _string_ | years is a comma-separated list of years or ranges to match, such as<br />2018-2024. An empty string matches any. |  | Optional: \{\} <br /> |
+| `months` _string_ | months is a comma-separated list of months to match. An empty string matches any. |  | Optional: \{\} <br /> |
+| `days` _string_ | days is a comma-separated list of days to match. An empty string matches any. |  | Optional: \{\} <br /> |
 | `freeleech` _boolean_ | freeleech matches only freeleech releases. |  | Optional: \{\} <br /> |
-| `freeleechPercent` _string_ | freeleechPercent is the freeleech percentages to match, such as 50%,75%-100%. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `freeleechPercent` _string_ | freeleechPercent is the freeleech percentages to match, such as<br />50%,75%-100%. An empty string matches any. |  | Optional: \{\} <br /> |
 | `maxDownloads` _integer_ | maxDownloads caps how many releases the filter grabs per maxDownloadsUnit. |  | Minimum: 0 <br />Optional: \{\} <br /> |
 | `maxDownloadsUnit` _string_ | maxDownloadsUnit is the period maxDownloads counts over. |  | Enum: [MINUTE HOUR DAY WEEK MONTH EVER] <br />Optional: \{\} <br /> |
 | `minSeeders` _integer_ | minSeeders is the fewest seeders a release may have. |  | Minimum: 0 <br />Optional: \{\} <br /> |
@@ -317,10 +317,10 @@ _Appears in:_
 | `exceptTags` _string array_ | exceptTags is a list of tags to skip. |  | Optional: \{\} <br /> |
 | `tagsMatchLogic` _string_ | tagsMatchLogic decides whether a release needs any or all of tags. |  | Enum: [ANY ALL] <br />Optional: \{\} <br /> |
 | `exceptTagsMatchLogic` _string_ | exceptTagsMatchLogic decides whether any or all of exceptTags skip a release. |  | Enum: [ANY ALL] <br />Optional: \{\} <br /> |
-| `artists` _string_ | artists is a comma-separated list of artists to match. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `albums` _string_ | albums is a comma-separated list of albums to match. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `artists` _string_ | artists is a comma-separated list of artists to match. An empty string matches any. |  | Optional: \{\} <br /> |
+| `albums` _string_ | albums is a comma-separated list of albums to match. An empty string matches any. |  | Optional: \{\} <br /> |
 | `matchReleaseTypes` _string array_ | matchReleaseTypes is a list of music release types to match, such as Album or EP. |  | Optional: \{\} <br /> |
-| `exceptReleaseTypes` _string_ | exceptReleaseTypes is a comma-separated list of music release types to skip. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `exceptReleaseTypes` _string_ | exceptReleaseTypes is a comma-separated list of music release types to skip.<br />An empty string skips none. |  | Optional: \{\} <br /> |
 | `formats` _string array_ | formats is a list of audio formats to match, such as FLAC or MP3. |  | Optional: \{\} <br /> |
 | `quality` _string array_ | quality is a list of audio qualities to match, such as Lossless or 320. |  | Optional: \{\} <br /> |
 | `media` _string array_ | media is a list of music media to match, such as CD or WEB. |  | Optional: \{\} <br /> |
@@ -349,16 +349,16 @@ _Appears in:_
 | `enabled` _boolean_ | enabled controls whether this action is active. A new action is enabled<br />unless this is false. |  | Optional: \{\} <br /> |
 | `type` _string_ | type is the action type. Deluge means Deluge 2 (Autobrr's DELUGE_V2). |  | Enum: [qBittorrent Deluge Transmission rTorrent SABnzbd Sonarr Radarr Lidarr Readarr Whisparr Webhook Exec WatchFolder] <br />Required: \{\} <br /> |
 | `downloadClientName` _string_ | downloadClientName names the download client to use, one declared under<br />downloadClients. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `category` _string_ | category overrides the download client's default category. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `savePath` _string_ | savePath overrides the download client's default save path. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `category` _string_ | category overrides the download client's default category. An empty string<br />means no override. |  | Optional: \{\} <br /> |
+| `savePath` _string_ | savePath overrides the download client's default save path. An empty string<br />means no override. |  | Optional: \{\} <br /> |
 | `webhookUrl` _string_ | webhookUrl is the URL a Webhook action calls. Use webhookUrlSecretRef<br />instead when the URL holds a credential. |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
 | `webhookUrlSecretRef` _[SecretKeyRef](#secretkeyref)_ | webhookUrlSecretRef references a Secret containing the URL a Webhook<br />action calls. |  | Optional: \{\} <br /> |
 | `execCommand` _string_ | execCommand is the command to execute (for Exec action type). |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `execArgs` _string_ | execArgs is the arguments for the exec command. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `execArgs` _string_ | execArgs is the arguments for the exec command. An empty string means none. |  | Optional: \{\} <br /> |
 | `watchFolder` _string_ | watchFolder is the folder path (for WatchFolder action type). |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `tags` _string_ | tags is a comma-separated list of tags the download client gives the torrent. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `label` _string_ | label is the label the download client gives the torrent. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `downloadPath` _string_ | downloadPath is where the download client keeps the torrent while it downloads. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `tags` _string_ | tags is a comma-separated list of tags the download client gives the<br />torrent. An empty string means none. |  | Optional: \{\} <br /> |
+| `label` _string_ | label is the label the download client gives the torrent. An empty string<br />means none. |  | Optional: \{\} <br /> |
+| `downloadPath` _string_ | downloadPath is where the download client keeps the torrent while it<br />downloads. An empty string leaves that to the client. |  | Optional: \{\} <br /> |
 | `paused` _boolean_ | paused adds the torrent paused. |  | Optional: \{\} <br /> |
 | `ignoreRules` _boolean_ | ignoreRules sends the release even when the download client is past its limits. |  | Optional: \{\} <br /> |
 | `skipHashCheck` _boolean_ | skipHashCheck adds the torrent without checking existing data. |  | Optional: \{\} <br /> |
@@ -375,9 +375,9 @@ _Appears in:_
 | `reannounceMaxAttempts` _integer_ | reannounceMaxAttempts is how many times to reannounce. |  | Minimum: 1 <br />Optional: \{\} <br /> |
 | `webhookType` _string_ | webhookType is the content type the webhook sends, such as JSON. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `webhookMethod` _string_ | webhookMethod is the HTTP method the webhook uses. |  | Enum: [GET POST PUT PATCH DELETE] <br />Optional: \{\} <br /> |
-| `webhookData` _string_ | webhookData is the body the webhook sends; Autobrr fills in its macros. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `webhookData` _string_ | webhookData is the body the webhook sends; Autobrr fills in its macros. An<br />empty string sends none. |  | Optional: \{\} <br /> |
 | `webhookHeaders` _[AutobrrWebhookHeaders](#autobrrwebhookheaders)_ | webhookHeaders are the headers a Webhook action sends. Take secrets,<br />such as an Authorization header, from a Secret with valueFrom. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
-| `externalDownloadClient` _string_ | externalDownloadClient is the download client, by name in Sonarr, Radarr, Lidarr or Readarr,<br />that the app sends the release to. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `externalDownloadClient` _string_ | externalDownloadClient is the download client, by name in Sonarr, Radarr, Lidarr or Readarr,<br />that the app sends the release to. An empty string names none. |  | Optional: \{\} <br /> |
 
 
 #### AutobrrHTTPAuth
@@ -440,10 +440,10 @@ _Appears in:_
 | `authMechanism` _string_ | authMechanism is the authentication mechanism (SASL_PLAIN, NickServ, None).<br />A new network uses None unless this is set. |  | Enum: [SASL_PLAIN NickServ None] <br />Optional: \{\} <br /> |
 | `authAccountSecretRef` _[SecretKeyRef](#secretkeyref)_ | authAccountSecretRef references a Secret containing the auth account name. |  | Optional: \{\} <br /> |
 | `authPasswordSecretRef` _[SecretKeyRef](#secretkeyref)_ | authPasswordSecretRef references a Secret containing the auth password. |  | Optional: \{\} <br /> |
-| `inviteCommand` _string_ | inviteCommand is the IRC command to send to request channel invites. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `proxyName` _string_ | proxyName names the proxy the network connects through. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `inviteCommand` _string_ | inviteCommand is the IRC command to send to request channel invites. An<br />empty string sends none. |  | Optional: \{\} <br /> |
+| `proxyName` _string_ | proxyName names the proxy the network connects through. An empty string<br />means no proxy. |  | Optional: \{\} <br /> |
 | `serverPasswordSecretRef` _[SecretKeyRef](#secretkeyref)_ | serverPasswordSecretRef references a Secret containing the server<br />password, which some networks and bouncers ask for when connecting. |  | Optional: \{\} <br /> |
-| `bouncerAddress` _string_ | bouncerAddress is the host:port of a bouncer, such as ZNC, that the<br />network connects through instead of server and port. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `bouncerAddress` _string_ | bouncerAddress is the host:port of a bouncer, such as ZNC, that the<br />network connects through instead of server and port. An empty string means<br />no bouncer. |  | Optional: \{\} <br /> |
 | `botMode` _boolean_ | botMode marks the connection as a bot, IRCv3 bot mode, on networks that<br />support it. |  | Optional: \{\} <br /> |
 | `channels` _[AutobrrIRCChannel](#autobrrircchannel) array_ | channels defines the IRC channels to join. |  | Optional: \{\} <br /> |
 
@@ -466,7 +466,7 @@ _Appears in:_
 | `enabled` _boolean_ | enabled controls whether this indexer is active. A new indexer is enabled<br />unless this is false. |  | Optional: \{\} <br /> |
 | `identifier` _string_ | identifier is the Autobrr indexer definition, such as "ipt" or "btn", or<br />"torznab", "newznab" or "rss" for an indexer that a feed reads from. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `baseUrl` _string_ | baseUrl is the tracker's site URL. It defaults to the definition's first URL. |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
-| `proxyName` _string_ | proxyName names the proxy the indexer, and a feed on it, connects<br />through. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `proxyName` _string_ | proxyName names the proxy the indexer, and a feed on it, connects<br />through. An empty string means no proxy. |  | Optional: \{\} <br /> |
 | `settings` _[ConfigField](#configfield) array_ | settings are the definition's settings, such as passkey or rsskey. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
 

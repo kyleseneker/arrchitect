@@ -189,8 +189,7 @@ spec:
                       description: |-
                         externalDownloadClient is the name of the download client in Sonarr,
                         Radarr, Lidarr, Readarr or Whisparr that releases sent through this client
-                        go to, unless a filter action names another.
-                      minLength: 1
+                        go to, unless a filter action names another. An empty string names none.
                       type: string
                     host:
                       description: host is the hostname or URL of the download client.
@@ -508,9 +507,9 @@ spec:
                           when a filter matches.
                         properties:
                           category:
-                            description: category overrides the download client's
-                              default category.
-                            minLength: 1
+                            description: |-
+                              category overrides the download client's default category. An empty string
+                              means no override.
                             type: string
                           contentLayout:
                             description: contentLayout decides whether the torrent's
@@ -527,9 +526,9 @@ spec:
                             minLength: 1
                             type: string
                           downloadPath:
-                            description: downloadPath is where the download client
-                              keeps the torrent while it downloads.
-                            minLength: 1
+                            description: |-
+                              downloadPath is where the download client keeps the torrent while it
+                              downloads. An empty string leaves that to the client.
                             type: string
                           enabled:
                             description: |-
@@ -538,7 +537,7 @@ spec:
                             type: boolean
                           execArgs:
                             description: execArgs is the arguments for the exec command.
-                            minLength: 1
+                              An empty string means none.
                             type: string
                           execCommand:
                             description: execCommand is the command to execute (for
@@ -548,8 +547,7 @@ spec:
                           externalDownloadClient:
                             description: |-
                               externalDownloadClient is the download client, by name in Sonarr, Radarr, Lidarr or Readarr,
-                              that the app sends the release to.
-                            minLength: 1
+                              that the app sends the release to. An empty string names none.
                             type: string
                           firstLastPiecePrio:
                             description: firstLastPiecePrio downloads the first and
@@ -560,9 +558,9 @@ spec:
                               download client is past its limits.
                             type: boolean
                           label:
-                            description: label is the label the download client gives
-                              the torrent.
-                            minLength: 1
+                            description: |-
+                              label is the label the download client gives the torrent. An empty string
+                              means none.
                             type: string
                           limitDownloadSpeed:
                             description: limitDownloadSpeed caps the torrent's download
@@ -625,18 +623,18 @@ spec:
                               for it to announce.
                             type: boolean
                           savePath:
-                            description: savePath overrides the download client's
-                              default save path.
-                            minLength: 1
+                            description: |-
+                              savePath overrides the download client's default save path. An empty string
+                              means no override.
                             type: string
                           skipHashCheck:
                             description: skipHashCheck adds the torrent without checking
                               existing data.
                             type: boolean
                           tags:
-                            description: tags is a comma-separated list of tags the
-                              download client gives the torrent.
-                            minLength: 1
+                            description: |-
+                              tags is a comma-separated list of tags the download client gives the
+                              torrent. An empty string means none.
                             type: string
                           type:
                             description: type is the action type. Deluge means Deluge
@@ -662,9 +660,9 @@ spec:
                             minLength: 1
                             type: string
                           webhookData:
-                            description: webhookData is the body the webhook sends;
-                              Autobrr fills in its macros.
-                            minLength: 1
+                            description: |-
+                              webhookData is the body the webhook sends; Autobrr fills in its macros. An
+                              empty string sends none.
                             type: string
                           webhookHeaders:
                             description: |-
@@ -766,7 +764,7 @@ spec:
                       x-kubernetes-list-type: map
                     albums:
                       description: albums is a comma-separated list of albums to match.
-                      minLength: 1
+                        An empty string matches any.
                       type: string
                     announceTypes:
                       description: announceTypes is a list of announce types to match,
@@ -777,8 +775,7 @@ spec:
                       x-kubernetes-list-type: set
                     artists:
                       description: artists is a comma-separated list of artists to
-                        match.
-                      minLength: 1
+                        match. An empty string matches any.
                       type: string
                     codecs:
                       description: codecs is a list of acceptable codecs (e.g., "x264",
@@ -799,7 +796,7 @@ spec:
                       type: boolean
                     days:
                       description: days is a comma-separated list of days to match.
-                      minLength: 1
+                        An empty string matches any.
                       type: string
                     delay:
                       description: delay is the delay in seconds before grabbing a
@@ -812,19 +809,19 @@ spec:
                         unless this is false.
                       type: boolean
                     episodes:
-                      description: episodes is a comma-separated list of episodes
-                        or ranges to match.
-                      minLength: 1
+                      description: |-
+                        episodes is a comma-separated list of episodes or ranges to match. An empty
+                        string matches any.
                       type: string
                     exceptCategories:
-                      description: exceptCategories is a comma-separated list of categories
-                        to skip.
-                      minLength: 1
+                      description: |-
+                        exceptCategories is a comma-separated list of categories to skip. An empty
+                        string skips none.
                       type: string
                     exceptDescription:
-                      description: exceptDescription is a comma-separated list of
-                        description patterns to skip.
-                      minLength: 1
+                      description: |-
+                        exceptDescription is a comma-separated list of description patterns to skip.
+                        An empty string skips none.
                       type: string
                     exceptHdr:
                       description: exceptHdr is a list of HDR formats to skip.
@@ -852,24 +849,24 @@ spec:
                       type: array
                       x-kubernetes-list-type: set
                     exceptReleaseGroups:
-                      description: exceptReleaseGroups is a comma-separated list of
-                        release groups to skip.
-                      minLength: 1
+                      description: |-
+                        exceptReleaseGroups is a comma-separated list of release groups to skip. An
+                        empty string skips none.
                       type: string
                     exceptReleaseTags:
-                      description: exceptReleaseTags is a comma-separated list of
-                        release tags to skip.
-                      minLength: 1
+                      description: |-
+                        exceptReleaseTags is a comma-separated list of release tags to skip. An
+                        empty string skips none.
                       type: string
                     exceptReleaseTypes:
-                      description: exceptReleaseTypes is a comma-separated list of
-                        music release types to skip.
-                      minLength: 1
+                      description: |-
+                        exceptReleaseTypes is a comma-separated list of music release types to skip.
+                        An empty string skips none.
                       type: string
                     exceptReleases:
-                      description: exceptReleases is a comma-separated list of release
-                        name patterns to exclude.
-                      minLength: 1
+                      description: |-
+                        exceptReleases is a comma-separated list of release name patterns to
+                        exclude. An empty string excludes none.
                       type: string
                     exceptTags:
                       description: exceptTags is a list of tags to skip.
@@ -885,9 +882,9 @@ spec:
                       - ALL
                       type: string
                     exceptUploaders:
-                      description: exceptUploaders is a comma-separated list of uploaders
-                        to skip.
-                      minLength: 1
+                      description: |-
+                        exceptUploaders is a comma-separated list of uploaders to skip. An empty
+                        string skips none.
                       type: string
                     formats:
                       description: formats is a list of audio formats to match, such
@@ -900,9 +897,9 @@ spec:
                       description: freeleech matches only freeleech releases.
                       type: boolean
                     freeleechPercent:
-                      description: freeleechPercent is the freeleech percentages to
-                        match, such as 50%,75%-100%.
-                      minLength: 1
+                      description: |-
+                        freeleechPercent is the freeleech percentages to match, such as
+                        50%,75%-100%. An empty string matches any.
                       type: string
                     indexerNames:
                       description: |-
@@ -923,14 +920,14 @@ spec:
                       minimum: 0
                       type: integer
                     matchCategories:
-                      description: matchCategories is a comma-separated list of categories
-                        to match.
-                      minLength: 1
+                      description: |-
+                        matchCategories is a comma-separated list of categories to match. An empty
+                        string matches any.
                       type: string
                     matchDescription:
-                      description: matchDescription is a comma-separated list of description
-                        patterns to match.
-                      minLength: 1
+                      description: |-
+                        matchDescription is a comma-separated list of description patterns to match.
+                        An empty string matches any.
                       type: string
                     matchHdr:
                       description: matchHdr is a list of HDR formats to match, such
@@ -953,14 +950,14 @@ spec:
                       type: array
                       x-kubernetes-list-type: set
                     matchReleaseGroups:
-                      description: matchReleaseGroups is a comma-separated list of
-                        release groups to match.
-                      minLength: 1
+                      description: |-
+                        matchReleaseGroups is a comma-separated list of release groups to match. An
+                        empty string matches any.
                       type: string
                     matchReleaseTags:
-                      description: matchReleaseTags is a comma-separated list of release
-                        tags to match.
-                      minLength: 1
+                      description: |-
+                        matchReleaseTags is a comma-separated list of release tags to match. An
+                        empty string matches any.
                       type: string
                     matchReleaseTypes:
                       description: matchReleaseTypes is a list of music release types
@@ -970,14 +967,14 @@ spec:
                       type: array
                       x-kubernetes-list-type: set
                     matchReleases:
-                      description: matchReleases is a comma-separated list of release
-                        name patterns to match (supports wildcards).
-                      minLength: 1
+                      description: |-
+                        matchReleases is a comma-separated list of release name patterns to match
+                        (supports wildcards). An empty string matches any.
                       type: string
                     matchUploaders:
-                      description: matchUploaders is a comma-separated list of uploaders
-                        to match.
-                      minLength: 1
+                      description: |-
+                        matchUploaders is a comma-separated list of uploaders to match. An empty
+                        string matches any.
                       type: string
                     maxDownloads:
                       description: maxDownloads caps how many releases the filter
@@ -1008,8 +1005,9 @@ spec:
                       minimum: 0
                       type: integer
                     maxSize:
-                      description: maxSize is the maximum release size (e.g., "50GB").
-                      minLength: 1
+                      description: |-
+                        maxSize is the maximum release size (e.g., "50GB"). An empty string means no
+                        maximum.
                       type: string
                     media:
                       description: media is a list of music media to match, such as
@@ -1031,13 +1029,13 @@ spec:
                       minimum: 0
                       type: integer
                     minSize:
-                      description: minSize is the minimum release size (e.g., "100MB",
-                        "1GB").
-                      minLength: 1
+                      description: |-
+                        minSize is the minimum release size (e.g., "100MB", "1GB"). An empty string
+                        means no minimum.
                       type: string
                     months:
                       description: months is a comma-separated list of months to match.
-                      minLength: 1
+                        An empty string matches any.
                       type: string
                     name:
                       description: name is the display name of the filter.
@@ -1073,13 +1071,13 @@ spec:
                       type: array
                       x-kubernetes-list-type: set
                     seasons:
-                      description: seasons is a comma-separated list of seasons or
-                        ranges to match, such as 1,3-5.
-                      minLength: 1
+                      description: |-
+                        seasons is a comma-separated list of seasons or ranges to match, such as
+                        1,3-5. An empty string matches any.
                       type: string
                     shows:
                       description: shows is a comma-separated list of shows to match.
-                      minLength: 1
+                        An empty string matches any.
                       type: string
                     smartEpisode:
                       description: smartEpisode skips episodes older than ones already
@@ -1117,9 +1115,9 @@ spec:
                         as regular expressions.
                       type: boolean
                     years:
-                      description: years is a comma-separated list of years or ranges
-                        to match, such as 2018-2024.
-                      minLength: 1
+                      description: |-
+                        years is a comma-separated list of years or ranges to match, such as
+                        2018-2024. An empty string matches any.
                       type: string
                   required:
                   - name
@@ -1158,8 +1156,7 @@ spec:
                     proxyName:
                       description: |-
                         proxyName names the proxy the indexer, and a feed on it, connects
-                        through.
-                      minLength: 1
+                        through. An empty string means no proxy.
                       type: string
                     settings:
                       description: settings are the definition's settings, such as
@@ -1271,8 +1268,8 @@ spec:
                     bouncerAddress:
                       description: |-
                         bouncerAddress is the host:port of a bouncer, such as ZNC, that the
-                        network connects through instead of server and port.
-                      minLength: 1
+                        network connects through instead of server and port. An empty string means
+                        no bouncer.
                       type: string
                     channels:
                       description: channels defines the IRC channels to join.
@@ -1312,9 +1309,9 @@ spec:
                         network is enabled unless this is false.
                       type: boolean
                     inviteCommand:
-                      description: inviteCommand is the IRC command to send to request
-                        channel invites.
-                      minLength: 1
+                      description: |-
+                        inviteCommand is the IRC command to send to request channel invites. An
+                        empty string sends none.
                       type: string
                     name:
                       description: name is the display name of the IRC network.
@@ -1331,9 +1328,9 @@ spec:
                       minimum: 1
                       type: integer
                     proxyName:
-                      description: proxyName names the proxy the network connects
-                        through.
-                      minLength: 1
+                      description: |-
+                        proxyName names the proxy the network connects through. An empty string
+                        means no proxy.
                       type: string
                     server:
                       description: server is the IRC server address (e.g., "irc.example.com").

@@ -1015,6 +1015,10 @@ func TestAdmissionRules(t *testing.T) {
   lists:
     - {name: Shows, type: Sonarr, downloadClientName: Sonarr, filterNames: [TV]}
     - {name: Picks, type: Trakt, url: "https://trakt.example/list", filterNames: [TV]}`},
+		{name: "Autobrr settings cleared", kind: "Autobrr", spec: conn + `
+  ircNetworks: [{name: Net, server: irc.example.com, port: 6697, nick: bot, proxyName: "", bouncerAddress: ""}]
+  filters:
+    - {name: TV, matchReleases: "", minSize: "", actions: [{name: Send, type: Exec, execArgs: ""}]}`},
 		{name: "an Autobrr webhook action with headers from a Secret", kind: "Autobrr", spec: conn + `
   filters:
     - name: TV

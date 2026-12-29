@@ -620,7 +620,7 @@ func TestAutobrrFilterAndActionSendTheirCriteriaUnderAutobrrKeys(t *testing.T) {
 	cfg := autobrrConfig(app.serve(t))
 	ratio := commonv1alpha1.Decimal("1.5")
 	cfg.Spec.Filters = []automationv1alpha1.AutobrrFilter{{
-		Name: "UHD", MatchHdr: []string{"DV", "HDR10+"}, ExceptReleaseGroups: "BAD", MaxDownloads: new(int32(5)),
+		Name: "UHD", MatchHdr: []string{"DV", "HDR10+"}, ExceptReleaseGroups: new("BAD"), MaxDownloads: new(int32(5)),
 		MaxDownloadsUnit: "DAY", Freeleech: new(true), ExceptTags: []string{"cam", "ts"}, TagsMatchLogic: "ALL",
 		Actions: []automationv1alpha1.AutobrrFilterAction{{
 			Name: "Hook", Type: "Webhook", WebhookURL: "http://hook", WebhookMethod: "POST",
@@ -653,7 +653,7 @@ func TestAutobrrKeepsFiltersActionsWithOneNameApart(t *testing.T) {
 	app := &fakeAutobrr{stores: true}
 	cfg := autobrrConfig(app.serve(t))
 	send := func(category string) []automationv1alpha1.AutobrrFilterAction {
-		return []automationv1alpha1.AutobrrFilterAction{{Name: "Send", Type: "Exec", Category: category}}
+		return []automationv1alpha1.AutobrrFilterAction{{Name: "Send", Type: "Exec", Category: &category}}
 	}
 	cfg.Spec.Filters = []automationv1alpha1.AutobrrFilter{
 		{Name: "TV", Actions: send("media")}, {Name: "Movies", Actions: send("media")},
@@ -717,6 +717,62 @@ func TestAutobrrFilterClearsAnEmptyList(t *testing.T) {
 	assert.Equal(t, "", sent["tags"])
 	assert.Equal(t, "", sent["except_tags"])
 	assert.Equal(t, "Compat Show", sent["shows"], "what the resource leaves out is kept")
+}
+
+// autobrrText are the spec fields of a type that Autobrr stores as text and
+// takes empty, by the key each is stored under.
+func autobrrText(spec any, table map[string]string) map[string]string {
+	out := map[string]string{}
+	for field := range reflect.TypeOf(spec).Fields() {
+		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+		if key, ok := table[name]; ok && field.Type == reflect.TypeFor[*string]() {
+			out[key] = name
+		}
+	}
+	return out
+}
+
+func TestAutobrrClearsTextSetEmpty(t *testing.T) {
+	filterText := autobrrText(automationv1alpha1.AutobrrFilter{}, autobrrclient.FilterFields)
+	actionText := autobrrText(automationv1alpha1.AutobrrFilterAction{}, autobrrclient.ActionFields)
+	require.Len(t, filterText, 24)
+	require.Len(t, actionText, 8)
+	stored := map[string]any{"id": float64(4), "name": "TV", "enabled": true, "resolutions": []any{"1080p"}}
+	action := map[string]any{
+		"id": float64(9), "filter_id": float64(4), "name": "Send", "type": "EXEC", "enabled": true, "exec_cmd": "/run.sh",
+	}
+	filterSpec, actionSpec := map[string]any{"name": "TV"}, map[string]any{"name": "Send", "type": "Exec"}
+	for key, name := range filterText {
+		stored[key], filterSpec[name] = "old", ""
+	}
+	for key, name := range actionText {
+		action[key], actionSpec[name] = "old", ""
+	}
+	filterSpec["actions"] = []any{actionSpec}
+	raw, err := json.Marshal(filterSpec)
+	require.NoError(t, err)
+
+	app := &fakeAutobrr{existing: map[string][]map[string]any{"filters": {stored}, "filters/4": {stored}, "actions": {action}}}
+	cfg := autobrrConfig(app.serve(t))
+	cfg.Spec.Filters = make([]automationv1alpha1.AutobrrFilter, 1)
+	require.NoError(t, json.Unmarshal(raw, &cfg.Spec.Filters[0]))
+	runAutobrr(t, cfg, true)
+
+	app.mu.Lock()
+	defer app.mu.Unlock()
+	sentFilter, sentActions := app.bodies["PUT /api/filters/4"], app.bodies["PATCH /api/filters/4"]
+	require.NotNil(t, sentFilter, "the filter was not updated")
+	require.NotNil(t, sentActions, "the action was not updated")
+	require.Len(t, sentActions["actions"], 1)
+	sentAction, _ := sentActions["actions"].([]any)[0].(map[string]any)
+	for key := range filterText {
+		assert.Equal(t, "", sentFilter[key], key)
+	}
+	for key := range actionText {
+		assert.Equal(t, "", sentAction[key], key)
+	}
+	assert.Equal(t, []any{"1080p"}, sentFilter["resolutions"], "what the resource leaves out is kept")
+	assert.Equal(t, "/run.sh", sentAction["exec_cmd"], "what the resource leaves out is kept")
 }
 
 // Autobrr leaves empty lists out of a filter and reads no indexers as null. A
@@ -893,7 +949,7 @@ func TestAutobrrDownloadClientNamesTheArrsDownloadClient(t *testing.T) {
 	app := &fakeAutobrr{}
 	cfg := autobrrConfig(app.serve(t))
 	cfg.Spec.DownloadClients = []automationv1alpha1.AutobrrDownloadClient{{
-		Name: "Sonarr", Type: "Sonarr", Host: "http://sonarr:8989", ExternalDownloadClient: "qBittorrent",
+		Name: "Sonarr", Type: "Sonarr", Host: "http://sonarr:8989", ExternalDownloadClient: new("qBittorrent"),
 	}}
 
 	runAutobrr(t, cfg, true)
@@ -1118,7 +1174,7 @@ func TestAutobrrProxyTakesItsTypeAndCredentials(t *testing.T) {
 func TestAutobrrIRCNetworkConnectsThroughItsProxyByID(t *testing.T) {
 	app := &fakeAutobrr{existing: map[string][]map[string]any{"proxy": {{"id": float64(3), "name": "VPN"}}}, stores: true}
 	cfg := autobrrConfig(app.serve(t))
-	cfg.Spec.IRCNetworks = []automationv1alpha1.AutobrrIRCNetwork{{Name: "Net", Server: "irc.example", Port: 6697, Nick: "bot", ProxyName: "VPN"}}
+	cfg.Spec.IRCNetworks = []automationv1alpha1.AutobrrIRCNetwork{{Name: "Net", Server: "irc.example", Port: 6697, Nick: "bot", ProxyName: new("VPN")}}
 	runAutobrr(t, cfg, true)
 
 	created := app.posted("/api/irc")
@@ -1138,7 +1194,7 @@ func TestAutobrrIRCNetworkTakesItsBouncerAndServerPassword(t *testing.T) {
 	cfg := autobrrConfig(app.serve(t))
 	cfg.Spec.IRCNetworks = []automationv1alpha1.AutobrrIRCNetwork{{
 		Name: "Net", Server: "irc.example", Port: 6697, Nick: "bot",
-		BouncerAddress: "znc:6697", BotMode: new(true),
+		BouncerAddress: new("znc:6697"), BotMode: new(true),
 		ServerPasswordSecretRef: &commonv1alpha1.SecretKeyRef{Name: "autobrr-credentials", Key: "api-key"},
 	}}
 
@@ -1152,12 +1208,67 @@ func TestAutobrrIRCNetworkTakesItsBouncerAndServerPassword(t *testing.T) {
 	assert.Equal(t, "test-key", body["pass"])
 }
 
+func TestAutobrrTurnsOffAProxyAndBouncerSetEmpty(t *testing.T) {
+	network := map[string]any{
+		"id": float64(2), "name": "Net", "server": "irc.example", "port": float64(6697), "nick": "bot", "enabled": true,
+		"use_proxy": true, "proxy_id": float64(3), "use_bouncer": true, "bouncer_addr": "znc:6697", "invite_command": "/msg bot invite",
+	}
+	indexer := map[string]any{
+		"id": float64(5), "name": "torznab-a", "enabled": true, "implementation": "torznab", "use_proxy": true, "proxy_id": float64(3),
+	}
+	sonarr := map[string]any{
+		"id": float64(6), "name": "Sonarr", "type": "SONARR", "host": "http://sonarr:8989", "enabled": true,
+		"settings": map[string]any{"external_download_client": "qBittorrent"},
+	}
+	app := &fakeAutobrr{
+		existing: map[string][]map[string]any{
+			"irc": {network}, "indexer": {indexer}, "indexer/5": {indexer}, "indexer/schema": autobrrDefinitions, "downloaders": {sonarr},
+		},
+		forbidden: []string{"proxy"},
+	}
+	cfg := autobrrConfig(app.serve(t))
+	require.NoError(t, json.Unmarshal([]byte(`{
+		"downloadClients": [{"name": "Sonarr", "type": "Sonarr", "host": "http://sonarr:8989", "externalDownloadClient": ""}],
+		"indexers": [{"name": "torznab-a", "identifier": "torznab", "proxyName": ""}],
+		"ircNetworks": [{"name": "Net", "server": "irc.example", "port": 6697, "nick": "bot",
+			"proxyName": "", "bouncerAddress": "", "inviteCommand": ""}]
+	}`), &cfg.Spec))
+
+	c := runAutobrr(t, cfg, true)
+
+	assert.Equal(t, conditionTrue, autobrrReady(t, c), "no proxy needs no lookup, which a scoped API key may not be allowed")
+	app.mu.Lock()
+	defer app.mu.Unlock()
+	sent := app.bodies["PUT /api/irc/network/2"]
+	require.NotNil(t, sent, "the network was not updated")
+	for key, want := range map[string]any{"use_proxy": false, "use_bouncer": false, "bouncer_addr": "", "invite_command": ""} {
+		assert.Equal(t, want, sent[key], key)
+	}
+	sent = app.bodies["PUT /api/indexer/5"]
+	require.NotNil(t, sent, "the indexer was not updated")
+	assert.Equal(t, false, sent["use_proxy"])
+	assert.Contains(t, app.requests, "PUT /api/downloaders")
+	assert.Equal(t, map[string]any{"external_download_client": ""}, app.bodies["PUT /api/downloaders"]["settings"])
+}
+
+func TestAutobrrNewIRCNetworkWithoutAProxyIsCreatedOnce(t *testing.T) {
+	app := &fakeAutobrr{}
+	cfg := autobrrConfig(app.serve(t))
+	cfg.Spec.IRCNetworks = []automationv1alpha1.AutobrrIRCNetwork{{
+		Name: "Net", Server: "irc.example", Port: 6697, Nick: "bot", ProxyName: new(""),
+	}}
+	runAutobrr(t, cfg, true)
+
+	assert.Equal(t, []string{"POST /api/irc"}, autobrrWrites(app))
+	assert.Equal(t, true, app.posted("/api/irc")["enabled"])
+}
+
 func TestAutobrrObserveTellsADeclaredProxyFromATypo(t *testing.T) {
 	for ref, want := range map[string]string{"VPN": "DriftDetected", "typo": "ReferenceNotFound"} {
 		app := &fakeAutobrr{existing: map[string][]map[string]any{"indexer/schema": autobrrDefinitions}}
 		cfg := observedAutobrr(app.serve(t))
 		cfg.Spec.Proxies = []automationv1alpha1.AutobrrProxy{{Name: "VPN", Type: "HTTP", Addr: "http://vpn:8080"}}
-		cfg.Spec.IRCNetworks = []automationv1alpha1.AutobrrIRCNetwork{{Name: "Net", Server: "irc.example", Port: 6697, Nick: "bot", ProxyName: ref}}
+		cfg.Spec.IRCNetworks = []automationv1alpha1.AutobrrIRCNetwork{{Name: "Net", Server: "irc.example", Port: 6697, Nick: "bot", ProxyName: new(ref)}}
 
 		c := runAutobrr(t, cfg, true)
 
