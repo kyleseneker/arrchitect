@@ -721,8 +721,7 @@ spec:
                   scriptImportPath:
                     description: |-
                       scriptImportPath is the script run for each import when useScriptImport
-                      is on.
-                    minLength: 1
+                      is on. An empty string means none.
                     type: string
                   setPermissionsLinux:
                     description: setPermissionsLinux enables setting file permissions
@@ -742,6 +741,10 @@ spec:
                       folder change.
                     type: boolean
                 type: object
+                x-kubernetes-validations:
+                - message: useScriptImport needs a scriptImportPath
+                  rule: '!has(self.useScriptImport) || !self.useScriptImport || !has(self.scriptImportPath)
+                    || size(self.scriptImportPath) > 0'
               metadataConsumers:
                 description: |-
                   metadataConsumers configures the app's metadata writers, which it keeps
@@ -857,9 +860,9 @@ spec:
                   metadataSource:
                     description: |-
                       metadataSource is the URL of a metadata server Lidarr uses in place of
-                      its own. Lidarr's UI doesn't show this setting.
-                    minLength: 1
-                    pattern: ^https?://
+                      its own. An empty string means its own. Lidarr's UI doesn't show this
+                      setting.
+                    pattern: ^$|^https?://
                     type: string
                   scrubAudioTags:
                     description: |-
@@ -1382,10 +1385,9 @@ spec:
                     indexerName:
                       description: |-
                         indexerName limits the profile to releases from one indexer, resolved by
-                        name against the app on each reconciliation. Left out, the profile applies
-                        to every indexer.
+                        name against the app on each reconciliation. Left out or empty, the profile
+                        applies to every indexer.
                       maxLength: 256
-                      minLength: 1
                       type: string
                     required:
                       description: |-

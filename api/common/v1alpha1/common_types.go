@@ -170,6 +170,7 @@ type RootFolder struct {
 
 // DownloadClient defines a download client connection.
 // +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.implementation) && !has(self.protocol) && !has(self.host) && !has(self.port) && !has(self.useSsl) && !has(self.urlBase) && !has(self.usernameSecretRef) && !has(self.passwordSecretRef) && !has(self.apiKeySecretRef) : has(self.implementation) && has(self.protocol) && has(self.host) && has(self.port)",message="set appRef, or implementation, protocol, host and port, not both"
+// +kubebuilder:validation:XValidation:rule="!has(self.category) || size(self.category) > 0 || !(has(self.appRef) || (has(self.implementation) && self.implementation in ['QBittorrent', 'Sabnzbd', 'Nzbget', 'NzbVortex', 'RTorrent', 'UTorrent']))",message="qBittorrent, SABnzbd, NZBGet, NZBVortex, rTorrent and uTorrent need a category"
 type DownloadClient struct {
 	// name is the display name of the download client.
 	// +required
@@ -220,14 +221,14 @@ type DownloadClient struct {
 	UseSSL *bool `json:"useSsl,omitempty"`
 
 	// urlBase is the base URL path for the download client (e.g., "/qbittorrent").
+	// An empty string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	URLBase string `json:"urlBase,omitempty"`
+	URLBase *string `json:"urlBase,omitempty"`
 
-	// category is the download category to use.
+	// category is the download category to use. An empty string means none, which
+	// some download clients refuse.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	Category string `json:"category,omitempty"`
+	Category *string `json:"category,omitempty"`
 
 	// priority is the download client priority. Lower values are higher priority.
 	// A new download client gets 1.
@@ -755,11 +756,11 @@ type Indexer struct {
 	EnableInteractiveSearch *bool `json:"enableInteractiveSearch,omitempty"`
 
 	// downloadClientName names the download client that gets this indexer's
-	// releases, resolved against the app on each reconciliation. Left out, the
-	// app picks a client for the release's protocol.
+	// releases, resolved against the app on each reconciliation. An empty string
+	// lets the app pick a client for the release's protocol, as it does for a new
+	// indexer.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	DownloadClientName string `json:"downloadClientName,omitempty"`
+	DownloadClientName *string `json:"downloadClientName,omitempty"`
 
 	// tagLabels references tags by label, resolved against the app on each
 	// reconciliation. A missing or ambiguous label blocks writes, and an empty
@@ -805,11 +806,10 @@ type ReleaseProfile struct {
 	Ignored []string `json:"ignored,omitempty"`
 
 	// indexerName limits the profile to releases from one indexer, resolved by
-	// name against the app on each reconciliation. Left out, the profile applies
-	// to every indexer.
+	// name against the app on each reconciliation. An empty string applies it to
+	// every indexer, as a new profile does.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	IndexerName string `json:"indexerName,omitempty"`
+	IndexerName *string `json:"indexerName,omitempty"`
 
 	// tagLabels references tags by label, resolved against the app on each
 	// reconciliation; the profile applies to series or movies with any of them.
@@ -849,12 +849,11 @@ type UnnamedReleaseProfile struct {
 	Ignored []string `json:"ignored,omitempty"`
 
 	// indexerName limits the profile to releases from one indexer, resolved by
-	// name against the app on each reconciliation. Left out, the profile applies
-	// to every indexer.
+	// name against the app on each reconciliation. Left out or empty, the profile
+	// applies to every indexer.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
 	// +kubebuilder:validation:MaxLength=256
-	IndexerName string `json:"indexerName,omitempty"`
+	IndexerName *string `json:"indexerName,omitempty"`
 
 	// tagLabels references tags by label, resolved against the app on each
 	// reconciliation; the profile applies to artists or authors with any of

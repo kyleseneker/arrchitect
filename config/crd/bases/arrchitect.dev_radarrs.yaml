@@ -654,9 +654,9 @@ spec:
                     format: int32
                     type: integer
                   whitelistedHardcodedSubs:
-                    description: whitelistedHardcodedSubs is a comma-separated list
-                      of subtitle languages to allow when hardcoded.
-                    minLength: 1
+                    description: |-
+                      whitelistedHardcodedSubs is a comma-separated list of subtitle languages to
+                      allow when hardcoded. An empty string means none.
                     type: string
                 type: object
               mediaManagement:
@@ -754,8 +754,7 @@ spec:
                   scriptImportPath:
                     description: |-
                       scriptImportPath is the script run for each import when useScriptImport
-                      is on.
-                    minLength: 1
+                      is on. An empty string means none.
                     type: string
                   setPermissionsLinux:
                     description: setPermissionsLinux enables setting file permissions
@@ -771,6 +770,10 @@ spec:
                       copying or hardlinking.
                     type: boolean
                 type: object
+                x-kubernetes-validations:
+                - message: useScriptImport needs a scriptImportPath
+                  rule: '!has(self.useScriptImport) || !self.useScriptImport || !has(self.scriptImportPath)
+                    || size(self.scriptImportPath) > 0'
               metadataConfig:
                 description: metadataConfig configures Radarr's metadata options.
                 properties:
@@ -1341,9 +1344,8 @@ spec:
                     indexerName:
                       description: |-
                         indexerName limits the profile to releases from one indexer, resolved by
-                        name against the app on each reconciliation. Left out, the profile applies
-                        to every indexer.
-                      minLength: 1
+                        name against the app on each reconciliation. An empty string applies it to
+                        every indexer, as a new profile does.
                       type: string
                     name:
                       description: name identifies the profile.

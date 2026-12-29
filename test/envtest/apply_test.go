@@ -241,6 +241,77 @@ func TestAdmissionRules(t *testing.T) {
 		{name: "two Readarr release profiles that hold the same", kind: "Readarr", spec: conn + `
   releaseProfiles: [{required: [EPUB], ignored: [PDF]}, {required: [EPUB], ignored: [PDF], enabled: false}]`,
 			rejected: "two release profiles have the same terms, indexer and tags"},
+		{name: "two Lidarr release profiles that differ only by an empty indexer", kind: "Lidarr", spec: conn + `
+  releaseProfiles: [{required: [FLAC]}, {required: [FLAC], indexerName: ""}]`,
+			rejected: "two release profiles have the same terms, indexer and tags"},
+		{name: "Sonarr settings cleared", kind: "Sonarr", spec: conn + `
+  mediaManagement: {useScriptImport: false, scriptImportPath: ""}
+  naming: {customColonReplacementFormat: ""}
+  releaseProfiles: [{name: No x265, ignored: [x265], indexerName: ""}]`},
+		{name: "Radarr settings cleared", kind: "Radarr", spec: conn + `
+  mediaManagement: {scriptImportPath: ""}
+  indexerConfig: {whitelistedHardcodedSubs: ""}`},
+		{name: "Lidarr settings cleared", kind: "Lidarr", spec: conn + `
+  mediaManagement: {scriptImportPath: ""}
+  metadataProvider: {metadataSource: ""}`},
+		{name: "Readarr's metadata source cleared", kind: "Readarr", spec: conn + `
+  development: {metadataSource: ""}`},
+		{name: "script import on without a script", kind: "Sonarr", spec: conn + `
+  mediaManagement: {useScriptImport: true, scriptImportPath: ""}`,
+			rejected: "useScriptImport needs a scriptImportPath"},
+		{name: "an indexer that names no download client", kind: "SonarrIndexer", spec: `
+  sonarrRef: {name: tv}
+  name: x
+  protocol: torrent
+  implementation: Torznab
+  downloadClientName: ""`},
+		{name: "a Deluge without a category or URL base", kind: "SonarrDownloadClient", spec: `
+  sonarrRef: {name: tv}
+  name: x
+  protocol: torrent
+  implementation: Deluge
+  host: deluge
+  port: 8112
+  urlBase: ""
+  category: ""`},
+		{name: "a qBittorrent with an empty category", kind: "SonarrDownloadClient", spec: `
+  sonarrRef: {name: tv}
+  name: x
+  protocol: torrent
+  implementation: QBittorrent
+  host: qbittorrent
+  port: 8080
+  category: ""`,
+			rejected: "qBittorrent, SABnzbd, NZBGet, NZBVortex, rTorrent and uTorrent need a category"},
+		{name: "a qBittorrent reference with an empty category", kind: "LidarrDownloadClient", spec: `
+  lidarrRef: {name: music}
+  name: x
+  appRef: {kind: QBittorrent, name: qbittorrent}
+  category: ""`,
+			rejected: "rTorrent and uTorrent need a category"},
+		{name: "an NZBGet with an empty category", kind: "RadarrDownloadClient", spec: `
+  radarrRef: {name: movies}
+  name: x
+  protocol: usenet
+  implementation: Nzbget
+  host: nzbget
+  port: 6789
+  category: ""`,
+			rejected: "rTorrent and uTorrent need a category"},
+		{name: "a SABnzbd reference with an empty category", kind: "ReadarrDownloadClient", spec: `
+  readarrRef: {name: books}
+  name: x
+  appRef: {kind: Sabnzbd, name: sabnzbd}
+  category: ""`,
+			rejected: "rTorrent and uTorrent need a category"},
+		{name: "Prowlarr download clients with an empty category", kind: "Prowlarr", spec: conn + `
+  downloadClients:
+    - {name: qBittorrent, appRef: {kind: QBittorrent, name: qbittorrent}, category: ""}
+    - {name: Deluge, implementation: Deluge, protocol: torrent, host: deluge, port: 8112, urlBase: "", category: ""}`},
+		{name: "a Prowlarr SABnzbd with an empty category", kind: "Prowlarr", spec: conn + `
+  downloadClients:
+    - {name: SABnzbd, implementation: Sabnzbd, protocol: usenet, host: sabnzbd, port: 8080, category: ""}`,
+			rejected: "rTorrent and uTorrent need a category"},
 		{name: "a Lidarr release profile without terms", kind: "Lidarr", spec: conn + `
   releaseProfiles: [{indexerName: Geek}]`,
 			rejected: "set required, ignored or both"},
@@ -715,7 +786,7 @@ func TestAdmissionRules(t *testing.T) {
 			rejected: "metadataSource: Required value"},
 		{name: "a Readarr metadata source that isn't a URL", kind: "Readarr", spec: conn + `
   development: {metadataSource: api.bookinfo.pro}`,
-			rejected: "should match '^https?://'"},
+			rejected: "should match '^$|^https?://'"},
 		{name: "Readarr book tags off", kind: "Readarr", spec: conn + `
   metadataProvider: {writeBookTags: "no"}`,
 			rejected: "Unsupported value"},

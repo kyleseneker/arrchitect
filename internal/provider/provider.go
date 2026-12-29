@@ -110,17 +110,27 @@ func FieldsPayload(dcFields []commonv1alpha1.ConfigField) []map[string]any {
 	return fields
 }
 
+// PVRNeedsCategory and ProwlarrNeedsCategory list the download client
+// implementations the PVR apps and Prowlarr refuse without a category.
+// Admission refuses them too.
+var (
+	PVRNeedsCategory = map[string]bool{
+		"QBittorrent": true, "Sabnzbd": true, "Nzbget": true, "NzbVortex": true, "RTorrent": true, "UTorrent": true,
+	}
+	ProwlarrNeedsCategory = map[string]bool{
+		"Sabnzbd": true, "Nzbget": true, "NzbVortex": true, "RTorrent": true, "UTorrent": true,
+	}
+)
+
 // DownloadClientConnection is how a download client reaches its app.
 type DownloadClientConnection struct {
 	Host    string
 	Port    int32
 	UseSSL  *bool
-	URLBase string
-	// ClearURLBase sends urlBase even when it's empty, for an appRef, whose
-	// app may now be at the root.
-	ClearURLBase bool
+	URLBase *string
 	// CategoryField is the field the app keeps the category in.
-	CategoryField, Category    string
+	CategoryField              string
+	Category                   *string
 	Username, Password, APIKey string
 }
 
@@ -134,11 +144,11 @@ func (c DownloadClientConnection) Fields(extra []commonv1alpha1.ConfigField) []m
 	if c.UseSSL != nil {
 		fields = append(fields, map[string]any{"name": "useSsl", "value": *c.UseSSL})
 	}
-	if c.Category != "" {
-		fields = append(fields, map[string]any{"name": c.CategoryField, "value": c.Category})
+	if c.Category != nil {
+		fields = append(fields, map[string]any{"name": c.CategoryField, "value": *c.Category})
 	}
-	if c.URLBase != "" || c.ClearURLBase {
-		fields = append(fields, map[string]any{"name": "urlBase", "value": c.URLBase})
+	if c.URLBase != nil {
+		fields = append(fields, map[string]any{"name": "urlBase", "value": *c.URLBase})
 	}
 	for _, f := range []struct{ name, value string }{{"username", c.Username}, {"password", c.Password}, {"apiKey", c.APIKey}} {
 		if f.value != "" {

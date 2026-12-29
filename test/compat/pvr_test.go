@@ -63,8 +63,19 @@ func TestSonarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/delayProfiles/0/usenetDelay", "value": 90},
 			{"op": "add", "path": "/spec/releaseProfiles/0/indexerName", "value": "Compat Torznab"},
 			{"op": "replace", "path": "/spec/metadataConsumers/0/fields/1/value", "value": true},
-			{"op": "replace", "path": "/spec/autoTags/0/specifications/2/fields/0/value", "value": ["Animation", "Anime"]}
+			{"op": "replace", "path": "/spec/autoTags/0/specifications/2/fields/0/value", "value": ["Animation", "Anime"]},
+			{"op": "replace", "path": "/spec/mediaManagement/scriptImportPath", "value": ""},
+			{"op": "replace", "path": "/spec/naming/customColonReplacementFormat", "value": ""}
 		]`,
+		updateObjects: map[string]string{
+			"SonarrIndexer": `[{"op": "replace", "path": "/spec/downloadClientName", "value": ""}]`,
+		},
+		verifyUpdate: func(t *testing.T) {
+			hc := testnet.Client(t, sonarr.url(), key)
+			requireNoDownloadClient(t, hc, "/api/v3")
+			assertCleared(t, hc, "/api/v3/config/mediamanagement", "scriptImportPath")
+			assertCleared(t, hc, "/api/v3/config/naming", "customColonReplacementFormat")
+		},
 		export: "sonarr",
 		vars: map[string]string{
 			"URL": proxy.url(), "HOST": hostIP, "FAKES": fakes,
@@ -178,8 +189,19 @@ func TestRadarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/notifications/0/onRename", "value": false},
 			{"op": "replace", "path": "/spec/importLists/0/minimumAvailability", "value": "announced"},
 			{"op": "replace", "path": "/spec/delayProfiles/0/usenetDelay", "value": 180},
-			{"op": "add", "path": "/spec/releaseProfiles/0/indexerName", "value": "Compat Torznab"}
+			{"op": "add", "path": "/spec/releaseProfiles/0/indexerName", "value": "Compat Torznab"},
+			{"op": "replace", "path": "/spec/mediaManagement/scriptImportPath", "value": ""},
+			{"op": "replace", "path": "/spec/indexerConfig/whitelistedHardcodedSubs", "value": ""}
 		]`,
+		updateObjects: map[string]string{
+			"RadarrIndexer": `[{"op": "replace", "path": "/spec/downloadClientName", "value": ""}]`,
+		},
+		verifyUpdate: func(t *testing.T) {
+			hc := testnet.Client(t, radarr.url(), key)
+			requireNoDownloadClient(t, hc, "/api/v3")
+			assertCleared(t, hc, "/api/v3/config/mediamanagement", "scriptImportPath")
+			assertCleared(t, hc, "/api/v3/config/indexer", "whitelistedHardcodedSubs")
+		},
 		export: "radarr",
 		vars: map[string]string{
 			"URL": proxy.url(), "HOST": hostIP, "FAKES": fakes,
@@ -277,8 +299,19 @@ func TestLidarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/metadataProfiles/0/primaryAlbumTypes", "value": ["Album"]},
 			{"op": "replace", "path": "/spec/rootFolders/0/defaultMonitorOption", "value": "missing"},
 			{"op": "add", "path": "/spec/rootFolders/0/name", "value": "Compat Music"},
-			{"op": "add", "path": "/spec/releaseProfiles/0/enabled", "value": false}
+			{"op": "add", "path": "/spec/releaseProfiles/0/enabled", "value": false},
+			{"op": "replace", "path": "/spec/mediaManagement/scriptImportPath", "value": ""},
+			{"op": "replace", "path": "/spec/metadataProvider/metadataSource", "value": ""}
 		]`,
+		updateObjects: map[string]string{
+			"LidarrIndexer": `[{"op": "replace", "path": "/spec/downloadClientName", "value": ""}]`,
+		},
+		verifyUpdate: func(t *testing.T) {
+			hc := testnet.Client(t, lidarr.url(), key)
+			requireNoDownloadClient(t, hc, "/api/v1")
+			assertCleared(t, hc, "/api/v1/config/mediamanagement", "scriptImportPath")
+			assertCleared(t, hc, "/api/v1/config/metadataprovider", "metadataSource")
+		},
 		export: "lidarr",
 		vars: map[string]string{
 			"URL": proxy.url(), "HOST": hostIP, "FAKES": fakes, "QBITTORRENT_PORT": strconv.Itoa(qbit.port),
@@ -389,8 +422,17 @@ func TestReadarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/metadataProfiles/0/minPages", "value": 30},
 			{"op": "replace", "path": "/spec/rootFolders/0/defaultTagLabels", "value": []},
 			{"op": "replace", "path": "/spec/metadataProvider/writeBookTags", "value": "newFiles"},
-			{"op": "add", "path": "/spec/releaseProfiles/0/enabled", "value": false}
+			{"op": "add", "path": "/spec/releaseProfiles/0/enabled", "value": false},
+			{"op": "replace", "path": "/spec/development/metadataSource", "value": ""}
 		]`,
+		updateObjects: map[string]string{
+			"ReadarrIndexer": `[{"op": "replace", "path": "/spec/downloadClientName", "value": ""}]`,
+		},
+		verifyUpdate: func(t *testing.T) {
+			hc := testnet.Client(t, readarr.url(), key)
+			requireNoDownloadClient(t, hc, "/api/v1")
+			assertCleared(t, hc, "/api/v1/config/development", "metadataSource")
+		},
 		export: "readarr",
 		vars: map[string]string{
 			"URL": proxy.url(), "HOST": hostIP, "FAKES": fakes, "QBITTORRENT_HOST": qbit.ip(t),
@@ -523,6 +565,27 @@ func requireMediaServerNotification(t *testing.T, hc interface {
 	assert.Equal(t, urlBase, fields["urlBase"], "%s urlBase", name)
 	assert.Equal(t, hostIP, fields["host"], "%s host", name)
 	assert.Equal(t, true, fields["updateLibrary"], "%s keeps its own fields", name)
+}
+
+// assertCleared checks that a setting in one of an app's sections is empty.
+func assertCleared(t *testing.T, hc interface {
+	GetJSON(context.Context, string) (map[string]any, error)
+}, path, setting string) {
+	t.Helper()
+	section, err := hc.GetJSON(context.Background(), path)
+	require.NoError(t, err)
+	assert.Contains(t, section, setting)
+	assert.Empty(t, section[setting], "%s wasn't cleared", setting)
+}
+
+// requireNoDownloadClient checks that the fixture's indexer names no download
+// client.
+func requireNoDownloadClient(t *testing.T, hc interface {
+	GetJSONList(context.Context, string) ([]map[string]any, error)
+}, prefix string) {
+	t.Helper()
+	assert.InDelta(t, 0, requireNamed(t, hc, prefix+"/indexer", "Compat Torznab")["downloadClientId"], 0,
+		"the indexer's download client wasn't cleared")
 }
 
 // namedFields lists a provider's fields as name=value.

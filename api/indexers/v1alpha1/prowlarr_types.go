@@ -292,6 +292,7 @@ type ProwlarrProxy struct {
 
 // ProwlarrDownloadClient defines a download client for Prowlarr manual grabs.
 // +kubebuilder:validation:XValidation:rule="has(self.appRef) ? !has(self.implementation) && !has(self.protocol) && !has(self.host) && !has(self.port) && !has(self.useSsl) && !has(self.urlBase) && !has(self.usernameSecretRef) && !has(self.passwordSecretRef) && !has(self.apiKeySecretRef) : has(self.implementation) && has(self.protocol) && has(self.host) && has(self.port)",message="set appRef, or implementation, protocol, host and port, not both"
+// +kubebuilder:validation:XValidation:rule="!has(self.category) || size(self.category) > 0 || !((has(self.appRef) && self.appRef.kind == 'Sabnzbd') || (has(self.implementation) && self.implementation in ['Sabnzbd', 'Nzbget', 'NzbVortex', 'RTorrent', 'UTorrent']))",message="SABnzbd, NZBGet, NZBVortex, rTorrent and uTorrent need a category"
 type ProwlarrDownloadClient struct {
 	// name is the display name of the download client.
 	// +required
@@ -342,14 +343,14 @@ type ProwlarrDownloadClient struct {
 	UseSSL *bool `json:"useSsl,omitempty"`
 
 	// urlBase is the base URL path for the download client (e.g., "/qbittorrent").
+	// An empty string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	URLBase string `json:"urlBase,omitempty"`
+	URLBase *string `json:"urlBase,omitempty"`
 
-	// category is the download category for grabs that categories doesn't map.
+	// category is the download category for grabs that categories doesn't map. An
+	// empty string means none, which some download clients refuse.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	Category string `json:"category,omitempty"`
+	Category *string `json:"category,omitempty"`
 
 	// priority is the download client priority. Lower values are higher priority.
 	// +optional

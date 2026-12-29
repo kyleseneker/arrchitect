@@ -208,6 +208,7 @@ type RadarrImportList struct {
 }
 
 // RadarrMediaManagement configures how Radarr handles media files.
+// +kubebuilder:validation:XValidation:rule="!has(self.useScriptImport) || !self.useScriptImport || !has(self.scriptImportPath) || size(self.scriptImportPath) > 0",message="useScriptImport needs a scriptImportPath"
 type RadarrMediaManagement struct {
 	// autoUnmonitorPreviouslyDownloadedMovies unmonitors movies deleted from
 	// disk.
@@ -302,10 +303,9 @@ type RadarrMediaManagement struct {
 	UseScriptImport *bool `json:"useScriptImport,omitempty"`
 
 	// scriptImportPath is the script run for each import when useScriptImport
-	// is on.
+	// is on. An empty string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ScriptImportPath string `json:"scriptImportPath,omitempty"`
+	ScriptImportPath *string `json:"scriptImportPath,omitempty"`
 }
 
 // RadarrNaming configures movie and folder naming conventions.
@@ -364,10 +364,10 @@ type RadarrIndexerConfig struct {
 	// +optional
 	AllowHardcodedSubs *bool `json:"allowHardcodedSubs,omitempty"`
 
-	// whitelistedHardcodedSubs is a comma-separated list of subtitle languages to allow when hardcoded.
+	// whitelistedHardcodedSubs is a comma-separated list of subtitle languages to
+	// allow when hardcoded. An empty string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	WhitelistedHardcodedSubs string `json:"whitelistedHardcodedSubs,omitempty"`
+	WhitelistedHardcodedSubs *string `json:"whitelistedHardcodedSubs,omitempty"`
 }
 
 // RadarrDownloadClientConfig configures global download client behavior.

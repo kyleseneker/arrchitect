@@ -498,7 +498,7 @@ func TestReleaseProfilesResolveTheirIndexerAndTags(t *testing.T) {
 			})
 			cfg := app.build(url, buildOpts{})
 			if !withReleaseProfiles(cfg, []commonv1alpha1.ReleaseProfile{{
-				Name: "No x265", Ignored: []string{"x265", "/HEVC/i"}, IndexerName: "NZBgeek", TagLabels: []string{"anime"},
+				Name: "No x265", Ignored: []string{"x265", "/HEVC/i"}, IndexerName: new("NZBgeek"), TagLabels: []string{"anime"},
 			}}) {
 				t.Skip("no release profiles")
 			}
@@ -521,7 +521,7 @@ func TestReleaseProfilesResolveTheirIndexerAndTags(t *testing.T) {
 func TestReleaseProfileNamingAMissingIndexerIsNotWritten(t *testing.T) {
 	fa, url := newFakeArr(t, "v3", nil)
 	cfg := pvrApps[0].build(url, buildOpts{notification: true})
-	withReleaseProfiles(cfg, []commonv1alpha1.ReleaseProfile{{Name: "Only NZBgeek", Required: []string{"1080p"}, IndexerName: "NZBgeek"}})
+	withReleaseProfiles(cfg, []commonv1alpha1.ReleaseProfile{{Name: "Only NZBgeek", Required: []string{"1080p"}, IndexerName: new("NZBgeek")}})
 	c := run(t, pvrApps[0], apiKeySecret(), cfg)
 
 	assert.False(t, fa.saw("POST", fa.path("releaseprofile")), "wrote a profile whose indexer doesn't exist")
@@ -619,7 +619,7 @@ func TestUnnamedReleaseProfilesMatchWhatTheyHold(t *testing.T) {
 			cfg := app.build(url, buildOpts{})
 			profiles := []commonv1alpha1.UnnamedReleaseProfile{
 				{Required: []string{"24bit", "FLAC"}, Enabled: new(false)},
-				{Ignored: []string{"MP3"}, IndexerName: "Geek", TagLabels: []string{"lossless"}},
+				{Ignored: []string{"MP3"}, IndexerName: new("Geek"), TagLabels: []string{"lossless"}},
 			}
 			switch obj := cfg.(type) {
 			case *pvrv1alpha1.Lidarr:

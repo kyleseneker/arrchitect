@@ -11,6 +11,7 @@ import (
 
 	"github.com/kyleseneker/arrchitect/internal/controller/pvr"
 	"github.com/kyleseneker/arrchitect/internal/httpapi"
+	"github.com/kyleseneker/arrchitect/internal/provider"
 )
 
 func pvrApp(a pvr.App, newObj func() client.Object) app {
@@ -49,12 +50,6 @@ func (e *pvrExport) spec() (map[string]any, error) {
 		delete(section, "id")
 		e.nameChoices(s.Name, section)
 		spec[s.Name] = section
-	}
-	// An empty metadataSource is Readarr's own server, which development can't name.
-	if dev, ok := spec["development"].(map[string]any); ok {
-		if source, _ := dev["metadataSource"].(string); source == "" {
-			delete(spec, "development")
-		}
 	}
 
 	var err error
@@ -240,7 +235,7 @@ func (e *pvrExport) downloadClient(item map[string]any, defaults map[string]map[
 	dc := pick(item, "name", "enable", "protocol", "priority", "removeCompletedDownloads", "removeFailedDownloads", "implementation")
 	contract(dc, item)
 	protocol(dc)
-	skip := e.downloadClientConnection(dc, item, e.app.CategoryField)
+	skip := e.downloadClientConnection(dc, item, defaults, e.app.CategoryField, provider.PVRNeedsCategory)
 	dc["fields"] = e.fields(item, defaults, skip, "download-client", true)
 	dc["tagLabels"] = e.tagLabels(item)
 	return dc

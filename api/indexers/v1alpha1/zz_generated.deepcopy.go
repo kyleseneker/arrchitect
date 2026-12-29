@@ -285,6 +285,16 @@ func (in *ProwlarrDownloadClient) DeepCopyInto(out *ProwlarrDownloadClient) {
 		*out = new(bool)
 		**out = **in
 	}
+	if in.URLBase != nil {
+		in, out := &in.URLBase, &out.URLBase
+		*out = new(string)
+		**out = **in
+	}
+	if in.Category != nil {
+		in, out := &in.Category, &out.Category
+		*out = new(string)
+		**out = **in
+	}
 	if in.UsernameSecretRef != nil {
 		in, out := &in.UsernameSecretRef, &out.UsernameSecretRef
 		*out = new(commonv1alpha1.SecretKeyRef)

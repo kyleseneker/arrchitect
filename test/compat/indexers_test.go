@@ -42,8 +42,15 @@ func TestProwlarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/indexers/0/priority", "value": 25},
 			{"op": "replace", "path": "/spec/downloadClients/0/priority", "value": 2},
 			{"op": "replace", "path": "/spec/notifications/0/onGrab", "value": false},
-			{"op": "replace", "path": "/spec/proxies/0/port", "value": 3129}
+			{"op": "replace", "path": "/spec/proxies/0/port", "value": 3129},
+			{"op": "replace", "path": "/spec/downloadClients/0/category", "value": ""},
+			{"op": "add", "path": "/spec/downloadClients/0/urlBase", "value": ""}
 		]`,
+		verifyUpdate: func(t *testing.T) {
+			hc := testnet.Client(t, prowlarr.url(), key)
+			assert.Contains(t, namedFields(requireNamed(t, hc, "/api/v1/downloadclient", "qBittorrent")), "category=",
+				"the category wasn't cleared")
+		},
 		export: "prowlarr",
 		vars: map[string]string{
 			"URL": proxy.url(), "HOST": hostIP, "FAKES": fakes, "QBITTORRENT_PORT": strconv.Itoa(qbit.port),

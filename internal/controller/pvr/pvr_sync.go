@@ -396,14 +396,18 @@ func indexerResources(
 		idx.ConfigContract = provider.SchemaConfigContract(schema, idx.Implementation, idx.ConfigContract)
 		idx.Protocol = schemaProtocol(schema, idx.Implementation, idx.Protocol)
 		payload := BuildIndexerPayload(idx, tags)
-		if idx.DownloadClientName != "" {
+		switch name := idx.DownloadClientName; {
+		case name == nil:
+		case *name == "":
+			payload["downloadClientId"] = 0
+		default:
 			if clients == nil {
 				if clients, err = engine.FetchNamedIDs(ctx, client, fmt.Sprintf("/api/%s/downloadclient", apiVersion), "name"); err != nil {
 					return nil, err
 				}
 				clients.Plan(opts.planned["downloadClients"]...)
 			}
-			id, err := clients.Resolve(idx.DownloadClientName)
+			id, err := clients.Resolve(*name)
 			if err != nil {
 				return nil, fmt.Errorf("indexers(%s): download client: %w", idx.Name, err)
 			}
@@ -446,7 +450,11 @@ func releaseProfileResources(
 			}
 			payload["tags"] = provider.TagsPayload(tags)
 		}
-		if rp.IndexerName != "" {
+		switch name := rp.IndexerName; {
+		case name == nil:
+		case *name == "":
+			payload["indexerId"] = 0
+		default:
 			if indexers == nil {
 				var err error
 				if indexers, err = engine.FetchNamedIDs(ctx, client, fmt.Sprintf("/api/%s/indexer", apiVersion), "name"); err != nil {
@@ -454,7 +462,7 @@ func releaseProfileResources(
 				}
 				indexers.Plan(plannedIndexers...)
 			}
-			id, err := indexers.Resolve(rp.IndexerName)
+			id, err := indexers.Resolve(*name)
 			if err != nil {
 				return nil, fmt.Errorf("%s: indexer: %w", where, err)
 			}
@@ -474,7 +482,11 @@ func checkUnnamedReleaseProfiles(declared []commonv1alpha1.ReleaseProfile) error
 		if rp.Name != "" {
 			continue
 		}
-		raw, _ := json.Marshal([]any{sortedTerms(rp.Required), sortedTerms(rp.Ignored), rp.IndexerName, sortedTerms(rp.TagLabels)})
+		indexer := ""
+		if rp.IndexerName != nil {
+			indexer = *rp.IndexerName
+		}
+		raw, _ := json.Marshal([]any{sortedTerms(rp.Required), sortedTerms(rp.Ignored), indexer, sortedTerms(rp.TagLabels)})
 		key := string(raw)
 		if first, ok := seen[key]; ok {
 			return failure.InvalidConfig.Errorf("releaseProfiles[%d] has the same terms, indexer and tags as releaseProfiles[%d]", i, first)
