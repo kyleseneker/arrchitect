@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"maps"
 	"net/http"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -388,6 +389,35 @@ func TestJellyfinSettingsRenameNestedSettings(t *testing.T) {
 			"EnableHwAcceleration": true, "WidthResolutions": []any{float64(320), float64(640)},
 		},
 	}, out)
+}
+
+func TestJellyfinSettingsSendAnEmptyListOnlyWhenDeclared(t *testing.T) {
+	none := []string{}
+	for _, section := range []any{
+		&mediaserversv1alpha1.JellyfinNetwork{
+			LocalNetworkSubnets: none, KnownProxies: none, VirtualInterfaceNames: none, PublishedServerURIBySubnet: none, RemoteIPFilter: none,
+		},
+		&mediaserversv1alpha1.JellyfinEncoding{
+			HardwareDecodingCodecs: none, AllowOnDemandMetadataBasedKeyframeExtractionForExtensions: none,
+		},
+		&mediaserversv1alpha1.JellyfinTrickplay{WidthResolutions: []int32{}},
+	} {
+		out, err := jellyfinSettings(section)
+		require.NoError(t, err)
+		v := reflect.ValueOf(section).Elem()
+		for field, value := range v.Fields() {
+			if value.Kind() == reflect.Slice {
+				name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+				assert.Equal(t, []any{}, out[strings.ToUpper(name[:1])+name[1:]], name)
+			}
+		}
+
+		out, err = jellyfinSettings(reflect.New(v.Type()).Interface())
+		require.NoError(t, err)
+		assert.Empty(t, out, "a list left out keeps what Jellyfin has")
+	}
+	assert.Equal(t, map[string]any{"MetadataSavers": []any{}, "SubtitleDownloadLanguages": []any{}},
+		jellyfinLibraryOptions(mediaserversv1alpha1.JellyfinLibrary{MetadataSavers: none, SubtitleDownloadLanguages: none}))
 }
 
 func TestReconcileWritesJellyfinNetworkSettings(t *testing.T) {
