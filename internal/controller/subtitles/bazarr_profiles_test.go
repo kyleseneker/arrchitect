@@ -172,7 +172,7 @@ func TestBazarrDeclaredProfileSettingsReplaceBazarrs(t *testing.T) {
 	cfg := profilesConfig(app.serve(t), 1, 2)
 	cfg.Spec.Languages.Profiles[0].Cutoff = "any"
 	cfg.Spec.Languages.Profiles[0].MustContain = []string{"BluRay"}
-	cfg.Spec.Languages.Profiles[0].Tag = "english"
+	cfg.Spec.Languages.Profiles[0].Tag = new("english")
 
 	runBazarr(t, cfg, bazarrSecrets())
 

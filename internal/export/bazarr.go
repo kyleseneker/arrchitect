@@ -107,7 +107,7 @@ func exportBazarr(r *reader) (map[string]any, error) {
 
 // bazarrJellyfin exports Bazarr's Jellyfin integration with the libraries it
 // refreshes items in. The config names libraries only for a kind Bazarr
-// refreshes.
+// refreshes, and has an empty list for a kind with none set.
 func (r *reader) bazarrJellyfin(values map[string]any) map[string]any {
 	u, _ := values["url"].(string)
 	if u == "" {
@@ -120,10 +120,13 @@ func (r *reader) bazarrJellyfin(values map[string]any) map[string]any {
 	}
 	out := map[string]any{"url": u, "apiKeySecretRef": r.creds.ref(key, "jellyfin", "api-key")}
 	for _, k := range []struct{ field, kind string }{{"movieLibraryNames", "movie"}, {"seriesLibraryNames", "series"}} {
+		names := texts(values[k.kind+"_library"])
 		if on, _ := values["update_"+k.kind+"_library"].(bool); !on {
+			if len(names) == 0 {
+				out[k.field] = []string{}
+			}
 			continue
 		}
-		names := texts(values[k.kind+"_library"])
 		if len(names) == 0 {
 			r.warn("jellyfin: Bazarr refreshes %s items without naming a library, so %s is left out", k.kind, k.field)
 			continue
@@ -170,13 +173,17 @@ func bazarrSettings(section string, values map[string]any, t reflect.Type) map[s
 	return out
 }
 
-// bazarrDefaultProfileNames names the default profiles Bazarr has turned on.
+// bazarrDefaultProfileNames names the default profiles Bazarr has turned on. A
+// default that is off with no profile set is empty.
 func bazarrDefaultProfileNames(general map[string]any, profiles []map[string]any, out map[string]any) {
 	for field, enabled := range bazarrDefaultProfiles {
+		id := general[bazarrclient.SettingName("general", field)]
 		if on, _ := general[enabled].(bool); !on {
+			if id == "" {
+				out[field] = ""
+			}
 			continue
 		}
-		id := general[bazarrclient.SettingName("general", field)]
 		for _, p := range profiles {
 			if p["profileId"] == id {
 				out[field] = p["name"]

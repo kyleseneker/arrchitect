@@ -654,7 +654,7 @@ _Appears in:_
 | `appRef` _[AppRef](#appref)_ | appRef names the application's resource, whose connection is used in<br />place of host, port, baseUrl, ssl and apiKeySecretRef. |  | Optional: \{\} <br /> |
 | `host` _string_ | host is the hostname or IP of the application. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `port` _integer_ | port is the port of the application. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
-| `baseUrl` _string_ | baseUrl is the URL base path of the application, such as /sonarr. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `baseUrl` _string_ | baseUrl is the URL base path of the application, such as /sonarr. An empty<br />string means none. |  | Optional: \{\} <br /> |
 | `ssl` _boolean_ | ssl enables HTTPS connections to the application. |  | Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing the application's API key. |  | Optional: \{\} <br /> |
 | `httpTimeout` _integer_ | httpTimeout is the HTTP request timeout in seconds. |  | Enum: [60 120 180 240 300 600] <br />Optional: \{\} <br /> |
@@ -708,13 +708,13 @@ _Appears in:_
 | `hiExtension` _string_ | hiExtension is the file extension used for hearing-impaired subtitle files. |  | Enum: [hi cc sdh] <br />Optional: \{\} <br /> |
 | `pathMappings` _[BazarrPathMapping](#bazarrpathmapping) array_ | pathMappings translate Sonarr's paths into the paths Bazarr sees the same<br />files at. Bazarr separates the two with a comma, so neither may have one. |  | Optional: \{\} <br /> |
 | `pathMappingsMovie` _[BazarrPathMapping](#bazarrpathmapping) array_ | pathMappingsMovie translate Radarr's paths into the paths Bazarr sees the<br />same files at. |  | Optional: \{\} <br /> |
-| `seriesDefaultProfileName` _string_ | seriesDefaultProfileName is the language profile, by name, that new series<br />get. Setting it turns the default on. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `movieDefaultProfileName` _string_ | movieDefaultProfileName is the language profile, by name, that new movies<br />get. Setting it turns the default on. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `seriesDefaultProfileName` _string_ | seriesDefaultProfileName is the language profile, by name, that new series<br />get. Setting it turns the default on, and an empty string turns it off. |  | Optional: \{\} <br /> |
+| `movieDefaultProfileName` _string_ | movieDefaultProfileName is the language profile, by name, that new movies<br />get. Setting it turns the default on, and an empty string turns it off. |  | Optional: \{\} <br /> |
 | `useEmbeddedSubs` _boolean_ | useEmbeddedSubs counts subtitles embedded in the media file as present. |  | Optional: \{\} <br /> |
 | `subfolder` _string_ | subfolder is where subtitles are saved: next to the media file, in a<br />folder relative to it, or in an absolute folder. |  | Enum: [current relative absolute] <br />Optional: \{\} <br /> |
-| `subfolderCustom` _string_ | subfolderCustom is the folder subfolder relative or absolute saves to. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `subfolderCustom` _string_ | subfolderCustom is the folder subfolder relative or absolute saves to. An<br />empty string saves next to the media file. |  | Optional: \{\} <br /> |
 | `chmod` _string_ | chmod is the octal permissions chmodEnabled sets on subtitle files, such as 0640. |  | MinLength: 1 <br />Pattern: `^0?[0-7]\{3\}$` <br />Optional: \{\} <br /> |
-| `postprocessingCmd` _string_ | postprocessingCmd is the command usePostprocessing runs after a subtitle<br />is downloaded. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `postprocessingCmd` _string_ | postprocessingCmd is the command usePostprocessing runs after a subtitle<br />is downloaded. An empty string means none. |  | Optional: \{\} <br /> |
 | `usePostprocessingThreshold` _boolean_ | usePostprocessingThreshold runs postprocessingCmd for an episode subtitle<br />only when its score is below postprocessingThreshold. |  | Optional: \{\} <br /> |
 | `postprocessingThreshold` _integer_ | postprocessingThreshold is the episode subtitle score, in percent, below<br />which postprocessingCmd runs. |  | Maximum: 100 <br />Minimum: 0 <br />Optional: \{\} <br /> |
 | `usePostprocessingThresholdMovie` _boolean_ | usePostprocessingThresholdMovie runs postprocessingCmd for a movie<br />subtitle only when its score is below postprocessingThresholdMovie. |  | Optional: \{\} <br /> |
@@ -739,8 +739,8 @@ _Appears in:_
 | `appRef` _[AppRef](#appref)_ | appRef names the Jellyfin resource whose connection URL and API key are<br />used in place of url and apiKeySecretRef. That resource must set its<br />connection's apiKeySecretRef. |  | Optional: \{\} <br /> |
 | `url` _string_ | url is the Jellyfin URL as Bazarr reaches it (e.g., http://jellyfin.media.svc.cluster.local:8096). |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
 | `apiKeySecretRef` _[SecretKeyRef](#secretkeyref)_ | apiKeySecretRef references a Secret containing a Jellyfin API key. |  | Optional: \{\} <br /> |
-| `movieLibraryNames` _string array_ | movieLibraryNames names the Jellyfin movie libraries Bazarr finds a movie<br />in, and turns on refreshing a movie whose subtitles change. Left out,<br />Bazarr keeps its movie library settings. |  | MinItems: 1 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
-| `seriesLibraryNames` _string array_ | seriesLibraryNames names the Jellyfin TV libraries Bazarr finds a series in,<br />and turns on refreshing an episode whose subtitles change. Left out,<br />Bazarr keeps its series library settings. |  | MinItems: 1 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
+| `movieLibraryNames` _string array_ | movieLibraryNames names the Jellyfin movie libraries Bazarr finds a movie<br />in, and turns on refreshing a movie whose subtitles change. An empty list<br />turns that off. Left out, Bazarr keeps its movie library settings. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
+| `seriesLibraryNames` _string array_ | seriesLibraryNames names the Jellyfin TV libraries Bazarr finds a series in,<br />and turns on refreshing an episode whose subtitles change. An empty list<br />turns that off. Left out, Bazarr keeps its series library settings. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
 | `refreshMethod` _string_ | refreshMethod is how Bazarr tells Jellyfin: immediate refreshes the item<br />at once, and async reports the changed file for Jellyfin to pick up with<br />other changes. |  | Enum: [immediate async] <br />Optional: \{\} <br /> |
 
 
@@ -786,7 +786,7 @@ _Appears in:_
 | `mustContain` _string array_ | mustContain lists words or regular expressions one of which a<br />subtitle's release information must contain. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
 | `mustNotContain` _string array_ | mustNotContain lists words or regular expressions that rule out a<br />subtitle whose release information contains one, ignoring case. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
 | `originalFormat` _boolean_ | originalFormat keeps downloaded subtitles in their own format instead<br />of converting them. |  | Optional: \{\} <br /> |
-| `tag` _string_ | tag is the Sonarr or Radarr tag that gives a series or movie this<br />profile when general.seriesTagEnabled or movieTagEnabled is on. |  | MinLength: 1 <br />Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
+| `tag` _string_ | tag is the Sonarr or Radarr tag that gives a series or movie this<br />profile when general.seriesTagEnabled or movieTagEnabled is on. An empty<br />string means none. |  | Pattern: `^[a-zA-Z0-9-]*$` <br />Optional: \{\} <br /> |
 
 
 #### BazarrLanguages

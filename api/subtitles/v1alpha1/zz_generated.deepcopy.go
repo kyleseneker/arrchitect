@@ -44,6 +44,11 @@ func (in *BazarrAppConnection) DeepCopyInto(out *BazarrAppConnection) {
 		*out = new(commonv1alpha1.AppRef)
 		**out = **in
 	}
+	if in.BaseURL != nil {
+		in, out := &in.BaseURL, &out.BaseURL
+		*out = new(string)
+		**out = **in
+	}
 	if in.SSL != nil {
 		in, out := &in.SSL, &out.SSL
 		*out = new(bool)
@@ -219,9 +224,29 @@ func (in *BazarrGeneral) DeepCopyInto(out *BazarrGeneral) {
 		*out = make([]BazarrPathMapping, len(*in))
 		copy(*out, *in)
 	}
+	if in.SeriesDefaultProfileName != nil {
+		in, out := &in.SeriesDefaultProfileName, &out.SeriesDefaultProfileName
+		*out = new(string)
+		**out = **in
+	}
+	if in.MovieDefaultProfileName != nil {
+		in, out := &in.MovieDefaultProfileName, &out.MovieDefaultProfileName
+		*out = new(string)
+		**out = **in
+	}
 	if in.UseEmbeddedSubs != nil {
 		in, out := &in.UseEmbeddedSubs, &out.UseEmbeddedSubs
 		*out = new(bool)
+		**out = **in
+	}
+	if in.SubfolderCustom != nil {
+		in, out := &in.SubfolderCustom, &out.SubfolderCustom
+		*out = new(string)
+		**out = **in
+	}
+	if in.PostprocessingCmd != nil {
+		in, out := &in.PostprocessingCmd, &out.PostprocessingCmd
+		*out = new(string)
 		**out = **in
 	}
 	if in.UsePostprocessingThreshold != nil {
@@ -349,6 +374,11 @@ func (in *BazarrLanguageProfile) DeepCopyInto(out *BazarrLanguageProfile) {
 	if in.OriginalFormat != nil {
 		in, out := &in.OriginalFormat, &out.OriginalFormat
 		*out = new(bool)
+		**out = **in
+	}
+	if in.Tag != nil {
+		in, out := &in.Tag, &out.Tag
+		*out = new(string)
 		**out = **in
 	}
 }

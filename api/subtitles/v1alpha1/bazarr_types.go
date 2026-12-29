@@ -204,16 +204,14 @@ type BazarrGeneral struct {
 	PathMappingsMovie []BazarrPathMapping `json:"pathMappingsMovie,omitempty"`
 
 	// seriesDefaultProfileName is the language profile, by name, that new series
-	// get. Setting it turns the default on.
+	// get. Setting it turns the default on, and an empty string turns it off.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	SeriesDefaultProfileName string `json:"seriesDefaultProfileName,omitempty"`
+	SeriesDefaultProfileName *string `json:"seriesDefaultProfileName,omitempty"`
 
 	// movieDefaultProfileName is the language profile, by name, that new movies
-	// get. Setting it turns the default on.
+	// get. Setting it turns the default on, and an empty string turns it off.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	MovieDefaultProfileName string `json:"movieDefaultProfileName,omitempty"`
+	MovieDefaultProfileName *string `json:"movieDefaultProfileName,omitempty"`
 
 	// useEmbeddedSubs counts subtitles embedded in the media file as present.
 	// +optional
@@ -225,10 +223,10 @@ type BazarrGeneral struct {
 	// +kubebuilder:validation:Enum=current;relative;absolute
 	Subfolder string `json:"subfolder,omitempty"`
 
-	// subfolderCustom is the folder subfolder relative or absolute saves to.
+	// subfolderCustom is the folder subfolder relative or absolute saves to. An
+	// empty string saves next to the media file.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	SubfolderCustom string `json:"subfolderCustom,omitempty"`
+	SubfolderCustom *string `json:"subfolderCustom,omitempty"`
 
 	// chmod is the octal permissions chmodEnabled sets on subtitle files, such as 0640.
 	// +optional
@@ -237,10 +235,9 @@ type BazarrGeneral struct {
 	Chmod string `json:"chmod,omitempty"`
 
 	// postprocessingCmd is the command usePostprocessing runs after a subtitle
-	// is downloaded.
+	// is downloaded. An empty string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	PostprocessingCmd string `json:"postprocessingCmd,omitempty"`
+	PostprocessingCmd *string `json:"postprocessingCmd,omitempty"`
 
 	// usePostprocessingThreshold runs postprocessingCmd for an episode subtitle
 	// only when its score is below postprocessingThreshold.
@@ -303,10 +300,10 @@ type BazarrAppConnection struct {
 	// +kubebuilder:validation:Maximum=65535
 	Port int32 `json:"port,omitempty"`
 
-	// baseUrl is the URL base path of the application, such as /sonarr.
+	// baseUrl is the URL base path of the application, such as /sonarr. An empty
+	// string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	BaseURL string `json:"baseUrl,omitempty"`
+	BaseURL *string `json:"baseUrl,omitempty"`
 
 	// ssl enables HTTPS connections to the application.
 	// +optional
@@ -375,22 +372,20 @@ type BazarrJellyfin struct {
 	APIKeySecretRef *commonv1alpha1.SecretKeyRef `json:"apiKeySecretRef,omitempty"`
 
 	// movieLibraryNames names the Jellyfin movie libraries Bazarr finds a movie
-	// in, and turns on refreshing a movie whose subtitles change. Left out,
-	// Bazarr keeps its movie library settings.
+	// in, and turns on refreshing a movie whose subtitles change. An empty list
+	// turns that off. Left out, Bazarr keeps its movie library settings.
 	// +optional
 	// +listType=set
-	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:items:MinLength=1
-	MovieLibraryNames []string `json:"movieLibraryNames,omitempty"`
+	MovieLibraryNames []string `json:"movieLibraryNames,omitzero"`
 
 	// seriesLibraryNames names the Jellyfin TV libraries Bazarr finds a series in,
-	// and turns on refreshing an episode whose subtitles change. Left out,
-	// Bazarr keeps its series library settings.
+	// and turns on refreshing an episode whose subtitles change. An empty list
+	// turns that off. Left out, Bazarr keeps its series library settings.
 	// +optional
 	// +listType=set
-	// +kubebuilder:validation:MinItems=1
 	// +kubebuilder:validation:items:MinLength=1
-	SeriesLibraryNames []string `json:"seriesLibraryNames,omitempty"`
+	SeriesLibraryNames []string `json:"seriesLibraryNames,omitzero"`
 
 	// refreshMethod is how Bazarr tells Jellyfin: immediate refreshes the item
 	// at once, and async reports the changed file for Jellyfin to pick up with
@@ -529,11 +524,11 @@ type BazarrLanguageProfile struct {
 	OriginalFormat *bool `json:"originalFormat,omitempty"`
 
 	// tag is the Sonarr or Radarr tag that gives a series or movie this
-	// profile when general.seriesTagEnabled or movieTagEnabled is on.
+	// profile when general.seriesTagEnabled or movieTagEnabled is on. An empty
+	// string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	// +kubebuilder:validation:Pattern=`^[a-zA-Z0-9-]+$`
-	Tag string `json:"tag,omitempty"`
+	// +kubebuilder:validation:Pattern=`^[a-zA-Z0-9-]*$`
+	Tag *string `json:"tag,omitempty"`
 }
 
 // BazarrLanguageItem defines a language entry within a language profile.

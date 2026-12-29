@@ -510,6 +510,12 @@ func TestAdmissionRules(t *testing.T) {
         cutoff: "en:hi"
         mustContain: [WEB]
         tag: english`},
+		{name: "Bazarr settings cleared", kind: "Bazarr", spec: conn + `
+  general: {seriesDefaultProfileName: "", movieDefaultProfileName: "", subfolderCustom: "", postprocessingCmd: ""}
+  sonarr: {host: sonarr, port: 8989, baseUrl: "", apiKeySecretRef: {name: app, key: api-key}}
+  jellyfin: {appRef: {kind: Jellyfin, name: jellyfin}, movieLibraryNames: [], seriesLibraryNames: []}
+  languages:
+    profiles: [{profileId: 1, name: English, items: [{language: en}], tag: ""}]`},
 		{name: "a Bazarr provider named general", kind: "Bazarr", spec: conn + `
   providers: [{name: podnapisi}, {name: general}]`,
 			rejected: "auth and general are Bazarr's own settings"},

@@ -71,6 +71,7 @@ spec:
   radarr:
     host: ${HOST}
     port: ${RADARR_PORT}
+    baseUrl: ""
     apiKeySecretRef:
       name: compat-credentials
       key: radarr-api-key

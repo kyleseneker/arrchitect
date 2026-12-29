@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -64,24 +65,45 @@ func TestBazarr(t *testing.T) {
 		require.NoError(t, err, "making the hand-made language profile an enhanced one")
 	}
 	proxy := newRecordingProxy(t, bazarr.url())
+	update := []string{
+		`{"op": "replace", "path": "/spec/general/minimumScore", "value": 85}`,
+		`{"op": "replace", "path": "/spec/general/movieDefaultProfileName", "value": ""}`,
+		`{"op": "replace", "path": "/spec/general/subfolderCustom", "value": ""}`,
+		`{"op": "replace", "path": "/spec/general/postprocessingCmd", "value": ""}`,
+		`{"op": "replace", "path": "/spec/notifications/0/enabled", "value": false}`,
+		`{"op": "replace", "path": "/spec/providers/2/enabled", "value": false}`,
+		`{"op": "replace", "path": "/spec/languages/profiles/0/cutoff", "value": "es"}`,
+		`{"op": "replace", "path": "/spec/languages/profiles/0/tag", "value": ""}`,
+		`{"op": "add", "path": "/spec/languages/profiles/-",
+			"value": {"profileId": 2, "name": "Spanish", "items": [{"language": "es"}]}}`,
+	}
+	if atNewest() {
+		update = append(update, `{"op": "replace", "path": "/spec/jellyfin/movieLibraryNames", "value": []}`)
+	}
 
 	checkCompat(t, compatCase{
 		fixture: "bazarr.yaml",
-		update: `[
-			{"op": "replace", "path": "/spec/general/minimumScore", "value": 85},
-			{"op": "replace", "path": "/spec/notifications/0/enabled", "value": false},
-			{"op": "replace", "path": "/spec/providers/2/enabled", "value": false},
-			{"op": "replace", "path": "/spec/languages/profiles/0/cutoff", "value": "es"},
-			{"op": "add", "path": "/spec/languages/profiles/-",
-				"value": {"profileId": 2, "name": "Spanish", "items": [{"language": "es"}]}}
-		]`,
+		update:  "[" + strings.Join(update, ",") + "]",
 		verifyUpdate: func(t *testing.T) {
-			assert.Equal(t, float64(2), bazarrProfile(t, hc, "English")["cutoff"])
+			english := bazarrProfile(t, hc, "English")
+			assert.Equal(t, float64(2), english["cutoff"])
+			assert.Nil(t, english["tag"], "the profile's tag wasn't cleared")
 			settings, err := hc.GetJSON(context.Background(), "/api/system/settings")
 			require.NoError(t, err)
 			general, _ := settings["general"].(map[string]any)
 			assert.ElementsMatch(t, []any{"supersubtitles", "podnapisi", "yifysubtitles"}, general["enabled_providers"],
 				"only the provider set to false is turned off")
+			assert.Equal(t, false, general["movie_default_enabled"], "the default movie profile wasn't turned off")
+			for _, key := range []string{"movie_default_profile", "subfolder_custom", "postprocessing_cmd"} {
+				assert.Empty(t, general[key], "%s wasn't cleared", key)
+			}
+			if atNewest() {
+				jellyfin, _ := settings["jellyfin"].(map[string]any)
+				assert.Empty(t, jellyfin["movie_library"], "the movie libraries weren't cleared")
+				assert.Empty(t, jellyfin["movie_library_ids"], "the movie libraries weren't cleared")
+				assert.Equal(t, false, jellyfin["update_movie_library"])
+				assert.Equal(t, []any{"compat-shows"}, jellyfin["series_library_ids"])
+			}
 		},
 		export: "bazarr",
 		// Bazarr's Jellyfin integration arrived in 1.6.0.

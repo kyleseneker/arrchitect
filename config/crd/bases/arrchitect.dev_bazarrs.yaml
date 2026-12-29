@@ -199,8 +199,7 @@ spec:
                   movieDefaultProfileName:
                     description: |-
                       movieDefaultProfileName is the language profile, by name, that new movies
-                      get. Setting it turns the default on.
-                    minLength: 1
+                      get. Setting it turns the default on, and an empty string turns it off.
                     type: string
                   movieTagEnabled:
                     description: |-
@@ -269,8 +268,7 @@ spec:
                   postprocessingCmd:
                     description: |-
                       postprocessingCmd is the command usePostprocessing runs after a subtitle
-                      is downloaded.
-                    minLength: 1
+                      is downloaded. An empty string means none.
                     type: string
                   postprocessingThreshold:
                     description: |-
@@ -300,8 +298,7 @@ spec:
                   seriesDefaultProfileName:
                     description: |-
                       seriesDefaultProfileName is the language profile, by name, that new series
-                      get. Setting it turns the default on.
-                    minLength: 1
+                      get. Setting it turns the default on, and an empty string turns it off.
                     type: string
                   seriesTagEnabled:
                     description: |-
@@ -318,9 +315,9 @@ spec:
                     - absolute
                     type: string
                   subfolderCustom:
-                    description: subfolderCustom is the folder subfolder relative
-                      or absolute saves to.
-                    minLength: 1
+                    description: |-
+                      subfolderCustom is the folder subfolder relative or absolute saves to. An
+                      empty string saves next to the media file.
                     type: string
                   upgradeFrequency:
                     description: |-
@@ -462,12 +459,11 @@ spec:
                   movieLibraryNames:
                     description: |-
                       movieLibraryNames names the Jellyfin movie libraries Bazarr finds a movie
-                      in, and turns on refreshing a movie whose subtitles change. Left out,
-                      Bazarr keeps its movie library settings.
+                      in, and turns on refreshing a movie whose subtitles change. An empty list
+                      turns that off. Left out, Bazarr keeps its movie library settings.
                     items:
                       minLength: 1
                       type: string
-                    minItems: 1
                     type: array
                     x-kubernetes-list-type: set
                   refreshMethod:
@@ -482,12 +478,11 @@ spec:
                   seriesLibraryNames:
                     description: |-
                       seriesLibraryNames names the Jellyfin TV libraries Bazarr finds a series in,
-                      and turns on refreshing an episode whose subtitles change. Left out,
-                      Bazarr keeps its series library settings.
+                      and turns on refreshing an episode whose subtitles change. An empty list
+                      turns that off. Left out, Bazarr keeps its series library settings.
                     items:
                       minLength: 1
                       type: string
-                    minItems: 1
                     type: array
                     x-kubernetes-list-type: set
                   url:
@@ -603,9 +598,9 @@ spec:
                         tag:
                           description: |-
                             tag is the Sonarr or Radarr tag that gives a series or movie this
-                            profile when general.seriesTagEnabled or movieTagEnabled is on.
-                          minLength: 1
-                          pattern: ^[a-zA-Z0-9-]+$
+                            profile when general.seriesTagEnabled or movieTagEnabled is on. An empty
+                            string means none.
+                          pattern: ^[a-zA-Z0-9-]*$
                           type: string
                       required:
                       - name
@@ -788,9 +783,9 @@ spec:
                     - name
                     type: object
                   baseUrl:
-                    description: baseUrl is the URL base path of the application,
-                      such as /sonarr.
-                    minLength: 1
+                    description: |-
+                      baseUrl is the URL base path of the application, such as /sonarr. An empty
+                      string means none.
                     type: string
                   excludeSeasonZero:
                     description: excludeSeasonZero leaves out specials. Only applicable
@@ -982,9 +977,9 @@ spec:
                     - name
                     type: object
                   baseUrl:
-                    description: baseUrl is the URL base path of the application,
-                      such as /sonarr.
-                    minLength: 1
+                    description: |-
+                      baseUrl is the URL base path of the application, such as /sonarr. An empty
+                      string means none.
                     type: string
                   excludeSeasonZero:
                     description: excludeSeasonZero leaves out specials. Only applicable
