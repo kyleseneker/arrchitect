@@ -816,6 +816,14 @@ func TestAutoTagsResolveTheProfilesAndTagsTheyNameAndConverge(t *testing.T) {
 	assert.Len(t, app.writes, 1)
 }
 
+func TestAutoTagConditionFieldsNeedAValue(t *testing.T) {
+	_, err := autoTagSpecificationPayload(commonv1alpha1.AutoTagSpecification{
+		Name: "Genre", Implementation: "GenreSpecification", Fields: []commonv1alpha1.SpecificationField{{Name: "value"}},
+	}, nil, nil, nil)
+	require.EqualError(t, err, `field "value": set value`)
+	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
+}
+
 func TestResolveListSyncTagNamesTheTagByLabel(t *testing.T) {
 	hc := (&rebuildAPI{items: map[string][]map[string]any{"tag": {{"id": float64(4), "label": "unlisted"}}}}).client(t)
 	config := map[string]any{"listSyncLevel": "keepAndTag", "listSyncTagLabel": "Unlisted"}

@@ -367,19 +367,14 @@ func TestBuildCustomFormatPayload(t *testing.T) {
 	}
 }
 
-func TestConditionFieldsNeedAValue(t *testing.T) {
-	fields := []commonv1alpha1.SpecificationField{{Name: "value"}}
-
+func TestCustomFormatConditionFieldsNeedAValue(t *testing.T) {
 	_, err := buildCustomFormatPayload(commonv1alpha1.CustomFormat{
-		Name:           "x265",
-		Specifications: []commonv1alpha1.CustomFormatSpecification{{Name: "Title", Implementation: "ReleaseTitleSpecification", Fields: fields}},
+		Name: "x265",
+		Specifications: []commonv1alpha1.CustomFormatSpecification{{
+			Name: "Title", Implementation: "ReleaseTitleSpecification", Fields: []commonv1alpha1.SpecificationField{{Name: "value"}},
+		}},
 	})
 	require.EqualError(t, err, `customFormats(x265): Title: field "value": set value`)
-	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
-
-	_, err = autoTagSpecificationPayload(
-		commonv1alpha1.AutoTagSpecification{Name: "Genre", Implementation: "GenreSpecification", Fields: fields}, nil, nil, nil)
-	require.EqualError(t, err, `field "value": set value`)
 	assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
 }
 
