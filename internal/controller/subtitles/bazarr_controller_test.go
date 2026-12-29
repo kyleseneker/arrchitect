@@ -48,7 +48,9 @@ type fakeBazarr struct {
 	// jellyfinLibraries is what Bazarr lists from Jellyfin, and libraryQueries
 	// the queries it was asked with.
 	jellyfinLibraries []map[string]any
-	libraryQueries    []url.Values
+	// jellyfinStatus, when set, is what asking for those libraries answers.
+	jellyfinStatus int
+	libraryQueries []url.Values
 }
 
 // formValue returns the first value posted for key across all requests.
@@ -108,6 +110,10 @@ func (f *fakeBazarr) serve(t *testing.T) string {
 			return
 		}
 		if r.URL.Path == "/api/jellyfin/libraries" {
+			if f.jellyfinStatus != 0 {
+				w.WriteHeader(f.jellyfinStatus)
+				return
+			}
 			f.mu.Lock()
 			f.libraryQueries = append(f.libraryQueries, r.URL.Query())
 			libraries := f.jellyfinLibraries
@@ -405,21 +411,29 @@ func TestBazarrClearsWhatIsSetEmpty(t *testing.T) {
 }
 
 func TestBazarrClearsAKindOfJellyfinLibraryWhenTheOtherCantBeListed(t *testing.T) {
-	app := &fakeBazarr{settings: map[string]any{
-		"jellyfin": map[string]any{"movie_library": []any{"Movies"}, "movie_library_ids": []any{"m1"}, "update_movie_library": true},
-	}}
-	bc := newTestBazarrClient(t, app.serve(t))
-	form := url.Values{
-		"settings-jellyfin-movie_library": {""}, "settings-jellyfin-movie_library_ids": {""},
-		"settings-jellyfin-update_movie_library": {"false"},
-		"settings-jellyfin-series_library":       {"Shows"}, "settings-jellyfin-update_series_library": {"true"},
-	}
+	for name, tt := range map[string]struct {
+		status int
+		want   string
+	}{
+		"an older Bazarr": {http.StatusNotFound, "needs Bazarr 1.6.0 or later"},
+		"no libraries":    {0, "seriesLibraryNames: no Jellyfin libraries came back"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			app := &fakeBazarr{jellyfinStatus: tt.status}
+			bc := newTestBazarrClient(t, app.serve(t))
+			form := url.Values{
+				"settings-jellyfin-movie_library": {""}, "settings-jellyfin-movie_library_ids": {""},
+				"settings-jellyfin-update_movie_library": {"false"},
+				"settings-jellyfin-series_library":       {"Shows"}, "settings-jellyfin-update_series_library": {"true"},
+			}
 
-	require.Error(t, resolveBazarrJellyfinLibraries(context.Background(), bc, form))
-	assert.Equal(t, url.Values{
-		"settings-jellyfin-movie_library": {""}, "settings-jellyfin-movie_library_ids": {""},
-		"settings-jellyfin-update_movie_library": {"false"},
-	}, form)
+			require.ErrorContains(t, resolveBazarrJellyfinLibraries(context.Background(), bc, form), tt.want)
+			assert.Equal(t, url.Values{
+				"settings-jellyfin-movie_library": {""}, "settings-jellyfin-movie_library_ids": {""},
+				"settings-jellyfin-update_movie_library": {"false"},
+			}, form)
+		})
+	}
 }
 
 func newTestBazarrClient(t *testing.T, addr string) *bazarrclient.Client {
