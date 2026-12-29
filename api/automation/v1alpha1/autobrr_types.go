@@ -1,9 +1,6 @@
 package v1alpha1
 
 import (
-	"encoding/json"
-	"strings"
-
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -1011,13 +1008,6 @@ type AutobrrFilterAction struct {
 	// +optional
 	WebhookData *string `json:"webhookData,omitempty"`
 
-	// webhookHeaders are the headers a Webhook action sends. Take secrets,
-	// such as an Authorization header, from a Secret with valueFrom.
-	// +optional
-	// +listType=map
-	// +listMapKey=name
-	WebhookHeaders AutobrrWebhookHeaders `json:"webhookHeaders,omitempty"`
-
 	// externalDownloadClient is the download client, by name in Sonarr, Radarr, Lidarr or Readarr,
 	// that the app sends the release to. An empty string names none.
 	// +optional
@@ -1066,36 +1056,3 @@ type AutobrrList struct {
 
 func (c *Autobrr) GetConfigStatus() *commonv1alpha1.ConfigStatus       { return &c.Status.ConfigStatus }
 func (c *Autobrr) GetReconcileConfig() *commonv1alpha1.ReconcileConfig { return c.Spec.Reconcile }
-
-// AutobrrWebhookHeaders are the headers a webhook sends. It also reads the
-// Name=Value strings the field used to hold, so a resource stored that way
-// still reconciles.
-type AutobrrWebhookHeaders []commonv1alpha1.ConfigField
-
-// UnmarshalJSON reads a list of fields, or of Name=Value strings.
-func (h *AutobrrWebhookHeaders) UnmarshalJSON(data []byte) error {
-	var lines []string
-	if json.Unmarshal(data, &lines) == nil {
-		if lines == nil {
-			*h = nil
-			return nil
-		}
-		out := make(AutobrrWebhookHeaders, 0, len(lines))
-		for _, line := range lines {
-			name, value, _ := strings.Cut(line, "=")
-			raw, err := json.Marshal(value)
-			if err != nil {
-				return err
-			}
-			out = append(out, commonv1alpha1.ConfigField{Name: name, Value: &commonv1alpha1.FieldValue{Raw: raw}})
-		}
-		*h = out
-		return nil
-	}
-	var fields []commonv1alpha1.ConfigField
-	if err := json.Unmarshal(data, &fields); err != nil {
-		return err
-	}
-	*h = fields
-	return nil
-}

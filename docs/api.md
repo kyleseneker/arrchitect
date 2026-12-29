@@ -376,7 +376,6 @@ _Appears in:_
 | `webhookType` _string_ | webhookType is the content type the webhook sends, such as JSON. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `webhookMethod` _string_ | webhookMethod is the HTTP method the webhook uses. |  | Enum: [GET POST PUT PATCH DELETE] <br />Optional: \{\} <br /> |
 | `webhookData` _string_ | webhookData is the body the webhook sends; Autobrr fills in its macros. An<br />empty string sends none. |  | Optional: \{\} <br /> |
-| `webhookHeaders` _[AutobrrWebhookHeaders](#autobrrwebhookheaders)_ | webhookHeaders are the headers a Webhook action sends. Take secrets,<br />such as an Authorization header, from a Secret with valueFrom. |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 | `externalDownloadClient` _string_ | externalDownloadClient is the download client, by name in Sonarr, Radarr, Lidarr or Readarr,<br />that the app sends the release to. An empty string names none. |  | Optional: \{\} <br /> |
 
 
@@ -591,29 +590,6 @@ _Appears in:_
 | `includeAlternateTitles` _boolean_ | includeAlternateTitles includes each item's alternate titles. |  | Optional: \{\} <br /> |
 | `includeYear` _boolean_ | includeYear adds the year to each title. |  | Optional: \{\} <br /> |
 | `skipCleanSanitize` _boolean_ | skipCleanSanitize keeps the titles as the source gives them. |  | Optional: \{\} <br /> |
-
-
-#### AutobrrWebhookHeaders
-
-_Underlying type:_ _[ConfigField](#configfield)_
-
-AutobrrWebhookHeaders are the headers a webhook sends. It also reads the
-Name=Value strings the field used to hold, so a resource stored that way
-still reconciles.
-
-_Validation:_
-
-- MaxProperties: 2
-
-_Appears in:_
-
-- [AutobrrFilterAction](#autobrrfilteraction)
-
-| Field | Description | Default | Validation |
-| --- | --- | --- | --- |
-| `name` _string_ | name is the field name. |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `value` _[FieldValue](#fieldvalue)_ | value is the field value: a string, number, boolean or list. |  | Type:  <br />Optional: \{\} <br /> |
-| `valueFrom` _[ValueSource](#valuesource)_ | valueFrom reads the field value from a source. |  | Optional: \{\} <br /> |
 
 
 #### Bazarr
@@ -952,7 +928,6 @@ _Appears in:_
 - [AutoTagSpecification](#autotagspecification)
 - [AutobrrIndexer](#autobrrindexer)
 - [AutobrrNotification](#autobrrnotification)
-- [AutobrrWebhookHeaders](#autobrrwebhookheaders)
 - [BazarrProvider](#bazarrprovider)
 - [CustomFormatSpecification](#customformatspecification)
 - [DownloadClient](#downloadclient)

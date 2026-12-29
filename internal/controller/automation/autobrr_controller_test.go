@@ -185,7 +185,7 @@ func autobrrSecret() *corev1.Secret {
 	return &corev1.Secret{
 		Name: "autobrr-credentials", Namespace: "media",
 		Data: map[string][]byte{
-			"api-key": []byte("test-key"), "hook-url": []byte("http://hook/?token=abc"), "hook-auth": []byte("Bearer abc"),
+			"api-key": []byte("test-key"), "hook-url": []byte("http://hook/?token=abc"),
 		},
 	}
 }
@@ -646,8 +646,7 @@ func TestAutobrrFilterAndActionSendTheirCriteriaUnderAutobrrKeys(t *testing.T) {
 		MaxDownloadsUnit: "DAY", Freeleech: new(true), ExceptTags: []string{"cam", "ts"}, TagsMatchLogic: "ALL",
 		Actions: []automationv1alpha1.AutobrrFilterAction{{
 			Name: "Hook", Type: "Webhook", WebhookURL: "http://hook", WebhookMethod: "POST",
-			WebhookHeaders: []commonv1alpha1.ConfigField{{Name: "X-Token", Value: &commonv1alpha1.FieldValue{Raw: []byte(`"abc"`)}}},
-			LimitRatio:     &ratio, ContentLayout: "SUBFOLDER_CREATE",
+			LimitRatio: &ratio, ContentLayout: "SUBFOLDER_CREATE",
 		}},
 	}}
 
@@ -664,7 +663,7 @@ func TestAutobrrFilterAndActionSendTheirCriteriaUnderAutobrrKeys(t *testing.T) {
 	action := app.posted("/api/actions")
 	require.NotNil(t, action, "the action was never created")
 	for key, want := range map[string]any{
-		"webhook_host": "http://hook", "webhook_method": "POST", "webhook_headers": []any{"X-Token=abc"},
+		"webhook_host": "http://hook", "webhook_method": "POST",
 		"limit_ratio": 1.5, "content_layout": "SUBFOLDER_CREATE",
 	} {
 		assert.Equal(t, want, action[key], key)
@@ -829,7 +828,7 @@ func TestAutobrrFilterListsDownloadClientsOnlyForAnActionNamingOne(t *testing.T)
 	assert.Equal(t, conditionTrue, autobrrReady(t, c))
 }
 
-func TestAutobrrActionReadsItsWebhookURLAndHeadersFromSecrets(t *testing.T) {
+func TestAutobrrActionReadsItsWebhookURLFromASecret(t *testing.T) {
 	app := &fakeAutobrr{}
 	cfg := autobrrConfig(app.serve(t))
 	cfg.Spec.Filters = []automationv1alpha1.AutobrrFilter{{
@@ -837,12 +836,6 @@ func TestAutobrrActionReadsItsWebhookURLAndHeadersFromSecrets(t *testing.T) {
 		Actions: []automationv1alpha1.AutobrrFilterAction{{
 			Name: "Hook", Type: "Webhook",
 			WebhookURLSecretRef: &commonv1alpha1.SecretKeyRef{Name: "autobrr-credentials", Key: "hook-url"},
-			WebhookHeaders: []commonv1alpha1.ConfigField{
-				{Name: "Authorization", ValueFrom: commonv1alpha1.ValueSource{
-					SecretKeyRef: commonv1alpha1.SecretKeyRef{Name: "autobrr-credentials", Key: "hook-auth"},
-				}},
-				{Name: "X-Retries", Value: &commonv1alpha1.FieldValue{Raw: []byte(`3`)}},
-			},
 		}},
 	}}
 
@@ -851,7 +844,6 @@ func TestAutobrrActionReadsItsWebhookURLAndHeadersFromSecrets(t *testing.T) {
 	action := app.posted("/api/actions")
 	require.NotNil(t, action, "the action was never created")
 	assert.Equal(t, "http://hook/?token=abc", action["webhook_host"])
-	assert.Equal(t, []any{"Authorization=Bearer abc", "X-Retries=3"}, action["webhook_headers"])
 }
 
 func TestAutobrrMissingWebhookSecretHoldsBackEveryActionOfTheFilter(t *testing.T) {

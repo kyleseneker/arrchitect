@@ -1033,31 +1033,16 @@ func (s *autobrrSync) actions(
 	return nil
 }
 
-// actionWebhook adds the action's webhook URL and headers, reading the ones
-// that come from Secrets.
+// actionWebhook adds the action's webhook URL when it comes from a Secret.
 func (s *autobrrSync) actionWebhook(ctx context.Context, a automationv1alpha1.AutobrrFilterAction, obj map[string]any) error {
-	if a.WebhookURLSecretRef != nil {
-		url, err := secrets.ResolveSecretKeyRef(ctx, s.c, s.namespace, *a.WebhookURLSecretRef)
-		if err != nil {
-			return fmt.Errorf("webhookUrlSecretRef: %w", err)
-		}
-		obj["webhook_host"] = url
-	}
-	if a.WebhookHeaders == nil {
+	if a.WebhookURLSecretRef == nil {
 		return nil
 	}
-	headers, err := secretref.ResolveTextFields(ctx, s.c, s.namespace, "webhookHeaders", a.WebhookHeaders)
+	url, err := secrets.ResolveSecretKeyRef(ctx, s.c, s.namespace, *a.WebhookURLSecretRef)
 	if err != nil {
-		return err
+		return fmt.Errorf("webhookUrlSecretRef: %w", err)
 	}
-	list := make([]any, 0, len(headers))
-	for _, h := range headers {
-		if h.Value != nil {
-			value, _ := secretref.Text(h.Value.ToInterface())
-			list = append(list, h.Name+"="+value)
-		}
-	}
-	obj["webhook_headers"] = list
+	obj["webhook_host"] = url
 	return nil
 }
 

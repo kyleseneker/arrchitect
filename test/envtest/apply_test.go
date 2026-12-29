@@ -1155,16 +1155,13 @@ func TestAdmissionRules(t *testing.T) {
   ircNetworks: [{name: Net, server: irc.example.com, port: 6697, nick: bot, proxyName: "", bouncerAddress: ""}]
   filters:
     - {name: TV, matchReleases: "", minSize: "", actions: [{name: Send, type: Exec, execArgs: ""}]}`},
-		{name: "an Autobrr webhook action with headers from a Secret", kind: "Autobrr", spec: conn + `
+		{name: "an Autobrr webhook action with its URL from a Secret", kind: "Autobrr", spec: conn + `
   filters:
     - name: TV
       actions:
         - name: Push
           type: Webhook
-          webhookUrlSecretRef: {name: app, key: push-url}
-          webhookHeaders:
-            - {name: X-Api-Key, valueFrom: {secretKeyRef: {name: app, key: api-key}}}
-            - {name: X-Source, value: autobrr}`},
+          webhookUrlSecretRef: {name: app, key: push-url}`},
 		{name: "an Autobrr webhook URL given both ways", kind: "Autobrr", spec: conn + `
   filters:
     - name: TV

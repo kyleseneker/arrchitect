@@ -76,6 +76,8 @@ your manifests before upgrading, and apply them right after the new CRDs.
   never had an effect.
 - Remove everything except `path` from root folders in Sonarr and Radarr. The
   other settings are only for Lidarr and Readarr.
+- Remove `webhookHeaders` from Autobrr filter actions. Autobrr never saved or
+  sent them.
 - Use a value from the app's own list for `monitor` or `shouldMonitor`,
   `monitorNewItems`, `seriesType` and `minimumAvailability`. The
   [API Reference](api.md) has them.
