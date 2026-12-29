@@ -54,6 +54,19 @@ func (f *fakeSabnzbd) deleted(keyword string) bool {
 	return false
 }
 
+// wrote returns the value of param in the first write to a server or category,
+// or "" if there was none.
+func (f *fakeSabnzbd) wrote(section, keyword, param string) string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, c := range f.calls {
+		if c.Get("mode") == "set_config" && c.Get("section") == section && c.Get("keyword") == keyword {
+			return c.Get(param)
+		}
+	}
+	return ""
+}
+
 func (f *fakeSabnzbd) sawMode(mode string) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -458,7 +471,8 @@ func TestSabnzbdDoesNotOwnWhatSomeoneAddsDuringThePass(t *testing.T) {
 
 	managed := runSabnzbdConfig(t, cfg)
 
-	assert.True(t, app.sawMode("set_config"), "the declared settings weren't written")
+	assert.Equal(t, "news", app.wrote("servers", "Primary", "host"), "the added server didn't get its declared settings")
+	assert.Equal(t, "tv", app.wrote("categories", "tv", "dir"), "the added category didn't get its declared settings")
 	assert.Equal(t, map[string][]string{"categories": {"movies"}}, managed)
 }
 
