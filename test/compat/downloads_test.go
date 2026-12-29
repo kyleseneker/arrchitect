@@ -56,10 +56,25 @@ func TestSabnzbd(t *testing.T) {
 			{"op": "replace", "path": "/spec/servers/0/connections", "value": 25},
 			{"op": "replace", "path": "/spec/categories/1/priority", "value": "normal"},
 			{"op": "replace", "path": "/spec/apprise/events", "value": ["complete"]},
-			{"op": "replace", "path": "/spec/quota/size", "value": "1T"}
+			{"op": "replace", "path": "/spec/quota/size", "value": "1T"},
+			{"op": "replace", "path": "/spec/general/bandwidthMax", "value": ""},
+			{"op": "replace", "path": "/spec/general/permissions", "value": ""},
+			{"op": "replace", "path": "/spec/general/downloadFree", "value": ""},
+			{"op": "replace", "path": "/spec/general/completeFree", "value": ""},
+			{"op": "replace", "path": "/spec/folders/nzbBackupDir", "value": ""},
+			{"op": "replace", "path": "/spec/servers/0/sslCiphers", "value": ""},
+			{"op": "replace", "path": "/spec/categories/0/dir", "value": ""}
 		]`,
 		verifyUpdate: func(t *testing.T) {
-			assert.Equal(t, "1T", sabnzbdConfigOf(t, sab.url(), key).Misc["quota_size"])
+			cfg := sabnzbdConfigOf(t, sab.url(), key)
+			assert.Equal(t, "1T", cfg.Misc["quota_size"])
+			for _, setting := range []string{
+				"bandwidth_max", "permissions", "download_free", "complete_free", "nzb_backup_dir",
+			} {
+				assert.Empty(t, cfg.Misc[setting], "%s wasn't cleared", setting)
+			}
+			assert.Empty(t, cfg.Servers[0]["ssl_ciphers"], "the ciphers weren't cleared")
+			assert.Empty(t, named(cfg.Categories, "tv")["dir"], "the category's folder wasn't cleared")
 		},
 		export: "sabnzbd",
 		vars:   map[string]string{"URL": proxy.url()},

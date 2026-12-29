@@ -21,9 +21,7 @@ func exportSabnzbd(r *reader) (map[string]any, error) {
 
 	folders := map[string]any{}
 	for field, key := range sabnzbdclient.Folders {
-		if s := sabText(misc[key]); s != "" {
-			folders[field] = s
-		}
+		sabSetText(folders, field, misc[key])
 	}
 	if len(folders) > 0 {
 		spec["folders"] = folders
@@ -31,9 +29,7 @@ func exportSabnzbd(r *reader) (map[string]any, error) {
 
 	general := map[string]any{}
 	for field, key := range sabnzbdclient.Texts {
-		if s := sabText(misc[key]); s != "" {
-			general[field] = s
-		}
+		sabSetText(general, field, misc[key])
 	}
 	for field, key := range sabnzbdclient.Numbers {
 		if n := sabNumber(misc[key]); n != nil {
@@ -81,9 +77,7 @@ func exportSabnzbd(r *reader) (map[string]any, error) {
 		if verify, ok := sabChoice(sabnzbdclient.SSLVerify, s["ssl_verify"]); ok {
 			server["sslVerify"] = verify
 		}
-		if ciphers := sabText(s["ssl_ciphers"]); ciphers != "" {
-			server["sslCiphers"] = ciphers
-		}
+		sabSetText(server, "sslCiphers", s["ssl_ciphers"])
 		if username := sabText(s["username"]); username != "" {
 			server["usernameSecretRef"] = r.creds.ref(username, "server", name, "username")
 		}
@@ -205,18 +199,28 @@ func sabCategories(current []map[string]any) []any {
 		if priority, ok := sabChoice(sabnzbdclient.Priorities, c["priority"]); ok {
 			category["priority"] = priority
 		}
-		if dir := sabText(c["dir"]); dir != "" {
-			category["dir"] = dir
-		}
-		if script := sabText(c["script"]); script != "" {
-			category["script"] = script
-		}
+		sabSetText(category, "dir", c["dir"])
+		sabSetText(category, "script", c["script"])
 		if pp, ok := sabChoice(sabnzbdclient.PostProcessing, c["pp"]); ok {
 			category["postProcessing"] = pp
 		}
 		categories = append(categories, category)
 	}
 	return categories
+}
+
+// sabClearable lists the text fields that take an empty string.
+var sabClearable = map[string]bool{
+	"nzbBackupDir": true, "scriptDir": true, "bandwidthMax": true, "permissions": true,
+	"downloadFree": true, "completeFree": true, "sslCiphers": true, "dir": true,
+}
+
+// sabSetText exports a text setting. An empty one is left out unless the field
+// takes an empty string.
+func sabSetText(out map[string]any, field string, v any) {
+	if s := sabText(v); s != "" || (v != nil && sabClearable[field]) {
+		out[field] = s
+	}
 }
 
 func sabText(v any) string {

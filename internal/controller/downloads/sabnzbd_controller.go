@@ -170,13 +170,13 @@ func sabnzbdValues(section any) map[string]string {
 			continue
 		}
 		if key, ok := sabnzbdclient.Folders[name]; ok {
-			vals[key] = field.String()
+			vals[key] = reflect.Indirect(field).String()
 		}
 		if key, ok := sabnzbdclient.Switches[name]; ok {
 			vals[key] = boolTo01(field.Elem().Bool())
 		}
 		if key, ok := sabnzbdclient.Texts[name]; ok {
-			vals[key] = field.String()
+			vals[key] = reflect.Indirect(field).String()
 		}
 		if key, ok := sabnzbdclient.Numbers[name]; ok {
 			vals[key] = strconv.FormatInt(reflect.Indirect(field).Int(), 10)
@@ -233,8 +233,8 @@ func sabnzbdServerValues(srv downloadsv1alpha1.SabnzbdServer) map[string]string 
 	if srv.SSLVerify != "" {
 		vals["ssl_verify"] = sabnzbdclient.SSLVerify[srv.SSLVerify]
 	}
-	if srv.SSLCiphers != "" {
-		vals["ssl_ciphers"] = srv.SSLCiphers
+	if srv.SSLCiphers != nil {
+		vals["ssl_ciphers"] = *srv.SSLCiphers
 	}
 	return vals
 }
@@ -637,8 +637,8 @@ func sabnzbdCategoryClash(categories []downloadsv1alpha1.SabnzbdCategory) error 
 
 func sabnzbdCategoryValues(cat downloadsv1alpha1.SabnzbdCategory) map[string]string {
 	vals := map[string]string{}
-	if cat.Dir != "" {
-		vals["dir"] = cat.Dir
+	if cat.Dir != nil {
+		vals["dir"] = *cat.Dir
 	}
 	if cat.Script != "" {
 		vals["script"] = cat.Script
