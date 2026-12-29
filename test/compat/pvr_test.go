@@ -68,11 +68,14 @@ func TestSonarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/naming/customColonReplacementFormat", "value": ""}
 		]`,
 		updateObjects: map[string]string{
-			"SonarrIndexer": `[{"op": "replace", "path": "/spec/downloadClientName", "value": ""}]`,
+			"SonarrIndexer": `[
+				{"op": "replace", "path": "/spec/downloadClientName", "value": ""},
+				{"op": "replace", "path": "/spec/fields/5/value", "value": ""}
+			]`,
 		},
 		verifyUpdate: func(t *testing.T) {
 			hc := testnet.Client(t, sonarr.url(), key)
-			requireNoDownloadClient(t, hc, "/api/v3")
+			requireIndexerCleared(t, hc, "/api/v3")
 			assertCleared(t, hc, "/api/v3/config/mediamanagement", "scriptImportPath")
 			assertCleared(t, hc, "/api/v3/config/naming", "customColonReplacementFormat")
 		},
@@ -194,11 +197,14 @@ func TestRadarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/indexerConfig/whitelistedHardcodedSubs", "value": ""}
 		]`,
 		updateObjects: map[string]string{
-			"RadarrIndexer": `[{"op": "replace", "path": "/spec/downloadClientName", "value": ""}]`,
+			"RadarrIndexer": `[
+				{"op": "replace", "path": "/spec/downloadClientName", "value": ""},
+				{"op": "replace", "path": "/spec/fields/5/value", "value": ""}
+			]`,
 		},
 		verifyUpdate: func(t *testing.T) {
 			hc := testnet.Client(t, radarr.url(), key)
-			requireNoDownloadClient(t, hc, "/api/v3")
+			requireIndexerCleared(t, hc, "/api/v3")
 			assertCleared(t, hc, "/api/v3/config/mediamanagement", "scriptImportPath")
 			assertCleared(t, hc, "/api/v3/config/indexer", "whitelistedHardcodedSubs")
 		},
@@ -304,11 +310,14 @@ func TestLidarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/metadataProvider/metadataSource", "value": ""}
 		]`,
 		updateObjects: map[string]string{
-			"LidarrIndexer": `[{"op": "replace", "path": "/spec/downloadClientName", "value": ""}]`,
+			"LidarrIndexer": `[
+				{"op": "replace", "path": "/spec/downloadClientName", "value": ""},
+				{"op": "replace", "path": "/spec/fields/5/value", "value": ""}
+			]`,
 		},
 		verifyUpdate: func(t *testing.T) {
 			hc := testnet.Client(t, lidarr.url(), key)
-			requireNoDownloadClient(t, hc, "/api/v1")
+			requireIndexerCleared(t, hc, "/api/v1")
 			assertCleared(t, hc, "/api/v1/config/mediamanagement", "scriptImportPath")
 			assertCleared(t, hc, "/api/v1/config/metadataprovider", "metadataSource")
 		},
@@ -426,11 +435,14 @@ func TestReadarr(t *testing.T) {
 			{"op": "replace", "path": "/spec/development/metadataSource", "value": ""}
 		]`,
 		updateObjects: map[string]string{
-			"ReadarrIndexer": `[{"op": "replace", "path": "/spec/downloadClientName", "value": ""}]`,
+			"ReadarrIndexer": `[
+				{"op": "replace", "path": "/spec/downloadClientName", "value": ""},
+				{"op": "replace", "path": "/spec/fields/5/value", "value": ""}
+			]`,
 		},
 		verifyUpdate: func(t *testing.T) {
 			hc := testnet.Client(t, readarr.url(), key)
-			requireNoDownloadClient(t, hc, "/api/v1")
+			requireIndexerCleared(t, hc, "/api/v1")
 			assertCleared(t, hc, "/api/v1/config/development", "metadataSource")
 		},
 		export: "readarr",
@@ -578,14 +590,15 @@ func assertCleared(t *testing.T, hc interface {
 	assert.Empty(t, section[setting], "%s wasn't cleared", setting)
 }
 
-// requireNoDownloadClient checks that the fixture's indexer names no download
-// client.
-func requireNoDownloadClient(t *testing.T, hc interface {
+// requireIndexerCleared checks that the fixture's indexer names no download
+// client and has no seed ratio.
+func requireIndexerCleared(t *testing.T, hc interface {
 	GetJSONList(context.Context, string) ([]map[string]any, error)
 }, prefix string) {
 	t.Helper()
-	assert.InDelta(t, 0, requireNamed(t, hc, prefix+"/indexer", "Compat Torznab")["downloadClientId"], 0,
-		"the indexer's download client wasn't cleared")
+	indexer := requireNamed(t, hc, prefix+"/indexer", "Compat Torznab")
+	assert.InDelta(t, 0, indexer["downloadClientId"], 0, "the indexer's download client wasn't cleared")
+	assert.Contains(t, namedFields(indexer), "seedCriteria.seedRatio=<nil>", "the indexer's seed ratio wasn't cleared")
 }
 
 // namedFields lists a provider's fields as name=value.

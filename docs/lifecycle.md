@@ -76,6 +76,9 @@ your manifests before upgrading, and apply them right after the new CRDs.
   never had an effect.
 - Remove everything except `path` from root folders in Sonarr and Radarr. The
   other settings are only for Lidarr and Readarr.
+- Give every entry in `fields`, `settings`, `options` and Tdarr `variables` a
+  `value` or a `valueFrom`. One with only a `name` is now refused. To clear a
+  setting in Sonarr, Radarr, Lidarr, Readarr or Prowlarr, use `value: ""`.
 - Remove `webhookHeaders` from Autobrr filter actions. Autobrr never saved or
   sent them.
 - Use a value from the app's own list for `monitor` or `shouldMonitor`,

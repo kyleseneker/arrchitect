@@ -122,13 +122,13 @@ func (o prowlarrOptions) withSchemas(ctx context.Context, client *httpapi.HTTPCl
 func (o prowlarrOptions) checkProviders() []error {
 	var problems []error
 	for _, dc := range o.DownloadClients {
-		if err := provider.ValidateFieldNames(o.schemas["downloadclient"], dc.Implementation, provider.FieldNames(dc.Fields)); err != nil {
+		if err := provider.ValidateFields(o.schemas["downloadclient"], dc.Implementation, dc.Fields); err != nil {
 			problems = append(problems, fmt.Errorf("downloadClients(%s): %w", dc.Name, err))
 		}
 	}
 	schema := o.schemas["notification"]
 	for _, n := range o.Notifications {
-		if err := provider.ValidateFieldNames(schema, n.Implementation, provider.FieldNames(n.Fields)); err != nil {
+		if err := provider.ValidateFields(schema, n.Implementation, n.Fields); err != nil {
 			problems = append(problems, fmt.Errorf("notifications(%s): %w", n.Name, err))
 		}
 		if events := provider.UnsupportedEvents(schema, n.Implementation, provider.NotificationPayload(n, nil)); len(events) > 0 {

@@ -61,6 +61,8 @@ spec:
             secretKeyRef:
               name: compat-credentials
               key: api-key
+        - name: torrentBaseSettings.seedRatio
+          value: 1.5
   downloadClients:
     - name: qBittorrent
       enable: true

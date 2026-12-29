@@ -254,6 +254,8 @@ spec:
       value: [3000, 3040]
     - name: minimumSeeders
       value: 1
+    - name: seedCriteria.seedRatio
+      value: 1.5
 ---
 apiVersion: arrchitect.dev/v1alpha1
 kind: Jellyfin

@@ -281,6 +281,35 @@ func FieldNames(fields []commonv1alpha1.ConfigField) []string {
 	return names
 }
 
+// ValidateFields reports field names the implementation does not accept, and an
+// empty string for a field that can't be empty. The app reads that one back as
+// 0, false or [], so it would be rewritten on every pass. The schema leaves out
+// the value of a field that can be unset.
+func ValidateFields(schema []map[string]any, implementation string, fields []commonv1alpha1.ConfigField) error {
+	if err := ValidateFieldNames(schema, implementation, FieldNames(fields)); err != nil {
+		return err
+	}
+	defaults := map[string]any{}
+	listed, _ := SchemaDefinition(schema, implementation)["fields"].([]any)
+	for _, f := range listed {
+		if field, ok := f.(map[string]any); ok {
+			name, _ := field["name"].(string)
+			defaults[name] = field["value"]
+		}
+	}
+	for _, f := range fields {
+		if f.Value == nil || f.Value.ToInterface() != "" {
+			continue
+		}
+		switch usual := defaults[f.Name].(type) {
+		case nil, string:
+		default:
+			return failure.InvalidConfig.Errorf("%s can't leave %s empty; give it a value such as %v", implementation, f.Name, usual)
+		}
+	}
+	return nil
+}
+
 // ValidateFieldNames reports field names the implementation does not accept.
 // These apps store an unknown field and answer 2xx, so an unvalidated typo is
 // inert rather than an error.

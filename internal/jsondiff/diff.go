@@ -80,11 +80,18 @@ func differs(current, merged any, masked *[]string) bool {
 	// Every field is walked, past the first difference, so the digest holds
 	// all the secrets whatever else changed.
 	if curIsMap && mergedIsMap {
-		changed := len(curMap) != len(mergedMap)
+		changed := false
+		for k := range curMap {
+			if _, ok := mergedMap[k]; !ok {
+				changed = true
+			}
+		}
 		for k, mv := range mergedMap {
 			cv, ok := curMap[k]
 			if !ok {
-				changed = true
+				// Sonarr, Radarr, Lidarr, Readarr and Prowlarr leave the value
+				// out of a field that's unset, so an empty one matches it.
+				changed = changed || k != "value" || mv != ""
 				continue
 			}
 			if differs(cv, mv, masked) {

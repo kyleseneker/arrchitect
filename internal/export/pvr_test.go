@@ -46,8 +46,10 @@ var fakeSonarrAPI = map[string]string{
 	"/downloadclient/schema": `[{"implementation":"QBittorrent","fields":[{"name":"initialState","value":0},{"name":"sequentialOrder","value":false}]}]`,
 	"/indexer": `[{"id":1,"name":"Torznab","protocol":"TorrentDownloadProtocol","implementation":"Torznab","configContract":"TorznabSettings",
 		"enableRss":true,"enableAutomaticSearch":true,"enableInteractiveSearch":false,"priority":25,"downloadClientId":1,"tags":[],"fields":[
-		{"name":"baseUrl","value":"http://jackett"},{"name":"apiKey","value":"********","privacy":"apiKey"},{"name":"minimumSeeders","value":1}]}]`,
-	"/indexer/schema": `[{"implementation":"Torznab","fields":[{"name":"baseUrl","value":""},{"name":"minimumSeeders","value":1}]}]`,
+		{"name":"baseUrl","value":"http://jackett"},{"name":"apiKey","value":"********","privacy":"apiKey"},{"name":"minimumSeeders","value":1},
+		{"name":"seedCriteria.seedRatio","type":"number"}]}]`,
+	"/indexer/schema": `[{"implementation":"Torznab","fields":[{"name":"baseUrl","value":""},{"name":"minimumSeeders","value":1},
+		{"name":"seedCriteria.seedRatio","value":2}]}]`,
 	"/notification": `[{"id":1,"name":"Hook","implementation":"Webhook","configContract":"WebhookSettings","onGrab":true,
 		"supportsOnGrab":true,"onRename":false,"supportsOnRename":false,"includeHealthWarnings":true,"tags":[],
 		"fields":[{"name":"url","value":"http://hook"}]}]`,
@@ -207,7 +209,7 @@ func TestPVRIndexerNormalizesProtocolAndReferencesMaskedFields(t *testing.T) {
 	assert.Equal(t, "torrent", idx.Protocol)
 	assert.False(t, *idx.EnableInteractiveSearch)
 	assert.Equal(t, int32(25), idx.Priority)
-	require.Len(t, idx.Fields, 2)
+	require.Len(t, idx.Fields, 2, "a field with no value is left out, since a resource can't declare one")
 	assert.Equal(t, `"http://jackett"`, string(idx.Fields[0].Value.Raw))
 	assert.Equal(t, "indexer-torznab-apikey", idx.Fields[1].ValueFrom.SecretKeyRef.Key)
 	assert.Equal(t, new("qBit"), idx.DownloadClientName, "the pinned client is exported by name")

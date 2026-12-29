@@ -778,7 +778,7 @@ func (r *reader) fields(item map[string]any, defaults map[string]map[string]any,
 			r.warn("%s %q: %s is a credential and the config can't read it from a Secret; set it in the app", kind, name, key)
 		case holdsCredential(value):
 			r.warn("%s %q: %s holds a credential and the config can't read a list from a Secret; set it in the app", kind, name, key)
-		case reflect.DeepEqual(value, defaults[impl][key]):
+		case value == nil, reflect.DeepEqual(value, defaults[impl][key]):
 		default:
 			out = append(out, map[string]any{"name": key, "value": value})
 		}

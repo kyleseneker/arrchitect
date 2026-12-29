@@ -37,6 +37,7 @@ pass before the next interval. The minimum interval is 30 seconds. See
 | Set `tagLabels: []` on an item | Clears that item's tags. Omitting the field leaves them alone. |
 | Set a settings list to `[]`, such as Jellyfin's `knownProxies` | Clears the list. Omitting the field leaves it alone. Some lists, such as qBittorrent's `webUiDomainList`, refuse `[]`. |
 | Set a text setting to `""`, such as Plex's `allowedNetworks` | Clears the setting. Omitting the field leaves it alone. A field that needs a value refuses `""`. |
+| Set an entry in `fields` to `""`, such as `seedCriteria.seedRatio` | Clears text, or unsets an optional number. An entry needs a `value` or a `valueFrom`. |
 | Remove an item from a managed list | Stops managing it. [Prune](#prune) can also remove it from the app. |
 | Delete a Kubernetes resource | Its [deletion policy](#deletion) determines what stays in the app. |
 

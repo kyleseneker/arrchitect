@@ -293,8 +293,8 @@ Never edit these by hand. Change the source, then regenerate.
 
 ## Things that have caught us before
 
-- Sonarr, Radarr, Lidarr and Readarr leave null fields out of their responses.
-  Check whether a key is present instead of reading it as null.
+- Sonarr, Radarr, Lidarr, Readarr and Prowlarr leave null fields out of their
+  responses. Check whether a key is present instead of reading it as null.
 - App API keys often appear in code and tests as strings, such as Jellyfin's
   `"PublishedServerUriBySubnet"`. Renaming a Go identifier must not touch them.
   Several controllers map fields to app keys through the json tag (Jellyfin

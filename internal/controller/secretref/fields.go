@@ -25,11 +25,12 @@ func ResolveConfigFields(ctx context.Context, c client.Reader, namespace, owner 
 	out := make([]commonv1alpha1.ConfigField, len(fields))
 	copy(out, fields)
 	for i := range out {
-		if out[i].ValueFrom == (commonv1alpha1.ValueSource{}) {
-			continue
+		literal, sourced := out[i].Value != nil, out[i].ValueFrom != (commonv1alpha1.ValueSource{})
+		if literal == sourced {
+			return nil, failure.InvalidConfig.Errorf("%s %q: set value or valueFrom, and not both", owner, out[i].Name)
 		}
-		if out[i].Value != nil {
-			return nil, failure.InvalidConfig.Errorf("%s %q: value and valueFrom are mutually exclusive", owner, out[i].Name)
+		if literal {
+			continue
 		}
 		val, err := secrets.ResolveSecretKeyRef(ctx, c, namespace, out[i].ValueFrom.SecretKeyRef)
 		if err != nil {

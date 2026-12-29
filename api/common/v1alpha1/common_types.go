@@ -99,7 +99,8 @@ type AppConnection struct {
 }
 
 // ConfigField is a named field of a provider's configuration. It sets value
-// or valueFrom, not both.
+// or valueFrom, and not both.
+// +kubebuilder:validation:MinProperties=2
 // +kubebuilder:validation:MaxProperties=2
 type ConfigField struct {
 	// name is the field name.
@@ -107,7 +108,8 @@ type ConfigField struct {
 	// +kubebuilder:validation:MinLength=1
 	Name string `json:"name,omitempty"`
 
-	// value is the field value: a string, number, boolean or list.
+	// value is the field value: a string, number, boolean or list. An empty
+	// string clears text and unsets an optional number, such as a seed ratio.
 	// +optional
 	Value *FieldValue `json:"value,omitempty"`
 

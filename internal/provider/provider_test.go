@@ -10,6 +10,7 @@ import (
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 	indexersv1alpha1 "github.com/kyleseneker/arrchitect/api/indexers/v1alpha1"
 	pvrv1alpha1 "github.com/kyleseneker/arrchitect/api/pvr/v1alpha1"
+	"github.com/kyleseneker/arrchitect/internal/failure"
 )
 
 func rawValue(raw string) *commonv1alpha1.FieldValue {
@@ -227,6 +228,34 @@ func TestValidateFieldNamesIsCaseInsensitiveOnImplementation(t *testing.T) {
 func TestValidateFieldNamesSkipsWhenSchemaUnknown(t *testing.T) {
 	assert.NoError(t, ValidateFieldNames(qbitSchema(), "Deluge", []string{"anything"}), "unknown implementation should skip validation")
 	assert.NoError(t, ValidateFieldNames(nil, "QBittorrent", []string{"anything"}), "absent schema should skip validation")
+}
+
+func TestValidateFieldsRejectsAnEmptyValueForAFieldThatNeedsOne(t *testing.T) {
+	schema := []map[string]any{{"implementation": "Torznab", "fields": []any{
+		map[string]any{"name": "apiPath", "value": "/api"},
+		map[string]any{"name": "additionalParameters"},
+		map[string]any{"name": "seedCriteria.seedRatio"},
+		map[string]any{"name": "minimumSeeders", "value": float64(1)},
+		map[string]any{"name": "rejectBlocklistedTorrentHashesWhileGrabbing", "value": false},
+		map[string]any{"name": "categories", "value": []any{}},
+	}}}
+	validate := func(name, raw string) error {
+		return ValidateFields(schema, "Torznab", []commonv1alpha1.ConfigField{{Name: name, Value: rawValue(raw)}})
+	}
+
+	for _, name := range []string{"apiPath", "additionalParameters", "seedCriteria.seedRatio"} {
+		assert.NoError(t, validate(name, `""`), name)
+	}
+	assert.NoError(t, validate("minimumSeeders", `0`))
+	assert.NoError(t, validate("categories", `[]`))
+	for name, usual := range map[string]string{
+		"minimumSeeders": "1", "rejectBlocklistedTorrentHashesWhileGrabbing": "false", "categories": "[]",
+	} {
+		err := validate(name, `""`)
+		require.EqualError(t, err, "Torznab can't leave "+name+" empty; give it a value such as "+usual)
+		assert.Equal(t, failure.InvalidConfig, failure.KindOf(err))
+	}
+	assert.ErrorContains(t, validate("minSeeders", `1`), "does not accept field(s) minSeeders")
 }
 
 func TestSchemaConfigContractComesFromTheAppSchema(t *testing.T) {

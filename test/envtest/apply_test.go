@@ -175,6 +175,26 @@ func TestAdmissionRules(t *testing.T) {
   implementation: Torznab
   fields: [{name: apiKey, value: a, valueFrom: {secretKeyRef: {name: s, key: k}}}]`,
 			rejected: "must have at most 2 items"},
+		{name: "a field with no value", kind: "SonarrIndexer", spec: `
+  sonarrRef: {name: tv}
+  name: x
+  protocol: torrent
+  implementation: Torznab
+  fields: [{name: apiKey}]`,
+			rejected: "spec.fields[0] in body should have at least 2 properties"},
+		{name: "a field with a null value", kind: "SonarrIndexer", spec: `
+  sonarrRef: {name: tv}
+  name: x
+  protocol: torrent
+  implementation: Torznab
+  fields: [{name: seedCriteria.seedRatio, value: null}]`,
+			rejected: "spec.fields[0] in body should have at least 2 properties"},
+		{name: "a field with an empty value", kind: "SonarrIndexer", spec: `
+  sonarrRef: {name: tv}
+  name: x
+  protocol: torrent
+  implementation: Torznab
+  fields: [{name: seedCriteria.seedRatio, value: ""}]`},
 		{name: "a tag label with a space", kind: "SonarrIndexer", spec: `
   sonarrRef: {name: tv}
   name: x
