@@ -2839,8 +2839,8 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `secureConnections` _string_ | secureConnections controls whether clients must, should or can't use<br />secure connections. |  | Enum: [required preferred disabled] <br />Optional: \{\} <br /> |
-| `customServerAccessUrls` _string_ | customServerAccessUrls is a comma-separated list of custom access URLs. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `allowedNetworks` _string_ | allowedNetworks is a comma-separated list of networks allowed without auth. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `customServerAccessUrls` _string_ | customServerAccessUrls is a comma-separated list of custom access URLs. An<br />empty string clears the list. |  | Optional: \{\} <br /> |
+| `allowedNetworks` _string_ | allowedNetworks is a comma-separated list of networks allowed without auth.<br />An empty string allows none. |  | Optional: \{\} <br /> |
 | `enableIPv6` _boolean_ | enableIPv6 enables IPv6 support. |  | Optional: \{\} <br /> |
 | `manualPortMappingMode` _boolean_ | manualPortMappingMode uses manualPortMappingPort as the public port for<br />remote access instead of finding one. |  | Optional: \{\} <br /> |
 | `manualPortMappingPort` _integer_ | manualPortMappingPort is the public port for remote access. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
@@ -2864,7 +2864,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `friendlyName` _string_ | friendlyName is the server's display name. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `friendlyName` _string_ | friendlyName is the server's display name. An empty string means the<br />computer's name. |  | Optional: \{\} <br /> |
 | `enableRemoteAccess` _boolean_ | enableRemoteAccess allows access from outside the local network. |  | Optional: \{\} <br /> |
 | `logDebug` _boolean_ | logDebug enables debug logging. |  | Optional: \{\} <br /> |
 | `autoEmptyTrash` _boolean_ | autoEmptyTrash automatically empties the trash. |  | Optional: \{\} <br /> |
@@ -2958,12 +2958,12 @@ _Appears in:_
 | `hardwareAccelerationType` _string_ | hardwareAccelerationType sets the HW acceleration type. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `maxSimultaneousVideoTranscodes` _integer_ | maxSimultaneousVideoTranscodes limits concurrent transcodes. 0 = unlimited. |  | Optional: \{\} <br /> |
 | `hardwareAcceleratedEncoders` _boolean_ | hardwareAcceleratedEncoders has Plex use hardware-accelerated video encoding. |  | Optional: \{\} <br /> |
-| `transcoderTempDirectory` _string_ | transcoderTempDirectory sets the transcoder temporary directory. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `transcoderTempDirectory` _string_ | transcoderTempDirectory sets the transcoder temporary directory. An empty<br />string means Plex's default. |  | Optional: \{\} <br /> |
 | `transcoderQuality` _string_ | transcoderQuality trades encoding speed for quality. maximumQuality is<br />what Plex calls "make my CPU hurt". |  | Enum: [automatic preferSpeed preferQuality maximumQuality] <br />Optional: \{\} <br /> |
 | `transcoderThrottleBuffer` _integer_ | transcoderThrottleBuffer is how many seconds ahead of playback the<br />transcoder works before slowing down. |  | Minimum: 0 <br />Optional: \{\} <br /> |
 | `transcoderH264BackgroundPreset` _string_ | transcoderH264BackgroundPreset is the encoder preset for background<br />transcodes such as optimizing and downloads. |  | Enum: [ultrafast superfast veryfast faster fast medium slow slower veryslow] <br />Optional: \{\} <br /> |
 | `transcoderHevcEncoding` _boolean_ | transcoderHevcEncoding allows HEVC encoding. |  | Optional: \{\} <br /> |
-| `downloadsTempDirectory` _string_ | downloadsTempDirectory is where transcodes for downloads are kept. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `downloadsTempDirectory` _string_ | downloadsTempDirectory is where transcodes for downloads are kept. An<br />empty string means Plex's default. |  | Optional: \{\} <br /> |
 
 
 #### Prowlarr

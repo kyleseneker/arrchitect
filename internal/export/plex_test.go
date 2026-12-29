@@ -37,11 +37,11 @@ func TestPlexExportsListedPreferencesAndLibraries(t *testing.T) {
 	require.NoError(t, err)
 	cfg, ok := res.Config.(*mediaserversv1alpha1.Plex)
 	require.True(t, ok)
-	assert.Equal(t, "home", cfg.Spec.Server.FriendlyName)
+	assert.Equal(t, "home", *cfg.Spec.Server.FriendlyName)
 	assert.False(t, *cfg.Spec.Server.LogDebug)
 	assert.True(t, *cfg.Spec.Server.ScanMyLibraryAutomatically)
 	assert.Equal(t, int32(4), *cfg.Spec.Transcoder.MaxSimultaneousVideoTranscodes)
-	assert.Nil(t, cfg.Spec.Network, "every network preference is empty or unlisted")
+	assert.Equal(t, &mediaserversv1alpha1.PlexNetwork{AllowedNetworks: new("")}, cfg.Spec.Network, "an empty setting is exported as one")
 	assert.Equal(t, []mediaserversv1alpha1.PlexLibrary{{
 		Name: "Movies", Type: "movie", Paths: []string{"/media/movies"},
 		Language: "en-US", Scanner: "Plex Movie", Agent: "tv.plex.agents.movie",

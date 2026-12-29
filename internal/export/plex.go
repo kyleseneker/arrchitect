@@ -61,9 +61,7 @@ func exportPlex(r *reader) (map[string]any, error) {
 						out[name] = n
 					}
 				case reflect.String:
-					if value != "" {
-						out[name] = value
-					}
+					out[name] = value
 				default:
 					return nil, fmt.Errorf("Plex %s.%s: unsupported type %s", section, name, field.Type)
 				}

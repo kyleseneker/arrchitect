@@ -237,6 +237,9 @@ Never edit these by hand. Change the source, then regenerate.
   json tag holds the name users write.
 - A settings list is tagged `omitzero`, not `omitempty`, when an empty one means
   something to the app. `[]` then clears it, and leaving it out keeps the app's.
+- An optional string is a pointer with no minimum length when an empty one means
+  something to the app, and its comment says what. Otherwise it keeps
+  `MinLength=1`.
 - Every field's doc comment starts with its json name, and equivalent fields
   read the same across apps. These comments become `docs/api.md` and the CRD
   descriptions.
