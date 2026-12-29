@@ -549,7 +549,7 @@ spec:
                     metadataSavers:
                       description: |-
                         metadataSavers are the formats metadata is saved in next to the media,
-                        such as Nfo for Kodi and other players.
+                        such as Nfo for Kodi and other players. An empty list saves none.
                       items:
                         minLength: 1
                         type: string
@@ -776,7 +776,7 @@ spec:
                   remoteIPFilter:
                     description: |-
                       remoteIPFilter lists remote addresses or subnets to allow, or to block when
-                      isRemoteIPFilterBlacklist is on.
+                      isRemoteIPFilterBlacklist is on. An empty list lets every address in.
                     items:
                       type: string
                     type: array

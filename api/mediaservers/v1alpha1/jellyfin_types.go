@@ -252,7 +252,7 @@ type JellyfinTrickplay struct {
 	// widthResolutions are the thumbnail widths to make, in pixels.
 	// +optional
 	// +listType=set
-	WidthResolutions []int32 `json:"widthResolutions,omitempty"`
+	WidthResolutions []int32 `json:"widthResolutions,omitzero"`
 
 	// tileWidth is how many thumbnails go across each tile image.
 	// +optional
@@ -362,13 +362,13 @@ type JellyfinNetwork struct {
 	// local. Empty means the private address ranges.
 	// +optional
 	// +listType=set
-	LocalNetworkSubnets []string `json:"localNetworkSubnets,omitempty"`
+	LocalNetworkSubnets []string `json:"localNetworkSubnets,omitzero"`
 
 	// knownProxies are the reverse proxies, by address or host name, whose
 	// forwarded headers Jellyfin trusts for the client's address.
 	// +optional
 	// +listType=set
-	KnownProxies []string `json:"knownProxies,omitempty"`
+	KnownProxies []string `json:"knownProxies,omitzero"`
 
 	// autoDiscovery answers clients looking for servers on the local network.
 	// +optional
@@ -387,7 +387,7 @@ type JellyfinNetwork struct {
 	// ignoreVirtualInterfaces skips.
 	// +optional
 	// +listType=set
-	VirtualInterfaceNames []string `json:"virtualInterfaceNames,omitempty"`
+	VirtualInterfaceNames []string `json:"virtualInterfaceNames,omitzero"`
 
 	// enablePublishedServerUriByRequest tells clients the address they reached
 	// Jellyfin on, instead of one Jellyfin works out.
@@ -398,13 +398,13 @@ type JellyfinNetwork struct {
 	// as subnet=URL entries, such as all=https://jellyfin.example.com.
 	// +optional
 	// +listType=set
-	PublishedServerURIBySubnet []string `json:"publishedServerUriBySubnet,omitempty"`
+	PublishedServerURIBySubnet []string `json:"publishedServerUriBySubnet,omitzero"`
 
 	// remoteIPFilter lists remote addresses or subnets to allow, or to block when
-	// isRemoteIPFilterBlacklist is on.
+	// isRemoteIPFilterBlacklist is on. An empty list lets every address in.
 	// +optional
 	// +listType=set
-	RemoteIPFilter []string `json:"remoteIPFilter,omitempty"`
+	RemoteIPFilter []string `json:"remoteIPFilter,omitzero"`
 
 	// isRemoteIPFilterBlacklist blocks the addresses in remoteIPFilter instead
 	// of allowing only them.
@@ -456,7 +456,7 @@ type JellyfinEncoding struct {
 	// hardwareDecodingCodecs is the list of codecs to decode in hardware.
 	// +optional
 	// +listType=set
-	HardwareDecodingCodecs []string `json:"hardwareDecodingCodecs,omitempty"`
+	HardwareDecodingCodecs []string `json:"hardwareDecodingCodecs,omitzero"`
 
 	// enableIntelLowPowerH264HwEncoder enables the Intel low-power H.264 hardware encoder.
 	// +optional
@@ -598,7 +598,7 @@ type JellyfinEncoding struct {
 	// when it needs them.
 	// +optional
 	// +listType=set
-	AllowOnDemandMetadataBasedKeyframeExtractionForExtensions []string `json:"allowOnDemandMetadataBasedKeyframeExtractionForExtensions,omitempty"`
+	AllowOnDemandMetadataBasedKeyframeExtractionForExtensions []string `json:"allowOnDemandMetadataBasedKeyframeExtractionForExtensions,omitzero"`
 }
 
 // JellyfinLibrary defines a media library in Jellyfin.
@@ -646,11 +646,11 @@ type JellyfinLibrary struct {
 	SaveLocalMetadata *bool `json:"saveLocalMetadata,omitempty"`
 
 	// metadataSavers are the formats metadata is saved in next to the media,
-	// such as Nfo for Kodi and other players.
+	// such as Nfo for Kodi and other players. An empty list saves none.
 	// +optional
 	// +listType=set
 	// +kubebuilder:validation:items:MinLength=1
-	MetadataSavers []string `json:"metadataSavers,omitempty"`
+	MetadataSavers []string `json:"metadataSavers,omitzero"`
 
 	// enableEmbeddedTitles uses the titles embedded in files when there is no
 	// other metadata.
@@ -694,7 +694,7 @@ type JellyfinLibrary struct {
 	// +optional
 	// +listType=set
 	// +kubebuilder:validation:items:MinLength=1
-	SubtitleDownloadLanguages []string `json:"subtitleDownloadLanguages,omitempty"`
+	SubtitleDownloadLanguages []string `json:"subtitleDownloadLanguages,omitzero"`
 
 	// saveSubtitlesWithMedia saves downloaded subtitles next to the media.
 	// +optional

@@ -60,15 +60,52 @@ func TestJellyfin(t *testing.T) {
 		update: `[
 			{"op": "replace", "path": "/spec/libraries/0/automaticRefreshIntervalDays", "value": 60},
 			{"op": "replace", "path": "/spec/libraries/0/seasonZeroDisplayName", "value": "Extras"},
+			{"op": "replace", "path": "/spec/libraries/0/metadataSavers", "value": []},
+			{"op": "replace", "path": "/spec/libraries/0/subtitleDownloadLanguages", "value": []},
+			{"op": "replace", "path": "/spec/network/localNetworkSubnets", "value": []},
+			{"op": "replace", "path": "/spec/network/knownProxies", "value": []},
+			{"op": "replace", "path": "/spec/network/virtualInterfaceNames", "value": []},
+			{"op": "replace", "path": "/spec/network/publishedServerUriBySubnet", "value": []},
+			{"op": "replace", "path": "/spec/network/remoteIPFilter", "value": []},
+			{"op": "replace", "path": "/spec/encoding/hardwareDecodingCodecs", "value": []},
+			{"op": "replace", "path": "/spec/encoding/allowOnDemandMetadataBasedKeyframeExtractionForExtensions", "value": []},
+			{"op": "replace", "path": "/spec/server/trickplayOptions/widthResolutions", "value": []},
 			{"op": "replace", "path": "/spec/libraries/0/typeOptions/0/metadataFetchers", "value": ["TheMovieDb"]},
 			{"op": "replace", "path": "/spec/scheduledTasks/0/triggers/0/intervalMinutes", "value": 480}
 		]`,
 		verifyUpdate: func(t *testing.T) {
-			movie := jellyfinTypeOption(t, jellyfinClient(t, jf.url(), password), "Movies", "Movie")
+			jc := jellyfinClient(t, jf.url(), password)
+			movie := jellyfinTypeOption(t, jc, "Movies", "Movie")
 			assert.Equal(t, []any{"TheMovieDb"}, movie["MetadataFetchers"])
 			assert.Equal(t, []any{"TheMovieDb", "The Open Movie Database"}, movie["MetadataFetcherOrder"])
 			assert.Equal(t, []any{map[string]any{"Type": "IntervalTrigger", "IntervalTicks": float64(480 * 600_000_000)}},
-				jellyfinTaskTriggers(t, jellyfinClient(t, jf.url(), password), "RefreshLibrary"))
+				jellyfinTaskTriggers(t, jc, "RefreshLibrary"))
+			for path, lists := range map[string][]string{
+				"/System/Configuration/network": {
+					"LocalNetworkSubnets", "KnownProxies", "VirtualInterfaceNames", "PublishedServerUriBySubnet", "RemoteIPFilter",
+				},
+				"/System/Configuration/encoding": {
+					"HardwareDecodingCodecs", "AllowOnDemandMetadataBasedKeyframeExtractionForExtensions",
+				},
+			} {
+				cfg, err := jc.GetConfig(context.Background(), path)
+				require.NoError(t, err)
+				for _, list := range lists {
+					assert.Empty(t, cfg[list], "%s wasn't cleared", list)
+				}
+			}
+			cfg, err := jc.GetConfig(context.Background(), "/System/Configuration")
+			require.NoError(t, err)
+			trickplay, _ := cfg["TrickplayOptions"].(map[string]any)
+			assert.Empty(t, trickplay["WidthResolutions"], "WidthResolutions wasn't cleared")
+			libraries, err := jc.ListLibraries(context.Background())
+			require.NoError(t, err)
+			for _, l := range libraries {
+				if options, _ := l["LibraryOptions"].(map[string]any); l["Name"] == "Movies" {
+					assert.Empty(t, options["MetadataSavers"], "MetadataSavers wasn't cleared")
+					assert.Empty(t, options["SubtitleDownloadLanguages"], "SubtitleDownloadLanguages wasn't cleared")
+				}
+			}
 		},
 		export:  "jellyfin",
 		vars:    map[string]string{"URL": proxy.url()},

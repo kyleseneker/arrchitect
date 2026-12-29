@@ -1520,7 +1520,7 @@ _Appears in:_
 | `preferredMetadataLanguage` _string_ | preferredMetadataLanguage overrides the server-level preferred metadata language for this library. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `metadataCountryCode` _string_ | metadataCountryCode overrides the server-level metadata country code for this library. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `saveLocalMetadata` _boolean_ | saveLocalMetadata saves artwork into the media folders. |  | Optional: \{\} <br /> |
-| `metadataSavers` _string array_ | metadataSavers are the formats metadata is saved in next to the media,<br />such as Nfo for Kodi and other players. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
+| `metadataSavers` _string array_ | metadataSavers are the formats metadata is saved in next to the media,<br />such as Nfo for Kodi and other players. An empty list saves none. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
 | `enableEmbeddedTitles` _boolean_ | enableEmbeddedTitles uses the titles embedded in files when there is no<br />other metadata. |  | Optional: \{\} <br /> |
 | `enableEmbeddedExtrasTitles` _boolean_ | enableEmbeddedExtrasTitles uses the titles embedded in extras' files. |  | Optional: \{\} <br /> |
 | `enableEmbeddedEpisodeInfos` _boolean_ | enableEmbeddedEpisodeInfos uses the episode information embedded in files<br />when there is no other metadata. |  | Optional: \{\} <br /> |
@@ -1576,7 +1576,7 @@ _Appears in:_
 | `virtualInterfaceNames` _string array_ | virtualInterfaceNames are interface name prefixes, such as veth, that<br />ignoreVirtualInterfaces skips. |  | Optional: \{\} <br /> |
 | `enablePublishedServerUriByRequest` _boolean_ | enablePublishedServerUriByRequest tells clients the address they reached<br />Jellyfin on, instead of one Jellyfin works out. |  | Optional: \{\} <br /> |
 | `publishedServerUriBySubnet` _string array_ | publishedServerUriBySubnet overrides the address Jellyfin gives clients,<br />as subnet=URL entries, such as all=https://jellyfin.example.com. |  | Optional: \{\} <br /> |
-| `remoteIPFilter` _string array_ | remoteIPFilter lists remote addresses or subnets to allow, or to block when<br />isRemoteIPFilterBlacklist is on. |  | Optional: \{\} <br /> |
+| `remoteIPFilter` _string array_ | remoteIPFilter lists remote addresses or subnets to allow, or to block when<br />isRemoteIPFilterBlacklist is on. An empty list lets every address in. |  | Optional: \{\} <br /> |
 | `isRemoteIPFilterBlacklist` _boolean_ | isRemoteIPFilterBlacklist blocks the addresses in remoteIPFilter instead<br />of allowing only them. |  | Optional: \{\} <br /> |
 
 
