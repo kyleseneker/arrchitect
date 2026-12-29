@@ -1007,21 +1007,18 @@ func (s *autobrrSync) actions(
 			}
 			aObj["client_id"] = id
 		}
-		// Actions read back without their filter_id, so it is sent but not compared.
-		withFilter := func(body map[string]any) map[string]any {
-			body["filter_id"] = filterID
-			return body
-		}
 		if err := s.upsert(ctx, actionsKind, filter.Name+"/"+a.Name, existing, aObj,
 			func() error {
-				return s.ac.CreateAction(ctx, withFilter(createBody(aObj, map[string]any{"enabled": true})))
+				body := createBody(aObj, map[string]any{"enabled": true})
+				body["filter_id"] = filterID
+				return s.ac.CreateAction(ctx, body)
 			},
-			func(id int, current map[string]any) error {
+			func(_ int, current map[string]any) error {
 				body, err := mergedOver(current, aObj)
 				if err != nil {
 					return err
 				}
-				return s.ac.UpdateAction(ctx, id, withFilter(body))
+				return s.ac.UpdateAction(ctx, filterID, filter.Name, body)
 			},
 			func(ctx context.Context) ([]map[string]any, error) { return s.ac.ListActions(ctx, filterID) }); err != nil {
 			return fmt.Errorf("%s(%s): %w", actionsKind, a.Name, err)

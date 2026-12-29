@@ -46,6 +46,7 @@ func TestAutobrr(t *testing.T) {
 		`{"op": "replace", "path": "/spec/filters/0/sources", "value": []}`,
 		`{"op": "replace", "path": "/spec/filters/0/matchHdr", "value": []}`,
 		`{"op": "replace", "path": "/spec/filters/0/origins", "value": []}`,
+		`{"op": "replace", "path": "/spec/filters/0/actions/0/category", "value": "tv-hd"}`,
 		`{"op": "replace", "path": "/spec/notifications/0/events", "value": ["pushApproved"]}`,
 		`{"op": "replace", "path": "/spec/proxies/0/timeout", "value": 60}`,
 		`{"op": "replace", "path": "/spec/downloadClients/0/rules/maxActiveDownloads", "value": 5}`,
@@ -62,15 +63,15 @@ func TestAutobrr(t *testing.T) {
 		update:  "[" + strings.Join(update, ",") + "]",
 		verifyUpdate: func(t *testing.T) {
 			hc := autobrrClient(t, ab.url(), key)
-			filters, err := hc.GetJSONList(context.Background(), "/api/filters")
-			require.NoError(t, err)
-			require.Len(t, filters, 1)
-			filter, err := hc.GetJSON(context.Background(), fmt.Sprintf("/api/filters/%.0f", filters[0]["id"]))
-			require.NoError(t, err)
+			filter := autobrrFilter(t, hc, "TV - 1080p")
 			for _, list := range []string{"indexers", "tags", "except_tags", "resolutions", "sources", "match_hdr", "origins"} {
 				assert.Empty(t, filter[list], "%s wasn't cleared", list)
 			}
 			assert.Equal(t, "BAD", filter["except_release_groups"], "the update kept the fields it didn't change")
+			assert.Equal(t, "tv-hd", autobrrAction(t, filter, "Send to qBittorrent")["category"])
+			movies := autobrrFilter(t, hc, "Movies - 1080p")
+			assert.Equal(t, "movies", autobrrAction(t, movies, "Send to qBittorrent")["category"],
+				"the update changed another filter's action")
 		},
 		export: "autobrr",
 		vars: map[string]string{
@@ -141,23 +142,20 @@ func TestAutobrr(t *testing.T) {
 			assert.Equal(t, true, networks[0]["use_proxy"])
 			assert.Equal(t, proxies[0]["id"], networks[0]["proxy_id"], "the network does not use the proxy")
 			assert.Equal(t, proxies[0]["id"], ipt["proxy_id"], "the indexer does not use the proxy")
-			filters, err := hc.GetJSONList(ctx, "/api/filters")
-			require.NoError(t, err)
-			require.Len(t, filters, 1)
-			filter, err := hc.GetJSON(ctx, fmt.Sprintf("/api/filters/%.0f", filters[0]["id"]))
-			require.NoError(t, err)
+			filter := autobrrFilter(t, hc, "TV - 1080p")
 			assert.Equal(t, "tv,hd", filter["tags"])
 			filterIndexers, _ := filter["indexers"].([]any)
 			require.Len(t, filterIndexers, 1, "the filter is not linked to its indexer")
-			actions, err := hc.GetJSONList(ctx, fmt.Sprintf("/api/actions?filter_id=%.0f", filters[0]["id"]))
-			require.NoError(t, err)
-			require.Len(t, actions, 1, "the filter's action was not created")
-			assert.Equal(t, named(downloaders, "qBittorrent")["id"], actions[0]["client_id"])
+			action := autobrrAction(t, filter, "Send to qBittorrent")
+			assert.Equal(t, "tv", action["category"])
+			assert.Equal(t, named(downloaders, "qBittorrent")["id"], action["client_id"])
+			movies := autobrrFilter(t, hc, "Movies - 1080p")
+			assert.Equal(t, "movies", autobrrAction(t, movies, "Send to qBittorrent")["category"])
 			assert.Equal(t, []any{"DV"}, filter["match_hdr"])
 			assert.Equal(t, "cam,ts", filter["except_tags"])
 			assert.Equal(t, "DAY", filter["max_downloads_unit"])
-			assert.InDelta(t, 1.5, actions[0]["limit_ratio"], 0)
-			assert.Equal(t, "SUBFOLDER_CREATE", actions[0]["content_layout"])
+			assert.InDelta(t, 1.5, action["limit_ratio"], 0)
+			assert.Equal(t, "SUBFOLDER_CREATE", action["content_layout"])
 			lists, err := hc.GetJSONList(ctx, "/api/lists")
 			require.NoError(t, err)
 			require.Len(t, lists, 1)
@@ -175,13 +173,11 @@ func TestAutobrr(t *testing.T) {
 		pruned: func(t *testing.T, _ map[string][]string) {
 			ctx := context.Background()
 			hc := autobrrClient(t, ab.url(), key)
-			filters, err := hc.GetJSONList(ctx, "/api/filters")
-			require.NoError(t, err)
-			require.Len(t, filters, 1)
+			autobrrAction(t, autobrrFilter(t, hc, "TV - 1080p"), "Renamed Action")
+			autobrrAction(t, autobrrFilter(t, hc, "Movies - 1080p"), "Send to qBittorrent")
 			for path, names := range map[string][2]string{
 				"/api/notification": {"Compat Gotify", "Renamed Gotify"},
 				"/api/lists":        {"Compat Sonarr", "Renamed List"},
-				fmt.Sprintf("/api/actions?filter_id=%.0f", filters[0]["id"]): {"Send to qBittorrent", "Renamed Action"},
 			} {
 				items, err := hc.GetJSONList(ctx, path)
 				require.NoError(t, err)
@@ -201,6 +197,27 @@ func TestAutobrr(t *testing.T) {
 			}
 		},
 	})
+}
+
+// autobrrFilter is the one filter with this name, with its actions.
+func autobrrFilter(t *testing.T, hc *httpapi.HTTPClient, name string) map[string]any {
+	t.Helper()
+	filters, err := hc.GetJSONList(context.Background(), "/api/filters")
+	require.NoError(t, err)
+	require.Len(t, filters, 2)
+	filter, err := hc.GetJSON(context.Background(), fmt.Sprintf("/api/filters/%.0f", named(filters, name)["id"]))
+	require.NoError(t, err)
+	return filter
+}
+
+// autobrrAction is the filter's one action, which has this name.
+func autobrrAction(t *testing.T, filter map[string]any, name string) map[string]any {
+	t.Helper()
+	actions, _ := filter["actions"].([]any)
+	require.Len(t, actions, 1, "%s has the wrong number of actions", filter["name"])
+	action, _ := actions[0].(map[string]any)
+	require.Equal(t, name, action["name"], "%s has the wrong action", filter["name"])
+	return action
 }
 
 func autobrrClient(t *testing.T, url, key string) *httpapi.HTTPClient {

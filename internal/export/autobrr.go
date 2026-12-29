@@ -97,11 +97,7 @@ func exportAutobrr(r *reader) (map[string]any, error) {
 		if err != nil {
 			return nil, err
 		}
-		actions, err := ac.ListActions(r.ctx, id)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, r.autobrrFilter(full, actions, clientNames))
+		out = append(out, r.autobrrFilter(full, list(full["actions"]), clientNames))
 	}
 	setList(spec, "filters", out)
 

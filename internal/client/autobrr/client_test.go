@@ -131,6 +131,30 @@ func TestCreateFilter(t *testing.T) {
 	assert.Equal(t, float64(1), result["id"])
 }
 
+func TestListActionsReturnsTheFiltersOwn(t *testing.T) {
+	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/api/filters/7", r.URL.Path)
+		_ = json.NewEncoder(w).Encode(map[string]any{"id": 7, "name": "TV", "actions": []map[string]any{{"id": 2, "name": "Send"}}})
+	})
+	actions, err := c.ListActions(context.Background(), 7)
+	require.NoError(t, err)
+	assert.Equal(t, []map[string]any{{"id": float64(2), "name": "Send"}}, actions)
+}
+
+func TestUpdateActionGoesThroughItsFilter(t *testing.T) {
+	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, http.MethodPatch, r.Method)
+		assert.Equal(t, "/api/filters/7", r.URL.Path)
+		var body map[string]any
+		assert.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+		assert.Equal(t, map[string]any{
+			"name": "TV", "actions": []any{map[string]any{"id": float64(2), "name": "Send"}},
+		}, body)
+		w.WriteHeader(http.StatusNoContent)
+	})
+	assert.NoError(t, c.UpdateAction(context.Background(), 7, "TV", map[string]any{"id": 2, "name": "Send"}))
+}
+
 func TestListIndexers(t *testing.T) {
 	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "/api/indexer", r.URL.Path)

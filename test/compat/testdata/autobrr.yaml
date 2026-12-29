@@ -136,6 +136,16 @@ spec:
           reannounceSkip: false
           reannounceInterval: 7
           reannounceMaxAttempts: 50
+    - name: Movies - 1080p
+      resolutions:
+        - 1080p
+      sources:
+        - WEB-DL
+      actions:
+        - name: Send to qBittorrent
+          type: qBittorrent
+          downloadClientName: qBittorrent
+          category: movies
   notifications:
     - name: Compat Gotify
       type: Gotify

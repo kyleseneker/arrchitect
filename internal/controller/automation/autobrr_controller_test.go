@@ -3,6 +3,8 @@ package automation
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"maps"
 	"net/http"
 	"reflect"
 	"slices"
@@ -82,7 +84,11 @@ func (f *fakeAutobrr) serve(t *testing.T) string {
 			body["id"] = float64(len(f.existing[path]) + 1)
 			f.existing[path] = append(f.existing[path], body)
 		}
+		if r.Method == http.MethodPatch && strings.HasPrefix(path, "filters/") {
+			f.storeActions(body["actions"])
+		}
 		list := f.existing[path]
+		filter := f.filter(path)
 		f.mu.Unlock()
 
 		w.Header().Set("Content-Type", "application/json")
@@ -91,6 +97,8 @@ func (f *fakeAutobrr) serve(t *testing.T) string {
 			http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
 		case strings.HasPrefix(r.URL.Path, "/api/healthz"):
 			w.WriteHeader(http.StatusOK)
+		case r.Method == http.MethodGet && filter != nil:
+			_ = json.NewEncoder(w).Encode(filter)
 		case r.Method == http.MethodGet && isID(r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]):
 			// A single resource is listed under its own path, such as indexer/2.
 			if len(list) == 1 {
@@ -103,11 +111,54 @@ func (f *fakeAutobrr) serve(t *testing.T) string {
 				list = []map[string]any{}
 			}
 			_ = json.NewEncoder(w).Encode(list)
+		case r.Method == http.MethodPost && f.stores && body != nil:
+			_ = json.NewEncoder(w).Encode(body)
 		default:
 			_ = json.NewEncoder(w).Encode(map[string]any{"id": 1})
 		}
 	}))
 	return srv.URL
+}
+
+// filter is what Autobrr returns for one filter's path: the filter with its own
+// actions. /api/actions lists every filter's, whatever filter_id it is asked for.
+func (f *fakeAutobrr) filter(path string) map[string]any {
+	id, ok := strings.CutPrefix(path, "filters/")
+	if !ok || !isID(id) {
+		return nil
+	}
+	for _, stored := range append(slices.Clone(f.existing[path]), f.existing["filters"]...) {
+		if fmt.Sprint(stored["id"]) != id {
+			continue
+		}
+		out := maps.Clone(stored)
+		var actions []any
+		for _, a := range f.existing["actions"] {
+			if a["filter_id"] == stored["id"] {
+				action := maps.Clone(a)
+				delete(action, "filter_id")
+				actions = append(actions, action)
+			}
+		}
+		if actions != nil {
+			out["actions"] = actions
+		}
+		return out
+	}
+	return nil
+}
+
+// storeActions saves the actions sent with a filter over the ones with their ID.
+func (f *fakeAutobrr) storeActions(sent any) {
+	actions, _ := sent.([]any)
+	for _, a := range actions {
+		action, _ := a.(map[string]any)
+		for _, stored := range f.existing["actions"] {
+			if stored["id"] == action["id"] {
+				maps.Copy(stored, action)
+			}
+		}
+	}
 }
 
 func autobrrSecret() *corev1.Secret {
@@ -596,6 +647,35 @@ func TestAutobrrFilterAndActionSendTheirCriteriaUnderAutobrrKeys(t *testing.T) {
 	} {
 		assert.Equal(t, want, action[key], key)
 	}
+}
+
+func TestAutobrrKeepsFiltersActionsWithOneNameApart(t *testing.T) {
+	app := &fakeAutobrr{stores: true}
+	cfg := autobrrConfig(app.serve(t))
+	send := func(category string) []automationv1alpha1.AutobrrFilterAction {
+		return []automationv1alpha1.AutobrrFilterAction{{Name: "Send", Type: "Exec", Category: category}}
+	}
+	cfg.Spec.Filters = []automationv1alpha1.AutobrrFilter{
+		{Name: "TV", Actions: send("media")}, {Name: "Movies", Actions: send("media")},
+	}
+
+	c := runAutobrr(t, cfg, true)
+
+	require.Equal(t, conditionTrue, autobrrReady(t, c))
+	require.Len(t, app.existing["actions"], 2, "a filter was left without its action")
+	assert.InDelta(t, 1, app.existing["actions"][0]["filter_id"], 0)
+	assert.InDelta(t, 2, app.existing["actions"][1]["filter_id"], 0)
+
+	cfg.ResourceVersion = ""
+	cfg.Spec.Filters[1].Actions = send("movies")
+	app.requests = nil
+	c = runAutobrr(t, cfg, true)
+
+	require.Equal(t, conditionTrue, autobrrReady(t, c))
+	assert.Equal(t, []string{"PATCH /api/filters/2"}, autobrrWrites(app))
+	require.Len(t, app.existing["actions"], 2, "the update added another action")
+	assert.Equal(t, "media", app.existing["actions"][0]["category"], "the other filter's action was changed")
+	assert.Equal(t, "movies", app.existing["actions"][1]["category"])
 }
 
 // emptyListsFilter declares every list a filter has as [], other than actions.
