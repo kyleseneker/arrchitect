@@ -5863,7 +5863,7 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `id` _string_ | id is the Tdarr document ID for this flow. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `name` _string_ | name is the display name of the flow. |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `description` _string_ | description is a human-readable description of the flow. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `description` _string_ | description is a human-readable description of the flow. An empty string<br />clears it. |  | Optional: \{\} <br /> |
 | `flowPlugins` _[RawExtension](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#rawextension-runtime-pkg) array_ | flowPlugins is the raw JSON definition of flow plugin nodes, as Tdarr<br />exports it. Quote the y key of each node's position ("y": 200): YAML 1.1<br />parsers, kubectl's included, read a bare y as the boolean true. |  | Required: \{\} <br /> |
 | `flowEdges` _[RawExtension](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#rawextension-runtime-pkg) array_ | flowEdges is the raw JSON definition of flow edge connections. |  | Required: \{\} <br /> |
 
@@ -5888,11 +5888,11 @@ _Appears in:_
 | `cache` _string_ | cache is the transcode cache folder path. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `container` _string_ | container is the output container format (e.g., "mkv", "mp4"). |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `containerFilter` _string_ | containerFilter is the container filter for scanning (e.g., "mkv,mp4,avi"). |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `foldersToIgnore` _string_ | foldersToIgnore is a comma-separated list of folder names to skip while scanning. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `foldersToIgnore` _string_ | foldersToIgnore is a comma-separated list of folder names to skip while<br />scanning. An empty string means none. |  | Optional: \{\} <br /> |
 | `foldersToIgnoreCaseInsensitive` _boolean_ | foldersToIgnoreCaseInsensitive matches foldersToIgnore regardless of case. |  | Optional: \{\} <br /> |
-| `filterResolutionsSkip` _string_ | filterResolutionsSkip is a comma-separated list of resolutions, such as<br />720p,1080p, whose files the server skips without sending them to a worker. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `filterCodecsSkip` _string_ | filterCodecsSkip is a comma-separated list of video codecs, such as<br />hevc,vp9, whose files the server skips. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `filterContainersSkip` _string_ | filterContainersSkip is a comma-separated list of containers, such as<br />mkv,mp4, whose files the server skips. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `filterResolutionsSkip` _string_ | filterResolutionsSkip is a comma-separated list of resolutions, such as<br />720p,1080p, whose files the server skips without sending them to a worker.<br />An empty string means none. |  | Optional: \{\} <br /> |
+| `filterCodecsSkip` _string_ | filterCodecsSkip is a comma-separated list of video codecs, such as<br />hevc,vp9, whose files the server skips. An empty string means none. |  | Optional: \{\} <br /> |
+| `filterContainersSkip` _string_ | filterContainersSkip is a comma-separated list of containers, such as<br />mkv,mp4, whose files the server skips. An empty string means none. |  | Optional: \{\} <br /> |
 | `filterHardlinked` _boolean_ | filterHardlinked skips files linked in more than one place until they no<br />longer are. |  | Optional: \{\} <br /> |
 | `useFsEvents` _boolean_ | useFsEvents watches the folder with file system events instead of polling. |  | Optional: \{\} <br /> |
 | `folderWatchScanInterval` _integer_ | folderWatchScanInterval is how often, in seconds, folder watching polls. |  | Minimum: 1 <br />Optional: \{\} <br /> |
@@ -5953,7 +5953,7 @@ _Appears in:_
 | `notificationsRequireReview` _boolean_ | notificationsRequireReview notifies when a file waits in staging for review. |  | Optional: \{\} <br /> |
 | `notificationsServerStarted` _boolean_ | notificationsServerStarted notifies when the server starts. |  | Optional: \{\} <br /> |
 | `notificationsServerUpdateReady` _boolean_ | notificationsServerUpdateReady notifies when a server update is ready. |  | Optional: \{\} <br /> |
-| `notificationsCustomText` _string_ | notificationsCustomText is added to every notification. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `notificationsCustomText` _string_ | notificationsCustomText is added to every notification. An empty string<br />means none. |  | Optional: \{\} <br /> |
 
 
 #### TdarrSpec

@@ -164,10 +164,10 @@ type TdarrSettings struct {
 	// +optional
 	NotificationsServerUpdateReady *bool `json:"notificationsServerUpdateReady,omitempty"`
 
-	// notificationsCustomText is added to every notification.
+	// notificationsCustomText is added to every notification. An empty string
+	// means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	NotificationsCustomText string `json:"notificationsCustomText,omitempty"`
+	NotificationsCustomText *string `json:"notificationsCustomText,omitempty"`
 }
 
 // TdarrLibrary defines a media library in Tdarr.
@@ -202,10 +202,10 @@ type TdarrLibrary struct {
 	// +kubebuilder:validation:MinLength=1
 	ContainerFilter string `json:"containerFilter,omitempty"`
 
-	// foldersToIgnore is a comma-separated list of folder names to skip while scanning.
+	// foldersToIgnore is a comma-separated list of folder names to skip while
+	// scanning. An empty string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	FoldersToIgnore string `json:"foldersToIgnore,omitempty"`
+	FoldersToIgnore *string `json:"foldersToIgnore,omitempty"`
 
 	// foldersToIgnoreCaseInsensitive matches foldersToIgnore regardless of case.
 	// +optional
@@ -213,21 +213,19 @@ type TdarrLibrary struct {
 
 	// filterResolutionsSkip is a comma-separated list of resolutions, such as
 	// 720p,1080p, whose files the server skips without sending them to a worker.
+	// An empty string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	FilterResolutionsSkip string `json:"filterResolutionsSkip,omitempty"`
+	FilterResolutionsSkip *string `json:"filterResolutionsSkip,omitempty"`
 
 	// filterCodecsSkip is a comma-separated list of video codecs, such as
-	// hevc,vp9, whose files the server skips.
+	// hevc,vp9, whose files the server skips. An empty string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	FilterCodecsSkip string `json:"filterCodecsSkip,omitempty"`
+	FilterCodecsSkip *string `json:"filterCodecsSkip,omitempty"`
 
 	// filterContainersSkip is a comma-separated list of containers, such as
-	// mkv,mp4, whose files the server skips.
+	// mkv,mp4, whose files the server skips. An empty string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	FilterContainersSkip string `json:"filterContainersSkip,omitempty"`
+	FilterContainersSkip *string `json:"filterContainersSkip,omitempty"`
 
 	// filterHardlinked skips files linked in more than one place until they no
 	// longer are.
@@ -351,10 +349,10 @@ type TdarrFlow struct {
 	// +kubebuilder:validation:MinLength=1
 	Name string `json:"name,omitempty"`
 
-	// description is a human-readable description of the flow.
+	// description is a human-readable description of the flow. An empty string
+	// clears it.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	Description string `json:"description,omitempty"`
+	Description *string `json:"description,omitempty"`
 
 	// flowPlugins is the raw JSON definition of flow plugin nodes, as Tdarr
 	// exports it. Quote the y key of each node's position ("y": 200): YAML 1.1

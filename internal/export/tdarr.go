@@ -55,7 +55,7 @@ func exportTdarr(r *reader) (map[string]any, error) {
 	for _, doc := range flows {
 		flow := pick(doc, "name", "flowPlugins", "flowEdges")
 		flow["id"] = doc["_id"]
-		if d, _ := doc["description"].(string); d != "" {
+		if d, ok := doc["description"].(string); ok {
 			flow["description"] = d
 		}
 		fs = append(fs, flow)
@@ -76,7 +76,8 @@ func (r *reader) tdarrSettings(doc map[string]any) map[string]any {
 	out := map[string]any{}
 	for field := range reflect.TypeFor[transcodev1alpha1.TdarrSettings]().Fields() {
 		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
-		if v, ok := doc[name]; ok && v != nil && v != "" {
+		clearable := field.Type == reflect.TypeFor[*string]()
+		if v, ok := doc[name]; ok && v != nil && (v != "" || clearable) {
 			out[name] = v
 		}
 	}
