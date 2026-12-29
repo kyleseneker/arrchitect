@@ -369,7 +369,7 @@ func TestProwlarrDownloadClientAppRefUsesTheReferencedConnection(t *testing.T) {
 
 	cfg := prowlarrConfig(url)
 	cfg.Spec.DownloadClients = []indexersv1alpha1.ProwlarrDownloadClient{{
-		Name: "qBittorrent", AppRef: &commonv1alpha1.AppRef{Kind: "QBittorrent", Name: "qbittorrent"}, Category: "prowlarr",
+		Name: "qBittorrent", AppRef: &commonv1alpha1.AppRef{Kind: "QBittorrent", Name: "qbittorrent"}, Category: new("prowlarr"),
 	}}
 	qbit := &downloadsv1alpha1.QBittorrent{Name: "qbittorrent", Namespace: "media", Spec: downloadsv1alpha1.QBittorrentSpec{
 		Connection: downloadsv1alpha1.QBittorrentConnection{

@@ -39,6 +39,7 @@ spec:
     rssSyncInterval: 15
     availabilityDelay: 0
     allowHardcodedSubs: true
+    whitelistedHardcodedSubs: KORSUB
   downloadClientConfig:
     enableCompletedDownloadHandling: true
     autoRedownloadFailed: true

@@ -111,8 +111,9 @@ spec:
                 - message: a download client refers to a QBittorrent or Sabnzbd
                   rule: self.kind in ['QBittorrent', 'Sabnzbd']
               category:
-                description: category is the download category to use.
-                minLength: 1
+                description: |-
+                  category is the download category to use. An empty string means none, which
+                  some download clients refuse.
                 type: string
               configContract:
                 description: |-
@@ -268,9 +269,9 @@ spec:
                 type: array
                 x-kubernetes-list-type: set
               urlBase:
-                description: urlBase is the base URL path for the download client
-                  (e.g., "/qbittorrent").
-                minLength: 1
+                description: |-
+                  urlBase is the base URL path for the download client (e.g., "/qbittorrent").
+                  An empty string means none.
                 type: string
               useSsl:
                 description: useSsl enables SSL/TLS for the download client connection.
@@ -303,6 +304,11 @@ spec:
                 && !has(self.usernameSecretRef) && !has(self.passwordSecretRef) &&
                 !has(self.apiKeySecretRef) : has(self.implementation) && has(self.protocol)
                 && has(self.host) && has(self.port)'
+            - message: SABnzbd, NZBGet, NZBVortex, rTorrent and uTorrent need a category
+              rule: '!has(self.category) || size(self.category) > 0 || !((has(self.appRef)
+                && self.appRef.kind == ''Sabnzbd'') || (has(self.implementation) &&
+                self.implementation in [''Sabnzbd'', ''Nzbget'', ''NzbVortex'', ''RTorrent'',
+                ''UTorrent'']))'
           status:
             description: status is the observed state of the SonarrDownloadClient.
             minProperties: 1

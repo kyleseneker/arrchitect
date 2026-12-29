@@ -155,6 +155,9 @@ type compatCase struct {
 	// verifyUpdate reads the application after that reconcile.
 	update       string
 	verifyUpdate func(t *testing.T)
+	// updateObjects are JSON patches applied with update to the fixture's
+	// objects, by kind.
+	updateObjects map[string]string
 	// newerFields are JSON pointers into the fixture's first document to
 	// fields an older supported release lacks; runs at older pins leave them
 	// out.
@@ -324,6 +327,14 @@ func checkUpdate(t *testing.T, tc compatCase, resources []resource, read isRead)
 	t.Helper()
 	patch := client.RawPatch(types.JSONPatchType, []byte(tc.update))
 	require.NoError(t, k8s.Patch(context.Background(), resources[0].newObjAt(t), patch), "updating")
+	for _, res := range resources[1:] {
+		obj := res.newObjAt(t)
+		kind := reflect.TypeOf(obj).Elem().Name()
+		if change, ok := tc.updateObjects[kind]; ok {
+			patch := client.RawPatch(types.JSONPatchType, []byte(change))
+			require.NoError(t, k8s.Patch(context.Background(), obj, patch), "updating the %s", kind)
+		}
+	}
 	tc.proxy.reset()
 	if !reconcileAll(t, resources, "update reconcile", false) {
 		t.Logf("requests during the update reconcile:\n%s", formatRequests(tc.proxy.all()))

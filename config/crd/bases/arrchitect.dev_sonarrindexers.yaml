@@ -76,9 +76,9 @@ spec:
               downloadClientName:
                 description: |-
                   downloadClientName names the download client that gets this indexer's
-                  releases, resolved against the app on each reconciliation. Left out, the
-                  app picks a client for the release's protocol.
-                minLength: 1
+                  releases, resolved against the app on each reconciliation. An empty string
+                  lets the app pick a client for the release's protocol, as it does for a new
+                  indexer.
                 type: string
               enable:
                 description: |-

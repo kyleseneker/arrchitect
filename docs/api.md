@@ -1153,8 +1153,8 @@ _Appears in:_
 | `host` _string_ | host is the hostname or IP of the download client. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `port` _integer_ | port is the port of the download client. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `useSsl` _boolean_ | useSsl enables SSL/TLS for the download client connection. |  | Optional: \{\} <br /> |
-| `urlBase` _string_ | urlBase is the base URL path for the download client (e.g., "/qbittorrent"). |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `category` _string_ | category is the download category to use. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `urlBase` _string_ | urlBase is the base URL path for the download client (e.g., "/qbittorrent").<br />An empty string means none. |  | Optional: \{\} <br /> |
+| `category` _string_ | category is the download category to use. An empty string means none, which<br />some download clients refuse. |  | Optional: \{\} <br /> |
 | `priority` _integer_ | priority is the download client priority. Lower values are higher priority.<br />A new download client gets 1. |  | Maximum: 50 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `removeCompletedDownloads` _boolean_ | removeCompletedDownloads controls whether completed downloads are removed.<br />A new download client removes them unless this is false. |  | Optional: \{\} <br /> |
 | `removeFailedDownloads` _boolean_ | removeFailedDownloads controls whether failed downloads are removed. A new<br />download client removes them unless this is false. |  | Optional: \{\} <br /> |
@@ -1333,7 +1333,7 @@ _Appears in:_
 | `enableRss` _boolean_ | enableRss enables RSS feed polling for this indexer. A new indexer<br />polls unless this or enable is false. |  | Optional: \{\} <br /> |
 | `enableAutomaticSearch` _boolean_ | enableAutomaticSearch enables automatic search for this indexer. A new<br />indexer searches unless this or enable is false. |  | Optional: \{\} <br /> |
 | `enableInteractiveSearch` _boolean_ | enableInteractiveSearch enables interactive (manual) search for this<br />indexer. A new indexer allows it unless this or enable is false. |  | Optional: \{\} <br /> |
-| `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. Left out, the<br />app picks a client for the release's protocol. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. An empty string<br />lets the app pick a client for the release's protocol, as it does for a new<br />indexer. |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
@@ -1842,8 +1842,8 @@ _Appears in:_
 | `host` _string_ | host is the hostname or IP of the download client. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `port` _integer_ | port is the port of the download client. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `useSsl` _boolean_ | useSsl enables SSL/TLS for the download client connection. |  | Optional: \{\} <br /> |
-| `urlBase` _string_ | urlBase is the base URL path for the download client (e.g., "/qbittorrent"). |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `category` _string_ | category is the download category to use. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `urlBase` _string_ | urlBase is the base URL path for the download client (e.g., "/qbittorrent").<br />An empty string means none. |  | Optional: \{\} <br /> |
+| `category` _string_ | category is the download category to use. An empty string means none, which<br />some download clients refuse. |  | Optional: \{\} <br /> |
 | `priority` _integer_ | priority is the download client priority. Lower values are higher priority.<br />A new download client gets 1. |  | Maximum: 50 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `removeCompletedDownloads` _boolean_ | removeCompletedDownloads controls whether completed downloads are removed.<br />A new download client removes them unless this is false. |  | Optional: \{\} <br /> |
 | `removeFailedDownloads` _boolean_ | removeFailedDownloads controls whether failed downloads are removed. A new<br />download client removes them unless this is false. |  | Optional: \{\} <br /> |
@@ -1972,7 +1972,7 @@ _Appears in:_
 | `enableRss` _boolean_ | enableRss enables RSS feed polling for this indexer. A new indexer<br />polls unless this or enable is false. |  | Optional: \{\} <br /> |
 | `enableAutomaticSearch` _boolean_ | enableAutomaticSearch enables automatic search for this indexer. A new<br />indexer searches unless this or enable is false. |  | Optional: \{\} <br /> |
 | `enableInteractiveSearch` _boolean_ | enableInteractiveSearch enables interactive (manual) search for this<br />indexer. A new indexer allows it unless this or enable is false. |  | Optional: \{\} <br /> |
-| `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. Left out, the<br />app picks a client for the release's protocol. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. An empty string<br />lets the app pick a client for the release's protocol, as it does for a new<br />indexer. |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
@@ -2036,7 +2036,7 @@ _Appears in:_
 | `skipFreeSpaceCheckWhenImporting` _boolean_ | skipFreeSpaceCheckWhenImporting skips free space check during import. |  | Optional: \{\} <br /> |
 | `enableMediaInfo` _boolean_ | enableMediaInfo enables media info scanning. |  | Optional: \{\} <br /> |
 | `useScriptImport` _boolean_ | useScriptImport imports with the script at scriptImportPath instead of<br />copying or hardlinking. |  | Optional: \{\} <br /> |
-| `scriptImportPath` _string_ | scriptImportPath is the script run for each import when useScriptImport<br />is on. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `scriptImportPath` _string_ | scriptImportPath is the script run for each import when useScriptImport<br />is on. An empty string means none. |  | Optional: \{\} <br /> |
 
 
 #### LidarrMetadataProfile
@@ -2075,7 +2075,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `metadataSource` _string_ | metadataSource is the URL of a metadata server Lidarr uses in place of<br />its own. Lidarr's UI doesn't show this setting. |  | MinLength: 1 <br />Pattern: `^https?://` <br />Optional: \{\} <br /> |
+| `metadataSource` _string_ | metadataSource is the URL of a metadata server Lidarr uses in place of<br />its own. An empty string means its own. Lidarr's UI doesn't show this<br />setting. |  | Pattern: `^$\|^https?://` <br />Optional: \{\} <br /> |
 | `writeAudioTags` _string_ | writeAudioTags is when Lidarr tags audio files with metadata: no, newFiles<br />for new downloads only, allFiles when files are first imported (altering<br />existing files), or sync to keep every file in sync with MusicBrainz. |  | Enum: [no newFiles allFiles sync] <br />Optional: \{\} <br /> |
 | `scrubAudioTags` _boolean_ | scrubAudioTags removes existing tags from files, leaving only those<br />Lidarr adds. |  | Optional: \{\} <br /> |
 | `embedCoverArt` _boolean_ | embedCoverArt embeds album art into audio files when Lidarr writes tags. |  | Optional: \{\} <br /> |
@@ -3060,8 +3060,8 @@ _Appears in:_
 | `host` _string_ | host is the hostname or IP of the download client. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `port` _integer_ | port is the port of the download client. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `useSsl` _boolean_ | useSsl enables SSL/TLS for the download client connection. |  | Optional: \{\} <br /> |
-| `urlBase` _string_ | urlBase is the base URL path for the download client (e.g., "/qbittorrent"). |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `category` _string_ | category is the download category for grabs that categories doesn't map. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `urlBase` _string_ | urlBase is the base URL path for the download client (e.g., "/qbittorrent").<br />An empty string means none. |  | Optional: \{\} <br /> |
+| `category` _string_ | category is the download category for grabs that categories doesn't map. An<br />empty string means none, which some download clients refuse. |  | Optional: \{\} <br /> |
 | `priority` _integer_ | priority is the download client priority. Lower values are higher priority. |  | Maximum: 50 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `usernameSecretRef` _[SecretKeyRef](#secretkeyref)_ | usernameSecretRef references a Secret containing the username for authentication. |  | Optional: \{\} <br /> |
 | `passwordSecretRef` _[SecretKeyRef](#secretkeyref)_ | passwordSecretRef references a Secret containing the password for authentication. |  | Optional: \{\} <br /> |
@@ -3717,8 +3717,8 @@ _Appears in:_
 | `host` _string_ | host is the hostname or IP of the download client. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `port` _integer_ | port is the port of the download client. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `useSsl` _boolean_ | useSsl enables SSL/TLS for the download client connection. |  | Optional: \{\} <br /> |
-| `urlBase` _string_ | urlBase is the base URL path for the download client (e.g., "/qbittorrent"). |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `category` _string_ | category is the download category to use. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `urlBase` _string_ | urlBase is the base URL path for the download client (e.g., "/qbittorrent").<br />An empty string means none. |  | Optional: \{\} <br /> |
+| `category` _string_ | category is the download category to use. An empty string means none, which<br />some download clients refuse. |  | Optional: \{\} <br /> |
 | `priority` _integer_ | priority is the download client priority. Lower values are higher priority.<br />A new download client gets 1. |  | Maximum: 50 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `removeCompletedDownloads` _boolean_ | removeCompletedDownloads controls whether completed downloads are removed.<br />A new download client removes them unless this is false. |  | Optional: \{\} <br /> |
 | `removeFailedDownloads` _boolean_ | removeFailedDownloads controls whether failed downloads are removed. A new<br />download client removes them unless this is false. |  | Optional: \{\} <br /> |
@@ -3839,7 +3839,7 @@ _Appears in:_
 | `preferIndexerFlags` _boolean_ | preferIndexerFlags prefers releases with indexer flags. |  | Optional: \{\} <br /> |
 | `availabilityDelay` _integer_ | availabilityDelay is the number of days to wait after a movie is available before searching. |  | Optional: \{\} <br /> |
 | `allowHardcodedSubs` _boolean_ | allowHardcodedSubs allows importing releases with hardcoded subtitles. |  | Optional: \{\} <br /> |
-| `whitelistedHardcodedSubs` _string_ | whitelistedHardcodedSubs is a comma-separated list of subtitle languages to allow when hardcoded. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `whitelistedHardcodedSubs` _string_ | whitelistedHardcodedSubs is a comma-separated list of subtitle languages to<br />allow when hardcoded. An empty string means none. |  | Optional: \{\} <br /> |
 
 
 #### RadarrIndexerSpec
@@ -3867,7 +3867,7 @@ _Appears in:_
 | `enableRss` _boolean_ | enableRss enables RSS feed polling for this indexer. A new indexer<br />polls unless this or enable is false. |  | Optional: \{\} <br /> |
 | `enableAutomaticSearch` _boolean_ | enableAutomaticSearch enables automatic search for this indexer. A new<br />indexer searches unless this or enable is false. |  | Optional: \{\} <br /> |
 | `enableInteractiveSearch` _boolean_ | enableInteractiveSearch enables interactive (manual) search for this<br />indexer. A new indexer allows it unless this or enable is false. |  | Optional: \{\} <br /> |
-| `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. Left out, the<br />app picks a client for the release's protocol. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. An empty string<br />lets the app pick a client for the release's protocol, as it does for a new<br />indexer. |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
@@ -3931,7 +3931,7 @@ _Appears in:_
 | `chmodFolder` _string_ | chmodFolder is the octal mode, such as 755, given to media folders<br />when setPermissionsLinux is on. Files get it without the execute bits. |  | MinLength: 3 <br />Pattern: `^[0-7]\{3,4\}$` <br />Optional: \{\} <br /> |
 | `chownGroup` _string_ | chownGroup is the group name or gid given to imported files when<br />setPermissionsLinux is on. An empty string leaves the group alone. |  | Optional: \{\} <br /> |
 | `useScriptImport` _boolean_ | useScriptImport imports with the script at scriptImportPath instead of<br />copying or hardlinking. |  | Optional: \{\} <br /> |
-| `scriptImportPath` _string_ | scriptImportPath is the script run for each import when useScriptImport<br />is on. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `scriptImportPath` _string_ | scriptImportPath is the script run for each import when useScriptImport<br />is on. An empty string means none. |  | Optional: \{\} <br /> |
 
 
 #### RadarrMetadataConfig
@@ -4128,7 +4128,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `metadataSource` _string_ | metadataSource is the URL of a metadata server Readarr uses in place of<br />its own, such as a replacement for the retired official one. |  | MinLength: 1 <br />Pattern: `^https?://` <br />Required: \{\} <br /> |
+| `metadataSource` _string_ | metadataSource is the URL of a metadata server Readarr uses in place of<br />its own, such as a replacement for the retired official one. An empty string<br />means its own. |  | Pattern: `^$\|^https?://` <br />Required: \{\} <br /> |
 
 
 #### ReadarrDownloadClient
@@ -4195,8 +4195,8 @@ _Appears in:_
 | `host` _string_ | host is the hostname or IP of the download client. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `port` _integer_ | port is the port of the download client. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `useSsl` _boolean_ | useSsl enables SSL/TLS for the download client connection. |  | Optional: \{\} <br /> |
-| `urlBase` _string_ | urlBase is the base URL path for the download client (e.g., "/qbittorrent"). |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `category` _string_ | category is the download category to use. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `urlBase` _string_ | urlBase is the base URL path for the download client (e.g., "/qbittorrent").<br />An empty string means none. |  | Optional: \{\} <br /> |
+| `category` _string_ | category is the download category to use. An empty string means none, which<br />some download clients refuse. |  | Optional: \{\} <br /> |
 | `priority` _integer_ | priority is the download client priority. Lower values are higher priority.<br />A new download client gets 1. |  | Maximum: 50 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `removeCompletedDownloads` _boolean_ | removeCompletedDownloads controls whether completed downloads are removed.<br />A new download client removes them unless this is false. |  | Optional: \{\} <br /> |
 | `removeFailedDownloads` _boolean_ | removeFailedDownloads controls whether failed downloads are removed. A new<br />download client removes them unless this is false. |  | Optional: \{\} <br /> |
@@ -4325,7 +4325,7 @@ _Appears in:_
 | `enableRss` _boolean_ | enableRss enables RSS feed polling for this indexer. A new indexer<br />polls unless this or enable is false. |  | Optional: \{\} <br /> |
 | `enableAutomaticSearch` _boolean_ | enableAutomaticSearch enables automatic search for this indexer. A new<br />indexer searches unless this or enable is false. |  | Optional: \{\} <br /> |
 | `enableInteractiveSearch` _boolean_ | enableInteractiveSearch enables interactive (manual) search for this<br />indexer. A new indexer allows it unless this or enable is false. |  | Optional: \{\} <br /> |
-| `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. Left out, the<br />app picks a client for the release's protocol. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. An empty string<br />lets the app pick a client for the release's protocol, as it does for a new<br />indexer. |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
@@ -4656,7 +4656,7 @@ _Appears in:_
 | `enabled` _boolean_ | enabled turns the profile on. A new profile is enabled unless this is<br />false. |  | Optional: \{\} <br /> |
 | `required` _string array_ | required are terms a release must contain at least one of. A term between<br />slashes is a regular expression. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
 | `ignored` _string array_ | ignored are terms a release must not contain. A term between slashes is a<br />regular expression. |  | items:MinLength: 1 <br />Optional: \{\} <br /> |
-| `indexerName` _string_ | indexerName limits the profile to releases from one indexer, resolved by<br />name against the app on each reconciliation. Left out, the profile applies<br />to every indexer. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `indexerName` _string_ | indexerName limits the profile to releases from one indexer, resolved by<br />name against the app on each reconciliation. An empty string applies it to<br />every indexer, as a new profile does. |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation; the profile applies to series or movies with any of them.<br />A missing or ambiguous label blocks writes, and an empty list clears the<br />tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 
 
@@ -5420,8 +5420,8 @@ _Appears in:_
 | `host` _string_ | host is the hostname or IP of the download client. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `port` _integer_ | port is the port of the download client. |  | Maximum: 65535 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `useSsl` _boolean_ | useSsl enables SSL/TLS for the download client connection. |  | Optional: \{\} <br /> |
-| `urlBase` _string_ | urlBase is the base URL path for the download client (e.g., "/qbittorrent"). |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `category` _string_ | category is the download category to use. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `urlBase` _string_ | urlBase is the base URL path for the download client (e.g., "/qbittorrent").<br />An empty string means none. |  | Optional: \{\} <br /> |
+| `category` _string_ | category is the download category to use. An empty string means none, which<br />some download clients refuse. |  | Optional: \{\} <br /> |
 | `priority` _integer_ | priority is the download client priority. Lower values are higher priority.<br />A new download client gets 1. |  | Maximum: 50 <br />Minimum: 1 <br />Optional: \{\} <br /> |
 | `removeCompletedDownloads` _boolean_ | removeCompletedDownloads controls whether completed downloads are removed.<br />A new download client removes them unless this is false. |  | Optional: \{\} <br /> |
 | `removeFailedDownloads` _boolean_ | removeFailedDownloads controls whether failed downloads are removed. A new<br />download client removes them unless this is false. |  | Optional: \{\} <br /> |
@@ -5568,7 +5568,7 @@ _Appears in:_
 | `enableRss` _boolean_ | enableRss enables RSS feed polling for this indexer. A new indexer<br />polls unless this or enable is false. |  | Optional: \{\} <br /> |
 | `enableAutomaticSearch` _boolean_ | enableAutomaticSearch enables automatic search for this indexer. A new<br />indexer searches unless this or enable is false. |  | Optional: \{\} <br /> |
 | `enableInteractiveSearch` _boolean_ | enableInteractiveSearch enables interactive (manual) search for this<br />indexer. A new indexer allows it unless this or enable is false. |  | Optional: \{\} <br /> |
-| `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. Left out, the<br />app picks a client for the release's protocol. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `downloadClientName` _string_ | downloadClientName names the download client that gets this indexer's<br />releases, resolved against the app on each reconciliation. An empty string<br />lets the app pick a client for the release's protocol, as it does for a new<br />indexer. |  | Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation. A missing or ambiguous label blocks writes, and an empty<br />list clears the tags. |  | items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 | `fields` _[ConfigField](#configfield) array_ | fields defines the indexer's configuration fields (e.g., baseUrl, apiKey, categories). |  | MaxProperties: 2 <br />Optional: \{\} <br /> |
 
@@ -5631,7 +5631,7 @@ _Appears in:_
 | `chownGroup` _string_ | chownGroup is the group name or gid given to imported files when<br />setPermissionsLinux is on. An empty string leaves the group alone. |  | Optional: \{\} <br /> |
 | `autoUnmonitorPreviouslyDownloadedEpisodes` _boolean_ | autoUnmonitorPreviouslyDownloadedEpisodes unmonitors episodes deleted from<br />disk. |  | Optional: \{\} <br /> |
 | `useScriptImport` _boolean_ | useScriptImport imports with the script at scriptImportPath instead of<br />copying or hardlinking. |  | Optional: \{\} <br /> |
-| `scriptImportPath` _string_ | scriptImportPath is the script run for each import when useScriptImport<br />is on. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `scriptImportPath` _string_ | scriptImportPath is the script run for each import when useScriptImport<br />is on. An empty string means none. |  | Optional: \{\} <br /> |
 
 
 #### SonarrNaming
@@ -5651,7 +5651,7 @@ _Appears in:_
 | `renameEpisodes` _boolean_ | renameEpisodes enables automatic episode file renaming. |  | Optional: \{\} <br /> |
 | `replaceIllegalCharacters` _boolean_ | replaceIllegalCharacters replaces illegal characters in filenames. |  | Optional: \{\} <br /> |
 | `colonReplacementFormat` _string_ | colonReplacementFormat defines how colons are replaced in filenames:<br />custom uses customColonReplacementFormat. |  | Enum: [delete dash spaceDash spaceDashSpace smart custom] <br />Optional: \{\} <br /> |
-| `customColonReplacementFormat` _string_ | customColonReplacementFormat replaces each colon when<br />colonReplacementFormat is custom. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `customColonReplacementFormat` _string_ | customColonReplacementFormat replaces each colon when<br />colonReplacementFormat is custom. An empty string removes it. |  | Optional: \{\} <br /> |
 | `multiEpisodeStyle` _string_ | multiEpisodeStyle defines how multi-episode files are named: extend<br />(S01E01-02-03), duplicate (S01E01.S01E02), repeat (S01E01E02E03), scene<br />(S01E01-E02-E03), range (S01E01-03) or prefixedRange (S01E01-E03). |  | Enum: [extend duplicate repeat scene range prefixedRange] <br />Optional: \{\} <br /> |
 | `standardEpisodeFormat` _string_ | standardEpisodeFormat is the naming format for standard episodes. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `dailyEpisodeFormat` _string_ | dailyEpisodeFormat is the naming format for daily episodes. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -6063,7 +6063,7 @@ _Appears in:_
 | `enabled` _boolean_ | enabled turns the profile on. A new profile is enabled unless this is<br />false. |  | Optional: \{\} <br /> |
 | `required` _string array_ | required are terms a release must contain at least one of. A term between<br />slashes is a regular expression. |  | MaxItems: 100 <br />items:MaxLength: 256 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
 | `ignored` _string array_ | ignored are terms a release must not contain. A term between slashes is a<br />regular expression. |  | MaxItems: 100 <br />items:MaxLength: 256 <br />items:MinLength: 1 <br />Optional: \{\} <br /> |
-| `indexerName` _string_ | indexerName limits the profile to releases from one indexer, resolved by<br />name against the app on each reconciliation. Left out, the profile applies<br />to every indexer. |  | MaxLength: 256 <br />MinLength: 1 <br />Optional: \{\} <br /> |
+| `indexerName` _string_ | indexerName limits the profile to releases from one indexer, resolved by<br />name against the app on each reconciliation. Left out or empty, the profile<br />applies to every indexer. |  | MaxLength: 256 <br />Optional: \{\} <br /> |
 | `tagLabels` _string array_ | tagLabels references tags by label, resolved against the app on each<br />reconciliation; the profile applies to artists or authors with any of<br />them. Left out, it applies to all of them. |  | MaxItems: 20 <br />items:MaxLength: 256 <br />items:Pattern: `^[a-zA-Z0-9-]+$` <br />Optional: \{\} <br /> |
 
 

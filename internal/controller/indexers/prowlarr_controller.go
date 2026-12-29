@@ -190,14 +190,14 @@ func (r *ProwlarrReconciler) resolveDownloadClients(ctx context.Context, config 
 				return nil, fmt.Errorf("downloadClients(%s): appRef: %w", dc.Name, err)
 			}
 			dc.Implementation, dc.Protocol = target.Implementation, target.Protocol
-			dc.Host, dc.Port, dc.UseSSL, dc.URLBase = target.Host, target.Port, &target.TLS, target.Base
+			dc.Host, dc.Port, dc.UseSSL, dc.URLBase = target.Host, target.Port, &target.TLS, &target.Base
 			dc.UsernameSecretRef, dc.PasswordSecretRef, dc.APIKeySecretRef = &target.UsernameSecretRef, &target.PasswordSecretRef, &target.APIKeySecretRef
 		}
 		if dc.Host == "" {
 			return nil, failure.InvalidConfig.Errorf("downloadClients(%s): set appRef or host", dc.Name)
 		}
 		conn := provider.DownloadClientConnection{
-			Host: dc.Host, Port: dc.Port, UseSSL: dc.UseSSL, URLBase: dc.URLBase, ClearURLBase: dc.AppRef != nil,
+			Host: dc.Host, Port: dc.Port, UseSSL: dc.UseSSL, URLBase: dc.URLBase,
 			CategoryField: "category", Category: dc.Category,
 		}
 		for _, cred := range []struct {

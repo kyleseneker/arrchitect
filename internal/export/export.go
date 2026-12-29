@@ -711,8 +711,11 @@ func (r *reader) resources(spec map[string]any, resources []resource) error {
 // downloadClientConnection moves a download client's connection out of its
 // fields into dc: host, port, useSsl, urlBase and category as they are, and
 // the credentials as Secret references, holding the value when the app shows
-// it. It returns the fields it moved.
-func (r *reader) downloadClientConnection(dc, item map[string]any, categoryField string) map[string]bool {
+// it. An empty urlBase or category is kept only where a new download client
+// would get another. It returns the fields it moved.
+func (r *reader) downloadClientConnection(
+	dc, item map[string]any, defaults map[string]map[string]any, categoryField string,
+) map[string]bool {
 	name, _ := item["name"].(string)
 	values := fieldValues(item)
 	credential := func(field, ref, key string) {
@@ -730,12 +733,16 @@ func (r *reader) downloadClientConnection(dc, item map[string]any, categoryField
 			dc[key] = v
 		}
 	}
-	if v, _ := values["urlBase"].(string); v != "" {
-		dc["urlBase"] = v
+	impl, _ := item["implementation"].(string)
+	text := func(field, key string, takesEmpty bool) {
+		value, isText := values[key].(string)
+		fallback, _ := defaults[impl][key].(string)
+		if value != "" || (isText && takesEmpty && fallback != "") {
+			dc[field] = value
+		}
 	}
-	if v, _ := values[categoryField].(string); v != "" {
-		dc["category"] = v
-	}
+	text("urlBase", "urlBase", true)
+	text("category", categoryField, !provider.NeedsCategory[impl])
 	credential("username", "usernameSecretRef", "username")
 	credential("password", "passwordSecretRef", "password")
 	credential("apiKey", "apiKeySecretRef", "api-key")

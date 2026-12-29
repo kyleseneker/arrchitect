@@ -17,7 +17,7 @@ func BuildDownloadClientPayload(
 	}
 
 	conn := provider.DownloadClientConnection{
-		Host: dc.Host, Port: dc.Port, UseSSL: dc.UseSSL, URLBase: dc.URLBase, ClearURLBase: dc.AppRef != (commonv1alpha1.AppRef{}),
+		Host: dc.Host, Port: dc.Port, UseSSL: dc.UseSSL, URLBase: dc.URLBase,
 		CategoryField: categoryField, Category: dc.Category,
 		Username: secrets.Username, Password: secrets.Password, APIKey: secrets.APIKey,
 	}

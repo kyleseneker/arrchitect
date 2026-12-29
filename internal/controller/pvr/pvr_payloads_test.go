@@ -59,12 +59,12 @@ func TestBuildDownloadClientPayload(t *testing.T) {
 			name: "all options set",
 			dc: commonv1alpha1.DownloadClient{
 				Name: "qBit", Protocol: "torrent", Implementation: "QBittorrent",
-				Host: "qbit", Port: 8080, Category: "movies",
+				Host: "qbit", Port: 8080, Category: new("movies"),
 				Enable: new(false), Priority: int32(5),
 				RemoveCompletedDownloads: new(false),
 				RemoveFailedDownloads:    new(false),
 				UseSSL:                   new(true),
-				URLBase:                  "/qbt",
+				URLBase:                  new("/qbt"),
 				ConfigContract:           "CustomContract",
 			},
 			tags:          []int{1, 2},
@@ -95,7 +95,7 @@ func TestBuildDownloadClientPayload(t *testing.T) {
 			name: "with secrets",
 			dc: commonv1alpha1.DownloadClient{
 				Name: "qBit", Protocol: "torrent", Implementation: "QBittorrent",
-				Host: "qbit", Port: 8080, Category: "tv",
+				Host: "qbit", Port: 8080, Category: new("tv"),
 			},
 			secrets:       DownloadClientResolvedSecrets{Username: "admin", Password: "pass123", APIKey: "key123"},
 			categoryField: "tvCategory",
@@ -114,7 +114,7 @@ func TestBuildDownloadClientPayload(t *testing.T) {
 			name: "extra fields skip known fields",
 			dc: commonv1alpha1.DownloadClient{
 				Name: "qBit", Protocol: "torrent", Implementation: "QBittorrent",
-				Host: "qbit", Port: 8080, Category: "tv",
+				Host: "qbit", Port: 8080, Category: new("tv"),
 				Fields: []commonv1alpha1.ConfigField{
 					{Name: "host", Value: rawValue(`"should-be-ignored"`)},
 					{Name: "initialState", Value: rawValue(`0`)},

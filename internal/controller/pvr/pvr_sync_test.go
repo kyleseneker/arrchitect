@@ -100,8 +100,8 @@ func TestItemsNameWhatTheSamePassCreates(t *testing.T) {
 	hc := app.client(t)
 	opts := Options{
 		DownloadClients: []commonv1alpha1.DownloadClient{{Name: "SAB", Protocol: "usenet", Implementation: "Sabnzbd", Host: "sab", Port: 8080}},
-		Indexers:        []commonv1alpha1.Indexer{{Name: "Geek", Protocol: "usenet", Implementation: "Newznab", DownloadClientName: "SAB"}},
-		ReleaseProfiles: []commonv1alpha1.ReleaseProfile{{Name: "No x265", Ignored: []string{"x265"}, IndexerName: "Geek"}},
+		Indexers:        []commonv1alpha1.Indexer{{Name: "Geek", Protocol: "usenet", Implementation: "Newznab", DownloadClientName: new("SAB")}},
+		ReleaseProfiles: []commonv1alpha1.ReleaseProfile{{Name: "No x265", Ignored: []string{"x265"}, IndexerName: new("Geek")}},
 	}
 
 	result := reconcileOnce(context.Background(), hc, opts, engine.SyncPolicy{}, nil)
@@ -115,8 +115,8 @@ func TestObserveNamesWhatTheSamePassWouldCreate(t *testing.T) {
 	hc := app.client(t)
 	opts := Options{
 		DownloadClients: []commonv1alpha1.DownloadClient{{Name: "SAB", Protocol: "usenet", Implementation: "Sabnzbd", Host: "sab", Port: 8080}},
-		Indexers:        []commonv1alpha1.Indexer{{Name: "Geek", Protocol: "usenet", Implementation: "Newznab", DownloadClientName: "SAB"}},
-		ReleaseProfiles: []commonv1alpha1.ReleaseProfile{{Name: "No x265", Ignored: []string{"x265"}, IndexerName: "Geek"}},
+		Indexers:        []commonv1alpha1.Indexer{{Name: "Geek", Protocol: "usenet", Implementation: "Newznab", DownloadClientName: new("SAB")}},
+		ReleaseProfiles: []commonv1alpha1.ReleaseProfile{{Name: "No x265", Ignored: []string{"x265"}, IndexerName: new("Geek")}},
 	}
 
 	result := reconcileOnce(context.Background(), hc, opts, engine.SyncPolicy{Observe: true}, nil)
@@ -248,6 +248,38 @@ func TestSectionsSendAnEmptyRecycleBin(t *testing.T) {
 	assert.Equal(t, map[string]any{"recycleBin": ""}, sections["mediaManagement"], "an empty recycleBin turns it off")
 }
 
+func TestSectionsSendTextSetEmpty(t *testing.T) {
+	for _, tt := range []struct {
+		spec any
+		want map[string]any
+	}{
+		{pvrv1alpha1.SonarrSpec{
+			MediaManagement: &pvrv1alpha1.SonarrMediaManagement{ScriptImportPath: new("")},
+			Naming:          &pvrv1alpha1.SonarrNaming{CustomColonReplacementFormat: new("")},
+		}, map[string]any{
+			"mediaManagement": map[string]any{"scriptImportPath": ""}, "naming": map[string]any{"customColonReplacementFormat": ""},
+		}},
+		{pvrv1alpha1.RadarrSpec{
+			MediaManagement: &pvrv1alpha1.RadarrMediaManagement{ScriptImportPath: new("")},
+			IndexerConfig:   &pvrv1alpha1.RadarrIndexerConfig{WhitelistedHardcodedSubs: new("")},
+		}, map[string]any{
+			"mediaManagement": map[string]any{"scriptImportPath": ""}, "indexerConfig": map[string]any{"whitelistedHardcodedSubs": ""},
+		}},
+		{pvrv1alpha1.LidarrSpec{
+			MediaManagement:  &pvrv1alpha1.LidarrMediaManagement{ScriptImportPath: new("")},
+			MetadataProvider: &pvrv1alpha1.LidarrMetadataProvider{MetadataSource: new("")},
+		}, map[string]any{
+			"mediaManagement": map[string]any{"scriptImportPath": ""}, "metadataProvider": map[string]any{"metadataSource": ""},
+		}},
+		{pvrv1alpha1.ReadarrSpec{Development: pvrv1alpha1.ReadarrDevelopment{MetadataSource: new("")}},
+			map[string]any{"development": map[string]any{"metadataSource": ""}}},
+	} {
+		sections, err := Sections(tt.spec, nil)
+		require.NoError(t, err)
+		assert.Equal(t, tt.want, sections)
+	}
+}
+
 func TestSectionsNumberSonarrNamingChoices(t *testing.T) {
 	spec := pvrv1alpha1.SonarrSpec{Naming: &pvrv1alpha1.SonarrNaming{ColonReplacementFormat: "smart", MultiEpisodeStyle: "prefixedRange"}}
 	sections, err := Sections(spec, Sonarr.Choices)
@@ -255,7 +287,7 @@ func TestSectionsNumberSonarrNamingChoices(t *testing.T) {
 	assert.Equal(t, map[string]any{"colonReplacementFormat": 4, "multiEpisodeStyle": 5}, sections["naming"])
 
 	sections, err = Sections(pvrv1alpha1.SonarrSpec{Naming: &pvrv1alpha1.SonarrNaming{
-		ColonReplacementFormat: "custom", CustomColonReplacementFormat: " -",
+		ColonReplacementFormat: "custom", CustomColonReplacementFormat: new(" -"),
 	}}, Sonarr.Choices)
 	require.NoError(t, err)
 	assert.Equal(t, map[string]any{"colonReplacementFormat": 5, "customColonReplacementFormat": " -"}, sections["naming"])
@@ -267,7 +299,7 @@ func TestSectionsNumberSonarrNamingChoices(t *testing.T) {
 func TestSectionsCarryReadarrsMetadataAndDevelopment(t *testing.T) {
 	sections, err := Sections(pvrv1alpha1.ReadarrSpec{
 		MetadataProvider: &pvrv1alpha1.ReadarrMetadataProvider{WriteBookTags: "sync", UpdateCovers: new(true)},
-		Development:      pvrv1alpha1.ReadarrDevelopment{MetadataSource: "https://api.bookinfo.pro"},
+		Development:      pvrv1alpha1.ReadarrDevelopment{MetadataSource: new("https://api.bookinfo.pro")},
 	}, Readarr.Choices)
 	require.NoError(t, err)
 	assert.Equal(t, map[string]any{"writeBookTags": "sync", "updateCovers": true}, sections["metadataProvider"])
@@ -531,6 +563,51 @@ func TestRemotePathMappingLifecycle(t *testing.T) {
 	require.Equal(t, "manual", app.items["remotepathmapping"][0]["host"])
 }
 
+func TestReferencesAndConnectionsSetEmptyAreCleared(t *testing.T) {
+	app := &rebuildAPI{items: map[string][]map[string]any{
+		"downloadclient": {{
+			"id": float64(1), "name": "qBit", "protocol": "torrent", "implementation": "QBittorrent", "configContract": "QBittorrentSettings",
+			"fields": []any{
+				map[string]any{"name": "host", "value": "qbit"},
+				map[string]any{"name": "port", "value": float64(8080)},
+				map[string]any{"name": "urlBase", "value": "/qbt"},
+				map[string]any{"name": "tvCategory", "value": "tv"},
+			},
+		}},
+		"indexer": {{
+			"id": float64(2), "name": "Geek", "protocol": "usenet", "implementation": "Newznab", "configContract": "NewznabSettings",
+			"downloadClientId": float64(1), "fields": []any{},
+		}},
+		"releaseprofile": {{
+			"id": float64(3), "name": "No x265", "ignored": []any{"x265"}, "indexerId": float64(2),
+		}},
+	}}
+	hc := app.client(t)
+	opts := Options{
+		App: Sonarr,
+		DownloadClients: []commonv1alpha1.DownloadClient{{
+			Name: "qBit", Protocol: "torrent", Implementation: "QBittorrent", Host: "qbit", Port: 8080, URLBase: new(""), Category: new(""),
+		}},
+		Indexers:        []commonv1alpha1.Indexer{{Name: "Geek", Protocol: "usenet", Implementation: "Newznab", DownloadClientName: new("")}},
+		ReleaseProfiles: []commonv1alpha1.ReleaseProfile{{Name: "No x265", Ignored: []string{"x265"}, IndexerName: new("")}},
+	}
+
+	require.Empty(t, reconcileOnce(context.Background(), hc, opts, engine.SyncPolicy{}, nil).Errors)
+
+	assert.Equal(t, []any{
+		map[string]any{"name": "host", "value": "qbit"},
+		map[string]any{"name": "port", "value": float64(8080)},
+		map[string]any{"name": "urlBase", "value": ""},
+		map[string]any{"name": "tvCategory", "value": ""},
+	}, app.items["downloadclient"][0]["fields"])
+	assert.InDelta(t, 0, app.items["indexer"][0]["downloadClientId"], 0)
+	assert.InDelta(t, 0, app.items["releaseprofile"][0]["indexerId"], 0)
+
+	app.writes = nil
+	require.Empty(t, reconcileOnce(context.Background(), hc, opts, engine.SyncPolicy{}, nil).Errors)
+	assert.Empty(t, app.writes, "a cleared setting is written again")
+}
+
 // Readarr was made from Lidarr and still calls the field musicCategory.
 func TestReadarrDownloadClientCategoryIsMusicCategory(t *testing.T) {
 	app := &rebuildAPI{items: map[string][]map[string]any{"downloadclient": {{
@@ -544,7 +621,7 @@ func TestReadarrDownloadClientCategoryIsMusicCategory(t *testing.T) {
 
 	hc := app.client(t)
 	opts := Options{App: Readarr, DownloadClients: []commonv1alpha1.DownloadClient{{
-		Name: "qBit", Protocol: "torrent", Implementation: "QBittorrent", Host: "qbit", Port: 8080, Category: "books",
+		Name: "qBit", Protocol: "torrent", Implementation: "QBittorrent", Host: "qbit", Port: 8080, Category: new("books"),
 	}}}
 
 	require.Empty(t, reconcileOnce(context.Background(), hc, opts, engine.SyncPolicy{}, nil).Errors)
@@ -875,7 +952,7 @@ func messages(errs []error) []string {
 func TestUnnamedReleaseProfilesWithTheSameContentAreRefused(t *testing.T) {
 	err := checkUnnamedReleaseProfiles(unnamedReleaseProfiles([]commonv1alpha1.UnnamedReleaseProfile{
 		{Required: []string{"FLAC", "24bit"}},
-		{Required: []string{"FLAC"}, IndexerName: "Geek"},
+		{Required: []string{"FLAC"}, IndexerName: new("Geek")},
 		{Required: []string{"24bit", "FLAC"}, Enabled: new(false)},
 	}))
 	require.Error(t, err)

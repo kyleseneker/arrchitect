@@ -80,7 +80,7 @@ func sonarrDownloadClient() *pvrv1alpha1.SonarrDownloadClient {
 			DeletionPolicy: reconciler.DeletionPolicyDelete,
 			DownloadClient: commonv1alpha1.DownloadClient{
 				Name: "qBittorrent", Protocol: "torrent", Implementation: "QBittorrent",
-				Host: "qbittorrent", Port: 8080, Category: "tv",
+				Host: "qbittorrent", Port: 8080, Category: new("tv"),
 			},
 		},
 	}
@@ -924,7 +924,7 @@ func reconcileIndexerWithClient(t *testing.T, clientName string) (*fakeArr, *pvr
 		Spec: pvrv1alpha1.SonarrIndexerSpec{
 			SonarrRef: commonv1alpha1.LocalObjectReference{Name: "tv"},
 			Indexer: commonv1alpha1.Indexer{
-				Name: "NZBgeek", Protocol: "usenet", Implementation: "Newznab", DownloadClientName: clientName,
+				Name: "NZBgeek", Protocol: "usenet", Implementation: "Newznab", DownloadClientName: new(clientName),
 			},
 		},
 	}
@@ -1174,7 +1174,7 @@ func TestObjectDownloadClientAppRefUsesTheReferencedClient(t *testing.T) {
 		t.Run(tt.kind, func(t *testing.T) {
 			fa, url := newFakeArr(t, "v3", nil)
 			dc := sonarrDownloadClient()
-			dc.Spec.DownloadClient = commonv1alpha1.DownloadClient{Name: "client", Category: "tv",
+			dc.Spec.DownloadClient = commonv1alpha1.DownloadClient{Name: "client", Category: new("tv"),
 				AppRef: commonv1alpha1.AppRef{Kind: tt.kind, Name: tt.target.GetName()}}
 
 			got := reconcileDownloadClient(t, secret.DeepCopy(), sonarrInstanceAt(url, nil), dc, tt.target)

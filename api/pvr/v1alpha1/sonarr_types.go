@@ -214,6 +214,7 @@ type SonarrImportList struct {
 }
 
 // SonarrMediaManagement configures how Sonarr handles media files.
+// +kubebuilder:validation:XValidation:rule="!has(self.useScriptImport) || !self.useScriptImport || !has(self.scriptImportPath) || size(self.scriptImportPath) > 0",message="useScriptImport needs a scriptImportPath"
 type SonarrMediaManagement struct {
 	// copyUsingHardlinks uses hardlinks instead of copies when importing.
 	// +optional
@@ -305,10 +306,9 @@ type SonarrMediaManagement struct {
 	UseScriptImport *bool `json:"useScriptImport,omitempty"`
 
 	// scriptImportPath is the script run for each import when useScriptImport
-	// is on.
+	// is on. An empty string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ScriptImportPath string `json:"scriptImportPath,omitempty"`
+	ScriptImportPath *string `json:"scriptImportPath,omitempty"`
 }
 
 // SonarrNaming configures episode and folder naming conventions.
@@ -328,10 +328,9 @@ type SonarrNaming struct {
 	ColonReplacementFormat string `json:"colonReplacementFormat,omitempty"`
 
 	// customColonReplacementFormat replaces each colon when
-	// colonReplacementFormat is custom.
+	// colonReplacementFormat is custom. An empty string removes it.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	CustomColonReplacementFormat string `json:"customColonReplacementFormat,omitempty"`
+	CustomColonReplacementFormat *string `json:"customColonReplacementFormat,omitempty"`
 
 	// multiEpisodeStyle defines how multi-episode files are named: extend
 	// (S01E01-02-03), duplicate (S01E01.S01E02), repeat (S01E01E02E03), scene

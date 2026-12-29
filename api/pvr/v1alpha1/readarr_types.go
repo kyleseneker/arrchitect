@@ -544,11 +544,11 @@ type ReadarrMetadataProvider struct {
 // page.
 type ReadarrDevelopment struct {
 	// metadataSource is the URL of a metadata server Readarr uses in place of
-	// its own, such as a replacement for the retired official one.
+	// its own, such as a replacement for the retired official one. An empty string
+	// means its own.
 	// +required
-	// +kubebuilder:validation:Pattern=`^https?://`
-	// +kubebuilder:validation:MinLength=1
-	MetadataSource string `json:"metadataSource,omitempty"`
+	// +kubebuilder:validation:Pattern=`^$|^https?://`
+	MetadataSource *string `json:"metadataSource,omitempty"`
 }
 
 // ReadarrStatus defines the observed state of Readarr.

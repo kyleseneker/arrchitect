@@ -290,6 +290,16 @@ func (in *DownloadClient) DeepCopyInto(out *DownloadClient) {
 		*out = new(bool)
 		**out = **in
 	}
+	if in.URLBase != nil {
+		in, out := &in.URLBase, &out.URLBase
+		*out = new(string)
+		**out = **in
+	}
+	if in.Category != nil {
+		in, out := &in.Category, &out.Category
+		*out = new(string)
+		**out = **in
+	}
 	if in.RemoveCompletedDownloads != nil {
 		in, out := &in.RemoveCompletedDownloads, &out.RemoveCompletedDownloads
 		*out = new(bool)
@@ -395,6 +405,11 @@ func (in *Indexer) DeepCopyInto(out *Indexer) {
 	if in.EnableInteractiveSearch != nil {
 		in, out := &in.EnableInteractiveSearch, &out.EnableInteractiveSearch
 		*out = new(bool)
+		**out = **in
+	}
+	if in.DownloadClientName != nil {
+		in, out := &in.DownloadClientName, &out.DownloadClientName
+		*out = new(string)
 		**out = **in
 	}
 	if in.TagLabels != nil {
@@ -791,6 +806,11 @@ func (in *ReleaseProfile) DeepCopyInto(out *ReleaseProfile) {
 		*out = make([]string, len(*in))
 		copy(*out, *in)
 	}
+	if in.IndexerName != nil {
+		in, out := &in.IndexerName, &out.IndexerName
+		*out = new(string)
+		**out = **in
+	}
 	if in.TagLabels != nil {
 		in, out := &in.TagLabels, &out.TagLabels
 		*out = make([]string, len(*in))
@@ -906,6 +926,11 @@ func (in *UnnamedReleaseProfile) DeepCopyInto(out *UnnamedReleaseProfile) {
 		in, out := &in.Ignored, &out.Ignored
 		*out = make([]string, len(*in))
 		copy(*out, *in)
+	}
+	if in.IndexerName != nil {
+		in, out := &in.IndexerName, &out.IndexerName
+		*out = new(string)
+		**out = **in
 	}
 	if in.TagLabels != nil {
 		in, out := &in.TagLabels, &out.TagLabels

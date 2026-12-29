@@ -122,7 +122,7 @@ func (e *prowlarrExport) downloadClient(item map[string]any, defaults map[string
 	dc := pick(item, "name", "enable", "protocol", "implementation", "priority", "categories")
 	contract(dc, item)
 	protocol(dc)
-	skip := e.downloadClientConnection(dc, item, "category")
+	skip := e.downloadClientConnection(dc, item, defaults, "category")
 	dc["fields"] = e.providerFields(item, defaults, skip, "download-client")
 	dc["tagLabels"] = e.tagLabels(item)
 	return dc

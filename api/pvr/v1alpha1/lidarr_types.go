@@ -302,6 +302,7 @@ type LidarrImportList struct {
 }
 
 // LidarrMediaManagement configures how Lidarr handles media files.
+// +kubebuilder:validation:XValidation:rule="!has(self.useScriptImport) || !self.useScriptImport || !has(self.scriptImportPath) || size(self.scriptImportPath) > 0",message="useScriptImport needs a scriptImportPath"
 type LidarrMediaManagement struct {
 	// copyUsingHardlinks uses hardlinks instead of copies when importing.
 	// +optional
@@ -398,10 +399,9 @@ type LidarrMediaManagement struct {
 	UseScriptImport *bool `json:"useScriptImport,omitempty"`
 
 	// scriptImportPath is the script run for each import when useScriptImport
-	// is on.
+	// is on. An empty string means none.
 	// +optional
-	// +kubebuilder:validation:MinLength=1
-	ScriptImportPath string `json:"scriptImportPath,omitempty"`
+	ScriptImportPath *string `json:"scriptImportPath,omitempty"`
 }
 
 // LidarrNaming configures artist and track naming conventions.
@@ -520,11 +520,11 @@ type LidarrUI struct {
 // LidarrMetadataProvider configures Lidarr's metadata settings.
 type LidarrMetadataProvider struct {
 	// metadataSource is the URL of a metadata server Lidarr uses in place of
-	// its own. Lidarr's UI doesn't show this setting.
+	// its own. An empty string means its own. Lidarr's UI doesn't show this
+	// setting.
 	// +optional
-	// +kubebuilder:validation:Pattern=`^https?://`
-	// +kubebuilder:validation:MinLength=1
-	MetadataSource string `json:"metadataSource,omitempty"`
+	// +kubebuilder:validation:Pattern=`^$|^https?://`
+	MetadataSource *string `json:"metadataSource,omitempty"`
 
 	// writeAudioTags is when Lidarr tags audio files with metadata: no, newFiles
 	// for new downloads only, allFiles when files are first imported (altering

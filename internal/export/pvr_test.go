@@ -179,7 +179,7 @@ func TestPVRDownloadClientMovesCredentialsToTheSecret(t *testing.T) {
 	dc := clients[0].Spec
 	assert.Equal(t, "qbit", dc.Host)
 	assert.Equal(t, int32(8080), dc.Port)
-	assert.Equal(t, "tv", dc.Category)
+	assert.Equal(t, new("tv"), dc.Category)
 	assert.Empty(t, dc.ConfigContract, "the default contract is implied")
 	assert.Equal(t, []string{"anime"}, dc.TagLabels)
 	assert.Equal(t, "download-client-qbit-username", dc.UsernameSecretRef.Key)
@@ -210,7 +210,7 @@ func TestPVRIndexerNormalizesProtocolAndReferencesMaskedFields(t *testing.T) {
 	require.Len(t, idx.Fields, 2)
 	assert.Equal(t, `"http://jackett"`, string(idx.Fields[0].Value.Raw))
 	assert.Equal(t, "indexer-torznab-apikey", idx.Fields[1].ValueFrom.SecretKeyRef.Key)
-	assert.Equal(t, "qBit", idx.DownloadClientName, "the pinned client is exported by name")
+	assert.Equal(t, new("qBit"), idx.DownloadClientName, "the pinned client is exported by name")
 }
 
 func TestLidarrIndexerExportDoesNotInlineReadableCredentials(t *testing.T) {
@@ -432,7 +432,7 @@ func TestPVRReleaseProfilesExportTheirIndexerAndTagsByName(t *testing.T) {
 	assert.Equal(t, "No x265", rp.Name)
 	assert.Equal(t, []string{"x265"}, rp.Ignored)
 	assert.Nil(t, rp.Required, "an empty term list is left out")
-	assert.Equal(t, "Torznab", rp.IndexerName)
+	assert.Equal(t, new("Torznab"), rp.IndexerName)
 	assert.Equal(t, []string{"anime"}, rp.TagLabels)
 }
 
@@ -475,7 +475,7 @@ func TestPVRReadarrExportsADownloadClientsCategory(t *testing.T) {
 	})
 	clients := objectsOf[*pvrv1alpha1.ReadarrDownloadClient](res)
 	require.Len(t, clients, 1)
-	assert.Equal(t, "books", clients[0].Spec.Category)
+	assert.Equal(t, new("books"), clients[0].Spec.Category)
 	assert.Empty(t, clients[0].Spec.Fields, "the category is exported a second time")
 }
 
@@ -484,12 +484,12 @@ func TestPVRReadarrExportsItsMetadataSettingsAndSource(t *testing.T) {
 	assert.Equal(t, &pvrv1alpha1.ReadarrMetadataProvider{
 		WriteBookTags: "newFiles", UpdateCovers: new(true), EmbedMetadata: new(false), WriteAudioTags: "no", ScrubAudioTags: new(false),
 	}, cfg.Spec.MetadataProvider)
-	assert.Equal(t, pvrv1alpha1.ReadarrDevelopment{MetadataSource: "https://api.bookinfo.pro"}, cfg.Spec.Development)
+	assert.Equal(t, pvrv1alpha1.ReadarrDevelopment{MetadataSource: new("https://api.bookinfo.pro")}, cfg.Spec.Development)
 }
 
-func TestPVRReadarrLeavesOutDevelopmentOnItsOwnServer(t *testing.T) {
+func TestPVRReadarrExportsItsOwnMetadataServerAsEmpty(t *testing.T) {
 	cfg := exportReadarr(t, `{"id":1,"metadataSource":"","consoleLogLevel":"","logSql":false,"logRotate":50}`)
-	assert.Zero(t, cfg.Spec.Development)
+	assert.Equal(t, pvrv1alpha1.ReadarrDevelopment{MetadataSource: new("")}, cfg.Spec.Development)
 }
 
 func TestPVRLidarrRootFolderExportsItsDefaults(t *testing.T) {
@@ -527,7 +527,7 @@ func TestLidarrReleaseProfilesExportWithoutANameByReference(t *testing.T) {
 	assert.False(t, *flac.Enabled)
 	assert.Equal(t, []string{"FLAC"}, flac.Required)
 	assert.Empty(t, flac.Ignored)
-	assert.Equal(t, "Geek", flac.IndexerName)
+	assert.Equal(t, new("Geek"), flac.IndexerName)
 	assert.Equal(t, []string{"lossless"}, flac.TagLabels)
 	assert.Equal(t, []string{"MP3"}, cfg.Spec.ReleaseProfiles[1].Ignored)
 	assert.Empty(t, cfg.Spec.ReleaseProfiles[1].IndexerName)

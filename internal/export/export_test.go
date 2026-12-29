@@ -311,10 +311,31 @@ func TestDownloadClientConnectionKeepsReadableCredentialsInTheSecret(t *testing.
 	r.downloadClientConnection(dc, map[string]any{"name": "SAB", "fields": []any{
 		map[string]any{"name": "apiKey", "value": "abc123"},
 		map[string]any{"name": "password", "value": "********"},
-	}}, "category")
+	}}, nil, "category")
 
 	assert.Equal(t, map[string]any{"name": "prowlarr-credentials", "key": "download-client-sab-api-key"}, dc["apiKeySecretRef"])
 	assert.Equal(t, map[string]any{"name": "prowlarr-credentials", "key": "download-client-sab-password"}, dc["passwordSecretRef"])
 	assert.NotContains(t, dc, "usernameSecretRef")
 	assert.Equal(t, map[string]string{"download-client-sab-api-key": "abc123", "download-client-sab-password": ""}, r.creds.values)
+}
+
+func TestDownloadClientConnectionKeepsAnEmptyValueANewClientWouldNotGet(t *testing.T) {
+	r := &reader{creds: &credentials{secret: "sonarr-credentials", values: map[string]string{}}}
+	defaults := map[string]map[string]any{
+		"QBittorrent":  {"urlBase": nil, "tvCategory": "tv-sonarr"},
+		"Transmission": {"urlBase": "/transmission/", "tvCategory": nil},
+		"Sabnzbd":      {"tvCategory": "tv"},
+	}
+	for impl, want := range map[string]map[string]any{
+		"QBittorrent":  {"category": ""},
+		"Transmission": {"urlBase": ""},
+		"Sabnzbd":      {},
+	} {
+		dc := map[string]any{}
+		r.downloadClientConnection(dc, map[string]any{"name": "Client", "implementation": impl, "fields": []any{
+			map[string]any{"name": "urlBase", "value": ""},
+			map[string]any{"name": "tvCategory", "value": ""},
+		}}, defaults, "tvCategory")
+		assert.Equal(t, want, dc, impl)
+	}
 }
