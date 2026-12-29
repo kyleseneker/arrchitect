@@ -63,6 +63,17 @@ func (f *fakeJellyfin) postedTo(path string) map[string]any {
 	return f.posted[path]
 }
 
+func (f *fakeJellyfin) record(r *http.Request) {
+	var body map[string]any
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.posted == nil {
+		f.posted = map[string]map[string]any{}
+	}
+	f.posted[r.URL.Path] = body
+}
+
 func (f *fakeJellyfin) authFor(path string) string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -103,6 +114,9 @@ func (f *fakeJellyfin) serve(t *testing.T) string {
 			f.mu.Unlock()
 			_ = json.NewEncoder(w).Encode(map[string]any{"StartupWizardCompleted": done, "Version": f.version})
 		case "/System/Configuration":
+			if r.Method == http.MethodPost {
+				f.record(r)
+			}
 			_ = json.NewEncoder(w).Encode(f.config)
 		case "/Users/AuthenticateByName":
 			_ = json.NewEncoder(w).Encode(map[string]any{"AccessToken": "test-token"})
@@ -117,14 +131,7 @@ func (f *fakeJellyfin) serve(t *testing.T) string {
 				_ = json.NewEncoder(w).Encode(libs)
 				return
 			}
-			var body map[string]any
-			_ = json.NewDecoder(r.Body).Decode(&body)
-			f.mu.Lock()
-			if f.posted == nil {
-				f.posted = map[string]map[string]any{}
-			}
-			f.posted[r.URL.Path] = body
-			f.mu.Unlock()
+			f.record(r)
 			w.WriteHeader(http.StatusNoContent)
 		case "/Libraries/AvailableOptions":
 			f.mu.Lock()
@@ -134,14 +141,7 @@ func (f *fakeJellyfin) serve(t *testing.T) string {
 		default:
 			// Startup wizard steps and config posts.
 			if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/System/Configuration/") {
-				var body map[string]any
-				_ = json.NewDecoder(r.Body).Decode(&body)
-				f.mu.Lock()
-				if f.posted == nil {
-					f.posted = map[string]map[string]any{}
-				}
-				f.posted[r.URL.Path] = body
-				f.mu.Unlock()
+				f.record(r)
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{})
 		}
@@ -333,7 +333,7 @@ func TestJellyfinObserveNeverRunsSetupOrWritesConfiguration(t *testing.T) {
 			}
 			cfg := jellyfinConfig(app.serve(t),
 				mediaserversv1alpha1.JellyfinLibrary{Name: "Movies", CollectionType: "movies", Paths: []string{"/media/movies/"}})
-			cfg.Spec.Server = &mediaserversv1alpha1.JellyfinServer{ServerName: "Media"}
+			cfg.Spec.Server = &mediaserversv1alpha1.JellyfinServer{ServerName: new("Media")}
 			if tt.name == "empty spec" {
 				cfg.Spec.Server = nil
 				cfg.Spec.Libraries = nil
@@ -598,6 +598,50 @@ func TestJellyfinFetchersDisableWhatIsNotDeclared(t *testing.T) {
 	current["DisabledSubtitleFetchers"] = []any{"Addic7ed", "Open Subtitles"}
 	assert.Equal(t, []any{"Addic7ed", "Open Subtitles"}, asJSON(t, jellyfinFetchers(lib, current, available))["DisabledSubtitleFetchers"],
 		"the disabled list's order means nothing to Jellyfin")
+}
+
+func TestJellyfinFetchersDisableAllForAnEmptyList(t *testing.T) {
+	lib := mediaserversv1alpha1.JellyfinLibrary{
+		SubtitleFetchers: []string{},
+		TypeOptions:      []mediaserversv1alpha1.JellyfinTypeOptions{{Type: "Movie", ImageFetchers: []string{}}},
+	}
+	movie := map[string]any{
+		"Type": "Movie", "MetadataFetchers": []any{"TheMovieDb"}, "MetadataFetcherOrder": []any{"TheMovieDb"},
+		"ImageFetchers": []any{"TheMovieDb"}, "ImageFetcherOrder": []any{"TheMovieDb"},
+	}
+	current := map[string]any{
+		"SubtitleFetcherOrder": []any{"Podnapisi"}, "DisabledSubtitleFetchers": []any{}, "TypeOptions": []any{movie},
+	}
+	available := map[string]any{"SubtitleFetchers": jellyfinOffered("Open Subtitles", "Podnapisi")}
+
+	got := asJSON(t, jellyfinFetchers(lib, current, available))
+
+	movie["ImageFetchers"] = []any{}
+	assert.Equal(t, map[string]any{
+		"DisabledSubtitleFetchers": []any{"Open Subtitles", "Podnapisi"}, "TypeOptions": []any{movie},
+	}, got, "the order is left alone, and so are the metadata fetchers")
+}
+
+func TestReconcileClearsJellyfinSettingsSetEmpty(t *testing.T) {
+	app := &fakeJellyfin{setupComplete: true, available: map[string]any{"LyricFetchers": jellyfinOffered("LrcLib")}}
+	url := app.serve(t)
+	cfg := jellyfinConfig(url, mediaserversv1alpha1.JellyfinLibrary{
+		Name: "Music", CollectionType: "music", Paths: []string{"/media/music"},
+		PreferredMetadataLanguage: new(""), MetadataCountryCode: new(""),
+		DelimiterWhitelist: []string{}, LyricFetchers: []string{},
+	})
+	cfg.Spec.Server = &mediaserversv1alpha1.JellyfinServer{ServerName: new("")}
+	cfg.Spec.Encoding = &mediaserversv1alpha1.JellyfinEncoding{QsvDevice: new("")}
+
+	runJellyfin(t, adminSecret(), cfg)
+
+	assert.Equal(t, "", app.postedTo("/System/Configuration")["ServerName"])
+	assert.Equal(t, "", app.postedTo("/System/Configuration/encoding")["QsvDevice"])
+	options, _ := app.postedTo("/Library/VirtualFolders")["LibraryOptions"].(map[string]any)
+	assert.Equal(t, "", options["PreferredMetadataLanguage"])
+	assert.Equal(t, "", options["MetadataCountryCode"])
+	assert.Equal(t, []any{}, options["DelimiterWhitelist"])
+	assert.Equal(t, []any{"LrcLib"}, options["DisabledLyricFetchers"])
 }
 
 // Once a type has options, Jellyfin uses only the fetchers they enable, so a

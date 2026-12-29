@@ -144,8 +144,8 @@ func (r *JellyfinReconciler) sync(ctx context.Context, conn *jellyfinConn, confi
 func runJellyfinSetup(ctx context.Context, jf *jellyfinclient.Client, server *mediaserversv1alpha1.JellyfinServer, admin jellyfinAdmin) error {
 	serverName, metadataLang, countryCode := "", "en", "US"
 	if server != nil {
-		if server.ServerName != "" {
-			serverName = server.ServerName
+		if server.ServerName != nil {
+			serverName = *server.ServerName
 		}
 		if server.PreferredMetadataLanguage != "" {
 			metadataLang = server.PreferredMetadataLanguage
@@ -396,8 +396,8 @@ func jellyfinLibraryDesired(
 	ctx context.Context, jf *jellyfinclient.Client, lib mediaserversv1alpha1.JellyfinLibrary, current map[string]any,
 ) (map[string]any, error) {
 	options := jellyfinLibraryOptions(lib)
-	if len(lib.TypeOptions) == 0 && len(lib.SubtitleFetchers) == 0 && len(lib.LyricFetchers) == 0 &&
-		len(lib.MediaSegmentProviders) == 0 && len(lib.LocalMetadataReaders) == 0 {
+	if len(lib.TypeOptions) == 0 && lib.SubtitleFetchers == nil && lib.LyricFetchers == nil &&
+		lib.MediaSegmentProviders == nil && lib.LocalMetadataReaders == nil {
 		return options, nil
 	}
 	available, err := jf.AvailableLibraryOptions(ctx, lib.CollectionType)
@@ -410,7 +410,8 @@ func jellyfinLibraryDesired(
 
 // jellyfinFetchers turns the declared fetchers, each list the ones used in
 // priority order, into what Jellyfin stores. A library keeps the fetchers it
-// disables and an order; a type option keeps the ones it enables.
+// disables and an order; a type option keeps the ones it enables. With none
+// used, the order means nothing and stays as it is.
 func jellyfinFetchers(lib mediaserversv1alpha1.JellyfinLibrary, current, available map[string]any) map[string]any {
 	out := map[string]any{}
 	for _, f := range []struct {
@@ -422,12 +423,14 @@ func jellyfinFetchers(lib mediaserversv1alpha1.JellyfinLibrary, current, availab
 		{lib.MediaSegmentProviders, "DisabledMediaSegmentProviders", "MediaSegmentProviderOrder", "MediaSegmentProviders"},
 		{lib.LocalMetadataReaders, "DisabledLocalMetadataReaders", "LocalMetadataReaderOrder", "MetadataReaders"},
 	} {
-		if len(f.declared) == 0 {
+		if f.declared == nil {
 			continue
 		}
 		known := optionNames(available[f.available], false)
 		order := stringList(current[f.order])
-		out[f.order] = ranked(f.declared, order, known)
+		if len(f.declared) > 0 {
+			out[f.order] = ranked(f.declared, order, known)
+		}
 		disabled := slices.DeleteFunc(ranked(nil, known, order, stringList(current[f.disabled])), func(name string) bool {
 			return slices.Contains(f.declared, name)
 		})
@@ -468,10 +471,13 @@ func jellyfinTypeOptions(declared []mediaserversv1alpha1.JellyfinTypeOptions, cu
 			entries = append(entries, entry)
 		}
 		for kind, fetchers := range map[string][]string{"Metadata": t.MetadataFetchers, "Image": t.ImageFetchers} {
-			if len(fetchers) == 0 {
+			if fetchers == nil {
 				continue
 			}
 			entry[kind+"Fetchers"] = sameSetOr(stringList(entry[kind+"Fetchers"]), fetchers)
+			if len(fetchers) == 0 {
+				continue
+			}
 			entry[kind+"FetcherOrder"] = ranked(fetchers, stringList(entry[kind+"FetcherOrder"]), optionNames(avail[kind+"Fetchers"], false))
 		}
 	}
