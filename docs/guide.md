@@ -96,7 +96,8 @@ kubectl -n media get sonarr sonarr -o json | arrchitect diff
 
 The command reads status only. It does not connect to the app. The status
 uses the same `type` and `name` as `Drifted` and reports `Create`, `Update`
-or `Delete`. Large, structured and credential values are redacted. The command warns if a plan is stale,
+or `Delete`. Credential values are redacted. Large or structured values may
+be omitted without being redacted. The command warns if a plan is stale,
 partial or truncated.
 
 ### What a Comparison Can't Tell You

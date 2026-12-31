@@ -18,6 +18,7 @@ func TestDiffCommandRendersUnifiedObservePlan(t *testing.T) {
 			 "current":"\"music\"","desired":"\"Music\""},
 			{"type":"downloadClients","name":"Transmission","path":"password","sensitive":true,"operation":"Update",
 			 "current":"\"ignored-old-secret\"","desired":"\"ignored-new-secret\""},
+			{"type":"qualityProfiles","name":"HD","path":"items","operation":"Update"},
 			{"type":"tags","name":"new","operation":"Create"},
 			{"type":"tags","name":"old","operation":"Delete"}
 		]}},
@@ -28,12 +29,14 @@ func TestDiffCommandRendersUnifiedObservePlan(t *testing.T) {
 	require.NoError(t, run(t.Context(), []string{"diff"}, strings.NewReader(input), &stdout, &stderr))
 	assert.Equal(t, `--- current/LidarrDownloadClient/tortuga/lidarr-transmission
 +++ desired/LidarrDownloadClient/tortuga/lidarr-transmission
-@@ -1,3 +1,3 @@ observe plan
+@@ -1,4 +1,4 @@ observe plan
 -downloadClients/Transmission/category: "music"
 -downloadClients/Transmission/password: [current value redacted]
+-qualityProfiles/HD/items: [current value not reported]
 -tags/old: [current value not reported]
 +downloadClients/Transmission/category: "Music"
 +downloadClients/Transmission/password: [desired value redacted]
++qualityProfiles/HD/items: [desired value not reported]
 +tags/new: [desired value not reported]
 `, stdout.String())
 	assert.Equal(t, "Sonarr/tv: no observable differences\n", stderr.String())

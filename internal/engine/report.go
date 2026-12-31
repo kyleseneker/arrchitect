@@ -112,13 +112,13 @@ func collectFields(change *Change, current, next map[string]any, includeMasked b
 			change.addField(field)
 			continue
 		}
-		if !reportablePath(prefix + k) {
-			change.addField(fieldChange{sensitive: true})
-			continue
-		}
-		field := fieldChange{path: prefix + k, current: old, desired: want}
-		if !reportableValue(old) || !reportableValue(want) {
-			field.current, field.desired, field.sensitive = nil, nil, true
+		path := prefix + k
+		field := fieldChange{sensitive: sensitiveValue(old) || sensitiveValue(want) || secrets.SensitiveText(path)}
+		if reportablePath(path) {
+			field.path = path
+			if !field.sensitive && reportableValue(old) && reportableValue(want) {
+				field.current, field.desired = old, want
+			}
 		}
 		change.addField(field)
 	}
@@ -229,6 +229,21 @@ func (w *Writes) protect(c Change) Change {
 	return c
 }
 
+func sensitiveValue(v any) bool {
+	switch value := v.(type) {
+	case string:
+		return secrets.SensitiveText(value)
+	case []any:
+		return slices.ContainsFunc(value, func(item any) bool {
+			text, ok := item.(string)
+			return ok && secrets.SensitiveText(text)
+		})
+	case []string:
+		return slices.ContainsFunc(value, secrets.SensitiveText)
+	}
+	return false
+}
+
 func reportableValue(v any) bool {
 	switch value := v.(type) {
 	case []any:
@@ -253,7 +268,7 @@ func reportableScalar(v any) bool {
 		if (strings.HasPrefix(text, "{") || strings.HasPrefix(text, "[")) && json.Valid([]byte(text)) {
 			return false
 		}
-		return len(value) <= 256 && !secrets.SensitiveText(value)
+		return len(value) <= 256
 	default:
 		return false
 	}
@@ -370,7 +385,7 @@ func (c Change) Mutation() Mutation {
 	m := Mutation{Type: summaryName(c.Kind), Name: summaryName(c.Name), Operation: c.operation(),
 		DetailsOmitted: c.truncated || len(c.fields) == 0 && c.operation() == Update}
 	for _, f := range c.fields {
-		if f.sensitive {
+		if f.sensitive || f.path == "" {
 			m.DetailsOmitted = true
 		}
 		if !f.sensitive && f.path != "" && !slices.Contains(m.ChangedPaths, f.path) {

@@ -306,7 +306,7 @@ spec:
                       type: string
                     sensitive:
                       description: sensitive indicates this difference may involve
-                        sensitive data. Its values are omitted.
+                        credentials. Its values are omitted.
                       type: boolean
                     type:
                       description: type is the configuration type shown in the Drifted

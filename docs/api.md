@@ -1151,7 +1151,7 @@ _Appears in:_
 | `path` _string_ | path is the affected field, relative to the item. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `current` _string_ | current is the current value when safe to display, encoded as JSON. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `desired` _string_ | desired is the desired value when safe to display, encoded as JSON. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `sensitive` _boolean_ | sensitive indicates this difference may involve sensitive data. Its values are omitted. |  | Optional: \{\} <br /> |
+| `sensitive` _boolean_ | sensitive indicates this difference may involve credentials. Its values are omitted. |  | Optional: \{\} <br /> |
 
 
 #### DownloadClient

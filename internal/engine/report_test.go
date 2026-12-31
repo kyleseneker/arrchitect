@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -15,7 +16,7 @@ func TestPlanMarksCollectionTruncationEvenWhenRedactedFieldsDeduplicate(t *testi
 	current := map[string]any{}
 	patch := map[string]any{}
 	for i := range maxDifferences + 1 {
-		key := "[opaque]" + strconv.Itoa(i)
+		key := "token" + strconv.Itoa(i)
 		current[key], patch[key] = "before", "after"
 	}
 	w := Writes{Observe: true}
@@ -144,6 +145,20 @@ func TestReportsFullNestedPathsForIdenticalLeafNames(t *testing.T) {
 	assert.Equal(t, []Mutation{{Type: "settings", Name: "example", Operation: Update, ChangedPaths: []string{
 		"primary.connection.retryCount", "secondary.connection.retryCount",
 	}}}, mutations)
+}
+
+func TestOpaqueValuesAreOmittedWithoutMarkingThemSensitive(t *testing.T) {
+	before := map[string]any{"items": []any{map[string]any{"id": 1}}, "description": "short"}
+	after := map[string]any{"items": []any{map[string]any{"id": 2}}, "description": strings.Repeat("a", 300)}
+	w := Writes{Observe: true}
+	change := Describe("qualityProfiles", "HD", Update, before, after, false)
+	require.NoError(t, w.ApplyChange(change, func() error { return errors.New("must not write") }))
+	plan, _ := w.Differences()
+	assert.Equal(t, []common.Difference{
+		{Type: "qualityProfiles", Name: "HD", Operation: Update, Path: "description"},
+		{Type: "qualityProfiles", Name: "HD", Operation: Update, Path: "items"},
+	}, plan)
+	assert.Equal(t, []string{"description", "items"}, change.Mutation().ChangedPaths)
 }
 
 func TestObservePlanIsBounded(t *testing.T) {

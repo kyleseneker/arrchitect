@@ -1069,7 +1069,7 @@ type Difference struct {
 	// +kubebuilder:validation:MinLength=1
 	Desired string `json:"desired,omitempty"`
 
-	// sensitive indicates this difference may involve sensitive data. Its values are omitted.
+	// sensitive indicates this difference may involve credentials. Its values are omitted.
 	// +optional
 	Sensitive *bool `json:"sensitive,omitempty"`
 }
