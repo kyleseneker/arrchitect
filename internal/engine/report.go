@@ -356,15 +356,19 @@ func (w *Writes) Differences() ([]common.Difference, bool) {
 	return slices.Clone(w.differences), w.truncated
 }
 
-// Mutation contains no setting values. Sensitive or opaque paths are omitted.
+// Mutation contains no setting values. Sensitive or unsafe paths are omitted.
 type Mutation struct {
+	Type           string
+	Name           string
 	Operation      string
 	ChangedPaths   []string
 	DetailsOmitted bool
 }
 
-func (c Change) mutation() Mutation {
-	m := Mutation{Operation: c.operation(), DetailsOmitted: c.truncated || len(c.fields) == 0 && c.operation() == Update}
+// Mutation returns the value-free report for an accepted write.
+func (c Change) Mutation() Mutation {
+	m := Mutation{Type: summaryName(c.Kind), Name: summaryName(c.Name), Operation: c.operation(),
+		DetailsOmitted: c.truncated || len(c.fields) == 0 && c.operation() == Update}
 	for _, f := range c.fields {
 		if f.sensitive {
 			m.DetailsOmitted = true

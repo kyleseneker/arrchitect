@@ -119,7 +119,7 @@ func (w *Writes) ApplyBatch(changes []Change, write func() error) error {
 
 func (w *Writes) emit(c Change) {
 	if w.OnMutation != nil {
-		w.OnMutation(w.protect(c).mutation())
+		w.OnMutation(w.protect(c).Mutation())
 	}
 }
 

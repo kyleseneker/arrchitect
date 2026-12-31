@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-logr/logr/funcr"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -21,6 +22,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/event"
+	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 	pvrv1alpha1 "github.com/kyleseneker/arrchitect/api/pvr/v1alpha1"
@@ -109,17 +111,9 @@ func TestCleanupReportsAcceptedDeleteButNotAnAlreadyAbsentItem(t *testing.T) {
 		recorded = append(recorded, note)
 	}
 	assert.Equal(t, []string{
-		"Normal AppConfigurationChanged App accepted configuration Delete for generation 0.",
+		"Normal AppConfigurationChanged App accepted configuration writes for generation 0: Delete indexers(present)",
 		"Warning ResourcePruned Removed items from ownership: indexers(absent) (already absent), indexers(present)",
 	}, recorded)
-}
-
-func TestMutationNoteBoundsPathsByCountAndBytes(t *testing.T) {
-	note := mutationNote(engine.Mutation{Operation: engine.Update,
-		ChangedPaths: []string{"ServerName", strings.Repeat("é", 600), "port", "other"}}, 2)
-	assert.LessOrEqual(t, len(note), maxMutationNoteBytes)
-	assert.Equal(t, "App accepted configuration Update for generation 2. Paths: ServerName."+
-		" Some details omitted; see operator logs for reported paths.", note)
 }
 
 func TestObservePlanAndEnforceMutationEvent(t *testing.T) {
@@ -134,12 +128,21 @@ func TestObservePlanAndEnforceMutationEvent(t *testing.T) {
 		if err := pass.ApplyChange(change, func() error { writes++; return nil }); err != nil {
 			return []error{err}
 		}
+		if err := pass.ApplyChange(engine.Change{Kind: "tags", Name: "music", Operation: engine.Create}, func() error {
+			writes++
+			return nil
+		}); err != nil {
+			return []error{err}
+		}
 		return nil
 	}
 	recorder := events.NewFakeRecorder(20)
+	var logs []string
+	logger := funcr.New(func(_, line string) { logs = append(logs, line) }, funcr.Options{})
 	run := func() []string {
 		t.Helper()
-		_, err := in.Reconcile(t.Context(), c, nil, recorder, ctrl.Request{Namespace: "media", Name: "sonarr"})
+		ctx := log.IntoContext(t.Context(), logger)
+		_, err := in.Reconcile(ctx, c, nil, recorder, ctrl.Request{Namespace: "media", Name: "sonarr"})
 		require.NoError(t, err)
 		var recorded []string
 		for len(recorder.Events) > 0 {
@@ -152,15 +155,26 @@ func TestObservePlanAndEnforceMutationEvent(t *testing.T) {
 	}
 	assert.Zero(t, writes)
 	got := readSonarr(t, c)
-	require.Len(t, got.Status.Differences, 2)
+	require.Len(t, got.Status.Differences, 3)
 	assert.Equal(t, `"Music"`, got.Status.Differences[0].Desired)
 	assert.Equal(t, new(true), got.Status.Differences[1].Sensitive)
 	assert.Empty(t, got.Status.Differences[1].Desired)
 	got.Spec.Reconcile.DriftPolicy = "enforce"
 	require.NoError(t, c.Update(t.Context(), got))
-	assert.Contains(t, run(), "Normal AppConfigurationChanged App accepted configuration Update for generation 2. Paths: category."+
-		" Some details omitted; see operator logs for reported paths.")
-	assert.Equal(t, 1, writes)
+	var mutationEvents []string
+	for _, recorded := range run() {
+		if strings.Contains(recorded, "AppConfigurationChanged") {
+			mutationEvents = append(mutationEvents, recorded)
+		}
+	}
+	assert.Equal(t, []string{"Normal AppConfigurationChanged App accepted configuration writes for generation 2: " +
+		"Update downloadClients(Transmission); Create tags(music)"}, mutationEvents)
+	logged := strings.Join(logs, "\n")
+	assert.Contains(t, logged, `"type"="downloadClients" "name"="Transmission"`)
+	assert.Contains(t, logged, `"type"="tags" "name"="music"`)
+	assert.NotContains(t, logged, "prior-private")
+	assert.NotContains(t, logged, "next-private")
+	assert.Equal(t, 2, writes)
 	assert.Empty(t, readSonarr(t, c).Status.Differences)
 }
 

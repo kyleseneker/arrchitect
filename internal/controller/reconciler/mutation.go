@@ -3,7 +3,6 @@ package reconciler
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/client-go/tools/events"
@@ -12,36 +11,25 @@ import (
 	"github.com/kyleseneker/arrchitect/internal/engine"
 )
 
-func mutationReporter(ctx context.Context, recorder events.EventRecorder, obj ConfigResource) func(engine.Mutation) {
-	resource := obj.GetNamespace() + "/" + obj.GetName()
-	generation := obj.GetGeneration()
-	return func(m engine.Mutation) {
-		log.FromContext(ctx).Info("Application configuration write accepted", "resource", resource,
-			"operation", m.Operation, "changedPaths", m.ChangedPaths, "generation", generation, "detailsOmitted", m.DetailsOmitted)
-		if recorder != nil {
-			recorder.Eventf(obj, nil, corev1.EventTypeNormal, "AppConfigurationChanged", "Apply", "%s", mutationNote(m, generation))
-		}
-	}
+type mutationReport struct {
+	ctx   context.Context
+	obj   ConfigResource
+	items []string
 }
 
-const maxMutationNoteBytes = 1024
+func (r *mutationReport) record(m engine.Mutation) {
+	log.FromContext(r.ctx).Info("Application configuration write accepted",
+		"resource", r.obj.GetNamespace()+"/"+r.obj.GetName(), "generation", r.obj.GetGeneration(),
+		"operation", m.Operation, "type", m.Type, "name", m.Name,
+		"changedPaths", m.ChangedPaths, "detailsOmitted", m.DetailsOmitted)
+	r.items = append(r.items, m.Operation+" "+m.Type+"("+m.Name+")")
+}
 
-func mutationNote(m engine.Mutation, generation int64) string {
-	const omitted = " Some details omitted; see operator logs for reported paths."
-	note := fmt.Sprintf("App accepted configuration %s for generation %d.", m.Operation, generation)
-	paths := m.ChangedPaths[:min(3, len(m.ChangedPaths))]
-	for i := len(paths); i > 0; i-- {
-		fields := " Paths: " + strings.Join(paths[:i], ", ") + "."
-		if len(note)+len(fields)+len(omitted) <= maxMutationNoteBytes {
-			note += fields
-			if m.DetailsOmitted || i < len(m.ChangedPaths) {
-				note += omitted
-			}
-			return note
-		}
+func (r *mutationReport) emit(recorder events.EventRecorder) {
+	if recorder == nil || len(r.items) == 0 {
+		return
 	}
-	if m.DetailsOmitted || len(m.ChangedPaths) > 0 {
-		note += omitted
-	}
-	return note
+	lead := fmt.Sprintf("App accepted configuration writes for generation %d: ", r.obj.GetGeneration())
+	recorder.Eventf(r.obj, nil, corev1.EventTypeNormal, "AppConfigurationChanged", "Apply", "%s",
+		itemsNote(lead, r.items, "; "))
 }

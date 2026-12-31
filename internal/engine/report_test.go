@@ -64,7 +64,7 @@ func TestChangePlanAndSuccessfulMutation(t *testing.T) {
 	require.Error(t, w.ApplyChange(change, func() error { return errors.New("write failed") }))
 	assert.Empty(t, mutations)
 	require.NoError(t, w.ApplyChange(change, func() error { return nil }))
-	assert.Equal(t, []Mutation{{Operation: Update, ChangedPaths: []string{"category"}, DetailsOmitted: true}}, mutations)
+	assert.Equal(t, []Mutation{{Type: "downloadClients", Name: "Transmission", Operation: Update, ChangedPaths: []string{"category"}, DetailsOmitted: true}}, mutations)
 }
 
 func TestReportsOrdinaryValuesWithoutAnAppAllowlist(t *testing.T) {
@@ -141,7 +141,7 @@ func TestReportsFullNestedPathsForIdenticalLeafNames(t *testing.T) {
 	w.Observe = false
 	w.OnMutation = func(m Mutation) { mutations = append(mutations, m) }
 	require.NoError(t, w.ApplyChange(change, func() error { return nil }))
-	assert.Equal(t, []Mutation{{Operation: Update, ChangedPaths: []string{
+	assert.Equal(t, []Mutation{{Type: "settings", Name: "example", Operation: Update, ChangedPaths: []string{
 		"primary.connection.retryCount", "secondary.connection.retryCount",
 	}}}, mutations)
 }

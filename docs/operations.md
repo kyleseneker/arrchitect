@@ -10,14 +10,12 @@ kubectl -n media describe sonarrdownloadclient/sonarr-qbittorrent
 kubectl -n arrchitect logs deployment/arrchitect --since=10m
 ```
 
-When the app accepts a write, the operator logs the operation, resource,
-generation and any safe changed paths. It also records a short
-`AppConfigurationChanged` Kubernetes Event. Neither includes before/after
-values or sensitive paths. The Event lists only a few paths; see the logs for
-all reported paths. In the logs, `detailsOmitted` means some details were
-withheld or unavailable. An accepted write is not proof that the app kept the
-change. An item already absent during cleanup is not reported as a mutation.
-Observe mode never emits mutation events.
+When the app accepts writes, the operator logs each operation with its item
+type and name, generation, and safe changed paths. One
+`AppConfigurationChanged` Event per pass lists the items the app accepted
+writes for, up to the Kubernetes Event size limit. An accepted write does not
+prove the app kept the change. Neither the logs nor the Event includes before
+and after values. Observe mode emits no mutation Events.
 
 ## Troubleshooting
 

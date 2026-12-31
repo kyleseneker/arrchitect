@@ -136,12 +136,13 @@ func (in Integration[T, C]) lifecycle(recorder events.EventRecorder, obj T, s se
 				owned = engine.NewOwnership(in.App, nil)
 			}
 			err = in.Cleanup(ctx, conn, owned)
-			report := mutationReporter(ctx, recorder, obj)
+			report := mutationReport{ctx: ctx, obj: obj}
 			for _, item := range owned.Pruned() {
 				if !item.AlreadyAbsent {
-					report(engine.Mutation{Operation: engine.Delete})
+					report.record((engine.Change{Kind: item.Type, Name: item.Name, Operation: engine.Delete}).Mutation())
 				}
 			}
+			report.emit(recorder)
 			emitPruned(recorder, obj, owned.Pruned())
 			emitReplaced(recorder, obj, owned.Replaced(), "Delete")
 			return err
@@ -186,8 +187,10 @@ func (in Integration[T, C]) Reconcile(
 
 	pass := engine.NewPass(in.App, ownerKey(obj), s.policy, in.ownedAt(recorder, obj, AppAddress(conn.BaseURL())))
 	pass.OmitSecretFields(obj)
-	pass.OnMutation = mutationReporter(ctx, recorder, obj)
+	report := mutationReport{ctx: ctx, obj: obj}
+	pass.OnMutation = report.record
 	problems := in.Sync(ctx, conn, obj, pass)
+	report.emit(recorder)
 	if managed := pass.Owned.Managed(); managed != nil {
 		obj.GetConfigStatus().SetManagedResources(managed)
 	}
