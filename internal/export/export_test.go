@@ -306,6 +306,16 @@ func TestFieldsMoveCredentialsNamedByNeitherKeyNorMaskToTheSecret(t *testing.T) 
 	assert.Len(t, r.warnings, 3)
 }
 
+func TestFieldsKeepNumericFreeleechTokenSetting(t *testing.T) {
+	item := map[string]any{"fields": []any{
+		map[string]any{"name": "useFreeleechToken", "value": 1.0},
+	}}
+	r := &reader{}
+	assert.Equal(t, []any{map[string]any{"name": "useFreeleechToken", "value": 1.0}},
+		r.fields(item, nil, nil, "indexer", true))
+	assert.Empty(t, r.warnings)
+}
+
 func TestDownloadClientConnectionKeepsReadableCredentialsInTheSecret(t *testing.T) {
 	r := &reader{creds: &credentials{secret: "prowlarr-credentials", values: map[string]string{}}}
 	dc := map[string]any{}

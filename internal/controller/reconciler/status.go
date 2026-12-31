@@ -303,19 +303,23 @@ func emitOwnershipReset(recorder events.EventRecorder, obj ConfigResource, recor
 	recorder.Eventf(obj, nil, corev1.EventTypeWarning, ReasonOwnershipReset, action, note, recorded.appURL, items)
 }
 
-// emitPruned records one Warning naming everything the operator deleted from
-// the app in a pass or a cleanup. Events that differ only in their note are
-// merged, so an event for each item would leave one naming a single item.
+// emitPruned records one Warning naming items removed from ownership during
+// pruning or cleanup. Events that differ only in their note are merged.
 func emitPruned(recorder events.EventRecorder, obj ConfigResource, pruned []engine.PrunedResource) {
 	if recorder == nil || len(pruned) == 0 {
 		return
 	}
+	lead := "Deleted items the operator created: "
 	items := make([]string, 0, len(pruned))
 	for _, p := range pruned {
-		items = append(items, p.Type+"("+p.Name+")")
+		item := p.Type + "(" + p.Name + ")"
+		if p.AlreadyAbsent {
+			item += " (already absent)"
+			lead = "Removed items from ownership: "
+		}
+		items = append(items, item)
 	}
-	recorder.Eventf(obj, nil, corev1.EventTypeWarning, ReasonResourcePruned, "Prune", "%s",
-		itemsNote("Deleted items the operator created: ", items, ", "))
+	recorder.Eventf(obj, nil, corev1.EventTypeWarning, ReasonResourcePruned, "Prune", "%s", itemsNote(lead, items, ", "))
 }
 
 // emitReplaced records one Warning naming the items the resource no longer owns

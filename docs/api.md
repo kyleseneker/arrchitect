@@ -557,6 +557,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -886,6 +888,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -1001,6 +1005,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -1099,6 +1105,53 @@ _Appears in:_
 | `bypassIfHighestQuality` _boolean_ | bypassIfHighestQuality skips the delay for a release at the quality<br />profile's highest allowed quality. |  | Optional: \{\} <br /> |
 | `bypassIfAboveCustomFormatScore` _boolean_ | bypassIfAboveCustomFormatScore skips the delay for a release whose custom<br />format score reaches minimumCustomFormatScore. |  | Optional: \{\} <br /> |
 | `minimumCustomFormatScore` _integer_ | minimumCustomFormatScore is the score bypassIfAboveCustomFormatScore needs. |  | Optional: \{\} <br /> |
+
+
+#### Difference
+
+
+
+Difference describes a planned mutation. A missing path means the app only
+reports a change at item level.
+
+
+
+_Appears in:_
+
+- [AutobrrStatus](#autobrrstatus)
+- [BazarrStatus](#bazarrstatus)
+- [ConfigStatus](#configstatus)
+- [FlareSolverrStatus](#flaresolverrstatus)
+- [JellyfinStatus](#jellyfinstatus)
+- [LidarrDownloadClientStatus](#lidarrdownloadclientstatus)
+- [LidarrIndexerStatus](#lidarrindexerstatus)
+- [LidarrStatus](#lidarrstatus)
+- [MaintainerrStatus](#maintainerrstatus)
+- [PlexStatus](#plexstatus)
+- [ProwlarrStatus](#prowlarrstatus)
+- [QBittorrentStatus](#qbittorrentstatus)
+- [RadarrDownloadClientStatus](#radarrdownloadclientstatus)
+- [RadarrIndexerStatus](#radarrindexerstatus)
+- [RadarrStatus](#radarrstatus)
+- [ReadarrDownloadClientStatus](#readarrdownloadclientstatus)
+- [ReadarrIndexerStatus](#readarrindexerstatus)
+- [ReadarrStatus](#readarrstatus)
+- [SabnzbdStatus](#sabnzbdstatus)
+- [SeerrStatus](#seerrstatus)
+- [SonarrDownloadClientStatus](#sonarrdownloadclientstatus)
+- [SonarrIndexerStatus](#sonarrindexerstatus)
+- [SonarrStatus](#sonarrstatus)
+- [TdarrStatus](#tdarrstatus)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `type` _string_ | type is the configuration type shown in the Drifted condition. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `name` _string_ | name is the item or setting name shown in the Drifted condition. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `operation` _string_ | operation is the kind of mutation planned. |  | Enum: [Create Update Delete] <br />Required: \{\} <br /> |
+| `path` _string_ | path is the affected field, relative to the item. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `current` _string_ | current is the current value when safe to display, encoded as JSON. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `desired` _string_ | desired is the desired value when safe to display, encoded as JSON. |  | MinLength: 1 <br />Optional: \{\} <br /> |
+| `sensitive` _boolean_ | sensitive indicates this difference may involve credentials. Its values are omitted. |  | Optional: \{\} <br /> |
 
 
 #### DownloadClient
@@ -1249,6 +1302,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -1658,6 +1713,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -1847,6 +1904,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -1970,6 +2029,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -2194,6 +2255,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -2596,6 +2659,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -2910,6 +2975,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -3183,6 +3250,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -3470,6 +3539,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -3722,6 +3793,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -3865,6 +3938,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -4038,6 +4113,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -4200,6 +4277,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -4323,6 +4402,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -4548,6 +4629,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -4924,6 +5007,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -5306,6 +5391,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -5425,6 +5512,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -5566,6 +5655,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -5727,6 +5818,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |
@@ -5991,6 +6084,8 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `conditions` _[Condition](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#condition-v1-meta) array_ | conditions represent the current state of the resource. |  | Optional: \{\} <br /> |
 | `observedGeneration` _integer_ | observedGeneration is the most recent generation observed. |  | Minimum: 1 <br />Optional: \{\} <br /> |
+| `differences` _[Difference](#difference) array_ | differences is the plan from the latest observe pass. When Ready is false,<br />the plan may cover only the sections that were successfully compared. |  | MaxItems: 100 <br />Optional: \{\} <br /> |
+| `differencesTruncated` _boolean_ | differencesTruncated indicates the observe plan exceeded the reporting limit. |  | Optional: \{\} <br /> |
 | `lastSyncTime` _[Time](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.37/#time-v1-meta)_ | lastSyncTime is the timestamp of the last successful reconciliation. |  | Optional: \{\} <br /> |
 | `managedResources` _[ManagedResource](#managedresource) array_ | managedResources records the items the operator created, keyed by<br />resource type. Prune and deletion only remove items listed here, so<br />items created outside the operator are never deleted. |  | Optional: \{\} <br /> |
 | `appUrl` _string_ | appUrl is the address of the app managedResources belongs to, as the<br />last pass reached it. A pass that reaches a different address starts<br />with nothing owned, so prune and deletion never touch another app's<br />items of the same names. |  | MinLength: 1 <br />Optional: \{\} <br /> |

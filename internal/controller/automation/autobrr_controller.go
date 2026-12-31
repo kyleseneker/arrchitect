@@ -385,7 +385,8 @@ func (s *autobrrSync) indexer(ctx context.Context, idx automationv1alpha1.Autobr
 		if autobrrCovers(current, desired) && !s.SecretsDiffer(key, out.SecretDigest) {
 			return nil
 		}
-		return s.Apply("indexers", idx.Name, func() error {
+		change := engine.Describe("indexers", idx.Name, engine.Update, current, out.Merged, s.SecretsDiffer(key, out.SecretDigest))
+		return s.ApplyChange(change, func() error {
 			// An update must carry every stored secret setting, redacted or not.
 			if err := s.ac.UpdateIndexer(ctx, int(id), out.Merged); err != nil {
 				return err
@@ -394,7 +395,8 @@ func (s *autobrrSync) indexer(ctx context.Context, idx automationv1alpha1.Autobr
 			return nil
 		})
 	}
-	return s.Apply("indexers", idx.Name, s.created("indexers", idx.Name, func() error {
+	change := engine.Describe("indexers", idx.Name, engine.Create, nil, obj, false)
+	return s.ApplyChange(change, s.created("indexers", idx.Name, func() error {
 		body := createBody(obj, map[string]any{"enabled": true})
 		body["identifier"] = idx.Identifier
 		if err := s.ac.CreateIndexer(ctx, body); err != nil {
@@ -1112,10 +1114,12 @@ func (s *autobrrSync) upsert(ctx context.Context, kind, key string, existing []m
 		if err != nil {
 			return err
 		}
-		if autobrrCovers(e, desired) && !s.SecretsDiffer(secretKey, out.SecretDigest) {
+		secretChanged := s.SecretsDiffer(secretKey, out.SecretDigest)
+		if autobrrCovers(e, desired) && !secretChanged {
 			return nil
 		}
-		return s.Apply(kind, name, func() error {
+		change := engine.Describe(kind, name, engine.Update, e, out.Merged, secretChanged)
+		return s.ApplyChange(change, func() error {
 			if err := update(int(id), e); err != nil {
 				return err
 			}
@@ -1123,7 +1127,7 @@ func (s *autobrrSync) upsert(ctx context.Context, kind, key string, existing []m
 			return nil
 		})
 	}
-	return s.Apply(kind, name, s.created(kind, key, func() error {
+	return s.ApplyChange(engine.Describe(kind, name, engine.Create, nil, obj, false), s.created(kind, key, func() error {
 		if err := create(); err != nil {
 			return err
 		}

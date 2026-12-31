@@ -10,6 +10,13 @@ kubectl -n media describe sonarrdownloadclient/sonarr-qbittorrent
 kubectl -n arrchitect logs deployment/arrchitect --since=10m
 ```
 
+When the app accepts writes, the operator logs each operation with its item
+type and name, generation, and safe changed paths. One
+`AppConfigurationChanged` Event per pass lists the items the app accepted
+writes for, up to the Kubernetes Event size limit. An accepted write does not
+prove the app kept the change. Neither the logs nor the Event includes before
+and after values. Observe mode emits no mutation Events.
+
 ## Troubleshooting
 
 ### Operator Pod Isn't Ready

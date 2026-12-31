@@ -3,9 +3,12 @@ package reconciler
 import (
 	"context"
 	"errors"
+	"net/http"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/go-logr/logr/funcr"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -19,11 +22,13 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/event"
+	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	commonv1alpha1 "github.com/kyleseneker/arrchitect/api/common/v1alpha1"
 	pvrv1alpha1 "github.com/kyleseneker/arrchitect/api/pvr/v1alpha1"
 	"github.com/kyleseneker/arrchitect/internal/engine"
 	"github.com/kyleseneker/arrchitect/internal/failure"
+	"github.com/kyleseneker/arrchitect/internal/httpapi"
 	"github.com/kyleseneker/arrchitect/internal/secrets"
 )
 
@@ -78,6 +83,99 @@ func assertInterval(t *testing.T, result ctrl.Result) {
 	t.Helper()
 	assert.GreaterOrEqual(t, result.RequeueAfter, DefaultReconcileInterval)
 	assert.LessOrEqual(t, result.RequeueAfter, DefaultReconcileInterval+time.Duration(float64(DefaultReconcileInterval)*jitter))
+}
+
+func TestCleanupReportsAcceptedDeleteButNotAnAlreadyAbsentItem(t *testing.T) {
+	obj := &pvrv1alpha1.Sonarr{Name: "sonarr", Namespace: "media"}
+	obj.Status.SetManagedResources(map[string][]string{"indexers": {"absent", "present"}})
+	in := sonarrs()
+	in.Cleanup = func(ctx context.Context, _ testConn, owned *engine.Ownership) error {
+		return owned.CleanupKinds(ctx, []engine.Kind{{
+			Name: "indexers",
+			List: func(context.Context) ([]map[string]any, error) {
+				return []map[string]any{{"id": 1.0, "name": "absent"}, {"id": 2.0, "name": "present"}}, nil
+			},
+			Remove: func(_ context.Context, id int) error {
+				if id == 1 {
+					return &httpapi.APIError{StatusCode: http.StatusNotFound}
+				}
+				return nil
+			},
+		}})
+	}
+	recorder := events.NewFakeRecorder(5)
+	require.NoError(t, in.lifecycle(recorder, obj, settings{}).remove(t.Context()))
+	close(recorder.Events)
+	var recorded []string
+	for note := range recorder.Events {
+		recorded = append(recorded, note)
+	}
+	assert.Equal(t, []string{
+		"Normal AppConfigurationChanged App accepted configuration writes for generation 0: Delete indexers(present)",
+		"Warning ResourcePruned Removed items from ownership: indexers(absent) (already absent), indexers(present)",
+	}, recorded)
+}
+
+func TestObservePlanAndEnforceMutationEvent(t *testing.T) {
+	obj := &pvrv1alpha1.Sonarr{Name: "sonarr", Namespace: "media", Generation: 2}
+	obj.Spec.Reconcile = &commonv1alpha1.ReconcileConfig{DriftPolicy: "observe"}
+	c := stored(t, obj)
+	in := sonarrs()
+	var writes int
+	in.Sync = func(_ context.Context, _ testConn, _ *pvrv1alpha1.Sonarr, pass *engine.Pass) []error {
+		change := engine.Describe("downloadClients", "Transmission", engine.Update,
+			map[string]any{"category": "music", "password": "prior-private"}, map[string]any{"category": "Music", "password": "next-private"}, false)
+		if err := pass.ApplyChange(change, func() error { writes++; return nil }); err != nil {
+			return []error{err}
+		}
+		if err := pass.ApplyChange(engine.Change{Kind: "tags", Name: "music", Operation: engine.Create}, func() error {
+			writes++
+			return nil
+		}); err != nil {
+			return []error{err}
+		}
+		return nil
+	}
+	recorder := events.NewFakeRecorder(20)
+	var logs []string
+	logger := funcr.New(func(_, line string) { logs = append(logs, line) }, funcr.Options{})
+	run := func() []string {
+		t.Helper()
+		ctx := log.IntoContext(t.Context(), logger)
+		_, err := in.Reconcile(ctx, c, nil, recorder, ctrl.Request{Namespace: "media", Name: "sonarr"})
+		require.NoError(t, err)
+		var recorded []string
+		for len(recorder.Events) > 0 {
+			recorded = append(recorded, <-recorder.Events)
+		}
+		return recorded
+	}
+	for _, recorded := range run() {
+		assert.NotContains(t, recorded, "AppConfigurationChanged")
+	}
+	assert.Zero(t, writes)
+	got := readSonarr(t, c)
+	require.Len(t, got.Status.Differences, 3)
+	assert.Equal(t, `"Music"`, got.Status.Differences[0].Desired)
+	assert.Equal(t, new(true), got.Status.Differences[1].Sensitive)
+	assert.Empty(t, got.Status.Differences[1].Desired)
+	got.Spec.Reconcile.DriftPolicy = "enforce"
+	require.NoError(t, c.Update(t.Context(), got))
+	var mutationEvents []string
+	for _, recorded := range run() {
+		if strings.Contains(recorded, "AppConfigurationChanged") {
+			mutationEvents = append(mutationEvents, recorded)
+		}
+	}
+	assert.Equal(t, []string{"Normal AppConfigurationChanged App accepted configuration writes for generation 2: " +
+		"Update downloadClients(Transmission); Create tags(music)"}, mutationEvents)
+	logged := strings.Join(logs, "\n")
+	assert.Contains(t, logged, `"type"="downloadClients" "name"="Transmission"`)
+	assert.Contains(t, logged, `"type"="tags" "name"="music"`)
+	assert.NotContains(t, logged, "prior-private")
+	assert.NotContains(t, logged, "next-private")
+	assert.Equal(t, 2, writes)
+	assert.Empty(t, readSonarr(t, c).Status.Differences)
 }
 
 // A failure to connect sets the reason the table gives it. One that backs off

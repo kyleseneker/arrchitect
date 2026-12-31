@@ -1036,6 +1036,44 @@ func ManagedList(m map[string][]string) []ManagedResource {
 	return out
 }
 
+// Difference describes a planned mutation. A missing path means the app only
+// reports a change at item level.
+type Difference struct {
+	// type is the configuration type shown in the Drifted condition.
+	// +required
+	// +kubebuilder:validation:MinLength=1
+	Type string `json:"type,omitempty"`
+
+	// name is the item or setting name shown in the Drifted condition.
+	// +required
+	// +kubebuilder:validation:MinLength=1
+	Name string `json:"name,omitempty"`
+
+	// operation is the kind of mutation planned.
+	// +required
+	// +kubebuilder:validation:Enum=Create;Update;Delete
+	Operation string `json:"operation,omitempty"`
+
+	// path is the affected field, relative to the item.
+	// +optional
+	// +kubebuilder:validation:MinLength=1
+	Path string `json:"path,omitempty"`
+
+	// current is the current value when safe to display, encoded as JSON.
+	// +optional
+	// +kubebuilder:validation:MinLength=1
+	Current string `json:"current,omitempty"`
+
+	// desired is the desired value when safe to display, encoded as JSON.
+	// +optional
+	// +kubebuilder:validation:MinLength=1
+	Desired string `json:"desired,omitempty"`
+
+	// sensitive indicates this difference may involve credentials. Its values are omitted.
+	// +optional
+	Sensitive *bool `json:"sensitive,omitempty"`
+}
+
 // ConfigStatus holds the status fields every resource reports.
 type ConfigStatus struct {
 	// conditions represent the current state of the resource.
@@ -1048,6 +1086,17 @@ type ConfigStatus struct {
 	// +optional
 	// +kubebuilder:validation:Minimum=1
 	ObservedGeneration int64 `json:"observedGeneration,omitempty"`
+
+	// differences is the plan from the latest observe pass. When Ready is false,
+	// the plan may cover only the sections that were successfully compared.
+	// +optional
+	// +listType=atomic
+	// +kubebuilder:validation:MaxItems=100
+	Differences []Difference `json:"differences,omitempty"`
+
+	// differencesTruncated indicates the observe plan exceeded the reporting limit.
+	// +optional
+	DifferencesTruncated *bool `json:"differencesTruncated,omitempty"`
 
 	// lastSyncTime is the timestamp of the last successful reconciliation.
 	// +optional

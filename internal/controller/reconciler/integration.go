@@ -136,6 +136,13 @@ func (in Integration[T, C]) lifecycle(recorder events.EventRecorder, obj T, s se
 				owned = engine.NewOwnership(in.App, nil)
 			}
 			err = in.Cleanup(ctx, conn, owned)
+			report := mutationReport{ctx: ctx, obj: obj}
+			for _, item := range owned.Pruned() {
+				if !item.AlreadyAbsent {
+					report.record((engine.Change{Kind: item.Type, Name: item.Name, Operation: engine.Delete}).Mutation())
+				}
+			}
+			report.emit(recorder)
 			emitPruned(recorder, obj, owned.Pruned())
 			emitReplaced(recorder, obj, owned.Replaced(), "Delete")
 			return err
@@ -179,7 +186,11 @@ func (in Integration[T, C]) Reconcile(
 	}
 
 	pass := engine.NewPass(in.App, ownerKey(obj), s.policy, in.ownedAt(recorder, obj, AppAddress(conn.BaseURL())))
+	pass.OmitSecretFields(obj)
+	report := mutationReport{ctx: ctx, obj: obj}
+	pass.OnMutation = report.record
 	problems := in.Sync(ctx, conn, obj, pass)
+	report.emit(recorder)
 	if managed := pass.Owned.Managed(); managed != nil {
 		obj.GetConfigStatus().SetManagedResources(managed)
 	}
@@ -221,6 +232,15 @@ func (in Integration[T, C]) finish(
 		st = failedState(out, errs, pass != nil && s.policy.Observe)
 	} else {
 		st = passState(s.policy.Observe, pass.SyncedItems(), pass.Drift())
+	}
+	status := obj.GetConfigStatus()
+	status.Differences, status.DifferencesTruncated = nil, nil
+	if s.policy.Observe && pass != nil {
+		differences, truncated := pass.Differences()
+		status.Differences = differences
+		if truncated {
+			status.DifferencesTruncated = new(true)
+		}
 	}
 	err := record(ctx, c, recorder, obj, st, s.policy.Observe)
 	if pass != nil {

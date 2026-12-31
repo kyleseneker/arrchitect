@@ -86,8 +86,19 @@ inherit this choice. Other apps linked with `appRef` have their own policies.
 | Missing | | Check that the resource is observing and has completed a comparison. Enforcing removes this condition. |
 
 A failed comparison leaves the last `Drifted` result in place. Check
-`Ready` first. The message names items and settings groups. Compare the
-manifest with the app to see the actual values.
+`Ready` first. The condition names items and settings. To see their planned
+operations and reportable values, read `status.differences` or pipe the
+resource JSON to `arrchitect diff`:
+
+```sh
+kubectl -n media get sonarr sonarr -o json | arrchitect diff
+```
+
+The command reads status only. It does not connect to the app. The status
+uses the same `type` and `name` as `Drifted` and reports `Create`, `Update`
+or `Delete`. Credential values are redacted. Large or structured values may
+be omitted without being redacted. The command warns if a plan is stale,
+partial or truncated.
 
 ### What a Comparison Can't Tell You
 

@@ -1049,6 +1049,62 @@ spec:
                 x-kubernetes-list-map-keys:
                 - type
                 x-kubernetes-list-type: map
+              differences:
+                description: |-
+                  differences is the plan from the latest observe pass. When Ready is false,
+                  the plan may cover only the sections that were successfully compared.
+                items:
+                  description: |-
+                    Difference describes a planned mutation. A missing path means the app only
+                    reports a change at item level.
+                  properties:
+                    current:
+                      description: current is the current value when safe to display,
+                        encoded as JSON.
+                      minLength: 1
+                      type: string
+                    desired:
+                      description: desired is the desired value when safe to display,
+                        encoded as JSON.
+                      minLength: 1
+                      type: string
+                    name:
+                      description: name is the item or setting name shown in the Drifted
+                        condition.
+                      minLength: 1
+                      type: string
+                    operation:
+                      description: operation is the kind of mutation planned.
+                      enum:
+                      - Create
+                      - Update
+                      - Delete
+                      type: string
+                    path:
+                      description: path is the affected field, relative to the item.
+                      minLength: 1
+                      type: string
+                    sensitive:
+                      description: sensitive indicates this difference may involve
+                        credentials. Its values are omitted.
+                      type: boolean
+                    type:
+                      description: type is the configuration type shown in the Drifted
+                        condition.
+                      minLength: 1
+                      type: string
+                  required:
+                  - name
+                  - operation
+                  - type
+                  type: object
+                maxItems: 100
+                type: array
+                x-kubernetes-list-type: atomic
+              differencesTruncated:
+                description: differencesTruncated indicates the observe plan exceeded
+                  the reporting limit.
+                type: boolean
               lastSyncTime:
                 description: lastSyncTime is the timestamp of the last successful
                   reconciliation.
