@@ -109,7 +109,7 @@ func TestCleanupReportsAcceptedDeleteButNotAnAlreadyAbsentItem(t *testing.T) {
 		recorded = append(recorded, note)
 	}
 	assert.Equal(t, []string{
-		"Normal AppConfigurationChanged App accepted configuration delete for generation 0.",
+		"Normal AppConfigurationChanged App accepted configuration Delete for generation 0.",
 		"Warning ResourcePruned Removed items from ownership: indexers(absent) (already absent), indexers(present)",
 	}, recorded)
 }
@@ -118,7 +118,7 @@ func TestMutationNoteBoundsPathsByCountAndBytes(t *testing.T) {
 	note := mutationNote(engine.Mutation{Operation: engine.Update,
 		ChangedPaths: []string{"ServerName", strings.Repeat("é", 600), "port", "other"}}, 2)
 	assert.LessOrEqual(t, len(note), maxMutationNoteBytes)
-	assert.Equal(t, "App accepted configuration update for generation 2. Paths: ServerName."+
+	assert.Equal(t, "App accepted configuration Update for generation 2. Paths: ServerName."+
 		" Some details omitted; see operator logs for reported paths.", note)
 }
 
@@ -158,7 +158,7 @@ func TestObservePlanAndEnforceMutationEvent(t *testing.T) {
 	assert.Empty(t, got.Status.Differences[1].Desired)
 	got.Spec.Reconcile.DriftPolicy = "enforce"
 	require.NoError(t, c.Update(t.Context(), got))
-	assert.Contains(t, run(), "Normal AppConfigurationChanged App accepted configuration update for generation 2. Paths: category."+
+	assert.Contains(t, run(), "Normal AppConfigurationChanged App accepted configuration Update for generation 2. Paths: category."+
 		" Some details omitted; see operator logs for reported paths.")
 	assert.Equal(t, 1, writes)
 	assert.Empty(t, readSonarr(t, c).Status.Differences)

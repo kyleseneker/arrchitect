@@ -1575,32 +1575,35 @@ spec:
                         encoded as JSON.
                       minLength: 1
                       type: string
-                    item:
-                      description: item identifies the configuration item in its section.
+                    name:
+                      description: name is the item or setting name shown in the Drifted
+                        condition.
                       minLength: 1
                       type: string
                     operation:
                       description: operation is the kind of mutation planned.
                       enum:
-                      - create
-                      - update
-                      - delete
+                      - Create
+                      - Update
+                      - Delete
                       type: string
                     path:
                       description: path is the affected field, relative to the item.
-                      minLength: 1
-                      type: string
-                    section:
-                      description: section is the configuration section being changed.
                       minLength: 1
                       type: string
                     sensitive:
                       description: sensitive indicates this difference may involve
                         sensitive data. Its values are omitted.
                       type: boolean
+                    type:
+                      description: type is the configuration type shown in the Drifted
+                        condition.
+                      minLength: 1
+                      type: string
                   required:
+                  - name
                   - operation
-                  - section
+                  - type
                   type: object
                 maxItems: 100
                 type: array

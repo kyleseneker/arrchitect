@@ -1117,6 +1117,7 @@ reports a change at item level.
 
 
 _Appears in:_
+
 - [AutobrrStatus](#autobrrstatus)
 - [BazarrStatus](#bazarrstatus)
 - [ConfigStatus](#configstatus)
@@ -1144,9 +1145,9 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `section` _string_ | section is the configuration section being changed. |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `item` _string_ | item identifies the configuration item in its section. |  | MinLength: 1 <br />Optional: \{\} <br /> |
-| `operation` _string_ | operation is the kind of mutation planned. |  | Enum: [create update delete] <br />Required: \{\} <br /> |
+| `type` _string_ | type is the configuration type shown in the Drifted condition. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `name` _string_ | name is the item or setting name shown in the Drifted condition. |  | MinLength: 1 <br />Required: \{\} <br /> |
+| `operation` _string_ | operation is the kind of mutation planned. |  | Enum: [Create Update Delete] <br />Required: \{\} <br /> |
 | `path` _string_ | path is the affected field, relative to the item. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `current` _string_ | current is the current value when safe to display, encoded as JSON. |  | MinLength: 1 <br />Optional: \{\} <br /> |
 | `desired` _string_ | desired is the desired value when safe to display, encoded as JSON. |  | MinLength: 1 <br />Optional: \{\} <br /> |

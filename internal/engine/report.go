@@ -15,9 +15,9 @@ import (
 )
 
 const (
-	Create         = "create"
-	Update         = "update"
-	Delete         = "delete"
+	Create         = "Create"
+	Update         = "Update"
+	Delete         = "Delete"
 	maxDifferences = 100
 )
 
@@ -45,7 +45,7 @@ func Describe(kind, name, operation string, current, next map[string]any, includ
 	return change
 }
 
-// DescribeSetting reports an update to a singleton setting with no item name in status.
+// DescribeSetting uses the setting key as the name in the report.
 func DescribeSetting(section, name string, current, desired any) Change {
 	change := Describe(section, name, Update, map[string]any{name: current}, map[string]any{name: desired}, true)
 	change.setting = true
@@ -313,16 +313,15 @@ func (c Change) operation() string {
 
 func (w *Writes) plan(c Change) {
 	w.truncated = w.truncated || c.truncated
-	base := common.Difference{Section: summaryName(c.Kind), Item: summaryName(c.Name), Operation: c.operation()}
+	base := common.Difference{Type: summaryName(c.Kind), Name: summaryName(c.Name), Operation: c.operation()}
 	if len(c.fields) == 0 {
 		w.addDifference(base)
 	}
 	for _, f := range c.fields {
 		d := base
-		if c.setting && f.path != "" {
-			d.Item = ""
+		if !c.setting || f.path != c.Name {
+			d.Path = f.path
 		}
-		d.Path = f.path
 		if f.sensitive {
 			d.Sensitive = new(true)
 		} else {
@@ -339,7 +338,7 @@ func summaryName(s string) string {
 
 func (w *Writes) addDifference(d common.Difference) {
 	if slices.ContainsFunc(w.differences, func(existing common.Difference) bool {
-		return existing.Section == d.Section && existing.Item == d.Item && existing.Operation == d.Operation &&
+		return existing.Type == d.Type && existing.Name == d.Name && existing.Operation == d.Operation &&
 			existing.Path == d.Path && existing.Current == d.Current && existing.Desired == d.Desired &&
 			(existing.Sensitive != nil) == (d.Sensitive != nil)
 	}) {

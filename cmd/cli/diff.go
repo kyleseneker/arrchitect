@@ -124,8 +124,8 @@ func diffLabel(s string) string {
 }
 
 func diffLines(d common.Difference) (before, after string) {
-	parts := []string{diffLabel(d.Section)}
-	for _, component := range []string{d.Item, d.Path} {
+	parts := []string{diffLabel(d.Type)}
+	for _, component := range []string{d.Name, d.Path} {
 		if component != "" {
 			parts = append(parts, diffLabel(component))
 		}
@@ -138,11 +138,11 @@ func diffLines(d common.Difference) (before, after string) {
 		old, next = diffValue(d.Current, old), diffValue(d.Desired, next)
 	}
 	switch d.Operation {
-	case "create":
+	case "Create":
 		return "", path + ": " + next
-	case "delete":
+	case "Delete":
 		return path + ": " + old, ""
-	case "update":
+	case "Update":
 		return path + ": " + old, path + ": " + next
 	default:
 		return "", ""

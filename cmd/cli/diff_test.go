@@ -14,12 +14,12 @@ func TestDiffCommandRendersUnifiedObservePlan(t *testing.T) {
 		{"kind":"LidarrDownloadClient","metadata":{"name":"lidarr-transmission","namespace":"tortuga","generation":2},
 		"spec":{"secret":"ignored-spec-data"},
 		"status":{"observedGeneration":2,"conditions":[{"type":"Ready","status":"True"}],"differences":[
-			{"section":"downloadClients","item":"Transmission","path":"category","operation":"update",
+			{"type":"downloadClients","name":"Transmission","path":"category","operation":"Update",
 			 "current":"\"music\"","desired":"\"Music\""},
-			{"section":"downloadClients","item":"Transmission","path":"password","sensitive":true,"operation":"update",
+			{"type":"downloadClients","name":"Transmission","path":"password","sensitive":true,"operation":"Update",
 			 "current":"\"ignored-old-secret\"","desired":"\"ignored-new-secret\""},
-			{"section":"tags","item":"new","operation":"create"},
-			{"section":"tags","item":"old","operation":"delete"}
+			{"type":"tags","name":"new","operation":"Create"},
+			{"type":"tags","name":"old","operation":"Delete"}
 		]}},
 		{"kind":"Sonarr","metadata":{"name":"tv","generation":1},"status":{"observedGeneration":1,
 		 "conditions":[{"type":"Ready","status":"True"},{"type":"Drifted","status":"False"}]}}
@@ -42,7 +42,7 @@ func TestDiffCommandRendersUnifiedObservePlan(t *testing.T) {
 func TestDiffCommandReportsPartialAndStalePlans(t *testing.T) {
 	const template = `{"kind":"Sonarr","metadata":{"name":"tv","generation":2},
 		"status":{"observedGeneration":GEN,"differencesTruncated":true,
-		"differences":[{"section":"tags","item":"new","operation":"create"}]}}`
+		"differences":[{"type":"tags","name":"new","operation":"Create"}]}}`
 	for _, tc := range []struct{ observed, output, diagnostic string }{
 		{"2", "@@ -0,0 +1,1 @@", "Sonarr/tv: observe plan may be incomplete\nSonarr/tv: observe plan was truncated\n"},
 		{"1", "", "Sonarr/tv: status has not observed this generation\n"},

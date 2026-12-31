@@ -289,7 +289,7 @@ func TestBazarrObserveReportsDriftWithoutWriting(t *testing.T) {
 	got := &subtitlesv1alpha1.Bazarr{}
 	require.NoError(t, c.Get(t.Context(), client.ObjectKeyFromObject(cfg), got))
 	assert.Equal(t, []commonv1alpha1.Difference{
-		{Section: "general", Operation: "update", Path: "use_sonarr", Desired: "true"},
+		{Type: "general", Operation: engine.Update, Name: "use_sonarr", Desired: "true"},
 	}, got.Status.Differences)
 	assert.False(t, bazarrSawMutationEvent(recorder))
 }
@@ -334,12 +334,12 @@ func TestBazarrReportsNumericScoreChangesWithoutReportingOtherValues(t *testing.
 	}))
 	plan, _ := pass.Differences()
 	assert.ElementsMatch(t, []commonv1alpha1.Difference{
-		{Section: "general", Operation: "update", Path: "minimum_score_movie", Current: "80", Desired: "85"},
-		{Section: "general", Operation: "update", Path: "minimum_score", Desired: "0"},
-		{Section: "general", Operation: "update", Item: "api_key", Sensitive: new(true)},
-		{Section: "general", Operation: "update", Path: "multithreading", Current: "false", Desired: "true"},
+		{Type: "general", Operation: engine.Update, Name: "minimum_score_movie", Current: "80", Desired: "85"},
+		{Type: "general", Operation: engine.Update, Name: "minimum_score", Desired: "0"},
+		{Type: "general", Operation: engine.Update, Name: "api_key", Sensitive: new(true)},
+		{Type: "general", Operation: engine.Update, Name: "multithreading", Current: "false", Desired: "true"},
 		{
-			Section: "general", Operation: "update", Path: "embedded_subtitles_parser",
+			Type: "general", Operation: engine.Update, Name: "embedded_subtitles_parser",
 			Current: `"ffprobe"`, Desired: `"mediainfo"`,
 		},
 	}, plan)

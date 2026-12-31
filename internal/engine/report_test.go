@@ -55,9 +55,9 @@ func TestChangePlanAndSuccessfulMutation(t *testing.T) {
 	plan, truncated := w.Differences()
 	assert.False(t, truncated)
 	assert.ElementsMatch(t, []common.Difference{
-		{Section: "downloadClients", Item: "Transmission", Operation: Update, Path: "category", Current: `"music"`, Desired: `"Music"`},
-		{Section: "downloadClients", Item: "Transmission", Operation: Update, Path: "password", Sensitive: new(true)},
-		{Section: "downloadClients", Item: "Transmission", Operation: Update, Sensitive: new(true)},
+		{Type: "downloadClients", Name: "Transmission", Operation: Update, Path: "category", Current: `"music"`, Desired: `"Music"`},
+		{Type: "downloadClients", Name: "Transmission", Operation: Update, Path: "password", Sensitive: new(true)},
+		{Type: "downloadClients", Name: "Transmission", Operation: Update, Sensitive: new(true)},
 	}, plan)
 	assert.Empty(t, mutations)
 	w.Observe = false
@@ -79,11 +79,11 @@ func TestReportsOrdinaryValuesWithoutAnAppAllowlist(t *testing.T) {
 	require.NoError(t, w.ApplyChange(change, func() error { return errors.New("must not write") }))
 	plan, _ := w.Differences()
 	assert.ElementsMatch(t, []common.Difference{
-		{Section: "settings", Item: "example", Operation: Update, Path: "ordinary", Current: `"old"`, Desired: `"new"`},
-		{Section: "settings", Item: "example", Operation: Update, Path: "categories", Current: "[2000]", Desired: "[2000,5000]"},
-		{Section: "settings", Item: "example", Operation: Update, Path: "connection.retryCount", Current: "1", Desired: "2"},
-		{Section: "settings", Item: "example", Operation: Update, Path: "connection.url", Sensitive: new(true)},
-		{Section: "settings", Item: "example", Operation: Update, Sensitive: new(true)},
+		{Type: "settings", Name: "example", Operation: Update, Path: "ordinary", Current: `"old"`, Desired: `"new"`},
+		{Type: "settings", Name: "example", Operation: Update, Path: "categories", Current: "[2000]", Desired: "[2000,5000]"},
+		{Type: "settings", Name: "example", Operation: Update, Path: "connection.retryCount", Current: "1", Desired: "2"},
+		{Type: "settings", Name: "example", Operation: Update, Path: "connection.url", Sensitive: new(true)},
+		{Type: "settings", Name: "example", Operation: Update, Sensitive: new(true)},
 	}, plan)
 	w.Observe = false
 	w.OnMutation = func(m Mutation) {
@@ -110,8 +110,8 @@ func TestObserveOmitsPrivateOrSecretBackedFields(t *testing.T) {
 	require.NoError(t, w.ApplyChange(change, func() error { return errors.New("must not write") }))
 	plan, _ := w.Differences()
 	assert.ElementsMatch(t, []common.Difference{
-		{Section: "downloadClients", Item: "example", Operation: Update, Path: "category", Sensitive: new(true)},
-		{Section: "downloadClients", Item: "example", Operation: Update, Sensitive: new(true)},
+		{Type: "downloadClients", Name: "example", Operation: Update, Path: "category", Sensitive: new(true)},
+		{Type: "downloadClients", Name: "example", Operation: Update, Sensitive: new(true)},
 	}, plan)
 	w.Observe = false
 	w.OnMutation = func(m Mutation) {
@@ -133,8 +133,8 @@ func TestReportsFullNestedPathsForIdenticalLeafNames(t *testing.T) {
 	require.NoError(t, w.ApplyChange(change, func() error { return errors.New("must not write") }))
 	plan, _ := w.Differences()
 	assert.Equal(t, []common.Difference{
-		{Section: "settings", Item: "example", Operation: Update, Path: "primary.connection.retryCount", Current: "1", Desired: "2"},
-		{Section: "settings", Item: "example", Operation: Update, Path: "secondary.connection.retryCount", Current: "1", Desired: "2"},
+		{Type: "settings", Name: "example", Operation: Update, Path: "primary.connection.retryCount", Current: "1", Desired: "2"},
+		{Type: "settings", Name: "example", Operation: Update, Path: "secondary.connection.retryCount", Current: "1", Desired: "2"},
 	}, plan)
 
 	var mutations []Mutation

@@ -1039,19 +1039,19 @@ func ManagedList(m map[string][]string) []ManagedResource {
 // Difference describes a planned mutation. A missing path means the app only
 // reports a change at item level.
 type Difference struct {
-	// section is the configuration section being changed.
+	// type is the configuration type shown in the Drifted condition.
 	// +required
 	// +kubebuilder:validation:MinLength=1
-	Section string `json:"section,omitempty"`
+	Type string `json:"type,omitempty"`
 
-	// item identifies the configuration item in its section.
-	// +optional
+	// name is the item or setting name shown in the Drifted condition.
+	// +required
 	// +kubebuilder:validation:MinLength=1
-	Item string `json:"item,omitempty"`
+	Name string `json:"name,omitempty"`
 
 	// operation is the kind of mutation planned.
 	// +required
-	// +kubebuilder:validation:Enum=create;update;delete
+	// +kubebuilder:validation:Enum=Create;Update;Delete
 	Operation string `json:"operation,omitempty"`
 
 	// path is the affected field, relative to the item.
