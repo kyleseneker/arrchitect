@@ -209,6 +209,7 @@ func (f *fakeMaintainerr) handleSettings(w http.ResponseWriter, method, path str
 		kind := strings.TrimPrefix(path, "/settings/")
 		body["id"] = f.nextID
 		f.nextID++
+		f.storeServerURL(body)
 		f.servers[kind] = append(f.servers[kind], body)
 		f.ok(w)
 	case method == http.MethodDelete && (strings.HasPrefix(path, "/settings/sonarr/") || strings.HasPrefix(path, "/settings/radarr/")):
@@ -225,6 +226,7 @@ func (f *fakeMaintainerr) handleSettings(w http.ResponseWriter, method, path str
 		f.ok(w)
 	case method == http.MethodPut && strings.HasPrefix(path, "/settings/radarr/"):
 		id, _ := strconv.Atoi(strings.TrimPrefix(path, "/settings/radarr/"))
+		f.storeServerURL(body)
 		for _, s := range f.servers["radarr"] {
 			if fmt.Sprint(s["id"]) == strconv.Itoa(id) {
 				maps.Copy(s, body)
@@ -233,6 +235,14 @@ func (f *fakeMaintainerr) handleSettings(w http.ResponseWriter, method, path str
 		f.ok(w)
 	default:
 		w.WriteHeader(http.StatusNotFound)
+	}
+}
+
+// storeServerURL lowercases a server's whole URL, as Maintainerr did before
+// 3.35. Releases since then, which report a settings revision, keep the path.
+func (f *fakeMaintainerr) storeServerURL(server map[string]any) {
+	if _, ok := f.settings["revision"]; !ok {
+		server["url"] = strings.ToLower(server["url"].(string))
 	}
 }
 
@@ -388,6 +398,51 @@ func TestMaintainerrWritesTheExclusionTagInLowercase(t *testing.T) {
 	assert.Equal(t, "keep-forever", app.servers["radarr"][0]["exclusionTag"])
 }
 
+func TestMaintainerrWritesAServerURLInTheCaseTheAppStores(t *testing.T) {
+	for name, tt := range map[string]struct {
+		revision any
+		url      string
+		want     string
+	}{
+		"before 3.35":             {url: "HTTP://Radarr:7878/Radarr/", want: "http://radarr:7878/radarr"},
+		"since 3.35":              {revision: "0f1e", url: "HTTP://Radarr:7878/Radarr/", want: "http://radarr:7878/Radarr"},
+		"since 3.35, no path":     {revision: "0f1e", url: "http://Radarr:7878", want: "http://radarr:7878"},
+		"since 3.35, a user name": {revision: "0f1e", url: "http://Me:Pass@Radarr/Radarr", want: "http://Me:Pass@radarr/Radarr"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			app := newFakeMaintainerr()
+			if tt.revision != nil {
+				app.settings["revision"] = tt.revision
+			}
+			spec := jellyfinSpec(app.serve(t))
+			spec.Radarr[0].URL = tt.url
+			run := newMaintainerrRun(t, spec)
+
+			run.reconcile(t)
+			require.Len(t, app.servers["radarr"], 1)
+			assert.Equal(t, tt.want, app.servers["radarr"][0]["url"])
+
+			app.resetRequests()
+			run.reconcile(t)
+			assert.Empty(t, app.writes(), "a second pass finds nothing to change")
+		})
+	}
+}
+
+func TestMaintainerrRestoresThePathCaseOfAServerURL(t *testing.T) {
+	app := newFakeMaintainerr()
+	app.settings["revision"] = "0f1e"
+	app.servers["radarr"] = []map[string]any{{
+		"id": 1, "serverName": "Radarr", "url": "http://radarr:7878/radarr", "apiKey": "radarr-key",
+	}}
+	spec := jellyfinSpec(app.serve(t))
+	spec.Radarr[0].URL = "http://radarr:7878/Radarr"
+	run := newMaintainerrRun(t, spec)
+
+	run.reconcile(t)
+	assert.Equal(t, "http://radarr:7878/Radarr", app.servers["radarr"][0]["url"])
+}
+
 func TestMaintainerrConfiguresFreshInstallThenWritesNothing(t *testing.T) {
 	app := newFakeMaintainerr()
 	run := newMaintainerrRun(t, jellyfinSpec(app.serve(t)))
@@ -398,7 +453,7 @@ func TestMaintainerrConfiguresFreshInstallThenWritesNothing(t *testing.T) {
 	assert.Equal(t, "jellyfin", app.settings["media_server_type"])
 	assert.Equal(t, "http://jellyfin:8096", app.jellyfin["jellyfin_url"], "Maintainerr stores URLs without a trailing slash")
 	require.Len(t, app.servers["radarr"], 1)
-	assert.Equal(t, "http://radarr:7878", app.servers["radarr"][0]["url"], "Maintainerr lowercases server URLs")
+	assert.Equal(t, "http://radarr:7878", app.servers["radarr"][0]["url"], "Maintainerr lowercases a server's host")
 	assert.Equal(t, "0 0-23/8 * * *", app.settings["rules_handler_job_cron"])
 	require.Len(t, app.groups, 1)
 

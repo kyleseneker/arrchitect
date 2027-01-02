@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -65,7 +66,8 @@ func TestMaintainerr(t *testing.T) {
 		},
 		secrets: map[string]string{
 			"jellyfin-api-key": jellyfinKey, "radarr-api-key": radarrKey, "seerr-api-key": randomKey(),
-			"webhook-url": "http://webhook.invalid/maintainerr",
+			"sonarr-api-key": randomKey(),
+			"webhook-url":    "http://webhook.invalid/maintainerr",
 		},
 		newObj: func() reconciler.ConfigResource { return &curationv1alpha1.Maintainerr{} },
 		reconciler: func(c client.Client) reconcile.Reconciler {
@@ -78,6 +80,15 @@ func TestMaintainerr(t *testing.T) {
 			settings, err := hc.GetJSON(ctx, "/api/settings")
 			require.NoError(t, err)
 			assert.Equal(t, "jellyfin", settings["media_server_type"])
+
+			sonarrs, err := hc.GetJSONList(ctx, "/api/settings/sonarr")
+			require.NoError(t, err)
+			require.Len(t, sonarrs, 1)
+			sonarrURL := fakes + "/Sonarr"
+			if _, ok := settings["revision"]; !ok {
+				sonarrURL = strings.ToLower(sonarrURL)
+			}
+			assert.Equal(t, sonarrURL, sonarrs[0]["url"], "Maintainerr keeps a path's case once it reports a settings revision")
 
 			groups, err := hc.GetJSONList(ctx, "/api/rules")
 			require.NoError(t, err)
@@ -134,7 +145,9 @@ func TestMaintainerr(t *testing.T) {
 		},
 		cleanup: func(t *testing.T, _ map[string][]string) {
 			hc := testnet.Client(t, maintainerr.url(), "")
-			for _, path := range []string{"/api/rules", "/api/notifications/configurations", "/api/settings/radarr"} {
+			for _, path := range []string{
+				"/api/rules", "/api/notifications/configurations", "/api/settings/radarr", "/api/settings/sonarr",
+			} {
 				items, err := hc.GetJSONList(ctx, path)
 				require.NoError(t, err)
 				assert.Empty(t, items, "%s still has what the operator created", path)

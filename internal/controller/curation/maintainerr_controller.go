@@ -130,12 +130,15 @@ func (s *maintainerrSync) run(ctx context.Context, spec *curationv1alpha1.Mainta
 		}
 	}
 
+	// Maintainerr 3.35 is the first release to keep the case of a server URL's
+	// path, and the first to report a revision of its settings.
+	_, keepsPathCase := settings["revision"]
 	servers := map[maintainerrclient.Arr]engine.NamedIDs{}
 	for _, arr := range []struct {
 		kind     maintainerrclient.Arr
 		declared []curationv1alpha1.MaintainerrArrServer
 	}{{maintainerrclient.Sonarr, spec.Sonarr}, {maintainerrclient.Radarr, spec.Radarr}} {
-		ids, err := s.arrServers(ctx, arr.kind, arr.declared)
+		ids, err := s.arrServers(ctx, arr.kind, arr.declared, keepsPathCase)
 		if err != nil {
 			fail(string(arr.kind), err)
 		}
@@ -313,7 +316,7 @@ func maskPlexToken(token string) string {
 // arrServers adds or updates the declared servers of a kind and returns every
 // server's id by name, for rule groups to refer to.
 func (s *maintainerrSync) arrServers(
-	ctx context.Context, kind maintainerrclient.Arr, declared []curationv1alpha1.MaintainerrArrServer,
+	ctx context.Context, kind maintainerrclient.Arr, declared []curationv1alpha1.MaintainerrArrServer, keepsPathCase bool,
 ) (engine.NamedIDs, error) {
 	stored, err := s.mc.ListArr(ctx, kind)
 	if err != nil {
@@ -322,7 +325,7 @@ func (s *maintainerrSync) arrServers(
 	added := false
 	var errs []error
 	for _, server := range declared {
-		wasAdded, err := s.arrServer(ctx, kind, server, stored)
+		wasAdded, err := s.arrServer(ctx, kind, server, stored, keepsPathCase)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", server.Name, err))
 		}
@@ -342,6 +345,7 @@ func (s *maintainerrSync) arrServers(
 
 func (s *maintainerrSync) arrServer(
 	ctx context.Context, kind maintainerrclient.Arr, server curationv1alpha1.MaintainerrArrServer, stored []map[string]any,
+	keepsPathCase bool,
 ) (bool, error) {
 	if server.AppRef != nil {
 		app, err := appref.Resolve(ctx, s.c, s.apps, s.namespace, *server.AppRef)
@@ -357,8 +361,7 @@ func (s *maintainerrSync) arrServer(
 	if err != nil {
 		return false, fmt.Errorf("resolving API key: %w", err)
 	}
-	// Maintainerr lowercases the URL it stores.
-	desired := map[string]any{"serverName": server.Name, "url": strings.ToLower(serviceURL(server.URL)), "apiKey": key}
+	desired := map[string]any{"serverName": server.Name, "url": arrServerURL(server.URL, keepsPathCase), "apiKey": key}
 	if server.TagExclusions != nil {
 		desired["tagExclusions"] = *server.TagExclusions
 	}
@@ -386,6 +389,22 @@ func (s *maintainerrSync) arrServer(
 		return false, fmt.Errorf("server %q has no valid id", server.Name)
 	}
 	return false, s.Apply(string(kind), server.Name, func() error { return s.mc.UpdateArr(ctx, kind, int(id), desired) })
+}
+
+// arrServerURL is a Sonarr or Radarr URL as Maintainerr stores it: all in
+// lowercase before 3.35, and only the scheme and host since.
+func arrServerURL(url string, keepsPathCase bool) string {
+	url = serviceURL(url)
+	scheme, rest, ok := strings.Cut(url, "://")
+	if !keepsPathCase || !ok {
+		return strings.ToLower(url)
+	}
+	end := strings.IndexAny(rest, `/\?#`)
+	if end < 0 {
+		end = len(rest)
+	}
+	host := strings.LastIndex(rest[:end], "@") + 1
+	return strings.ToLower(scheme) + "://" + rest[:host] + strings.ToLower(rest[host:end]) + rest[end:]
 }
 
 func (s *maintainerrSync) service(

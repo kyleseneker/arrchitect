@@ -10,6 +10,12 @@ spec:
       appRef:
         kind: Jellyfin
         name: jellyfin
+  sonarr:
+    - name: Sonarr
+      url: ${FAKES}/Sonarr
+      apiKeySecretRef:
+        name: compat-credentials
+        key: sonarr-api-key
   radarr:
     - name: Radarr
       appRef:
