@@ -2403,7 +2403,7 @@ _Appears in:_
 | `name` _string_ | name identifies the notification. |  | MinLength: 1 <br />Required: \{\} <br /> |
 | `agent` _string_ | agent is the service notifications go to. |  | Enum: [discord email gotify ntfy pushbullet pushover slack telegram webhook lunasea] <br />Required: \{\} <br /> |
 | `enabled` _boolean_ | enabled turns the notification on. A new one is on unless this says otherwise. |  | Optional: \{\} <br /> |
-| `types` _string array_ | types are the events that send a notification. |  | items:Enum: [mediaAddedToCollection mediaRemovedFromCollection mediaAboutToBeHandled mediaHandled ruleHandlingFailed collectionHandlingFailed overlayApplied overlayReverted updateAvailable] <br />Optional: \{\} <br /> |
+| `types` _string array_ | types are the events that send a notification. ruleRunFinished needs<br />Maintainerr 3.36.0 or later. |  | items:Enum: [mediaAddedToCollection mediaRemovedFromCollection mediaAboutToBeHandled mediaHandled ruleHandlingFailed collectionHandlingFailed overlayApplied overlayReverted updateAvailable ruleRunFinished] <br />Optional: \{\} <br /> |
 | `aboutScale` _integer_ | aboutScale is how many days before media is handled mediaAboutToBeHandled<br />is sent. |  | Minimum: 1 <br />Optional: \{\} <br /> |
 | `options` _[ConfigField](#configfield) array_ | options are the agent's settings, such as botUsername or jsonPayload,<br />each a value or read from a Secret, such as webhookUrl or authPass.<br />Values keep their type. |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |
 
