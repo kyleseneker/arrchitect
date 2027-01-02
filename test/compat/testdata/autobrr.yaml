@@ -130,6 +130,7 @@ spec:
           tags: autobrr
           paused: false
           skipHashCheck: true
+          sequentialDownload: true
           contentLayout: SUBFOLDER_CREATE
           limitRatio: 1.5
           limitSeedTime: 1440

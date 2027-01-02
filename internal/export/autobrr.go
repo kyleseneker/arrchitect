@@ -298,6 +298,7 @@ func setProxy(out, item map[string]any, proxyNames map[float64]any) {
 func (r *reader) autobrrNotification(n map[string]any) map[string]any {
 	crdType := upperName([]string{
 		"Discord", "Notifiarr", "Pushover", "Slack", "Telegram", "Gotify", "Ntfy", "LunaSea", "Shoutrrr", "Webhook", "Bark",
+		"WxPusher",
 	}, n["type"])
 	if crdType == "" {
 		return nil
