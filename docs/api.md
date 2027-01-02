@@ -363,6 +363,7 @@ _Appears in:_
 | `ignoreRules` _boolean_ | ignoreRules sends the release even when the download client is past its limits. |  | Optional: \{\} <br /> |
 | `skipHashCheck` _boolean_ | skipHashCheck adds the torrent without checking existing data. |  | Optional: \{\} <br /> |
 | `firstLastPiecePrio` _boolean_ | firstLastPiecePrio downloads the first and last pieces first. |  | Optional: \{\} <br /> |
+| `sequentialDownload` _boolean_ | sequentialDownload downloads the torrent's pieces in order. Needs Autobrr<br />1.95.0 or later. |  | Optional: \{\} <br /> |
 | `contentLayout` _string_ | contentLayout decides whether the torrent's files go in a folder of their own. |  | Enum: [ORIGINAL SUBFOLDER_CREATE SUBFOLDER_NONE] <br />Optional: \{\} <br /> |
 | `priority` _string_ | priority is where the torrent goes in the download client's queue. |  | Enum: [MAX MIN LOW NORMAL HIGH] <br />Optional: \{\} <br /> |
 | `limitUploadSpeed` _integer_ | limitUploadSpeed caps the torrent's upload speed, in KiB/s. |  | Minimum: 0 <br />Optional: \{\} <br /> |
@@ -484,7 +485,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `name` _string_ | name identifies the notification. |  | MinLength: 1 <br />Required: \{\} <br /> |
-| `type` _string_ | type is the service. Webhook needs Autobrr 1.72.0 or later, and Bark<br />1.89.0 or later. |  | Enum: [Discord Notifiarr Pushover Slack Telegram Gotify Ntfy LunaSea Shoutrrr Webhook Bark] <br />Required: \{\} <br /> |
+| `type` _string_ | type is the service. Webhook needs Autobrr 1.72.0 or later, Bark 1.89.0<br />or later, and WxPusher 1.95.0 or later. |  | Enum: [Discord Notifiarr Pushover Slack Telegram Gotify Ntfy LunaSea Shoutrrr Webhook Bark WxPusher] <br />Required: \{\} <br /> |
 | `enabled` _boolean_ | enabled turns the notification on. A new notification is enabled unless<br />this is false. |  | Optional: \{\} <br /> |
 | `events` _string array_ | events are the events it sends. |  | items:Enum: [pushApproved pushRejected pushError ircDisconnected ircReconnected ircUnhealthy ircHealthy listRefreshSuccess listRefreshError feedRefreshSuccess feedRefreshError releaseNew appUpdateAvailable] <br />Optional: \{\} <br /> |
 | `options` _[ConfigField](#configfield) array_ | options are the service's settings under Autobrr's names: webhook,<br />token, api_key, channel, host, username, password, title, icon, rooms,<br />targets, devices, priority, topic, sound, method and headers; method and<br />headers need Autobrr 1.72.0 or later. Take secrets from a Secret with<br />valueFrom. |  | MaxProperties: 2 <br />MinProperties: 2 <br />Optional: \{\} <br /> |

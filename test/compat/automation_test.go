@@ -63,11 +63,18 @@ func TestAutobrr(t *testing.T) {
 		// Autobrr before 1.84.0 answers a change to a list that has never
 		// refreshed with a 500.
 		update = append(update, `{"op": "add", "path": "/spec/lists/0/includeYear", "value": true}`)
+		update = append(update, `{"op": "add", "path": "/spec/notifications/-", "value": {
+			"name": "Compat WxPusher", "type": "WxPusher",
+			"options": [{"name": "token", "valueFrom": {
+				"secretKeyRef": {"name": "compat-credentials", "key": "wxpusher-token"}
+			}}]
+		}}`)
 	}
 
 	checkCompat(t, compatCase{
-		fixture: "autobrr.yaml",
-		update:  "[" + strings.Join(update, ",") + "]",
+		fixture:     "autobrr.yaml",
+		newerFields: []string{"/spec/filters/0/actions/0/sequentialDownload"},
+		update:      "[" + strings.Join(update, ",") + "]",
 		verifyUpdate: func(t *testing.T) {
 			hc := autobrrClient(t, ab.url(), key)
 			filter := autobrrFilter(t, hc, "TV - 1080p")
@@ -98,6 +105,7 @@ func TestAutobrr(t *testing.T) {
 			"sonarr-api-key": randomKey(), "ipt-passkey": randomKey(), "torznab-api-key": randomKey(),
 			"gotify-token": randomKey(), "proxy-username": "compat", "proxy-password": randomKey(),
 			"edge-username": "compat", "edge-password": randomKey(), "feed-cookie": "session=" + randomKey(),
+			"wxpusher-token":      "SPT_" + randomKey(),
 			"irc-server-password": randomKey(), "push-url": "http://push.example.invalid/hook?token=compat",
 		},
 		newObj: func() reconciler.ConfigResource { return &automationv1alpha1.Autobrr{} },
@@ -177,6 +185,9 @@ func TestAutobrr(t *testing.T) {
 			assert.Equal(t, "DAY", filter["max_downloads_unit"])
 			assert.InDelta(t, 1.5, action["limit_ratio"], 0)
 			assert.Equal(t, "SUBFOLDER_CREATE", action["content_layout"])
+			if atNewest() {
+				assert.Equal(t, true, action["sequential_download"])
+			}
 			lists, err := hc.GetJSONList(ctx, "/api/lists")
 			require.NoError(t, err)
 			require.Len(t, lists, 1)

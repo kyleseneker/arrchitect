@@ -627,6 +627,11 @@ spec:
                               savePath overrides the download client's default save path. An empty string
                               means no override.
                             type: string
+                          sequentialDownload:
+                            description: |-
+                              sequentialDownload downloads the torrent's pieces in order. Needs Autobrr
+                              1.95.0 or later.
+                            type: boolean
                           skipHashCheck:
                             description: skipHashCheck adds the torrent without checking
                               existing data.
@@ -1536,8 +1541,8 @@ spec:
                       x-kubernetes-list-type: map
                     type:
                       description: |-
-                        type is the service. Webhook needs Autobrr 1.72.0 or later, and Bark
-                        1.89.0 or later.
+                        type is the service. Webhook needs Autobrr 1.72.0 or later, Bark 1.89.0
+                        or later, and WxPusher 1.95.0 or later.
                       enum:
                       - Discord
                       - Notifiarr
@@ -1550,6 +1555,7 @@ spec:
                       - Shoutrrr
                       - Webhook
                       - Bark
+                      - WxPusher
                       type: string
                   required:
                   - name

@@ -443,10 +443,10 @@ type AutobrrNotification struct {
 	// +kubebuilder:validation:MinLength=1
 	Name string `json:"name,omitempty"`
 
-	// type is the service. Webhook needs Autobrr 1.72.0 or later, and Bark
-	// 1.89.0 or later.
+	// type is the service. Webhook needs Autobrr 1.72.0 or later, Bark 1.89.0
+	// or later, and WxPusher 1.95.0 or later.
 	// +required
-	// +kubebuilder:validation:Enum=Discord;Notifiarr;Pushover;Slack;Telegram;Gotify;Ntfy;LunaSea;Shoutrrr;Webhook;Bark
+	// +kubebuilder:validation:Enum=Discord;Notifiarr;Pushover;Slack;Telegram;Gotify;Ntfy;LunaSea;Shoutrrr;Webhook;Bark;WxPusher
 	Type string `json:"type,omitempty"`
 
 	// enabled turns the notification on. A new notification is enabled unless
@@ -945,6 +945,11 @@ type AutobrrFilterAction struct {
 	// firstLastPiecePrio downloads the first and last pieces first.
 	// +optional
 	FirstLastPiecePrio *bool `json:"firstLastPiecePrio,omitempty"`
+
+	// sequentialDownload downloads the torrent's pieces in order. Needs Autobrr
+	// 1.95.0 or later.
+	// +optional
+	SequentialDownload *bool `json:"sequentialDownload,omitempty"`
 
 	// contentLayout decides whether the torrent's files go in a folder of their own.
 	// +optional

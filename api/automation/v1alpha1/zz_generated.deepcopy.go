@@ -567,6 +567,11 @@ func (in *AutobrrFilterAction) DeepCopyInto(out *AutobrrFilterAction) {
 		*out = new(bool)
 		**out = **in
 	}
+	if in.SequentialDownload != nil {
+		in, out := &in.SequentialDownload, &out.SequentialDownload
+		*out = new(bool)
+		**out = **in
+	}
 	if in.LimitUploadSpeed != nil {
 		in, out := &in.LimitUploadSpeed, &out.LimitUploadSpeed
 		*out = new(int32)

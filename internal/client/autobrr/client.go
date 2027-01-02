@@ -101,6 +101,7 @@ var ActionFields = map[string]string{
 	"ignoreRules":            "ignore_rules",
 	"skipHashCheck":          "skip_hash_check",
 	"firstLastPiecePrio":     "first_last_piece_prio",
+	"sequentialDownload":     "sequential_download",
 	"contentLayout":          "content_layout",
 	"priority":               "priority",
 	"limitUploadSpeed":       "limit_upload_speed",

@@ -646,7 +646,7 @@ func TestAutobrrFilterAndActionSendTheirCriteriaUnderAutobrrKeys(t *testing.T) {
 		MaxDownloadsUnit: "DAY", Freeleech: new(true), ExceptTags: []string{"cam", "ts"}, TagsMatchLogic: "ALL",
 		Actions: []automationv1alpha1.AutobrrFilterAction{{
 			Name: "Hook", Type: "Webhook", WebhookURL: "http://hook", WebhookMethod: "POST",
-			LimitRatio: &ratio, ContentLayout: "SUBFOLDER_CREATE",
+			LimitRatio: &ratio, ContentLayout: "SUBFOLDER_CREATE", SequentialDownload: new(true),
 		}},
 	}}
 
@@ -664,7 +664,7 @@ func TestAutobrrFilterAndActionSendTheirCriteriaUnderAutobrrKeys(t *testing.T) {
 	require.NotNil(t, action, "the action was never created")
 	for key, want := range map[string]any{
 		"webhook_host": "http://hook", "webhook_method": "POST",
-		"limit_ratio": 1.5, "content_layout": "SUBFOLDER_CREATE",
+		"limit_ratio": 1.5, "content_layout": "SUBFOLDER_CREATE", "sequential_download": true,
 	} {
 		assert.Equal(t, want, action[key], key)
 	}
@@ -1058,6 +1058,23 @@ func TestAutobrrNotificationTakesItsEventsAndOptions(t *testing.T) {
 	assert.Equal(t, "https://discord.example/hook", body["webhook"])
 	assert.Equal(t, "autobrr", body["title"])
 	assert.Equal(t, true, body["enabled"], "a new notification is enabled")
+}
+
+func TestAutobrrSendsAWxPusherNotificationWithItsToken(t *testing.T) {
+	app := &fakeAutobrr{}
+	cfg := autobrrConfig(app.serve(t))
+	cfg.Spec.Notifications = []automationv1alpha1.AutobrrNotification{{
+		Name: "Phone", Type: "WxPusher", Options: []commonv1alpha1.ConfigField{
+			{Name: "token", ValueFrom: commonv1alpha1.ValueSource{SecretKeyRef: commonv1alpha1.SecretKeyRef{Name: "hooks", Key: "wxpusher"}}},
+		},
+	}}
+	hooks := &corev1.Secret{Name: "hooks", Namespace: "media", Data: map[string][]byte{"wxpusher": []byte("SPT_compat")}}
+	runAutobrr(t, cfg, true, hooks)
+
+	body := app.posted("/api/notification")
+	require.NotNil(t, body, "the notification was never created")
+	assert.Equal(t, "WXPUSHER", body["type"])
+	assert.Equal(t, "SPT_compat", body["token"])
 }
 
 func TestAutobrrNotificationRefusesAnUnknownOption(t *testing.T) {
