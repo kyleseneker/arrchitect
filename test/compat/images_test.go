@@ -22,7 +22,7 @@ const (
 	// renovate: datasource=docker
 	sonarrImage = "lscr.io/linuxserver/sonarr:4.0.20.3014-ls11"
 	// renovate: datasource=docker
-	radarrImage = "lscr.io/linuxserver/radarr:7.1.2.11103-ls332"
+	radarrImage = "lscr.io/linuxserver/radarr:7.1.2.11103-ls333"
 	// renovate: datasource=docker
 	lidarrImage = "lscr.io/linuxserver/lidarr:3.1.6.5079-ls55"
 	// renovate: datasource=docker
