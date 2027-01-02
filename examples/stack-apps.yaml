@@ -107,7 +107,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: prowlarr
-          image: lscr.io/linuxserver/prowlarr:3.2.1.5871-ls174
+          image: lscr.io/linuxserver/prowlarr:3.2.1.5871-ls175
           env:
             - name: PUID
               value: "1000"
