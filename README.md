@@ -148,7 +148,7 @@ move and which Kubernetes versions are tested.
 | Seerr | `Seerr` | 3.5.0 to 3.5.2 |
 | Maintainerr | `Maintainerr` | 3.30.0 to 3.34.0 |
 | Tdarr | `Tdarr` | 3.00.00 to 3.14.00 |
-| Autobrr | `Autobrr` | 1.71.0 to 1.94.0 |
+| Autobrr | `Autobrr` | 1.71.0 to 1.95.0 |
 
 ## Other Tools
 
