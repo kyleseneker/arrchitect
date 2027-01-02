@@ -146,7 +146,7 @@ move and which Kubernetes versions are tested.
 | Jellyfin | `Jellyfin` | 10.11.5 to 12.4 |
 | Plex | `Plex` | 1.42.2 to 1.43.6 |
 | Seerr | `Seerr` | 3.5.0 to 3.5.2 |
-| Maintainerr | `Maintainerr` | 3.30.0 to 3.34.0 |
+| Maintainerr | `Maintainerr` | 3.30.0 to 3.36.0 |
 | Tdarr | `Tdarr` | 3.00.00 to 3.14.00 |
 | Autobrr | `Autobrr` | 1.71.0 to 1.94.0 |
 
