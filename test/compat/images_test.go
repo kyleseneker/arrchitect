@@ -20,7 +20,7 @@ import (
 // each pin, and CI proves the new version before it merges.
 const (
 	// renovate: datasource=docker
-	sonarrImage = "lscr.io/linuxserver/sonarr:4.0.20.3014-ls11"
+	sonarrImage = "lscr.io/linuxserver/sonarr:4.0.20.3014-ls12"
 	// renovate: datasource=docker
 	radarrImage = "lscr.io/linuxserver/radarr:7.1.2.11103-ls333"
 	// renovate: datasource=docker
