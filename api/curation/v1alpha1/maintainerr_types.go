@@ -83,9 +83,10 @@ type MaintainerrNotification struct {
 	// +optional
 	Enabled *bool `json:"enabled,omitempty"`
 
-	// types are the events that send a notification.
+	// types are the events that send a notification. ruleRunFinished needs
+	// Maintainerr 3.36.0 or later.
 	// +optional
-	// +kubebuilder:validation:items:Enum=mediaAddedToCollection;mediaRemovedFromCollection;mediaAboutToBeHandled;mediaHandled;ruleHandlingFailed;collectionHandlingFailed;overlayApplied;overlayReverted;updateAvailable
+	// +kubebuilder:validation:items:Enum=mediaAddedToCollection;mediaRemovedFromCollection;mediaAboutToBeHandled;mediaHandled;ruleHandlingFailed;collectionHandlingFailed;overlayApplied;overlayReverted;updateAvailable;ruleRunFinished
 	// +listType=set
 	Types []string `json:"types,omitempty"`
 

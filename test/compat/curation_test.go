@@ -50,16 +50,21 @@ func TestMaintainerr(t *testing.T) {
 	fakes := startFakes(t)
 	proxy := newRecordingProxy(t, maintainerr.url())
 
+	update := []string{
+		`{"op": "replace", "path": "/spec/notifications/0/aboutScale", "value": 7}`,
+		`{"op": "replace", "path": "/spec/ruleGroups/0/actionAfterDays", "value": 45}`,
+		`{"op": "replace", "path": "/spec/ruleGroups/0/description", "value": ""}`,
+		`{"op": "replace", "path": "/spec/ruleGroups/0/schedule", "value": ""}`,
+		`{"op": "replace", "path": "/spec/radarr/0/exclusionTag", "value": "retain"}`,
+	}
+	if atNewest() {
+		update = append(update, `{"op": "add", "path": "/spec/notifications/0/types/-", "value": "ruleRunFinished"}`)
+	}
+
 	checkCompat(t, compatCase{
 		fixture: "maintainerr.yaml",
-		update: `[
-			{"op": "replace", "path": "/spec/notifications/0/aboutScale", "value": 7},
-			{"op": "replace", "path": "/spec/ruleGroups/0/actionAfterDays", "value": 45},
-			{"op": "replace", "path": "/spec/ruleGroups/0/description", "value": ""},
-			{"op": "replace", "path": "/spec/ruleGroups/0/schedule", "value": ""},
-			{"op": "replace", "path": "/spec/radarr/0/exclusionTag", "value": "retain"}
-		]`,
-		export: "maintainerr",
+		update:  "[" + strings.Join(update, ",") + "]",
+		export:  "maintainerr",
 		vars: map[string]string{
 			"URL": proxy.url(), "HOST": hostIP, "FAKES": fakes,
 			"JELLYFIN_PORT": strconv.Itoa(jf.port), "RADARR_PORT": strconv.Itoa(radarr.port),
@@ -125,6 +130,12 @@ func TestMaintainerr(t *testing.T) {
 			require.Len(t, groups, 1)
 			assert.Empty(t, groups[0]["description"])
 			assert.Empty(t, groups[0]["ruleHandlerCronSchedule"], "the group still has its own schedule")
+			if atNewest() {
+				notifications, err := testnet.Client(t, maintainerr.url(), "").GetJSONList(ctx, "/api/notifications/configurations")
+				require.NoError(t, err)
+				require.Len(t, notifications, 1)
+				assert.Equal(t, []any{float64(8), float64(16), float64(32), float64(2048)}, notifications[0]["types"])
+			}
 		},
 		prune: `[
 			{"op": "replace", "path": "/spec/notifications/0/name", "value": "Renamed webhook"},

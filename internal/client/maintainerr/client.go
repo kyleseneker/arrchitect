@@ -47,7 +47,7 @@ var Operators = []string{"AND", "OR"}
 var NotificationTypes = map[string]int{
 	"mediaAddedToCollection": 2, "mediaRemovedFromCollection": 4, "mediaAboutToBeHandled": 8, "mediaHandled": 16,
 	"ruleHandlingFailed": 32, "collectionHandlingFailed": 64, "overlayApplied": 256, "overlayReverted": 512,
-	"updateAvailable": 1024,
+	"updateAvailable": 1024, "ruleRunFinished": 2048,
 }
 
 // NewClient creates a new Maintainerr API client.

@@ -24,7 +24,7 @@ var fakeMaintainerrAPI = map[string]string{
 	"/api/settings/tautulli":         `{"url":"","api_key":""}`,
 	"/api/servarr/radarr/1/profiles": `[{"id":4,"name":"HD-1080p"}]`,
 	"/api/media-server/libraries":    `[{"id":"lib1","title":"Movies","type":"movie"}]`,
-	"/api/notifications/configurations": `[{"id":7,"name":"Discord","agent":"discord","enabled":true,"types":[16,8,2048],
+	"/api/notifications/configurations": `[{"id":7,"name":"Discord","agent":"discord","enabled":true,"types":[2048,16,8,4096],
 		"aboutScale":3,"options":{"webhookUrl":"https://discord.example/hook","botUsername":"Maintainerr","botAvatarUrl":""}}]`,
 	"/api/rules/constants": `{"applications":[{"id":0,"name":"Jellyfin","props":[{"id":1,"name":"addDate"},{"id":2,"name":"viewCount"}]},
 		{"id":1,"name":"Radarr","props":[{"id":5,"name":"monitored"}]}]}`,
@@ -94,8 +94,8 @@ func TestMaintainerrExportsConnectionsAndRuleGroups(t *testing.T) {
 	require.Len(t, cfg.Spec.Notifications, 1)
 	n := cfg.Spec.Notifications[0]
 	assert.Equal(t, "discord", n.Agent)
-	assert.Equal(t, []string{"mediaAboutToBeHandled", "mediaHandled"}, n.Types)
-	assert.Contains(t, res.Warnings, `notification "Discord": the config can't express notification type 2048, so it isn't exported`)
+	assert.Equal(t, []string{"mediaAboutToBeHandled", "mediaHandled", "ruleRunFinished"}, n.Types)
+	assert.Contains(t, res.Warnings, `notification "Discord": the config can't express notification type 4096, so it isn't exported`)
 	assert.Equal(t, int32(3), n.AboutScale)
 	assert.Equal(t, "Maintainerr", fieldNamed(t, n.Options, "botUsername").Value.ToInterface())
 	assert.NotContains(t, fieldNames(n.Options), "botAvatarUrl", "an empty option isn't exported")

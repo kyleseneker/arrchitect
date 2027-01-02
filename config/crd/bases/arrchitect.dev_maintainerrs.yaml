@@ -373,7 +373,9 @@ spec:
                       - name
                       x-kubernetes-list-type: map
                     types:
-                      description: types are the events that send a notification.
+                      description: |-
+                        types are the events that send a notification. ruleRunFinished needs
+                        Maintainerr 3.36.0 or later.
                       items:
                         enum:
                         - mediaAddedToCollection
@@ -385,6 +387,7 @@ spec:
                         - overlayApplied
                         - overlayReverted
                         - updateAvailable
+                        - ruleRunFinished
                         type: string
                       type: array
                       x-kubernetes-list-type: set
